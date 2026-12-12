@@ -67,7 +67,6 @@ import com.sarama.motor.ui.components.SaramaDesignTokens
 import com.sarama.motor.ui.components.SaramaPageHeader
 import com.sarama.motor.ui.components.SaramaSectionLabel
 import com.sarama.motor.ui.components.SaramaSurfaceCard
-import com.sarama.motor.ui.components.SmartParkingCard
 import com.sarama.motor.ui.theme.JetBrainsMonoFamily
 import com.sarama.motor.ui.theme.StatusOnline
 import com.sarama.motor.ui.theme.StatusOnlineLight
@@ -80,13 +79,9 @@ private val MotorThumbShape = RoundedCornerShape(18.dp)
 @Composable
 fun PilihMotorScreen(
     uiState: WifiMotorUiState,
-    hasLocationPermission: Boolean = false,
     onSelectMotor: (MotorEntity) -> Unit,
     onSaveMotor: (MotorEntity, Boolean) -> Unit,
     onDeleteMotor: (MotorEntity) -> Unit,
-    onCaptureParkingSpot: () -> Unit = {},
-    onUpdateParkingNote: (String) -> Unit = {},
-    onClearParkingSpot: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
@@ -115,28 +110,12 @@ fun PilihMotorScreen(
                 SaramaPageHeader(
                     title = if (isCar) "Garasi Mobil" else "Garasi Motor",
                     subtitle = if (isCar) {
-                        "Lokasi parkir GPS dan profil unit mobil."
+                        "Kelola profil dan perangkat unit mobil."
                     } else {
-                        "Lokasi parkir GPS dan profil unit motor."
+                        "Kelola profil dan perangkat unit motor."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
-                )
-            }
-
-            item(key = "section_parking_label") {
-                SaramaSectionLabel(text = "Lokasi Parkir Terakhir")
-            }
-
-            item(key = "motor_parking_card") {
-                SmartParkingCard(
-                    parkingSpot = uiState.settings.lastParkingSpot,
-                    hasLocationPermission = hasLocationPermission,
-                    isCapturingParking = uiState.isCapturingParking,
-                    parkingCaptureStatus = uiState.parkingCaptureStatus,
-                    onCaptureParkingSpot = onCaptureParkingSpot,
-                    onUpdateParkingNote = onUpdateParkingNote,
-                    onClearParkingSpot = onClearParkingSpot
                 )
             }
 

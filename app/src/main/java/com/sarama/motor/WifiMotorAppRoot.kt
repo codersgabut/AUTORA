@@ -986,7 +986,9 @@ internal fun WifiMotorAppRoot(
                                 onDismissVoiceShutdown = viewModel::dismissPendingVoiceShutdown,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onSaveCarAuxConfig = viewModel::saveCarAuxConfig,
-                                onToggleValetMode = viewModel::toggleValetMode
+                                onToggleValetMode = viewModel::toggleValetMode,
+                                onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
+                                onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {
@@ -995,13 +997,9 @@ internal fun WifiMotorAppRoot(
                             }
                             PilihMotorScreen(
                                 uiState = uiState,
-                                hasLocationPermission = hasLocationPermission,
                                 onSelectMotor = viewModel::selectMotor,
                                 onSaveMotor = viewModel::saveMotor,
                                 onDeleteMotor = viewModel::deleteMotor,
-                                onCaptureParkingSpot = onCaptureParkingSpotStable,
-                                onUpdateParkingNote = viewModel::updateParkingSpotNote,
-                                onClearParkingSpot = viewModel::clearParkingSpot,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync

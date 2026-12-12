@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,7 @@ fun PremiumAutomotiveCockpit(
     onToggleValetMode: () -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
     onSaveCarAuxConfig: (com.sarama.motor.data.AuxChannelConfig, com.sarama.motor.data.AuxChannelConfig) -> Unit = { _, _ -> },
+    onOpenMotorsScreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var manualSirenActive by remember { mutableStateOf(false) }
@@ -178,6 +180,46 @@ fun PremiumAutomotiveCockpit(
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = palette.neonRed
+                        )
+                    }
+                }
+            } else if (uiState.hasMissingProfileForActiveMode) {
+                val bannerShape = RoundedCornerShape(12.dp)
+                val targetLabel = if (uiState.isCarMode) "mobil" else "motor"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("banner_missing_garage_profile")
+                        .clip(bannerShape)
+                        .background(palette.themeAccent.copy(alpha = if (palette.isDark) 0.14f else 0.09f))
+                        .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), bannerShape)
+                        .clickable { onOpenMotorsScreen() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Belum ada profil $targetLabel di Garasi",
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.themeAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.themeAccent.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "+ Tambah",
+                            fontFamily = ChakraPetchFamily,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.themeAccent
                         )
                     }
                 }

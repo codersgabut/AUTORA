@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -437,7 +438,8 @@ internal fun CockpitHeroStageCard(
 ) {
     val tokens = LocalCockpitDesignTokens.current
     val isCar = uiState.isCarMode
-    val motorPhotoPath = uiState.selectedMotor?.photoPath.orEmpty()
+    val matchedMotor = uiState.matchingSelectedMotor
+    val motorPhotoPath = matchedMotor?.photoPath.orEmpty()
     val customPhotoExists = remember(motorPhotoPath) {
         motorPhotoPath.isNotBlank() && File(motorPhotoPath).exists()
     }
@@ -455,11 +457,29 @@ internal fun CockpitHeroStageCard(
 
     val isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected
     val isEngineRunning = uiState.ignitionOn || uiState.engineStartedInCycle
-    val vehicleTitle = uiState.selectedMotor?.name?.ifBlank {
+    val vehicleTitle = matchedMotor?.name?.ifBlank {
         if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
     } ?: if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
     val battVolts = uiState.moduleBatteryVolts
     val floatingRunning = uiState.settings.floatingServiceRunning
+    val heroSignalStatus = remember(
+        uiState.isWebSocketConnected,
+        uiState.isModuleConnected,
+        uiState.isQuickReconnecting,
+        uiState.isAutoReconnecting,
+        uiState.isWebSocketReconnecting,
+        uiState.moduleRssi,
+        uiState.scanState.isScanning
+    ) {
+        resolveWsSignalStatus(
+            isWebSocketConnected = uiState.isWebSocketConnected,
+            isModuleConnected = uiState.isModuleConnected,
+            isReconnecting = uiState.isQuickReconnecting || uiState.isAutoReconnecting || uiState.isWebSocketReconnecting,
+            moduleRssi = uiState.moduleRssi,
+            latencyMs = null,
+            isScanning = uiState.scanState.isScanning
+        )
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -482,15 +502,17 @@ internal fun CockpitHeroStageCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
+                    AnimatedSaramaBrandTitle(
                         text = vehicleTitle.uppercase(Locale.ROOT),
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp,
-                        color = palette.inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = TextStyle(
+                            fontFamily = ChakraPetchFamily,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.8.sp
+                        ),
+                        signalStatus = heroSignalStatus,
+                        baseColor = palette.inkPrimary,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
@@ -499,8 +521,13 @@ internal fun CockpitHeroStageCard(
                         modifier = Modifier.size(16.dp)
                     )
                 }
+                val subtitleLine = if (uiState.hasMissingProfileForActiveMode) {
+                    "${tokens.activeThemeTitle} • Belum ada profil ${if (isCar) "mobil" else "motor"}"
+                } else {
+                    "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}"
+                }
                 Text(
-                    text = "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}",
+                    text = subtitleLine,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     color = palette.themeAccent,

@@ -198,4 +198,31 @@ class GitHubReleaseCheckerTest {
         assertFalse(GitHubReleaseChecker.isPlaceholderFirmwareVersion("2.6.30"))
         assertEquals("v2.6.30", GitHubReleaseChecker.formatFirmwareDisplayVersion("2.6.30", null))
     }
+
+    @Test
+    fun parseLatestReleaseJson_prefersNonDebugBikoraApk() {
+        val json = """
+            {
+              "tag_name": "v2.6.32",
+              "name": "Bikora v2.6.32",
+              "html_url": "https://github.com/codersgabut-smartkey/motor/releases/tag/v2.6.32",
+              "assets": [
+                {
+                  "name": "app-debug.apk",
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/app-debug.apk"
+                },
+                {
+                  "name": "Bikora-v2.6.32.apk",
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = GitHubReleaseChecker.parseLatestReleaseJson(json)!!
+        assertEquals("Bikora-v2.6.32.apk", parsed.apkAssetName)
+        assertEquals(
+            "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk",
+            parsed.apkDownloadUrl
+        )
+    }
 }

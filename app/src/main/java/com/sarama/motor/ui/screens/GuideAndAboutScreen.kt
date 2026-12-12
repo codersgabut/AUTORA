@@ -58,6 +58,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -109,7 +112,11 @@ fun GuideAndAboutScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var expandedStepId by remember { mutableStateOf("hotspot") }
     var isCheckingUpdate by remember { mutableStateOf(false) }
-    var releaseCheckResult by remember { mutableStateOf<ReleaseCheckResult?>(null) }
+    var releaseCheckResult by remember(uiState?.availableAppUpdate) {
+        mutableStateOf<ReleaseCheckResult?>(
+            uiState?.availableAppUpdate?.let { ReleaseCheckResult.UpdateAvailable(it) }
+        )
+    }
     var isDownloadingApk by remember { mutableStateOf(false) }
     var apkDownloadProgress by remember { mutableIntStateOf(0) }
     var downloadedApkFile by remember { mutableStateOf<File?>(null) }
@@ -124,9 +131,33 @@ fun GuideAndAboutScreen(
     }
 
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = isCockpitDarkTheme()
     val otaHistoryPrefs = remember(context) {
         context.getSharedPreferences("sarama_ota_history", Context.MODE_PRIVATE)
+    }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, needsInstallPermission, downloadedApkFile, releaseCheckResult) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && needsInstallPermission) {
+                val releaseApkName = (releaseCheckResult as? ReleaseCheckResult.UpdateAvailable)
+                    ?.release?.apkAssetName
+                val readyApk = downloadedApkFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
+                    ?: ApkUpdateInstaller.findValidCachedApk(context, releaseApkName)
+                if (readyApk != null && context.packageManager.canRequestPackageInstalls()) {
+                    downloadedApkFile = readyApk
+                    needsInstallPermission = false
+                    apkDownloadError = null
+                    onSuppressNextBackgroundLock()
+                    when (val launch = ApkUpdateInstaller.launchApkInstaller(context, readyApk)) {
+                        is ApkInstallLaunchResult.Launched -> Unit
+                        is ApkInstallLaunchResult.NeedsInstallPermission -> needsInstallPermission = true
+                        is ApkInstallLaunchResult.Error -> apkDownloadError = launch.message
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val connectedVariant = uiState?.resolvedConnectedOtaVariant
     val installedFwReleaseTag = remember(connectedVariant, uiState?.otaState?.succeeded, showOtaDialog) {
@@ -676,6 +707,7 @@ fun GuideAndAboutScreen(
                                                 )
                                                 OutlinedButton(
                                                     onClick = {
+                                                        onSuppressNextBackgroundLock()
                                                         if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
                                                             Toast.makeText(
                                                                 context,
@@ -694,10 +726,13 @@ fun GuideAndAboutScreen(
                                                 }
                                             }
                                             if (updateApkUrl != null) {
-                                                val cachedReady = downloadedApkFile?.takeIf { it.exists() && it.length() > 0L }
+                                                val cachedReady = downloadedApkFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
+                                                    ?: ApkUpdateInstaller.findValidCachedApk(context, updateApkName)
                                                 FilledTonalButton(
                                                     onClick = {
                                                         if (cachedReady != null) {
+                                                            downloadedApkFile = cachedReady
+                                                            onSuppressNextBackgroundLock()
                                                             when (val launch = ApkUpdateInstaller.launchApkInstaller(context, cachedReady)) {
                                                                 is ApkInstallLaunchResult.Launched -> {
                                                                     needsInstallPermission = false
@@ -727,6 +762,7 @@ fun GuideAndAboutScreen(
                                                                 isDownloadingApk = false
                                                                 dlResult.onSuccess { file ->
                                                                     downloadedApkFile = file
+                                                                    onSuppressNextBackgroundLock()
                                                                     when (val launch = ApkUpdateInstaller.launchApkInstaller(context, file)) {
                                                                         is ApkInstallLaunchResult.Launched -> {
                                                                             needsInstallPermission = false

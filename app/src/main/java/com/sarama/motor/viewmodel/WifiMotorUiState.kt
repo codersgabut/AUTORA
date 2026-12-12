@@ -212,7 +212,9 @@ data class WifiMotorUiState(
     val carAutoLockRemOn: Boolean = false,
     val carAux1On: Boolean = false,
     val carAux2On: Boolean = false,
-    val detectedVehicleType: String = ""
+    val detectedVehicleType: String = "",
+    val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
+    val appUpdateBannerDismissed: Boolean = false
 ) {
     val pendingVoiceAppAction: VoiceAppAction?
         get() = pendingVoiceAppActions.firstOrNull()
@@ -227,6 +229,16 @@ data class WifiMotorUiState(
 
     val isCarMode: Boolean
         get() = effectiveVehicleMode == com.sarama.motor.data.VehicleMode.CAR
+
+    val matchingSelectedMotor: com.sarama.motor.data.MotorEntity?
+        get() = selectedMotor?.takeIf {
+            com.sarama.motor.data.GarageAutoSelector.isCarProfile(it) == isCarMode
+        }
+
+    val hasMissingProfileForActiveMode: Boolean
+        get() = motors.none {
+            com.sarama.motor.data.GarageAutoSelector.isCarProfile(it) == isCarMode
+        }
 
     /**
      * Resolves whether the currently connected physical hardware is a Car module (`true`),
@@ -358,5 +370,7 @@ internal data class TransientState(
     val lastCommandLatencyMs: Long? = null,
     val pendingVoiceAppActions: List<VoiceAppAction> = emptyList(),
     val commandFeedback: CommandFeedbackToast? = null,
-    val connectionToast: ConnectionStatusToast? = null
+    val connectionToast: ConnectionStatusToast? = null,
+    val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
+    val appUpdateBannerDismissed: Boolean = false
 )

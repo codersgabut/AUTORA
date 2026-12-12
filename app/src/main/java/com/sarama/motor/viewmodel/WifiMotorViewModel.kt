@@ -245,7 +245,9 @@ class WifiMotorViewModel(
             carAutoLockRemOn = liveSnap.autoLockRemOn,
             carAux1On = liveSnap.aux1On,
             carAux2On = liveSnap.aux2On,
-            detectedVehicleType = liveSnap.detectedVehicleType
+            detectedVehicleType = liveSnap.detectedVehicleType,
+            availableAppUpdate = local.availableAppUpdate,
+            appUpdateBannerDismissed = local.appUpdateBannerDismissed
         )
     }.distinctUntilChanged()
         .flowOn(Dispatchers.Default)
@@ -279,6 +281,10 @@ class WifiMotorViewModel(
                 repository.updateAppLockoutState(0, 0L)
             }
             refreshLocalNetworkNow()
+        }
+        viewModelScope.launch {
+            delay(2500L)
+            refreshAppUpdateSilently()
         }
         viewModelScope.launch {
             repository.settingsFlow
@@ -998,6 +1004,18 @@ class WifiMotorViewModel(
             resetTransientConnectionAndJobs()
             repository.disconnectWebSocket("Ganti profil motor")
             repository.selectMotor(motor)
+            val pickedIsCar = com.sarama.motor.data.GarageAutoSelector.isCarProfile(motor)
+            val preferredMode = uiState.value.settings.vehicleMode
+            if (preferredMode != com.sarama.motor.data.VehicleMode.AUTO) {
+                val targetMode = if (pickedIsCar) {
+                    com.sarama.motor.data.VehicleMode.CAR
+                } else {
+                    com.sarama.motor.data.VehicleMode.MOTOR
+                }
+                if (preferredMode != targetMode) {
+                    repository.updateVehicleMode(targetMode)
+                }
+            }
         }
     }
 
@@ -1492,8 +1510,28 @@ class WifiMotorViewModel(
     }
 
     fun setVehicleMode(mode: com.sarama.motor.data.VehicleMode) {
-        if (uiState.value.settings.vehicleMode == mode) return
-        viewModelScope.launch { repository.updateVehicleMode(mode) }
+        val currentPreferred = uiState.value.settings.vehicleMode
+        val effectiveAlreadyMatches = currentPreferred == mode
+        if (effectiveAlreadyMatches) return
+        viewModelScope.launch {
+            val outcome = repository.updateVehicleMode(mode)
+            val modeLabel = if (outcome.targetIsCar) "Mode Mobil" else "Mode Motor"
+            val nounLower = if (outcome.targetIsCar) "mobil" else "motor"
+            when {
+                outcome.switchedProfile != null -> {
+                    emitCommandFeedback(
+                        message = "$modeLabel • Otomatis pilih ${outcome.switchedProfile.name}",
+                        isError = false
+                    )
+                }
+                outcome.missingTargetProfile && (mode == com.sarama.motor.data.VehicleMode.MOTOR || mode == com.sarama.motor.data.VehicleMode.CAR) -> {
+                    emitCommandFeedback(
+                        message = "$modeLabel aktif • Belum ada profil $nounLower di Garasi",
+                        isError = false
+                    )
+                }
+            }
+        }
     }
 
     fun setAccentTheme(accent: AccentTheme) {
@@ -1683,6 +1721,28 @@ class WifiMotorViewModel(
                     )
                 }
                 emitCommandFeedback("Perangkat Bluetooth tidak merespons.", isError = true)
+            }
+        }
+    }
+
+    fun dismissAppUpdateBanner() {
+        transientState.update { it.copy(appUpdateBannerDismissed = true) }
+    }
+
+    fun refreshAppUpdateSilently() {
+        viewModelScope.launch {
+            val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(
+                com.sarama.motor.BuildConfig.VERSION_NAME
+            )
+            if (res is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable &&
+                res.release.apkDownloadUrl?.let { com.sarama.motor.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(it) } == true
+            ) {
+                transientState.update {
+                    it.copy(
+                        availableAppUpdate = res.release,
+                        appUpdateBannerDismissed = false
+                    )
+                }
             }
         }
     }

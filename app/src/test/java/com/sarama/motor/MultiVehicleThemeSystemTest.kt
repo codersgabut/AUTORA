@@ -75,17 +75,45 @@ class MultiVehicleThemeSystemTest {
 
     @Test
     fun heroDrawablesAndLexiconAdaptToVehicleAndLightDarkMode() {
-        val motorDark = buildCockpitDesignTokens(false, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-        val motorLight = buildCockpitDesignTokens(false, false, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-        val carDark = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-        val carLight = buildCockpitDesignTokens(true, false, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
+        val motorExpected = mapOf(
+            MotorCockpitTheme.MOTOSPORT_CYAN to com.sarama.motor.core.designsystem.R.drawable.hero_motor_quadrant,
+            MotorCockpitTheme.BIKORA_RACING_AMBER to com.sarama.motor.core.designsystem.R.drawable.hero_motor_turbine,
+            MotorCockpitTheme.NMAX_TOURING_SLATE to com.sarama.motor.core.designsystem.R.drawable.hero_motor_orbital,
+            MotorCockpitTheme.STEALTH_NIGHT_OPS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_chrono,
+            MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_cyber,
+            MotorCockpitTheme.RETRO_STREET_VOLT to com.sarama.motor.core.designsystem.R.drawable.hero_motor_tactical
+        )
+        val carExpected = mapOf(
+            CarCockpitTheme.EXECUTIVE_CHAMPAGNE to com.sarama.motor.core.designsystem.R.drawable.hero_car_champagne,
+            CarCockpitTheme.NORDIC_CABIN_MIST to com.sarama.motor.core.designsystem.R.drawable.hero_car_nordic,
+            CarCockpitTheme.GT_GRAND_TOURER to com.sarama.motor.core.designsystem.R.drawable.hero_car_gt,
+            CarCockpitTheme.MIDNIGHT_LOUNGE to com.sarama.motor.core.designsystem.R.drawable.hero_car_midnight,
+            CarCockpitTheme.DAYLIGHT_CRYSTAL to com.sarama.motor.core.designsystem.R.drawable.hero_car_daylight,
+            CarCockpitTheme.URBAN_EV_MINIMAL to com.sarama.motor.core.designsystem.R.drawable.hero_car_urban_ev
+        )
 
-        assertEquals(com.sarama.motor.core.designsystem.R.drawable.hero_motor_dark, motorDark.heroDrawableRes)
-        assertEquals(com.sarama.motor.core.designsystem.R.drawable.hero_motor_pearl, motorLight.heroDrawableRes)
-        assertEquals(com.sarama.motor.core.designsystem.R.drawable.hero_car_dark, carDark.heroDrawableRes)
-        assertEquals(com.sarama.motor.core.designsystem.R.drawable.hero_car_pearl, carLight.heroDrawableRes)
-        assertEquals("Buka Jok", motorDark.lexicon.secondaryUtilityLabel)
-        assertEquals("Mode Aman", motorDark.lexicon.securityLockLabel)
-        assertEquals("AC & Audio", carDark.lexicon.secondaryUtilityLabel)
+        val resolvedDrawables = mutableSetOf<Int>()
+        MotorCockpitTheme.entries.forEach { theme ->
+            val dark = buildCockpitDesignTokens(false, true, theme, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
+            val light = buildCockpitDesignTokens(false, false, theme, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
+            assertEquals(motorExpected[theme], dark.heroDrawableRes)
+            assertEquals(motorExpected[theme], light.heroDrawableRes)
+            resolvedDrawables += dark.heroDrawableRes
+        }
+        CarCockpitTheme.entries.forEach { theme ->
+            val dark = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, theme)
+            val light = buildCockpitDesignTokens(true, false, MotorCockpitTheme.MOTOSPORT_CYAN, theme)
+            assertEquals(carExpected[theme], dark.heroDrawableRes)
+            assertEquals(carExpected[theme], light.heroDrawableRes)
+            resolvedDrawables += dark.heroDrawableRes
+        }
+
+        assertEquals(12, resolvedDrawables.size)
+
+        val motorSample = buildCockpitDesignTokens(false, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
+        val carSample = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
+        assertEquals("Buka Jok", motorSample.lexicon.secondaryUtilityLabel)
+        assertEquals("Mode Aman", motorSample.lexicon.securityLockLabel)
+        assertEquals("AC & Audio", carSample.lexicon.secondaryUtilityLabel)
     }
 }

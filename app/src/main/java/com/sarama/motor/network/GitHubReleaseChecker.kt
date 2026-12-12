@@ -372,7 +372,12 @@ object GitHubReleaseChecker {
             .map { unescapeJsonString(it.groupValues[1]) }
             .toList()
 
-        val apkUrl = downloadUrls.firstOrNull { it.endsWith(".apk", ignoreCase = true) }
+        val apkUrls = downloadUrls.filter { it.endsWith(".apk", ignoreCase = true) }
+        val apkUrl = apkUrls.firstOrNull { url ->
+            val file = url.substringAfterLast('/')
+            file.startsWith("Bikora", ignoreCase = true) && !file.contains("debug", ignoreCase = true)
+        } ?: apkUrls.firstOrNull { !it.substringAfterLast('/').contains("debug", ignoreCase = true) }
+            ?: apkUrls.firstOrNull()
         val binUrls = downloadUrls.filter { it.endsWith(".bin", ignoreCase = true) }
         val variantsMap = buildMap {
             binUrls.forEach { url ->

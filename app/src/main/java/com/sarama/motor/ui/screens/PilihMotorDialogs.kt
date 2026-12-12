@@ -119,12 +119,15 @@ internal fun MotorEditorDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val tokens = com.sarama.motor.ui.theme.LocalCockpitDesignTokens.current
     val categories = listOf("Matic", "Maxi Matic", "Sport", "Bebek", "Listrik", "Mobil", "SUV / MPV")
     val motorKey = initialMotor?.id
     var name by remember(motorKey) { mutableStateOf(initialMotor?.name ?: "") }
     var brandModel by remember(motorKey) { mutableStateOf(initialMotor?.brandModel ?: "") }
     var plate by remember(motorKey) { mutableStateOf(initialMotor?.plateNumber ?: "") }
-    var category by remember(motorKey) { mutableStateOf(initialMotor?.category ?: "Matic") }
+    var category by remember(motorKey) {
+        mutableStateOf(initialMotor?.category ?: if (tokens.isCarMode) "Mobil" else "Matic")
+    }
     var ipAddress by remember(motorKey) { mutableStateOf(initialMotor?.ipAddress ?: "192.168.43.100") }
     var port by remember(motorKey) { mutableStateOf((initialMotor?.port ?: 80).toString()) }
     var serialNumber by remember(motorKey) { mutableStateOf("") }
@@ -143,12 +146,10 @@ internal fun MotorEditorDialog(
     }
 
     val isCarSelected = com.sarama.motor.ui.components.SaramaDesignTokens.isCarCategory(category)
-    val isDarkDialog = com.sarama.motor.ui.theme.isCockpitDarkTheme()
-    val defaultHeroRes = when {
-        isCarSelected && isDarkDialog -> com.sarama.motor.core.designsystem.R.drawable.hero_car_dark
-        isCarSelected -> com.sarama.motor.core.designsystem.R.drawable.hero_car_pearl
-        isDarkDialog -> com.sarama.motor.core.designsystem.R.drawable.hero_motor_dark
-        else -> com.sarama.motor.core.designsystem.R.drawable.hero_motor_pearl
+    val defaultHeroRes = if (isCarSelected) {
+        com.sarama.motor.ui.theme.heroDrawableForCarTheme(tokens.carTheme)
+    } else {
+        com.sarama.motor.ui.theme.heroDrawableForMotorTheme(tokens.motorTheme)
     }
     val previewBitmap by rememberMotorPhotoBitmap(
         photoPath = photoPath,
@@ -215,7 +216,7 @@ internal fun MotorEditorDialog(
                 // Zero-Permission Photo Picker Preview & Controls
                 Surface(
                     shape = MaterialTheme.shapes.large,
-                    color = if (isDarkDialog) androidx.compose.ui.graphics.Color(0xFF0B0D12) else androidx.compose.ui.graphics.Color.White,
+                    color = if (tokens.isDark) androidx.compose.ui.graphics.Color(0xFF0B0D12) else androidx.compose.ui.graphics.Color.White,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(124.dp)

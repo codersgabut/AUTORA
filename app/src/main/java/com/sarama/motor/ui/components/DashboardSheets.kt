@@ -16,45 +16,65 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.widget.Toast
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sarama.motor.BuildConfig
 import com.sarama.motor.data.MotorEntity
 import com.sarama.motor.data.ParkingSpot
+import com.sarama.motor.network.ApkInstallLaunchResult
+import com.sarama.motor.network.ApkUpdateInstaller
+import com.sarama.motor.network.GitHubReleaseInfo
 import com.sarama.motor.network.NetworkValidator
+import kotlinx.coroutines.launch
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickMotorPickerSheet(
     motors: List<MotorEntity>,
+    isCarMode: Boolean = false,
     globalSerialFallback: String,
     onSelectMotor: (MotorEntity) -> Unit,
     onManageMotors: () -> Unit,
@@ -62,8 +82,11 @@ fun QuickMotorPickerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val selectedIsCar = motors.firstOrNull { it.isSelected }?.let {
-        SaramaDesignTokens.isCarCategory(it.category)
-    } ?: false
+        com.sarama.motor.data.GarageAutoSelector.isCarProfile(it)
+    } ?: isCarMode
+    val hasModeProfile = motors.any {
+        com.sarama.motor.data.GarageAutoSelector.isCarProfile(it) == isCarMode
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -109,6 +132,19 @@ fun QuickMotorPickerSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+            }
+
+            if (!hasModeProfile && motors.isNotEmpty()) {
+                val nounLower = if (isCarMode) "mobil" else "motor"
+                FilledTonalButton(
+                    onClick = {
+                        onDismiss()
+                        onManageMotors()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Belum ada profil $nounLower • Tambah di Garasi")
+                }
             }
 
             if (motors.isEmpty()) {
@@ -424,6 +460,214 @@ fun QuickParkingSheet(
                 onUpdateParkingNote = onUpdateParkingNote,
                 onClearParkingSpot = onClearParkingSpot
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InAppUpdateSheet(
+    release: GitHubReleaseInfo,
+    onSuppressNextBackgroundLock: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var isDownloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableIntStateOf(0) }
+    var downloadedFile by remember(release.apkAssetName) {
+        mutableStateOf<File?>(ApkUpdateInstaller.findValidCachedApk(context, release.apkAssetName))
+    }
+    var needsPermission by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(lifecycleOwner, needsPermission, downloadedFile, release.apkAssetName) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && needsPermission) {
+                val readyApk = downloadedFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
+                    ?: ApkUpdateInstaller.findValidCachedApk(context, release.apkAssetName)
+                if (readyApk != null && context.packageManager.canRequestPackageInstalls()) {
+                    downloadedFile = readyApk
+                    needsPermission = false
+                    errorMessage = null
+                    onSuppressNextBackgroundLock()
+                    when (val launch = ApkUpdateInstaller.launchApkInstaller(context, readyApk)) {
+                        is ApkInstallLaunchResult.Launched -> Unit
+                        is ApkInstallLaunchResult.NeedsInstallPermission -> needsPermission = true
+                        is ApkInstallLaunchResult.Error -> errorMessage = launch.message
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                shape = CircleShape,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Text(
+                text = "Pembaruan Bikora v${release.normalizedVersion}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Versi baru siap diunduh dan dipasang langsung (terpasang saat ini v${BuildConfig.VERSION_NAME}).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            if (isDownloading) {
+                LinearProgressIndicator(
+                    progress = { (downloadProgress / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+                Text(
+                    text = "Mengunduh pembaruan... $downloadProgress%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            errorMessage?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            if (needsPermission) {
+                Text(
+                    text = "Aktifkan \"Izinkan dari sumber ini\" di Setelan, lalu kembali ke aplikasi — pemasangan otomatis dilanjutkan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                OutlinedButton(
+                    onClick = {
+                        onSuppressNextBackgroundLock()
+                        if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
+                            Toast.makeText(
+                                context,
+                                "Buka Setelan HP → Aplikasi → Bikora → Pasang aplikasi tidak dikenal.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                ) {
+                    Text("Buka Izin Pemasangan")
+                }
+            }
+
+            val apkUrl = release.apkDownloadUrl?.takeIf { ApkUpdateInstaller.isTrustedApkDownloadUrl(it) }
+            val readyCached = downloadedFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
+                ?: ApkUpdateInstaller.findValidCachedApk(context, release.apkAssetName)
+            if (apkUrl != null) {
+                Button(
+                    onClick = {
+                        if (readyCached != null) {
+                            downloadedFile = readyCached
+                            onSuppressNextBackgroundLock()
+                            when (val launch = ApkUpdateInstaller.launchApkInstaller(context, readyCached)) {
+                                is ApkInstallLaunchResult.Launched -> {
+                                    needsPermission = false
+                                    errorMessage = null
+                                }
+                                is ApkInstallLaunchResult.NeedsInstallPermission -> {
+                                    needsPermission = true
+                                    errorMessage = null
+                                }
+                                is ApkInstallLaunchResult.Error -> errorMessage = launch.message
+                            }
+                        } else if (!isDownloading) {
+                            isDownloading = true
+                            downloadProgress = 0
+                            errorMessage = null
+                            needsPermission = false
+                            coroutineScope.launch {
+                                val res = ApkUpdateInstaller.downloadApk(
+                                    context = context,
+                                    downloadUrl = apkUrl,
+                                    fileName = release.apkAssetName,
+                                    userAgentVersion = BuildConfig.VERSION_NAME,
+                                    onProgress = { pct -> downloadProgress = pct }
+                                )
+                                isDownloading = false
+                                res.onSuccess { file ->
+                                    downloadedFile = file
+                                    onSuppressNextBackgroundLock()
+                                    when (val launch = ApkUpdateInstaller.launchApkInstaller(context, file)) {
+                                        is ApkInstallLaunchResult.Launched -> needsPermission = false
+                                        is ApkInstallLaunchResult.NeedsInstallPermission -> needsPermission = true
+                                        is ApkInstallLaunchResult.Error -> errorMessage = launch.message
+                                    }
+                                }.onFailure { err ->
+                                    errorMessage = err.message ?: "Gagal mengunduh pembaruan. Pastikan internet aktif."
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isDownloading,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("btn_sheet_download_install_apk")
+                ) {
+                    Text(
+                        when {
+                            isDownloading -> "Mengunduh... $downloadProgress%"
+                            readyCached != null -> "Pasang Sekarang"
+                            else -> "Unduh & Pasang Aplikasi"
+                        }
+                    )
+                }
+            }
+
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isDownloading
+            ) {
+                Text("Nanti")
+            }
         }
     }
 }

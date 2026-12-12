@@ -48,6 +48,9 @@ enum class VehicleMode(
                 c.contains("mpv") || c.contains("sedan") || c.contains("pickup")
         }
 
+        fun isCarProfile(serial: String?, category: String?): Boolean =
+            isCarSerial(serial) || isCarCategory(category)
+
         fun resolveEffective(
             preferred: VehicleMode,
             motor: MotorEntity?,
@@ -117,6 +120,8 @@ data class AppSettings(
     val customBackgroundPath: String = "",
     val backgroundDimLevel: Float = 0.45f,
     val lastParkingSpot: ParkingSpot? = null,
+    val lastMotorProfileId: Long = -1L,
+    val lastCarProfileId: Long = -1L,
     val starterCrankMs: Int = DEFAULT_STARTER_CRANK_MS,
     val fuelPumpDelayMs: Int = DEFAULT_FUEL_PUMP_DELAY_MS,
     val lockFailedAttempts: Int = 0,
@@ -220,6 +225,8 @@ class SettingsDataStore(private val context: Context) {
         val CAR_PARKING_SAVED_AT = longPreferencesKey("car_parking_saved_at")
         val CAR_PARKING_VEHICLE_NAME = stringPreferencesKey("car_parking_vehicle_name")
         val CAR_PARKING_NOTE = stringPreferencesKey("car_parking_note")
+        val LAST_MOTOR_PROFILE_ID = longPreferencesKey("last_motor_profile_id")
+        val LAST_CAR_PROFILE_ID = longPreferencesKey("last_car_profile_id")
         val STARTER_CRANK_MS = intPreferencesKey("starter_crank_ms")
         val FUEL_PUMP_DELAY_MS = intPreferencesKey("fuel_pump_delay_ms")
         val LOCK_FAILED_ATTEMPTS = intPreferencesKey("lock_failed_attempts")
@@ -325,6 +332,8 @@ class SettingsDataStore(private val context: Context) {
             customBackgroundPath = prefs[Keys.CUSTOM_BACKGROUND_PATH] ?: "",
             backgroundDimLevel = (prefs[Keys.BACKGROUND_DIM_LEVEL] ?: 0.45f).coerceIn(0.15f, 0.85f),
             lastParkingSpot = parkingSpot,
+            lastMotorProfileId = prefs[Keys.LAST_MOTOR_PROFILE_ID] ?: -1L,
+            lastCarProfileId = prefs[Keys.LAST_CAR_PROFILE_ID] ?: -1L,
             starterCrankMs = (prefs[Keys.STARTER_CRANK_MS] ?: AppSettings.DEFAULT_STARTER_CRANK_MS)
                 .coerceIn(AppSettings.MIN_STARTER_CRANK_MS, AppSettings.MAX_STARTER_CRANK_MS),
             fuelPumpDelayMs = (prefs[Keys.FUEL_PUMP_DELAY_MS] ?: AppSettings.DEFAULT_FUEL_PUMP_DELAY_MS)
@@ -558,6 +567,17 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateVehicleMode(mode: VehicleMode) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.VEHICLE_MODE] = mode.name
+        }
+    }
+
+    suspend fun updateLastVehicleProfileId(isCar: Boolean, vehicleId: Long) {
+        if (vehicleId <= 0L) return
+        context.wifiMotorDataStore.edit { prefs ->
+            if (isCar) {
+                prefs[Keys.LAST_CAR_PROFILE_ID] = vehicleId
+            } else {
+                prefs[Keys.LAST_MOTOR_PROFILE_ID] = vehicleId
+            }
         }
     }
 

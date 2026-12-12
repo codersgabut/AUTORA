@@ -289,9 +289,15 @@ class WifiMotorRepository(
             }
         } else if (dao.getSelectedMotorOnce() == null) {
             dao.getFirstMotorOnce()?.let { first ->
+                val decrypted = first.withDecryptedSerial().copy(isSelected = true)
                 dao.selectMotor(first.id)
-                cachedSelectedMotor = first.withDecryptedSerial().copy(isSelected = true)
+                cachedSelectedMotor = decrypted
                 hasCachedSelectedMotor = true
+                val isCar = GarageAutoSelector.isCarProfile(decrypted)
+                settingsStore.updateLastVehicleProfileId(isCar = isCar, vehicleId = decrypted.id)
+                cachedSettings = cachedSettings?.let {
+                    if (isCar) it.copy(lastCarProfileId = decrypted.id) else it.copy(lastMotorProfileId = decrypted.id)
+                }
                 refreshWidgets()
             }
         }
@@ -300,19 +306,25 @@ class WifiMotorRepository(
     suspend fun selectMotor(motor: MotorEntity) {
         val cleanIp = motor.ipAddress.trim()
         val cleanSerial = motor.serialNumber.trim()
+        val updatedMotor = motor.copy(isSelected = true, ipAddress = cleanIp, serialNumber = cleanSerial)
+        val isCar = GarageAutoSelector.isCarProfile(updatedMotor)
         dao.selectMotor(motor.id)
-        cachedSelectedMotor = motor.copy(isSelected = true, ipAddress = cleanIp, serialNumber = cleanSerial)
+        cachedSelectedMotor = updatedMotor
         hasCachedSelectedMotor = true
         settingsStore.updateMotorConnectionSettings(
             ip = cleanIp,
             port = motor.port,
             serial = cleanSerial
         )
-        cachedSettings = cachedSettings?.copy(
-            activeIp = cleanIp,
-            activePort = motor.port,
-            deviceSerial = cleanSerial
-        )
+        settingsStore.updateLastVehicleProfileId(isCar = isCar, vehicleId = motor.id)
+        cachedSettings = cachedSettings?.let { prev ->
+            val withConn = prev.copy(
+                activeIp = cleanIp,
+                activePort = motor.port,
+                deviceSerial = cleanSerial
+            )
+            if (isCar) withConn.copy(lastCarProfileId = motor.id) else withConn.copy(lastMotorProfileId = motor.id)
+        }
         webSocketClient.updateSerial(cleanSerial)
         webSocketClient.disconnect("Motor switched", clearTarget = false)
         _liveSnapshot.value = LiveMotorButtonSnapshot()
@@ -341,8 +353,14 @@ class WifiMotorRepository(
                 previousActive.serialNumber.trim() != cleanMotor.serialNumber
 
             dao.selectMotor(savedId)
-            cachedSelectedMotor = cleanMotor.copy(id = savedId, isSelected = true)
+            val savedActive = cleanMotor.copy(id = savedId, isSelected = true)
+            cachedSelectedMotor = savedActive
             hasCachedSelectedMotor = true
+            val isCar = GarageAutoSelector.isCarProfile(savedActive)
+            settingsStore.updateLastVehicleProfileId(isCar = isCar, vehicleId = savedId)
+            cachedSettings = cachedSettings?.let { prev ->
+                if (isCar) prev.copy(lastCarProfileId = savedId) else prev.copy(lastMotorProfileId = savedId)
+            }
             if (connectionFieldsChanged) {
                 connectionChanged = true
                 settingsStore.updateMotorConnectionSettings(
@@ -633,9 +651,39 @@ class WifiMotorRepository(
         settingsStore.updateMenuLayoutStyle(style)
     }
 
-    suspend fun updateVehicleMode(mode: VehicleMode) {
+    suspend fun updateVehicleMode(mode: VehicleMode): VehicleModeSwitchOutcome {
+        val currentSelected = getSelectedMotorOnce()
+        if (currentSelected != null) {
+            val currentIsCar = GarageAutoSelector.isCarProfile(currentSelected)
+            settingsStore.updateLastVehicleProfileId(isCar = currentIsCar, vehicleId = currentSelected.id)
+            cachedSettings = cachedSettings?.let { prev ->
+                if (currentIsCar) prev.copy(lastCarProfileId = currentSelected.id)
+                else prev.copy(lastMotorProfileId = currentSelected.id)
+            }
+        }
         cachedSettings = cachedSettings?.copy(vehicleMode = mode)
         settingsStore.updateVehicleMode(mode)
+        if (mode != VehicleMode.MOTOR && mode != VehicleMode.CAR) {
+            return VehicleModeSwitchOutcome()
+        }
+        val latestSettings = cachedSettings ?: settingsStore.getSettingsOnce()
+        val allMotors = dao.getAllMotorsOnce().map { it.withDecryptedSerial() }
+        val selection = GarageAutoSelector.selectTargetProfileForMode(
+            targetMode = mode,
+            motors = allMotors,
+            currentSelected = currentSelected,
+            lastMotorProfileId = latestSettings.lastMotorProfileId,
+            lastCarProfileId = latestSettings.lastCarProfileId
+        )
+        val matched = selection.matched
+        if (matched != null && !selection.alreadyMatched) {
+            selectMotor(matched)
+        }
+        return VehicleModeSwitchOutcome(
+            switchedProfile = matched?.takeIf { !selection.alreadyMatched },
+            missingTargetProfile = selection.missingTargetProfile,
+            targetIsCar = mode == VehicleMode.CAR
+        )
     }
 
     suspend fun updateAccentTheme(accent: AccentTheme) {

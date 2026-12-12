@@ -189,6 +189,24 @@ data class CockpitDesignTokens(
     @DrawableRes val heroDrawableRes: Int
 )
 
+fun heroDrawableForMotorTheme(theme: MotorCockpitTheme): Int = when (theme) {
+    MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant
+    MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine
+    MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital
+    MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono
+    MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber
+    MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical
+}
+
+fun heroDrawableForCarTheme(theme: CarCockpitTheme): Int = when (theme) {
+    CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne
+    CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic
+    CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt
+    CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight
+    CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight
+    CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev
+}
+
 fun buildCockpitDesignTokens(
     isCarMode: Boolean,
     darkTheme: Boolean,
@@ -197,11 +215,10 @@ fun buildCockpitDesignTokens(
 ): CockpitDesignTokens {
     val pair = if (isCarMode) carPaletteFor(carTheme) else motorPaletteFor(motorTheme)
     val isHighVisGlove = !isCarMode && motorTheme == MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS
-    val heroRes = when {
-        isCarMode && darkTheme -> R.drawable.hero_car_dark
-        isCarMode -> R.drawable.hero_car_pearl
-        darkTheme -> R.drawable.hero_motor_dark
-        else -> R.drawable.hero_motor_pearl
+    val heroRes = if (isCarMode) {
+        heroDrawableForCarTheme(carTheme)
+    } else {
+        heroDrawableForMotorTheme(motorTheme)
     }
     return CockpitDesignTokens(
         isCarMode = isCarMode,

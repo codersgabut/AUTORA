@@ -22,6 +22,9 @@ interface WifiMotorDao {
     @Query("SELECT * FROM motors ORDER BY createdAt ASC LIMIT 1")
     suspend fun getFirstMotorOnce(): MotorEntity?
 
+    @Query("SELECT * FROM motors ORDER BY createdAt ASC")
+    suspend fun getAllMotorsOnce(): List<MotorEntity>
+
     @Query("SELECT COUNT(*) FROM motors")
     suspend fun getMotorCount(): Int
 

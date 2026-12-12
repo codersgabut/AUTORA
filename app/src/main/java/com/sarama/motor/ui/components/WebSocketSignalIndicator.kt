@@ -586,35 +586,28 @@ fun AnimatedSaramaBrandTitle(
     }
 
     val isUrgent = signalStatus?.isScanning == true || signalStatus?.isReconnecting == true
-    val wavePhaseState: State<Float>?
-    val crestMixState: State<Float>?
-    if (isUrgent) {
-        val transition = rememberInfiniteTransition(label = "sarama_brand_signal_wave")
-        wavePhaseState = transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = 1150,
-                    easing = LinearEasing
-                ),
-                repeatMode = RepeatMode.Restart
+    val transition = rememberInfiniteTransition(label = "sarama_brand_signal_wave")
+    val wavePhaseState = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (isUrgent) 1150 else 1900,
+                easing = LinearEasing
             ),
-            label = "sarama_brand_wave_phase"
-        )
-        crestMixState = transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "sarama_brand_crest_mix"
-        )
-    } else {
-        wavePhaseState = null
-        crestMixState = null
-    }
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sarama_brand_wave_phase"
+    )
+    val crestMixState = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "sarama_brand_crest_mix"
+    )
 
     val peakHighlightColor = if (isDark) Color.White else MaterialTheme.colorScheme.primary
     val edgeBaseColor = remember(baseColor, isDark) {
@@ -630,52 +623,35 @@ fun AnimatedSaramaBrandTitle(
         )
     }
 
-    if (wavePhaseState != null && crestMixState != null) {
-        Text(
-            text = text,
-            color = Color.White,
-            style = resolvedStyle,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = textAlign,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val phase = wavePhaseState.value
-                    val crestColor = lerp(primarySignalColor, secondarySignalColor, crestMixState.value)
-                    val spanW = size.width.coerceAtLeast(180f)
-                    val centerX = -spanW * 0.28f + phase * (spanW * 1.56f)
-                    val waveBrush = Brush.linearGradient(
-                        colors = listOf(
-                            edgeBaseColor,
-                            crestColor,
-                            peakHighlightColor,
-                            secondarySignalColor,
-                            edgeBaseColor
-                        ),
-                        start = Offset(centerX - 140f, 0f),
-                        end = Offset(centerX + 140f, size.height)
-                    )
-                    drawRect(brush = waveBrush, blendMode = BlendMode.SrcIn)
-                }
-        )
-    } else {
-        val staticBrush = remember(edgeBaseColor, primarySignalColor, peakHighlightColor) {
-            Brush.linearGradient(
-                colors = listOf(edgeBaseColor, peakHighlightColor, primarySignalColor)
-            )
-        }
-        Text(
-            text = text,
-            style = resolvedStyle.copy(brush = staticBrush),
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = textAlign,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier
-        )
-    }
+    Text(
+        text = text,
+        color = Color.White,
+        style = resolvedStyle,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = textAlign,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val phase = wavePhaseState.value
+                val crestColor = lerp(primarySignalColor, secondarySignalColor, crestMixState.value)
+                val spanW = size.width.coerceAtLeast(180f)
+                val centerX = -spanW * 0.28f + phase * (spanW * 1.56f)
+                val waveBrush = Brush.linearGradient(
+                    colors = listOf(
+                        edgeBaseColor,
+                        crestColor,
+                        peakHighlightColor,
+                        secondarySignalColor,
+                        edgeBaseColor
+                    ),
+                    start = Offset(centerX - 140f, 0f),
+                    end = Offset(centerX + 140f, size.height)
+                )
+                drawRect(brush = waveBrush, blendMode = BlendMode.SrcIn)
+            }
+    )
 }
 

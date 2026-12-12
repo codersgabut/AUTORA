@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
@@ -26,6 +27,7 @@ object ApkUpdateInstaller {
         "https://github.com/codersgabut/Bikora-Releases/releases/download/"
     )
     private const val UPDATES_DIR_NAME = "updates"
+    private const val MIN_VALID_APK_BYTES = 100L * 1024L
     private const val MAX_APK_BYTES = 150L * 1024L * 1024L
 
     private val client: OkHttpClient by lazy {
@@ -42,6 +44,35 @@ object ApkUpdateInstaller {
         return TRUSTED_DOWNLOAD_PREFIXES.any { clean.startsWith(it, ignoreCase = true) } &&
             clean.endsWith(".apk", ignoreCase = true) &&
             !clean.contains("..")
+    }
+
+    fun isTrustedRedirectHost(host: String?): Boolean {
+        val clean = host?.trim()?.lowercase().orEmpty()
+        return clean == "github.com" || clean.endsWith(".githubusercontent.com")
+    }
+
+    fun isValidApkArchiveHeader(headerBytes: ByteArray): Boolean =
+        headerBytes.size >= 4 &&
+            headerBytes[0] == 0x50.toByte() &&
+            headerBytes[1] == 0x4B.toByte() &&
+            headerBytes[2] == 0x03.toByte() &&
+            headerBytes[3] == 0x04.toByte()
+
+    fun isValidCachedApkFile(file: File?): Boolean {
+        if (file == null || !file.exists() || !file.isFile) return false
+        if (file.length() < MIN_VALID_APK_BYTES || file.length() > MAX_APK_BYTES) return false
+        return runCatching {
+            val header = ByteArray(4)
+            val read = FileInputStream(file).use { it.read(header) }
+            read == 4 && isValidApkArchiveHeader(header)
+        }.getOrDefault(false)
+    }
+
+    fun findValidCachedApk(context: Context, fileName: String?): File? {
+        if (fileName.isNullOrBlank()) return null
+        val updatesDir = File(context.cacheDir, UPDATES_DIR_NAME)
+        val candidate = File(updatesDir, sanitizeApkFileName(fileName))
+        return candidate.takeIf { isValidCachedApkFile(it) }
     }
 
     fun sanitizeApkFileName(rawName: String?): String {
@@ -69,16 +100,20 @@ object ApkUpdateInstaller {
 
         runCatching {
             val updatesDir = File(context.cacheDir, UPDATES_DIR_NAME).apply { mkdirs() }
-            updatesDir.listFiles()?.forEach { old ->
-                if (old.isFile && old.name.endsWith(".apk", ignoreCase = true)) {
-                    old.delete()
-                }
-            }
-
             val safeName = sanitizeApkFileName(fileName)
             val tempFile = File(updatesDir, "$safeName.part")
             val finalFile = File(updatesDir, safeName)
-            if (tempFile.exists()) tempFile.delete()
+
+            if (isValidCachedApkFile(finalFile)) {
+                onProgress(100)
+                return@runCatching finalFile
+            }
+
+            updatesDir.listFiles()?.forEach { old ->
+                if (old.isFile && (old.name.endsWith(".apk", ignoreCase = true) || old.name.endsWith(".part", ignoreCase = true))) {
+                    old.delete()
+                }
+            }
 
             val request = Request.Builder()
                 .url(downloadUrl)
@@ -87,11 +122,19 @@ object ApkUpdateInstaller {
                 .build()
 
             client.newCall(request).execute().use { response ->
+                val finalHost = response.request.url.host
+                if (!isTrustedRedirectHost(finalHost)) {
+                    throw IllegalStateException("Tautan unduhan pembaruan keluar dari layanan resmi GitHub.")
+                }
                 if (!response.isSuccessful) {
                     throw IllegalStateException("Gagal mengunduh pembaruan (HTTP ${response.code}). Coba lagi nanti.")
                 }
                 val body = response.body
                     ?: throw IllegalStateException("File pembaruan kosong.")
+                val contentType = body.contentType()?.toString()?.lowercase().orEmpty()
+                if (contentType.contains("text/html")) {
+                    throw IllegalStateException("Respons unduhan berupa halaman web, bukan file APK. Pastikan internet aktif.")
+                }
                 val totalBytes = body.contentLength()
                 if (totalBytes > MAX_APK_BYTES) {
                     throw IllegalStateException("Ukuran file pembaruan melebihi batas aman.")
@@ -110,17 +153,24 @@ object ApkUpdateInstaller {
                                 throw IllegalStateException("Ukuran file pembaruan melebihi batas aman.")
                             }
                             output.write(buffer, 0, read)
-                            if (totalBytes > 0) {
-                                val pct = ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                if (pct != lastReported) {
-                                    lastReported = pct
-                                    onProgress(pct)
-                                }
+                            val pct = if (totalBytes > 0L) {
+                                ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 99)
+                            } else {
+                                ((downloaded / (80L * 1024L)).toInt()).coerceIn(1, 95)
+                            }
+                            if (pct != lastReported) {
+                                lastReported = pct
+                                onProgress(pct)
                             }
                         }
                         output.flush()
                     }
                 }
+            }
+
+            if (!isValidCachedApkFile(tempFile)) {
+                tempFile.delete()
+                throw IllegalStateException("File APK yang diunduh tidak valid atau terpotong. Silakan coba lagi.")
             }
 
             if (finalFile.exists()) finalFile.delete()
@@ -134,26 +184,42 @@ object ApkUpdateInstaller {
     }
 
     fun launchApkInstaller(context: Context, apkFile: File): ApkInstallLaunchResult {
-        if (!apkFile.exists() || apkFile.length() <= 0L) {
-            return ApkInstallLaunchResult.Error("File pembaruan tidak ditemukan. Silakan unduh ulang.")
+        if (!isValidCachedApkFile(apkFile)) {
+            return ApkInstallLaunchResult.Error("File pembaruan tidak ditemukan atau rusak. Silakan unduh ulang.")
         }
         if (!context.packageManager.canRequestPackageInstalls()) {
             return ApkInstallLaunchResult.NeedsInstallPermission
         }
-        return runCatching {
-            val uri = FileProvider.getUriForFile(
+        val uri = runCatching {
+            FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
                 apkFile
             )
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-            ApkInstallLaunchResult.Launched
         }.getOrElse {
+            return ApkInstallLaunchResult.Error("Gagal menyiapkan berkas pemasangan aplikasi.")
+        }
+
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(viewIntent) }.isSuccess) {
+            return ApkInstallLaunchResult.Launched
+        }
+
+        @Suppress("DEPRECATION")
+        val installFallback = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            data = uri
+            putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+            putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return if (runCatching { context.startActivity(installFallback) }.isSuccess) {
+            ApkInstallLaunchResult.Launched
+        } else {
             ApkInstallLaunchResult.Error("Tidak dapat membuka pemasang aplikasi di perangkat ini.")
         }
     }

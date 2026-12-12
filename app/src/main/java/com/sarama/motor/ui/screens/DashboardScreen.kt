@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +50,7 @@ import com.sarama.motor.data.MotorAction
 import com.sarama.motor.data.MotorEntity
 import com.sarama.motor.network.DynamicFeatureItem
 import com.sarama.motor.ui.components.GloveCockpitView
+import com.sarama.motor.ui.components.InAppUpdateSheet
 import com.sarama.motor.ui.components.LowBatterySafeguardBanner
 import com.sarama.motor.ui.components.QuickMotorPickerSheet
 import com.sarama.motor.ui.components.QuickParkingSheet
@@ -105,6 +109,8 @@ fun DashboardScreen(
     onCycleThemeStyle: () -> Unit = {},
     onSaveCarAuxConfig: (com.sarama.motor.data.AuxChannelConfig, com.sarama.motor.data.AuxChannelConfig) -> Unit = { _, _ -> },
     onToggleValetMode: () -> Unit = {},
+    onSuppressNextBackgroundLock: () -> Unit = {},
+    onDismissAppUpdateBanner: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -177,6 +183,7 @@ fun DashboardScreen(
     var showMotorPickerSheet by remember { mutableStateOf(false) }
     var showWarmUpSheet by remember { mutableStateOf(false) }
     var showParkingSheet by remember { mutableStateOf(false) }
+    var showAppUpdateSheet by remember { mutableStateOf(false) }
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var lastDockUiTapAtMs by remember { mutableStateOf(0L) }
@@ -349,6 +356,7 @@ fun DashboardScreen(
                             }
                         },
                         onSaveCarAuxConfig = onSaveCarAuxConfig,
+                        onOpenMotorsScreen = onOpenMotorsScreen,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
 
@@ -382,6 +390,54 @@ fun DashboardScreen(
                                 },
                                 onDismiss = onDismissAlarmAlert
                             )
+                        }
+                    }
+
+                    val availableUpdate = uiState.availableAppUpdate
+                    if (availableUpdate != null && !uiState.appUpdateBannerDismissed) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .minimumInteractiveComponentSize()
+                                .clip(DashboardBannerShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .clickable { showAppUpdateSheet = true }
+                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
+                                .testTag("banner_in_app_update"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Pembaruan Aplikasi",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Pembaruan Aplikasi v${availableUpdate.normalizedVersion}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "Ketuk untuk unduh & pasang langsung di aplikasi",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            IconButton(
+                                onClick = onDismissAppUpdateBanner,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Tutup info pembaruan",
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
 
@@ -492,6 +548,7 @@ fun DashboardScreen(
     if (showMotorPickerSheet) {
         QuickMotorPickerSheet(
             motors = uiState.motors,
+            isCarMode = uiState.isCarMode,
             globalSerialFallback = uiState.settings.deviceSerial,
             onSelectMotor = onSelectMotor,
             onManageMotors = onOpenMotorsScreen,
@@ -501,7 +558,7 @@ fun DashboardScreen(
 
     if (showWarmUpSheet) {
         WarmUpDurationSheet(
-            motorName = activeMotor?.name ?: "Bikora SmartKey",
+            motorName = uiState.matchingSelectedMotor?.name ?: if (uiState.isCarMode) "AUTORA PRO" else "Bikora SmartKey",
             onStartWarmUp = onStartWarmUp,
             onDismiss = { showWarmUpSheet = false }
         )
@@ -517,6 +574,15 @@ fun DashboardScreen(
             onUpdateParkingNote = onUpdateParkingNote,
             onClearParkingSpot = onClearParkingSpot,
             onDismiss = { showParkingSheet = false }
+        )
+    }
+
+    val updateReleaseForSheet = uiState.availableAppUpdate
+    if (showAppUpdateSheet && updateReleaseForSheet != null) {
+        InAppUpdateSheet(
+            release = updateReleaseForSheet,
+            onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
+            onDismiss = { showAppUpdateSheet = false }
         )
     }
 

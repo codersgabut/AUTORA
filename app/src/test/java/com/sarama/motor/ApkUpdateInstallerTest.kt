@@ -61,4 +61,23 @@ class ApkUpdateInstallerTest {
             ApkUpdateInstaller.sanitizeApkFileName("update file")
         )
     }
+
+    @Test
+    fun isTrustedRedirectHost_acceptsOnlyGitHubHosts() {
+        assertTrue(ApkUpdateInstaller.isTrustedRedirectHost("github.com"))
+        assertTrue(ApkUpdateInstaller.isTrustedRedirectHost("objects.githubusercontent.com"))
+        assertTrue(ApkUpdateInstaller.isTrustedRedirectHost("release-assets.githubusercontent.com"))
+        assertFalse(ApkUpdateInstaller.isTrustedRedirectHost("evil-github.com"))
+        assertFalse(ApkUpdateInstaller.isTrustedRedirectHost(""))
+        assertFalse(ApkUpdateInstaller.isTrustedRedirectHost(null))
+    }
+
+    @Test
+    fun isValidApkArchiveHeader_acceptsZipMagicAndRejectsHtmlErrorPages() {
+        val validZip = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00)
+        val htmlPage = "<!DOCTYPE html><html>".encodeToByteArray()
+        assertTrue(ApkUpdateInstaller.isValidApkArchiveHeader(validZip))
+        assertFalse(ApkUpdateInstaller.isValidApkArchiveHeader(htmlPage))
+        assertFalse(ApkUpdateInstaller.isValidApkArchiveHeader(byteArrayOf(0x50, 0x4B)))
+    }
 }
