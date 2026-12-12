@@ -141,4 +141,28 @@ class ConcurrentWifiHotspotTest {
             LocalSubnetBinder.findMatchingLocalBindIp("10.152.10.9", cidrs, wifiIps)
         )
     }
+
+    @Test
+    fun classifyLocalInterfaces_excludesTapVpnAndCaptiveSubstringFalsePositive() {
+        val snapshot = LocalIpScanner.classifyLocalInterfaces(
+            interfaceIps = listOf(
+                "wlan0" to "192.168.1.15",
+                "tap0" to "10.8.0.2",
+                "captive0" to "10.9.0.2"
+            ),
+            hasWifiTransport = true,
+            wifiClientIps = setOf("192.168.1.15"),
+            cellularOrVpnIps = emptySet(),
+            activeWifiLinkIpv4 = "192.168.1.15"
+        )
+        assertFalse(snapshot.ownIps.contains("10.8.0.2"))
+        // Only tap0 is excluded as virtual/VPN; captive0 must not crash or trigger explicit AP priority
+        assertTrue(
+            LocalSubnetBinder.findMatchingLocalBindIp(
+                targetIp = "10.9.0.5",
+                localCidrs = listOf(LocalInterfaceCidr("captive0", "10.9.0.2", 24, isExplicitAp = false)),
+                wifiClientIps = emptySet()
+            ) == "10.9.0.2"
+        )
+    }
 }

@@ -73,8 +73,9 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
             }
             false -> {
                 dismissPendingVoiceShutdown()
+                val vehicleWord = if (uiState.value.isCarMode) "mobil" else "motor"
                 transientState.update {
-                    it.copy(pendingTtsAnnouncement = "Baik, mesin motor tetap menyala.")
+                    it.copy(pendingTtsAnnouncement = "Baik, mesin $vehicleWord tetap menyala.")
                 }
                 return
             }
@@ -110,13 +111,15 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
             customStartPhrase = snapshot.settings.voiceStartCommand,
             customStopPhrase = snapshot.settings.voiceStopCommand,
             customStartReply = snapshot.settings.voiceStartReply,
-            customStopReply = snapshot.settings.voiceStopReply
+            customStopReply = snapshot.settings.voiceStopReply,
+            isCarMode = snapshot.isCarMode
         )
         if (matched != null) {
             val (action, reply) = matched
             voiceErrorCount = 0
             if (action != MotorAction.STATUS && !snapshot.isModuleConnected && !snapshot.isWebSocketConnected) {
-                val offlineVoiceMsg = "Perangkat motor belum terhubung. Sambungkan terlebih dahulu untuk menjalankan perintah."
+                val vehicleWord = if (snapshot.isCarMode) "mobil" else "motor"
+                val offlineVoiceMsg = "Perangkat $vehicleWord belum terhubung. Sambungkan terlebih dahulu untuk menjalankan perintah."
                 transientState.update { it.copy(pendingTtsAnnouncement = offlineVoiceMsg) }
                 notifyModuleNotConnected(offlineVoiceMsg)
                 return
@@ -180,13 +183,22 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
                 }
                 return
             }
-            if (action == MotorAction.IGNITION_OFF && snapshot.warmUpTimer.isRunning) {
+            if ((action == MotorAction.IGNITION_OFF ||
+                    action == MotorAction.CAR_ENGINE_STOP ||
+                    action == MotorAction.CAR_KONTAK_OFF) &&
+                snapshot.warmUpTimer.isRunning
+            ) {
                 warmUpEndElapsedMs = 0L
                 warmUpJob?.cancel()
                 warmUpJob = null
                 transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
             }
-            if (action == MotorAction.IGNITION_OFF || action == MotorAction.MODE_AMAN) {
+            if (action == MotorAction.IGNITION_OFF ||
+                action == MotorAction.MODE_AMAN ||
+                action == MotorAction.CAR_ENGINE_STOP ||
+                action == MotorAction.CAR_KONTAK_OFF ||
+                action == MotorAction.CAR_MODE_AMAN
+            ) {
                 transientState.update { it.copy(pendingVoiceShutdownConfirmation = null) }
             }
             voiceActionJob?.cancel()
@@ -247,7 +259,8 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
         decision.appActions.forEach { appAction ->
             executeVoiceAppAction(appAction)
         }
-        val offlineVoiceMsg = "Perangkat motor belum terhubung. Sambungkan terlebih dahulu untuk menjalankan perintah."
+        val vehicleWord = if (snapshot.isCarMode) "mobil" else "motor"
+        val offlineVoiceMsg = "Perangkat $vehicleWord belum terhubung. Sambungkan terlebih dahulu untuk menjalankan perintah."
         transientState.update {
             it.copy(
                 pendingVoiceSleepConfirmation = false,
@@ -377,7 +390,7 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
             val preStatusActions = immediateActions.filterNot { it == MotorAction.STATUS }
             voiceActionJob = viewModelScope.launch {
                 preStatusActions.forEachIndexed { index, action ->
-                    if (action == MotorAction.DIRECT_START) {
+                    if (action == MotorAction.DIRECT_START || action == MotorAction.CAR_ENGINE_START) {
                         emitCommandFeedback(
                             message = "Kontak menyala — tunggu pompa bensin sebelum starter",
                             isError = false
@@ -411,7 +424,7 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
             voiceActionJob = viewModelScope.launch {
                 var allSucceeded = true
                 immediateActions.forEachIndexed { index, action ->
-                    if (action == MotorAction.DIRECT_START) {
+                    if (action == MotorAction.DIRECT_START || action == MotorAction.CAR_ENGINE_START) {
                         emitCommandFeedback(
                             message = "Kontak menyala — tunggu pompa bensin sebelum starter",
                             isError = false
@@ -625,6 +638,12 @@ private suspend fun WifiMotorViewModel.buildFreshVoiceContextSnapshot(
     val hasHotspotOrWifi = local.localNetwork.isHotspotActive ||
         local.localNetwork.isWifiConnected ||
         local.localNetwork.allLocalSubnets.isNotEmpty()
+    val effectiveIsCarMode = com.sarama.motor.data.VehicleMode.resolveEffective(
+        preferred = effectiveSettings.vehicleMode,
+        motor = motor,
+        liveVehicleType = repository.liveSnapshot.value.detectedVehicleType,
+        deviceSerialFallback = effectiveSettings.deviceSerial
+    ) == com.sarama.motor.data.VehicleMode.CAR
 
     return OfflineMotorVoiceContext(
         motorName = motor?.name ?: "Bikora SmartKey",
@@ -661,7 +680,9 @@ private suspend fun WifiMotorViewModel.buildFreshVoiceContextSnapshot(
         brandModel = motor?.brandModel.orEmpty(),
         dynamicGauges = mergedHandshake?.gauges.orEmpty(),
         alarmVibrationAlert = local.alarmVibrationAlert,
-        authErrorMessage = authErrorMessage
+        authErrorMessage = authErrorMessage,
+        isCarMode = effectiveIsCarMode,
+        hasSeatActuator = motor?.hasSeatActuator ?: !effectiveIsCarMode
     )
 }
 

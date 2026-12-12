@@ -56,11 +56,23 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 val activeSerial = motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial
                 val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
                 val title = motor?.name ?: context.getString(R.string.widget_title)
-                val showSeat = motor?.hasSeatActuator ?: false
                 var snap = repo.liveSnapshot.value
+                val isCarMode = com.sarama.motor.data.VehicleMode.resolveEffective(
+                    preferred = settings.vehicleMode,
+                    motor = motor,
+                    liveVehicleType = snap.detectedVehicleType,
+                    deviceSerialFallback = settings.deviceSerial
+                ) == com.sarama.motor.data.VehicleMode.CAR
+                val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
+                val bleAuthed = repo.isBleConnectedAndAuthed()
                 val wsConnected = ipLabel.isNotBlank() && repo.isWebSocketConnectedTo(ipLabel)
                 var isLiveSnapshotFresh = snap.updatedAtMs > 0L &&
-                    (wsConnected || (nowMs - snap.updatedAtMs) < 30_000L)
+                    (bleAuthed || wsConnected || (nowMs - snap.updatedAtMs) < 30_000L)
+                val resolvedFixedAction = when (fixedMotorAction) {
+                    MotorAction.IGNITION_ON -> if (isCarMode) MotorAction.CAR_KONTAK_ON else MotorAction.IGNITION_ON
+                    MotorAction.IGNITION_OFF -> if (isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                    else -> fixedMotorAction
+                }
 
                 fun pushWidgetStatus(text: String, color: Int) {
                     MotorWidgetProvider.updateAllWidgetsNow(
@@ -69,6 +81,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                         ipLabel = ipLabel,
                         showSeatButton = showSeat,
                         snapshot = repo.liveSnapshot.value,
+                        isCarMode = isCarMode,
                         overrideStatusText = text,
                         overrideStatusColor = color
                     )
@@ -80,11 +93,11 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 }
 
                 val appLockEnforced = settings.requireAppPin && settings.hasAnyAppLockCredential
-                if (appLockEnforced && (isStarterCrank || fixedMotorAction == MotorAction.IGNITION_ON || fixedMotorAction == MotorAction.SEAT)) {
+                if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
                     pushWidgetStatus("Kunci Aplikasi Aktif", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
-                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || fixedMotorAction == MotorAction.IGNITION_ON)) {
+                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
                     pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
@@ -95,7 +108,8 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
 
                 val netSnap = repo.inspectLocalNetwork()
                 val activePort = motor?.port ?: settings.activePort
-                val hostTrustedOnCurrentNet = wsConnected ||
+                val hostTrustedOnCurrentNet = bleAuthed ||
+                    wsConnected ||
                     netSnap.isHotspotActive ||
                     (netSnap.hasLocalLan && ipLabel.isNotBlank() && repo.isGenuineSmartKeyModule(ipLabel, activePort, timeoutMs = 600))
                 if (!hostTrustedOnCurrentNet) {
@@ -113,6 +127,37 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                         return@launch
                     }
                     try {
+                        if (isCarMode) {
+                            if (isLiveSnapshotFresh && snap.ignitionOn && snap.engineStartedInCycle && !snap.lockModeAman) {
+                                pushWidgetStatus(
+                                    "Mobil Sudah Hidup",
+                                    ContextCompat.getColor(context, R.color.widget_safe_accent)
+                                )
+                            } else {
+                                pushWidgetStatus("Menghidupkan…", ContextCompat.getColor(context, R.color.widget_warning))
+                                when (
+                                    val carStartResult = repo.executeAction(
+                                        action = MotorAction.CAR_ENGINE_START,
+                                        overrideTimeoutMs = 2500,
+                                        allowMdnsFallback = true
+                                    )
+                                ) {
+                                    is MotorCommandResult.Success -> pushWidgetStatus(
+                                        "Mobil Hidup",
+                                        ContextCompat.getColor(context, R.color.widget_safe_accent)
+                                    )
+                                    is MotorCommandResult.Failure -> {
+                                        val errText = when (carStartResult.statusCode) {
+                                            401, 404 -> "Kode ditolak"
+                                            429 -> "Terkunci 20 dtk"
+                                            else -> "Terputus"
+                                        }
+                                        pushWidgetStatus(errText, ContextCompat.getColor(context, R.color.widget_danger))
+                                    }
+                                }
+                            }
+                            return@launch
+                        }
                         if (isLiveSnapshotFresh && !snap.ignitionOn) {
                             pushWidgetStatus("Kontak Belum ON", ContextCompat.getColor(context, R.color.widget_warning))
                             return@launch
@@ -199,21 +244,24 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 val motorAction = if (isToggleSecurity) {
                     // Fail-safe toggle: unlock to Mode Normal when confirmed parked & locked; otherwise lock safely to Mode Aman.
                     if (isLiveSnapshotFresh && snap.lockModeAman && !snap.ignitionOn) {
-                        MotorAction.MODE_NORMAL
+                        if (isCarMode) MotorAction.CAR_MODE_NORMAL else MotorAction.MODE_NORMAL
                     } else {
-                        MotorAction.MODE_AMAN
+                        if (isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN
                     }
                 } else {
-                    fixedMotorAction!!
+                    resolvedFixedAction!!
                 }
 
-                if (appLockEnforced && motorAction == MotorAction.MODE_NORMAL) {
+                if (appLockEnforced && (motorAction == MotorAction.MODE_NORMAL || motorAction == MotorAction.CAR_MODE_NORMAL)) {
                     pushWidgetStatus("Buka di Aplikasi", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
 
                 val blockedStatusText = when {
-                    isLiveSnapshotFresh && motorAction == MotorAction.IGNITION_ON && snap.ignitionOn && !snap.lockModeAman ->
+                    isLiveSnapshotFresh &&
+                        (motorAction == MotorAction.IGNITION_ON || motorAction == MotorAction.CAR_KONTAK_ON) &&
+                        snap.ignitionOn &&
+                        !snap.lockModeAman ->
                         "Kontak Sudah ON"
                     else -> null
                 }
@@ -224,11 +272,11 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     when (val result = repo.executeAction(motorAction, allowMdnsFallback = true)) {
                         is MotorCommandResult.Success -> {
                             val shortLabel = when (motorAction) {
-                                MotorAction.MODE_AMAN -> "Mode Aman"
-                                MotorAction.MODE_NORMAL -> "Mode Normal"
+                                MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> "Mode Aman"
+                                MotorAction.MODE_NORMAL, MotorAction.CAR_MODE_NORMAL -> "Mode Normal"
                                 else -> motorAction.label
                             }
-                            val accent = if (motorAction == MotorAction.MODE_NORMAL) {
+                            val accent = if (motorAction == MotorAction.MODE_NORMAL || motorAction == MotorAction.CAR_MODE_NORMAL) {
                                 ContextCompat.getColor(context, R.color.widget_info)
                             } else {
                                 ContextCompat.getColor(context, R.color.widget_safe_accent)

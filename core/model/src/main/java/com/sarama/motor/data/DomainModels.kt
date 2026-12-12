@@ -27,21 +27,6 @@ enum class AccentTheme(
     }
 }
 
-enum class ShakeSensitivity(
-    val label: String,
-    val description: String,
-    val thresholdMps2: Float
-) {
-    LOW("Rendah", "Perlu goyangan kuat & tegas • sangat aman di saku/jalan berlubang", 26.0f),
-    MEDIUM("Sedang", "Standar harian • goyangan bolak-balik mantap", 19.0f),
-    HIGH("Tinggi", "Responsif • goyangan ringan langsung aktif", 13.5f);
-
-    companion object {
-        fun fromStored(value: String?): ShakeSensitivity =
-            entries.firstOrNull { it.name == value } ?: MEDIUM
-    }
-}
-
 @Immutable
 data class ParkingSpot(
     val latitude: Double,

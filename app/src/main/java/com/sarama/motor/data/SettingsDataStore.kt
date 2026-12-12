@@ -113,8 +113,6 @@ data class AppSettings(
     val keepScreenOn: Boolean = false,
     val autoReconnectEnabled: Boolean = true,
     val backgroundDiscoveryEnabled: Boolean = true,
-    val shakeToControlEnabled: Boolean = false,
-    val shakeSensitivity: ShakeSensitivity = ShakeSensitivity.MEDIUM,
     val floatingServiceRunning: Boolean = false,
     val customBackgroundPath: String = "",
     val backgroundDimLevel: Float = 0.45f,
@@ -207,8 +205,6 @@ class SettingsDataStore(private val context: Context) {
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val AUTO_RECONNECT_ENABLED = booleanPreferencesKey("auto_reconnect_enabled")
         val BACKGROUND_DISCOVERY_ENABLED = booleanPreferencesKey("background_discovery_enabled")
-        val SHAKE_TO_CONTROL_ENABLED = booleanPreferencesKey("shake_to_control_enabled")
-        val SHAKE_SENSITIVITY = stringPreferencesKey("shake_sensitivity")
         val FLOATING_RUNNING = booleanPreferencesKey("floating_running")
         val CUSTOM_BACKGROUND_PATH = stringPreferencesKey("custom_background_path")
         val BACKGROUND_DIM_LEVEL = floatPreferencesKey("background_dim_level")
@@ -325,8 +321,6 @@ class SettingsDataStore(private val context: Context) {
             keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
             autoReconnectEnabled = prefs[Keys.AUTO_RECONNECT_ENABLED] ?: true,
             backgroundDiscoveryEnabled = prefs[Keys.BACKGROUND_DISCOVERY_ENABLED] ?: true,
-            shakeToControlEnabled = prefs[Keys.SHAKE_TO_CONTROL_ENABLED] ?: false,
-            shakeSensitivity = ShakeSensitivity.fromStored(prefs[Keys.SHAKE_SENSITIVITY]),
             floatingServiceRunning = prefs[Keys.FLOATING_RUNNING] ?: false,
             customBackgroundPath = prefs[Keys.CUSTOM_BACKGROUND_PATH] ?: "",
             backgroundDimLevel = (prefs[Keys.BACKGROUND_DIM_LEVEL] ?: 0.45f).coerceIn(0.15f, 0.85f),
@@ -608,18 +602,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateBackgroundDiscoveryEnabled(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.BACKGROUND_DISCOVERY_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateShakeToControlEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.SHAKE_TO_CONTROL_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateShakeSensitivity(sensitivity: ShakeSensitivity) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.SHAKE_SENSITIVITY] = sensitivity.name
         }
     }
 

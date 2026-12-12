@@ -11,7 +11,6 @@ import com.sarama.motor.data.AutoLockDelay
 import com.sarama.motor.data.MotorAction
 import com.sarama.motor.data.MotorEntity
 import com.sarama.motor.data.NavMenuPosition
-import com.sarama.motor.data.ShakeSensitivity
 import com.sarama.motor.data.WifiMotorRepository
 import com.sarama.motor.network.DynamicFeatureItem
 import com.sarama.motor.network.EspHandshakeConfig
@@ -725,80 +724,6 @@ class WifiMotorViewModel(
 
     fun setVibrationSensorEnabled(enabled: Boolean) {
         executeAction(if (enabled) MotorAction.VIBRATION_SENSOR_ON else MotorAction.VIBRATION_SENSOR_OFF)
-    }
-
-    fun toggleShakeToControl(enabled: Boolean) {
-        if (uiState.value.settings.shakeToControlEnabled == enabled) return
-        viewModelScope.launch {
-            repository.updateShakeToControlEnabled(enabled)
-            emitCommandFeedback(
-                message = if (enabled) {
-                    "Goyang HP diaktifkan: goyang 2x cepat untuk Hidup / Mati mesin (nonaktif saat Mode Stang)"
-                } else {
-                    "Goyang HP dimatikan"
-                },
-                isError = false
-            )
-        }
-    }
-
-    fun setShakeSensitivity(sensitivity: ShakeSensitivity) {
-        if (uiState.value.settings.shakeSensitivity == sensitivity) return
-        viewModelScope.launch {
-            repository.updateShakeSensitivity(sensitivity)
-            emitCommandFeedback(
-                message = "Sensitivitas Goyang HP: ${sensitivity.label} (${sensitivity.description})",
-                isError = false
-            )
-        }
-    }
-
-    fun onShakeGestureDetected() {
-        val state = uiState.value
-        if (!state.settings.shakeToControlEnabled || !state.isPinUnlocked || state.gloveModeActive) return
-        val current = transientState.value
-        if (current.isStarterPressed || directStartInFlight || activeCommandCount > 0) return
-
-        val nowMs = System.currentTimeMillis()
-        val lastShakeAt = lastToggleAtByGroup["shake"] ?: 0L
-        if ((nowMs - lastShakeAt) < SHAKE_COOLDOWN_MS) return
-        lastToggleAtByGroup["shake"] = nowMs
-
-        if (!current.isModuleConnected && !current.isWebSocketConnected) {
-            notifyModuleNotConnected(
-                "Perangkat kendaraan belum terhubung. Sambungkan terlebih dahulu untuk menjalankan perintah."
-            )
-            return
-        }
-
-        if (current.ignitionOn) {
-            if (current.warmUpTimer.isRunning) {
-                warmUpJob?.cancel()
-                warmUpJob = null
-                transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
-            }
-            emitCommandFeedback(
-                message = "Goyang HP terdeteksi: Mematikan kendaraan...",
-                isError = false
-            )
-            executeAction(if (state.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF)
-        } else if (uiState.value.settings.fingerprintMotorControlEnabled) {
-            emitCommandFeedback(
-                message = "Gunakan tombol Sidik Jari untuk menyalakan kendaraan.",
-                isError = false
-            )
-        } else if (state.selectedMotor?.isManualTransmission == true) {
-            emitCommandFeedback(
-                message = "Transmisi Manual: pastikan gigi Netral & hidupkan starter lewat layar kokpit.",
-                isError = true
-            )
-        } else {
-            emitCommandFeedback(
-                message = "Goyang HP terdeteksi: Menghidupkan kendaraan...",
-                isError = false
-            )
-            executeAction(if (state.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START)
-        }
     }
 
     // --- Pemanasan Mesin & Lokasi Parkir ---
@@ -1788,7 +1713,6 @@ class WifiMotorViewModel(
         const val FIND_MOTOR_COOLDOWN_MS = 1400L
         const val SEAT_COOLDOWN_MS = 1300L
         const val TOGGLE_COOLDOWN_MS = 380L
-        const val SHAKE_COOLDOWN_MS = 2200L
         const val STARTER_RESTART_HOLD_DELAY_MS = 650L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
@@ -1830,7 +1754,9 @@ class WifiMotorViewModel(
             MotorAction.JARAK_PLUS -> "jarak_plus"
             MotorAction.JARAK_MIN -> "jarak_min"
             MotorAction.FIND_MOTOR -> "find_motor"
-            MotorAction.DIRECT_START, MotorAction.ENGINE_START -> "direct_start"
+            MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START -> "direct_start"
+            MotorAction.CAR_LOCK -> "car_lock"
+            MotorAction.CAR_UNLOCK -> "car_unlock"
             else -> null
         }
 

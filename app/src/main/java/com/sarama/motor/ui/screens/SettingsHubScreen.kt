@@ -85,7 +85,6 @@ import com.sarama.motor.data.AppLockMethod
 import com.sarama.motor.data.AppThemeMode
 import com.sarama.motor.data.AutoLockDelay
 import com.sarama.motor.data.NavMenuPosition
-import com.sarama.motor.data.ShakeSensitivity
 import com.sarama.motor.data.rememberMotorPhotoBitmap
 import com.sarama.motor.network.BiometricAuthHelper
 import com.sarama.motor.network.BiometricAvailability
@@ -140,8 +139,6 @@ private enum class ProtectedSettingsAction(
 fun SettingsHubScreen(
     uiState: WifiMotorUiState,
     onToggleAutoReconnect: (Boolean) -> Unit,
-    onToggleShakeToControl: (Boolean) -> Unit = {},
-    onSelectShakeSensitivity: (ShakeSensitivity) -> Unit = {},
     onRequestAddQuickTile: () -> Unit,
     onToggleRequirePin: (Boolean) -> Unit,
     onToggleBiometricUnlock: (Boolean) -> Unit,

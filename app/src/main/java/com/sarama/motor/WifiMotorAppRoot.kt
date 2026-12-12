@@ -82,7 +82,6 @@ import androidx.navigation.compose.rememberNavController
 import com.sarama.motor.data.AppLockMethod
 import com.sarama.motor.data.LocalPhotoHelper
 import com.sarama.motor.network.ParkingLocationHelper
-import com.sarama.motor.network.ShakeControlDetector
 import com.sarama.motor.ui.components.ConnectionStatusToastOverlay
 import com.sarama.motor.service.FloatingControlService
 import com.sarama.motor.service.MotorDiscoveryService
@@ -201,37 +200,6 @@ internal fun WifiMotorAppRoot(
             if (!FloatingControlService.isRunning) {
                 viewModel.stopAutoReconnectLoop()
             }
-        }
-    }
-
-    // Shake to Control / Shake Gesture Automation (2x goyang cepat anti-lubang -> Hidup / Mati, nonaktif saat Mode Stang)
-    val shakeDetector = remember(context) {
-        ShakeControlDetector(context) {
-            viewModel.onShakeGestureDetected()
-        }
-    }
-    LaunchedEffect(uiState.settings.shakeSensitivity) {
-        shakeDetector.setThresholdMps2(uiState.settings.shakeSensitivity.thresholdMps2)
-    }
-    // Fitur Goyang HP dihapus demi standar keselamatan OEM & hemat baterai (zero accelerometer polling)
-    val shakeActive = false
-    DisposableEffect(lifecycleOwner, shakeActive) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> if (shakeActive) shakeDetector.start()
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> shakeDetector.stop()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        if (shakeActive && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            shakeDetector.start()
-        } else {
-            shakeDetector.stop()
-        }
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            shakeDetector.stop()
         }
     }
 
@@ -1069,8 +1037,6 @@ internal fun WifiMotorAppRoot(
                             SettingsHubScreen(
                                 uiState = uiState,
                                 onToggleAutoReconnect = viewModel::toggleAutoReconnect,
-                                onToggleShakeToControl = viewModel::toggleShakeToControl,
-                                onSelectShakeSensitivity = viewModel::setShakeSensitivity,
                                 onRequestAddQuickTile = onRequestAddQuickTileStable,
                                 onToggleRequirePin = viewModel::toggleRequireAppPin,
                                 onToggleBiometricUnlock = viewModel::toggleBiometricUnlock,

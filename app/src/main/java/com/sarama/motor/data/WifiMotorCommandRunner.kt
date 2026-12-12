@@ -312,11 +312,18 @@ internal class WifiMotorCommandRunner(
         if (isBackgroundPoll && moduleCommandMutex.isLocked) {
             return MotorCommandResult.Failure("Lewati sinkron latar saat perintah aktif")
         }
-        if (action == MotorAction.IGNITION_OFF || action == MotorAction.MODE_AMAN || action == MotorAction.SLEEP) {
+        if (action == MotorAction.IGNITION_OFF ||
+            action == MotorAction.MODE_AMAN ||
+            action == MotorAction.SLEEP ||
+            action == MotorAction.CAR_ENGINE_STOP ||
+            action == MotorAction.CAR_KONTAK_OFF ||
+            action == MotorAction.CAR_MODE_AMAN
+        ) {
             liveSnapshot.value = liveSnapshot.value.copy(engineStartedInCycle = false)
         }
-        if (action == MotorAction.DIRECT_START) {
+        if (action == MotorAction.DIRECT_START || action == MotorAction.CAR_ENGINE_START) {
             return executeSafeDirectStart(
+                action = action,
                 triggerHaptic = triggerHaptic,
                 overrideIp = overrideIp,
                 overridePort = overridePort,
@@ -337,6 +344,7 @@ internal class WifiMotorCommandRunner(
     }
 
     private suspend fun executeSafeDirectStart(
+        action: MotorAction,
         triggerHaptic: Boolean,
         overrideIp: String?,
         overridePort: Int?,
@@ -345,12 +353,12 @@ internal class WifiMotorCommandRunner(
         overrideSerial: String?
     ): MotorCommandResult {
         if (directStartInFlight) {
-            return MotorCommandResult.Failure("Proses menghidupkan motor sedang berjalan.")
+            return MotorCommandResult.Failure("Proses menghidupkan mesin sedang berjalan.")
         }
         directStartInFlight = true
         try {
             return executeSingleAction(
-                action = MotorAction.DIRECT_START,
+                action = action,
                 triggerHaptic = triggerHaptic,
                 overrideIp = overrideIp,
                 overridePort = overridePort,

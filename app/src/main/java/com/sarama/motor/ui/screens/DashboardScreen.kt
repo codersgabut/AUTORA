@@ -151,7 +151,7 @@ fun DashboardScreen(
                             message = uiState.alarmVibrationAlert,
                             onLockAman = {
                                 onDismissAlarmAlert()
-                                onExecuteAction(MotorAction.MODE_AMAN)
+                                onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
                             },
                             onDismiss = onDismissAlarmAlert
                         )
@@ -167,7 +167,7 @@ fun DashboardScreen(
                             message = uiState.lowBatteryAlertMessage,
                             onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                             onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = activeMotor?.hasSeatActuator ?: true
+                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: true)
                         )
                     }
                 }
@@ -358,7 +358,7 @@ fun DashboardScreen(
                                 message = uiState.lowBatteryAlertMessage,
                                 onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                                 onDismiss = onDismissLowBatteryAlert,
-                                hasSeat = activeMotor?.hasSeatActuator ?: false
+                                hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
                             )
                         }
                     }
@@ -378,7 +378,7 @@ fun DashboardScreen(
                                 message = uiState.alarmVibrationAlert,
                                 onLockAman = {
                                     onDismissAlarmAlert()
-                                    onExecuteAction(MotorAction.MODE_AMAN)
+                                    onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
                                 },
                                 onDismiss = onDismissAlarmAlert
                             )
@@ -455,8 +455,16 @@ fun DashboardScreen(
                         showParkingSheet = true
                     },
                     onRequestSleepMode = {
-                        if (!uiState.isModuleConnected) {
+                        if (uiState.isCarMode || uiState.isVehicleModeHardwareMismatch) {
+                            return@ThemedCockpitUtilityDock
+                        }
+                        val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
+                        if (!isConnectedLive) {
                             onPromptOffline()
+                            return@ThemedCockpitUtilityDock
+                        }
+                        if (uiState.ignitionOn || uiState.engineStartedInCycle) {
+                            Toast.makeText(context, "Matikan kontak & mesin dulu sebelum Hemat Daya.", Toast.LENGTH_SHORT).show()
                             return@ThemedCockpitUtilityDock
                         }
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock

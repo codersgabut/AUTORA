@@ -812,7 +812,11 @@ private fun GloveActionTilesSection(
                             .clickable(
                                 interactionSource = directInteraction,
                                 indication = if (isModuleConnected) ripple() else null,
-                                onClick = { onExecuteAction(MotorAction.DIRECT_START) }
+                                onClick = {
+                                    onExecuteAction(
+                                        if (uiState.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+                                    )
+                                }
                             )
                             .testTag("glove_btn_direct_start")
                     ) {
@@ -923,11 +927,12 @@ private fun GloveActionTilesSection(
                                         ).show()
                                         return@clickable
                                     }
-                                    val motorCurrentlyOn = ignitionOn
+                                    val vehicleCurrentlyOn = ignitionOn
+                                    val vehicleWordCap = if (uiState.isCarMode) "Mobil" else "Motor"
                                     com.sarama.motor.network.BiometricAuthHelper.authenticate(
                                         context = gloveContext,
-                                        title = if (motorCurrentlyOn) "Matikan Motor via Sidik Jari" else "Hidupkan Motor via Sidik Jari",
-                                        subtitle = if (motorCurrentlyOn) {
+                                        title = if (vehicleCurrentlyOn) "Matikan $vehicleWordCap via Sidik Jari" else "Hidupkan $vehicleWordCap via Sidik Jari",
+                                        subtitle = if (vehicleCurrentlyOn) {
                                             "Tempelkan sidik jari untuk mematikan kontak dan mesin"
                                         } else {
                                             "Tempelkan sidik jari untuk langsung menghidupkan mesin"
@@ -936,10 +941,14 @@ private fun GloveActionTilesSection(
                                         negativeButtonText = "Batal",
                                         onNegativeButton = {},
                                         onSuccess = {
-                                            if (motorCurrentlyOn) {
-                                                onExecuteAction(MotorAction.IGNITION_OFF)
+                                            if (vehicleCurrentlyOn) {
+                                                onExecuteAction(
+                                                    if (uiState.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                                                )
                                             } else {
-                                                onExecuteAction(MotorAction.DIRECT_START)
+                                                onExecuteAction(
+                                                    if (uiState.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+                                                )
                                             }
                                         },
                                         onError = { errMsg ->
@@ -969,9 +978,10 @@ private fun GloveActionTilesSection(
                                 contentColor = if (fpActive) null else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 6.dp))
+                            val vehicleWordCap = if (uiState.isCarMode) "Mobil" else "Motor"
                             Icon(
                                 imageVector = Icons.Filled.Fingerprint,
-                                contentDescription = if (ignitionOn) "Matikan Motor via Sidik Jari" else "Hidupkan Motor via Sidik Jari",
+                                contentDescription = if (ignitionOn) "Matikan $vehicleWordCap via Sidik Jari" else "Hidupkan $vehicleWordCap via Sidik Jari",
                                 tint = if (fpActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(if (isCompactTiles) 36.dp else 50.dp)
                             )
@@ -998,8 +1008,138 @@ private fun GloveActionTilesSection(
                     }
                 }
 
-                val hasSeatActuator = uiState.selectedMotor?.hasSeatActuator ?: true
-                if (hasSeatActuator) {
+                val hasSeatActuator = !uiState.isCarMode && (uiState.selectedMotor?.hasSeatActuator ?: true)
+                if (uiState.isCarMode) {
+                    var doorFlashing by remember { mutableStateOf(false) }
+                    LaunchedEffect(uiState.lastTriggeredActionNonce) {
+                        if ((uiState.lastTriggeredActionId == "car_lock" || uiState.lastTriggeredActionId == "car_unlock") &&
+                            uiState.lastTriggeredActionNonce > 0L
+                        ) {
+                            doorFlashing = true
+                            delay(850L)
+                            doorFlashing = false
+                        }
+                    }
+                    val doorsLocked = uiState.carDoorsLocked
+                    val doorInteraction = remember { MutableInteractionSource() }
+                    val doorPressed by doorInteraction.collectIsPressedAsState()
+                    val doorScale by animateFloatAsState(
+                        targetValue = if (isModuleConnected && doorPressed) 0.96f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessHigh
+                        ),
+                        label = "glove_car_door_scale"
+                    )
+                    val doorActive = isModuleConnected && (doorFlashing || doorsLocked)
+                    val doorContainerColor by animateColorAsState(
+                        targetValue = when {
+                            doorFlashing -> MaterialTheme.colorScheme.secondaryContainer
+                            isModuleConnected && doorsLocked -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.88f)
+                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        animationSpec = tween(220),
+                        label = "glove_car_door_bg"
+                    )
+                    val doorBorderColor by animateColorAsState(
+                        targetValue = when {
+                            doorFlashing -> MaterialTheme.colorScheme.secondary
+                            isModuleConnected && doorsLocked -> MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (highContrastSunMode) 0.95f else 0.65f)
+                        },
+                        animationSpec = tween(220),
+                        label = "glove_car_door_border"
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = doorContainerColor,
+                        shadowElevation = if (doorActive) 5.dp else 0.dp,
+                        border = BorderStroke(
+                            width = (if (doorActive) 2.2.dp else 1.2.dp) + sunStrokeBoost,
+                            color = doorBorderColor
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .scale(doorScale)
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clickable(
+                                interactionSource = doorInteraction,
+                                indication = if (isModuleConnected) ripple() else null,
+                                onClick = {
+                                    onExecuteAction(
+                                        if (doorsLocked) MotorAction.CAR_UNLOCK else MotorAction.CAR_LOCK
+                                    )
+                                }
+                            )
+                            .testTag("glove_btn_car_lock")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(tileInnerPadding),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GloveStateChip(
+                                label = when {
+                                    !isModuleConnected -> "TERPUTUS"
+                                    doorFlashing -> "TERKIRIM"
+                                    doorsLocked -> "TERKUNCI"
+                                    else -> "TERBUKA"
+                                },
+                                containerColor = when {
+                                    doorFlashing -> MaterialTheme.colorScheme.secondary
+                                    isModuleConnected && doorsLocked -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                contentColor = if (doorFlashing || (isModuleConnected && doorsLocked)) {
+                                    null
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
+                            Icon(
+                                imageVector = if (doorsLocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
+                                contentDescription = if (doorsLocked) "Buka Pintu Mobil" else "Kunci Pintu Mobil",
+                                tint = when {
+                                    doorFlashing -> MaterialTheme.colorScheme.secondary
+                                    isModuleConnected && doorsLocked -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(tileIconSize)
+                            )
+                            Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
+                            Text(
+                                text = if (doorsLocked) "BUKA\nPINTU" else "KUNCI\nPINTU",
+                                style = if (isCompactTiles) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isModuleConnected && doorsLocked) {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(if (isCompactTiles) 2.dp else 4.dp))
+                            Text(
+                                text = when {
+                                    doorFlashing -> "Perintah terkirim"
+                                    doorsLocked -> "Sentuh untuk buka"
+                                    else -> "Sentuh untuk kunci"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isModuleConnected && doorsLocked) {
+                                    MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else if (hasSeatActuator) {
                     var seatFlashing by remember { mutableStateOf(false) }
                     LaunchedEffect(uiState.lastTriggeredActionNonce) {
                         if (uiState.lastTriggeredActionId == "seat" && uiState.lastTriggeredActionNonce > 0L) {

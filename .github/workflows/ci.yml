@@ -145,7 +145,7 @@ jobs:
           if [ -n "$RAW_TAG" ]; then
             SYNC_VER="${RAW_TAG#v}"
             echo "Syncing ESP8266 FIRMWARE_VERSION -> $SYNC_VER"
-            sed -i "s/^#define FIRMWARE_VERSION.*/#define FIRMWARE_VERSION         \"${SYNC_VER}\"/" \
+            sed -i "s/^[[:space:]]*#define[[:space:]]\+FIRMWARE_VERSION[[:space:]].*/#define FIRMWARE_VERSION         \"${SYNC_VER}\"/" \
               firmware/Sarama_SmartKey/config.h
           fi
 
@@ -256,7 +256,7 @@ jobs:
           if [ -n "$RAW_TAG" ]; then
             SYNC_VER="${RAW_TAG#v}"
             echo "Syncing ESP32-C3 FIRMWARE_VERSION -> $SYNC_VER"
-            sed -i "s/^#define FIRMWARE_VERSION.*/#define FIRMWARE_VERSION            \"${SYNC_VER}\"/" \
+            sed -i "s/^[[:space:]]*#define[[:space:]]\+FIRMWARE_VERSION[[:space:]].*/#define FIRMWARE_VERSION            \"${SYNC_VER}\"/" \
               firmware/Sarama_SmartKey_ESP32C3/config.h \
               firmware/Sarama_CarSmartKey_ESP32C3/config.h
           fi

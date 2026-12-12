@@ -9,7 +9,11 @@
 
 static NimBLEServer*         bikoraBleServer            = nullptr;
 static NimBLECharacteristic* bikoraBleStatusChar        = nullptr;
-static char                  blePendingCmdBuf[168]      = {0};
+static const uint8_t         BLE_CMD_QUEUE_SIZE         = 4;
+static char                  bleCmdQueue[BLE_CMD_QUEUE_SIZE][168] = {{0}};
+static uint8_t               bleCmdHead                 = 0;
+static uint8_t               bleCmdTail                 = 0;
+static uint8_t               bleCmdCount                = 0;
 static bool                  blePendingChallenge        = false;
 static bool                  bleDisconnectAutoLockArmed = false;
 static bool                  bleDisconnectStopStarter   = false;
@@ -27,6 +31,9 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleConnHandle = connInfo.getConnHandle();
     bleClientNonce[0] = '\0';
     blePendingChallenge = true;
+    bleCmdHead = 0;
+    bleCmdTail = 0;
+    bleCmdCount = 0;
     bleDisconnectAutoLockArmed = false;
     bleDisconnectStopStarter = false;
     bleDisconnectedAtMs = 0;
@@ -46,6 +53,9 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleLastRssi = -127;
     bleClientNonce[0] = '\0';
     blePendingChallenge = false;
+    bleCmdHead = 0;
+    bleCmdTail = 0;
+    bleCmdCount = 0;
     if (wasAuthed) {
       bleDisconnectAutoLockArmed = true;
       bleDisconnectStopStarter = true;
@@ -60,10 +70,14 @@ class BikoraBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pCharacteristic, NimBLEConnInfo& connInfo) override {
     (void)connInfo;
     std::string val = pCharacteristic->getValue();
-    if (val.empty() || val.size() >= sizeof(blePendingCmdBuf)) return;
+    if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
     portENTER_CRITICAL(&bleMux);
-    memcpy(blePendingCmdBuf, val.data(), val.size());
-    blePendingCmdBuf[val.size()] = '\0';
+    if (bleCmdCount < BLE_CMD_QUEUE_SIZE) {
+      memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
+      bleCmdQueue[bleCmdTail][val.size()] = '\0';
+      bleCmdTail = (uint8_t)((bleCmdTail + 1U) % BLE_CMD_QUEUE_SIZE);
+      bleCmdCount++;
+    }
     portEXIT_CRITICAL(&bleMux);
   }
 };
@@ -132,7 +146,8 @@ void startBleService() {
   NimBLEDevice::init(bleName);
   NimBLEDevice::setPower(9); // +9 dBm (NimBLE v2.x dBm) untuk jangkauan kuat menembus bodi motor
   NimBLEDevice::setMTU(512);
-  NimBLEDevice::setSecurityAuth(true, true, true); // Bonding + MITM + LE Secure Connections
+  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
+  NimBLEDevice::setSecurityAuth(true, false, true); // Bonding + LE Secure Connections (Just-Works tanpa MITM; HMAC aplikasi aktif)
 
   bikoraBleServer = NimBLEDevice::createServer();
   bikoraBleServer->setCallbacks(new BikoraBleServerCallbacks());
@@ -140,7 +155,7 @@ void startBleService() {
   NimBLEService* service = bikoraBleServer->createService(BIKORA_BLE_SERVICE_UUID);
   NimBLECharacteristic* cmdChar = service->createCharacteristic(
     BIKORA_BLE_CMD_CHAR_UUID,
-    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::WRITE_ENC
+    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC
   );
   cmdChar->setCallbacks(new BikoraBleCmdCallbacks());
 
@@ -221,7 +236,6 @@ void processBleCommand(String cmd, unsigned long now) {
 void updateBleService(unsigned long now) {
   bool needChallenge = false;
   bool needStopStarter = false;
-  char incomingBuf[168] = {0};
   portENTER_CRITICAL(&bleMux);
   if (blePendingChallenge) {
     needChallenge = true;
@@ -230,11 +244,6 @@ void updateBleService(unsigned long now) {
   if (bleDisconnectStopStarter) {
     needStopStarter = true;
     bleDisconnectStopStarter = false;
-  }
-  if (blePendingCmdBuf[0] != '\0') {
-    strncpy(incomingBuf, blePendingCmdBuf, sizeof(incomingBuf) - 1);
-    incomingBuf[sizeof(incomingBuf) - 1] = '\0';
-    blePendingCmdBuf[0] = '\0';
   }
   portEXIT_CRITICAL(&bleMux);
 
@@ -249,7 +258,19 @@ void updateBleService(unsigned long now) {
   if (needChallenge) {
     sendBleChallenge();
   }
-  if (incomingBuf[0] != '\0') {
+
+  for (uint8_t processed = 0; processed < BLE_CMD_QUEUE_SIZE; processed++) {
+    char incomingBuf[168] = {0};
+    portENTER_CRITICAL(&bleMux);
+    if (bleCmdCount > 0) {
+      strncpy(incomingBuf, bleCmdQueue[bleCmdHead], sizeof(incomingBuf) - 1);
+      incomingBuf[sizeof(incomingBuf) - 1] = '\0';
+      bleCmdQueue[bleCmdHead][0] = '\0';
+      bleCmdHead = (uint8_t)((bleCmdHead + 1U) % BLE_CMD_QUEUE_SIZE);
+      bleCmdCount--;
+    }
+    portEXIT_CRITICAL(&bleMux);
+    if (incomingBuf[0] == '\0') break;
     processBleCommand(String(incomingBuf), now);
   }
 
@@ -275,43 +296,50 @@ void updateBleService(unsigned long now) {
     }
   }
 
-  // BLE 5.0 Proximity Keyless (Dekat = Unlock, Jauh = Lock saat Auto-Start aktif & mesin mati)
+  // BLE 5.0 RSSI Telemetry + Proximity Keyless (Dekat = Unlock, Jauh = Lock saat Auto-Start aktif & mesin mati)
   static unsigned long lastBleRssiCheckMs = 0;
   static uint8_t bleNearTicks = 0;
   static uint8_t bleAwayTicks = 0;
-  if (!bleClientConnected || !bleClientAuthed || bleConnHandle == 0xFFFF || !cfg.autoStartOn || kontakOn || bengkelModeActive) {
+  if (!bleClientConnected || !bleClientAuthed || bleConnHandle == 0xFFFF) {
     bleNearTicks = 0;
     bleAwayTicks = 0;
     return;
+  }
+  const bool proximityActive = cfg.autoStartOn && !kontakOn && !bengkelModeActive;
+  if (!proximityActive) {
+    bleNearTicks = 0;
+    bleAwayTicks = 0;
   }
   if (elapsedSince(now, lastBleRssiCheckMs) >= 1000UL) {
     lastBleRssiCheckMs = now;
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(bleConnHandle, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
-      if (cfg.modeAman && autoStartLockedAway && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
-        bleAwayTicks = 0;
-        if (++bleNearTicks >= 2) {
-          bleNearTicks = 0;
-          autoStartLockedAway = false;
-          actionModeNormal();
-          Serial.print(F("[BLE PROX] HP dekat (RSSI="));
-          Serial.print((int)rssi);
-          Serial.println(F(" dBm) -> Auto-Unlock Mode Normal!"));
-        }
-      } else if (!cfg.modeAman && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
-        bleNearTicks = 0;
-        if (++bleAwayTicks >= 3) {
+      if (proximityActive) {
+        if (cfg.modeAman && autoStartLockedAway && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
           bleAwayTicks = 0;
-          applyModeAman(true);
-          autoStartLockedAway = true;
-          Serial.print(F("[BLE PROX] HP menjauh (RSSI="));
-          Serial.print((int)rssi);
-          Serial.println(F(" dBm) -> Auto-Lock Mode Aman!"));
+          if (++bleNearTicks >= 2) {
+            bleNearTicks = 0;
+            autoStartLockedAway = false;
+            actionModeNormal();
+            Serial.print(F("[BLE PROX] HP dekat (RSSI="));
+            Serial.print((int)rssi);
+            Serial.println(F(" dBm) -> Auto-Unlock Mode Normal!"));
+          }
+        } else if (!cfg.modeAman && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
+          bleNearTicks = 0;
+          if (++bleAwayTicks >= 3) {
+            bleAwayTicks = 0;
+            applyModeAman(true);
+            autoStartLockedAway = true;
+            Serial.print(F("[BLE PROX] HP menjauh (RSSI="));
+            Serial.print((int)rssi);
+            Serial.println(F(" dBm) -> Auto-Lock Mode Aman!"));
+          }
+        } else {
+          bleNearTicks = 0;
+          bleAwayTicks = 0;
         }
-      } else {
-        bleNearTicks = 0;
-        bleAwayTicks = 0;
       }
     }
   }

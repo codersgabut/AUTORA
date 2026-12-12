@@ -84,6 +84,8 @@ class FloatingControlService : Service() {
     private var currentFeedbackKind: FeedbackKind = FeedbackKind.READY
     private var currentFeedbackProcessing: Boolean = false
     private val isCommandInFlight = AtomicBoolean(false)
+    @Volatile private var pendingStarterRelease = false
+    @Volatile private var pendingStarterReleasePod: HudPodId? = null
     @Volatile private var lastFloatingTapAtMs = 0L
     private var screenOffReceiver: BroadcastReceiver? = null
 
@@ -750,7 +752,7 @@ class FloatingControlService : Service() {
             (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
                 (nowMs - prevSnap.updatedAtMs) < 10_000L
             )
-        if (isSnapLive) {
+        if (isSnapLive && action != MotorAction.STARTER_RELEASE) {
             val alreadyInStateMsg = when (podId) {
                 HudPodId.HIDUP -> if (prevSnap.ignitionOn && !prevSnap.lockModeAman && prevSnap.engineStartedInCycle) {
                     "Mesin $vName sudah hidup"
@@ -773,7 +775,17 @@ class FloatingControlService : Service() {
             }
         }
 
-        if (!isCommandInFlight.compareAndSet(false, true)) return
+        if (!isCommandInFlight.compareAndSet(false, true)) {
+            if (action == MotorAction.STARTER_RELEASE) {
+                pendingStarterRelease = true
+                pendingStarterReleasePod = podId
+            }
+            return
+        }
+        if (action == MotorAction.STARTER_RELEASE) {
+            pendingStarterRelease = false
+            pendingStarterReleasePod = null
+        }
         lastFloatingTapAtMs = nowMs
 
         val previousPod = activePod
@@ -859,6 +871,19 @@ class FloatingControlService : Service() {
                 }
             } finally {
                 isCommandInFlight.set(false)
+                if (pendingStarterRelease) {
+                    pendingStarterRelease = false
+                    val releasePod = pendingStarterReleasePod ?: HudPodId.HIDUP
+                    pendingStarterReleasePod = null
+                    serviceScope.launch(Dispatchers.Main) {
+                        sendFloatingCommand(
+                            podId = releasePod,
+                            action = MotorAction.STARTER_RELEASE,
+                            sendingDetail = "Melepas starter...",
+                            successDetail = "Starter dilepas"
+                        )
+                    }
+                }
             }
         }
     }

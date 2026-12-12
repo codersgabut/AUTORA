@@ -104,6 +104,11 @@ object SmartOfflineVoiceEngine {
         }
 
         // 1. Exact custom phrases take top priority
+        val vehicleWord = if (context.isCarMode) "mobil" else "motor"
+        val startAction = if (context.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+        val stopAction = if (context.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+        val normalAction = if (context.isCarMode) MotorAction.CAR_MODE_NORMAL else MotorAction.MODE_NORMAL
+
         if (customStart.isNotEmpty() && normalizedFull == customStart) {
             if (context.isModuleConnected && !context.lockModeAman && context.ignitionOn && context.engineStartedInCycle) {
                 return OfflineVoiceDecision(
@@ -113,12 +118,12 @@ object SmartOfflineVoiceEngine {
                 )
             }
             val actions = buildList {
-                if (context.lockModeAman) add(MotorAction.MODE_NORMAL)
-                add(MotorAction.DIRECT_START)
+                if (context.lockModeAman) add(normalAction)
+                add(startAction)
             }
             return OfflineVoiceDecision(
                 actions = actions,
-                reply = context.customStartReply.ifBlank { "Siap, motor langsung dihidupkan." },
+                reply = context.customStartReply.ifBlank { "Siap, $vehicleWord langsung dihidupkan." },
                 understood = true
             )
         }
@@ -131,8 +136,8 @@ object SmartOfflineVoiceEngine {
                 )
             }
             return OfflineVoiceDecision(
-                actions = listOf(MotorAction.IGNITION_OFF),
-                reply = context.customStopReply.ifBlank { "Siap, motor dimatikan." },
+                actions = listOf(stopAction),
+                reply = context.customStopReply.ifBlank { "Siap, $vehicleWord dimatikan." },
                 understood = true,
                 cancelWarmUp = context.isWarmUpRunning
             )
@@ -149,7 +154,7 @@ object SmartOfflineVoiceEngine {
         ) {
             return OfflineVoiceDecision(
                 actions = emptyList(),
-                reply = "Timer pemanas dibatalkan, mesin motor tetap dibiarkan menyala.",
+                reply = "Timer pemanas dibatalkan, mesin $vehicleWord tetap dibiarkan menyala.",
                 understood = true,
                 appActions = listOf(VoiceAppAction.KEEP_WARM_UP_RUNNING)
             )
@@ -167,8 +172,8 @@ object SmartOfflineVoiceEngine {
                     )
                 }
                 return OfflineVoiceDecision(
-                    actions = listOf(MotorAction.IGNITION_OFF),
-                    reply = "Pemanasan mesin dihentikan dan motor dimatikan.",
+                    actions = listOf(stopAction),
+                    reply = "Pemanasan mesin dihentikan dan $vehicleWord dimatikan.",
                     understood = true,
                     cancelWarmUp = true
                 )
@@ -183,7 +188,7 @@ object SmartOfflineVoiceEngine {
             val minutes = extractWarmUpMinutes(normalizedFull)
             val alreadyRunning = context.isModuleConnected && !context.lockModeAman && context.ignitionOn && context.engineStartedInCycle
             return OfflineVoiceDecision(
-                actions = if (alreadyRunning) emptyList() else listOf(MotorAction.DIRECT_START),
+                actions = if (alreadyRunning) emptyList() else listOf(startAction),
                 reply = if (alreadyRunning) {
                     "Mesin ${context.motorName} sudah menyala, timer pemanasan $minutes menit diaktifkan."
                 } else {
@@ -242,12 +247,20 @@ object SmartOfflineVoiceEngine {
             }
             return OfflineVoiceDecision(
                 actions = emptyList(),
-                reply = "Maaf, saya belum menangkap perintah. Coba ucapkan hidupkan motor, matikan mesin, mode aman, mode senyap, auto start, atau mode stang.",
+                reply = if (context.isCarMode) {
+                    "Maaf, saya belum menangkap perintah. Coba ucapkan hidupkan mobil, matikan mobil, kunci pintu, buka pintu, mode aman, atau cek status."
+                } else {
+                    "Maaf, saya belum menangkap perintah. Coba ucapkan hidupkan motor, matikan mesin, mode aman, mode senyap, auto start, atau mode stang."
+                },
                 understood = false
             )
         }
 
-        val cancelWarmUpNow = context.isWarmUpRunning && plannedActions.contains(MotorAction.IGNITION_OFF)
+        val cancelWarmUpNow = context.isWarmUpRunning && (
+            plannedActions.contains(MotorAction.IGNITION_OFF) ||
+                plannedActions.contains(MotorAction.CAR_ENGINE_STOP) ||
+                plannedActions.contains(MotorAction.CAR_KONTAK_OFF)
+            )
         val baseReply = buildNaturalVoiceReply(
             actions = plannedActions,
             appActions = plannedAppActions,
@@ -255,7 +268,7 @@ object SmartOfflineVoiceEngine {
             context = context
         )
         val finalReply = if (!context.isModuleConnected && (plannedActions.any { it != MotorAction.STATUS } || plannedDynamic.isNotEmpty())) {
-            "Perangkat motor belum terhubung. $baseReply"
+            "Perangkat $vehicleWord belum terhubung. $baseReply"
         } else {
             baseReply
         }
@@ -275,11 +288,66 @@ object SmartOfflineVoiceEngine {
         customStartPhrase: String,
         customStopPhrase: String,
         customStartReply: String,
-        customStopReply: String
+        customStopReply: String,
+        isCarMode: Boolean = false
     ): Pair<MotorAction, String>? {
         val text = normalizeSpeechText(spokenRaw)
         val customStart = normalizeSpeechText(customStartPhrase)
         val customStop = normalizeSpeechText(customStopPhrase)
+
+        if (isCarMode) {
+            return when {
+                text == "kontak hidup" || text == "hidupkan kontak" || text == "kontak on" ->
+                    MotorAction.CAR_KONTAK_ON to "kontak mobil akan dihidupkan"
+                text == "matikan kontak" || text == "kontak off" ->
+                    MotorAction.CAR_KONTAK_OFF to "kontak mobil dimatikan"
+                text == "matikan mesin" || text == "matikan mobil" ||
+                    (customStop.isNotEmpty() && text == customStop) ->
+                    MotorAction.CAR_ENGINE_STOP to customStopReply.ifBlank { "mesin mobil dimatikan" }
+                text == "hidupkan mesin" || text == "hidupkan mobil" || text == "langsung hidup" ||
+                    text == "panaskan mesin" || text == "panasin mesin" || text == "memanaskan mesin" ||
+                    text == "panaskan mobil" || text == "panasin mobil" || text == "memanaskan mobil" ||
+                    text == "pemanasan" || text == "pemanas" ||
+                    (customStart.isNotEmpty() && text == customStart) ->
+                    MotorAction.CAR_ENGINE_START to if (text.contains("panas")) {
+                        "Siap, memanaskan mesin mobil dimulai."
+                    } else {
+                        customStartReply.ifBlank { "ok, mesin mobil akan saya hidupkan." }
+                    }
+                text == "mode aman" || text == "hidupkan mode aman" || text == "aktifkan mode aman" ->
+                    MotorAction.CAR_MODE_AMAN to "mode aman mobil telah diaktifkan."
+                text == "mode normal" || text == "matikan mode aman" || text == "nonaktifkan mode aman" ->
+                    MotorAction.CAR_MODE_NORMAL to "sistem mobil kembali ke mode normal"
+                text == "kunci pintu" || text == "kunci mobil" ->
+                    MotorAction.CAR_LOCK to "pintu mobil dikunci"
+                text == "buka pintu" || text == "buka kunci pintu" ->
+                    MotorAction.CAR_UNLOCK to "pintu mobil dibuka"
+                text == "hidupkan ac" || text == "nyalakan ac" || text == "ac on" ->
+                    MotorAction.CAR_AC_ON to "AC dan audio mobil dihidupkan"
+                text == "matikan ac" || text == "ac off" ->
+                    MotorAction.CAR_AC_OFF to "AC dan audio mobil dimatikan"
+                text == "hazard" || text == "nyalakan hazard" || text == "lampu hazard" || text == "matikan hazard" ->
+                    MotorAction.CAR_HAZARD_TOGGLE to "lampu hazard mobil diubah"
+                text == "nyalakan sirine" || text == "hidupkan sirine" || text == "cari mobil" || text == "bunyikan mobil" ->
+                    MotorAction.CAR_SIRINE_ON to "sirine pencarian mobil dibunyikan"
+                text == "matikan sirine" || text == "sirine off" ->
+                    MotorAction.CAR_SIRINE_OFF to "sirine mobil dimatikan"
+                text == "mode senyap" || text == "senyap" || text == "hidupkan mode senyap" || text == "matikan suara" ->
+                    MotorAction.CAR_SILENT_ON to "mode senyap mobil diaktifkan"
+                text == "mode suara" || text == "bunyi" || text == "mode bersuara" || text == "matikan mode senyap" || text == "hidupkan suara" ->
+                    MotorAction.CAR_SILENT_OFF to "mode bersuara mobil diaktifkan"
+                text == "hidupkan proximity" || text == "aktifkan proximity" || text == "hidupkan auto start" || text == "proximity on" ->
+                    MotorAction.CAR_PROXIMITY_ON to "proximity mobil diaktifkan"
+                text == "matikan proximity" || text == "nonaktifkan proximity" || text == "matikan auto start" || text == "proximity off" ->
+                    MotorAction.CAR_PROXIMITY_OFF to "proximity mobil dimatikan"
+                text == "cek status" || text == "status" || text == "cek kondisi" ||
+                    text == "status mobil" || text == "status kendaraan" ||
+                    text == "cek kendaraan" || text == "cek modul" ||
+                    text == "kondisi mobil" || text == "kondisi kendaraan" ->
+                    MotorAction.STATUS to "Mengecek kondisi kendaraan."
+                else -> null
+            }
+        }
 
         return when {
             text == "kontak hidup" || text == "hidupkan kontak" || text == "kontak on" ->
@@ -344,13 +412,17 @@ object SmartOfflineVoiceEngine {
         customStart: String,
         customStop: String
     ): ClauseMatch {
+        val clauseStartAction = if (context.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+        val clauseStopAction = if (context.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+        val clauseNormalAction = if (context.isCarMode) MotorAction.CAR_MODE_NORMAL else MotorAction.MODE_NORMAL
+
         if (customStart.isNotEmpty() && clause == customStart) {
             if (context.isModuleConnected && !context.lockModeAman && context.ignitionOn && context.engineStartedInCycle) {
                 return ClauseMatch(statusNote = "${context.motorName} sudah dalam keadaan hidup.")
             }
             val actions = buildList {
-                if (context.lockModeAman) add(MotorAction.MODE_NORMAL)
-                add(MotorAction.DIRECT_START)
+                if (context.lockModeAman) add(clauseNormalAction)
+                add(clauseStartAction)
             }
             return ClauseMatch(actions = actions)
         }
@@ -358,7 +430,7 @@ object SmartOfflineVoiceEngine {
             if (context.isModuleConnected && !context.ignitionOn && !context.isWarmUpRunning) {
                 return ClauseMatch(statusNote = "Mesin dan kontak ${context.motorName} memang sudah mati.")
             }
-            return ClauseMatch(actions = listOf(MotorAction.IGNITION_OFF))
+            return ClauseMatch(actions = listOf(clauseStopAction))
         }
 
         val hasOn = hasOnKeyword(clause)
@@ -637,7 +709,13 @@ object SmartOfflineVoiceEngine {
                     ClauseMatch()
                 }
             }
-            if (containsAny(clause, "jok", "bagasi", "mode hemat", "hemat daya", "hemat aki", "sleep", "mode stang", "sensor getar")) {
+            if (containsAny(
+                    clause,
+                    "jok", "bagasi", "seat", "mode hemat", "hemat daya", "hemat aki",
+                    "sleep", "tidur", "istirahat", "mode stang", "hud stang", "glove",
+                    "sensor getar", "jarak", "radius", "sensitivitas"
+                )
+            ) {
                 return ClauseMatch(statusNote = "Perintah tersebut tidak tersedia pada mode mobil.")
             }
         }
@@ -897,19 +975,20 @@ object SmartOfflineVoiceEngine {
         // N. Short verb-only commands (strictly explicit power verbs only — never "tutup"/"keluar"/"pakai"/"mulai")
         val hasExplicitOff = containsAny(clause, *EXPLICIT_SHORT_OFF_VERBS)
         val hasExplicitOn = containsAny(clause, *EXPLICIT_SHORT_ON_VERBS)
+        val vehicleWordCap = if (context.isCarMode) "Mobil" else "Motor"
         if (hasExplicitOff && !hasExplicitOn) {
             if (context.isModuleConnected && !context.ignitionOn && !context.isWarmUpRunning) {
-                return ClauseMatch(statusNote = "Motor memang sudah dalam keadaan mati.")
+                return ClauseMatch(statusNote = "$vehicleWordCap memang sudah dalam keadaan mati.")
             }
-            return ClauseMatch(actions = listOf(MotorAction.IGNITION_OFF))
+            return ClauseMatch(actions = listOf(clauseStopAction))
         }
         if (hasExplicitOn && !hasExplicitOff) {
             if (context.isModuleConnected && !context.lockModeAman && context.ignitionOn && context.engineStartedInCycle) {
-                return ClauseMatch(statusNote = "Motor sudah dalam keadaan hidup.")
+                return ClauseMatch(statusNote = "$vehicleWordCap sudah dalam keadaan hidup.")
             }
             val actions = buildList {
-                if (context.lockModeAman) add(MotorAction.MODE_NORMAL)
-                add(MotorAction.DIRECT_START)
+                if (context.lockModeAman) add(clauseNormalAction)
+                add(clauseStartAction)
             }
             return ClauseMatch(actions = actions)
         }
@@ -928,9 +1007,8 @@ object SmartOfflineVoiceEngine {
                 .split(" ")
                 .filter { it.length >= 3 && it !in setOf("mode", "fitur", "saklar", "tombol", "switch") }
             val idToken = normalizeSpeechText(item.id.replace('_', ' '))
-            val matched = (idToken.length >= 3 && clause.contains(idToken)) ||
-                (labelTokens.isNotEmpty() && labelTokens.all { clause.contains(it) }) ||
-                (labelTokens.size == 1 && clause.contains(labelTokens.first()))
+            val matched = (idToken.length >= 3 && containsAny(clause, idToken)) ||
+                (labelTokens.isNotEmpty() && labelTokens.all { containsAny(clause, it) })
             if (matched) {
                 val targetState = when {
                     hasOff && !hasOn -> false

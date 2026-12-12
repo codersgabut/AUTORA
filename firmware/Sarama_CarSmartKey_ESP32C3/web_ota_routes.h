@@ -20,8 +20,6 @@ void kirimHttpStatus() {
 
 static bool   otaMarkerVerified  = false;
 static size_t otaMarkerMatchPos  = 0;
-static bool   otaUploadSeen      = false;
-static bool   otaUpdateAuth      = false;
 static bool   otaUpdateSucceeded = false;
 static String otaErrorMessage    = "";
 
@@ -158,12 +156,6 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
     return;
   }
 
-  strncpy(cfg.ssid, ssid.c_str(), sizeof(cfg.ssid) - 1);
-  cfg.ssid[sizeof(cfg.ssid) - 1] = '\0';
-  strncpy(cfg.pass, pass.c_str(), sizeof(cfg.pass) - 1);
-  cfg.pass[sizeof(cfg.pass) - 1] = '\0';
-  cfg.wifiProvisioned = true;
-
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(cfg.deviceSerial)) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader("Connection", "close");
@@ -173,6 +165,12 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
     strncpy(cfg.deviceSerial, newSerial.c_str(), sizeof(cfg.deviceSerial) - 1);
     cfg.deviceSerial[sizeof(cfg.deviceSerial) - 1] = '\0';
   }
+
+  strncpy(cfg.ssid, ssid.c_str(), sizeof(cfg.ssid) - 1);
+  cfg.ssid[sizeof(cfg.ssid) - 1] = '\0';
+  strncpy(cfg.pass, pass.c_str(), sizeof(cfg.pass) - 1);
+  cfg.pass[sizeof(cfg.pass) - 1] = '\0';
+  cfg.wifiProvisioned = true;
 
   saveConfig();
   flushConfigNow();
@@ -286,6 +284,12 @@ void handleCarRfStateJson() {
 
 void handleCarRfLearn() {
   if (!checkCarHttpAllowed()) return;
+  if (inSetupApMode) {
+    rfLearnSlot = RF_LEARN_NONE;
+    server.sendHeader("Connection", "close");
+    server.send(409, "text/plain", "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum pairing remote.");
+    return;
+  }
   if (cfg.modeAman) {
     rfLearnSlot = RF_LEARN_NONE;
     server.sendHeader("Connection", "close");
@@ -299,19 +303,23 @@ void handleCarRfLearn() {
     return;
   }
   int slot = server.hasArg("slot") ? server.arg("slot").toInt() : 0;
+  RfLearnSlot targetSlot = RF_LEARN_NONE;
   switch (slot) {
-    case 1: rfLearnSlot = RF_LEARN_AMAN;  break;
-    case 2: rfLearnSlot = RF_LEARN_BUKA;  break;
-    case 3: rfLearnSlot = RF_LEARN_KUNCI; break;
-    case 4: rfLearnSlot = RF_LEARN_MESIN; break;
+    case 1: targetSlot = RF_LEARN_AMAN;  break;
+    case 2: targetSlot = RF_LEARN_BUKA;  break;
+    case 3: targetSlot = RF_LEARN_KUNCI; break;
+    case 4: targetSlot = RF_LEARN_MESIN; break;
     default:
       rfLearnSlot = RF_LEARN_NONE;
       server.sendHeader("Connection", "close");
       server.send(400, "text/plain", "Slot remote harus 1..4.");
       return;
   }
-  rfLearnStartMs = millis();
-  bip(1, 120, 0, true);
+  if (!startCarRfLearnSlot(targetSlot)) {
+    server.sendHeader("Connection", "close");
+    server.send(409, "text/plain", "Tidak dapat memulai pairing remote pada kondisi saat ini.");
+    return;
+  }
   server.sendHeader("Connection", "close");
   server.send(200, "text/plain", "OK");
 }
@@ -345,7 +353,7 @@ void handleCarOtaInfo() {
   (void)stampFirst;
   server.sendHeader("Connection", "close");
   server.send(200, "application/json",
-              "{\"ok\":true,\"ota\":true,\"md5Required\":false,\"md5Supported\":true,\"signatureGuard\":true,\"vehicleType\":\"" VEHICLE_TYPE "\",\"board\":\"ESP32-C3 SuperMini (Car V4.3 X3)\",\"firmware\":\"" FIRMWARE_VERSION "\"}");
+              "{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"vehicleType\":\"" VEHICLE_TYPE "\",\"board\":\"ESP32-C3 SuperMini (Car V4.3 X3)\",\"firmware\":\"" FIRMWARE_VERSION "\"}");
 }
 
 void handleCarOtaUploadChunk() {
@@ -381,8 +389,8 @@ void handleCarOtaUploadChunk() {
       : (server.hasArg("md5") ? server.arg("md5") : "");
     expectedMd5.trim();
     expectedMd5.toLowerCase();
-    if (expectedMd5.length() > 0 && !isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Verifikasi keamanan file pembaruan tidak valid.";
+    if (!isValidMd5Hex32(expectedMd5)) {
+      otaErrorMessage = "Verifikasi keamanan MD5 file pembaruan wajib valid (32-hex).";
       return;
     }
 
@@ -395,9 +403,7 @@ void handleCarOtaUploadChunk() {
       otaErrorMessage = "Memori perangkat tidak mencukupi (kode " + String(Update.getError()) + ").";
       return;
     }
-    if (expectedMd5.length() == 32) {
-      Update.setMD5(expectedMd5.c_str());
-    }
+    Update.setMD5(expectedMd5.c_str());
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     if (otaUpdateAuth && !Update.hasError()) {
       yield();
@@ -451,8 +457,9 @@ void handleCarOtaUploadChunk() {
 
 void handleCarOtaFinished() {
   server.sendHeader("Connection", "close");
+  bool authLockedNow = isAuthLocked(millis());
   bool seen = otaUploadSeen;
-  bool ok = seen && otaUpdateSucceeded;
+  bool ok = seen && otaUpdateSucceeded && !authLockedNow;
   String errMsg = otaErrorMessage;
 
   otaUploadSeen = false;
@@ -462,6 +469,10 @@ void handleCarOtaFinished() {
   otaMarkerMatchPos = 0;
   otaErrorMessage = "";
 
+  if (authLockedNow) {
+    server.send(429, "application/json", "{\"ok\":false,\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}");
+    return;
+  }
   if (!seen) {
     server.send(400, "application/json", "{\"ok\":false,\"message\":\"File pembaruan tidak ditemukan pada permintaan.\"}");
     return;

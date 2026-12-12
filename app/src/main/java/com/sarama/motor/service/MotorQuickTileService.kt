@@ -51,12 +51,15 @@ class MotorQuickTileService : TileService() {
             }
 
             val netSnap = repo.inspectLocalNetwork()
+            val bleAuthed = repo.isBleConnectedAndAuthed()
             val activeIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
             val activePort = motor?.port ?: settings.activePort
-            val canProbeSavedHost = netSnap.hasLocalLan && (
-                netSnap.isHotspotActive ||
-                    (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
-                    (activeIp.isNotBlank() && repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600))
+            val canProbeSavedHost = bleAuthed || (
+                netSnap.hasLocalLan && (
+                    netSnap.isHotspotActive ||
+                        (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
+                        (activeIp.isNotBlank() && repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600))
+                    )
                 )
             if (!canProbeSavedHost) {
                 withContext(Dispatchers.Main) {
@@ -74,8 +77,15 @@ class MotorQuickTileService : TileService() {
             val result = repo.executeAction(
                 action = MotorAction.STATUS,
                 triggerHaptic = false,
-                allowMdnsFallback = netSnap.isHotspotActive
+                allowMdnsFallback = netSnap.isHotspotActive || bleAuthed
             )
+            val snapBefore = repo.liveSnapshot.value
+            val isCarMode = com.sarama.motor.data.VehicleMode.resolveEffective(
+                preferred = settings.vehicleMode,
+                motor = motor,
+                liveVehicleType = snapBefore.detectedVehicleType,
+                deviceSerialFallback = settings.deviceSerial
+            ) == com.sarama.motor.data.VehicleMode.CAR
             withContext(Dispatchers.Main) {
                 val tile = qsTile ?: return@withContext
                 when (result) {
@@ -87,7 +97,7 @@ class MotorQuickTileService : TileService() {
                         tile.state = if (isIgnitionOn) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
                         tile.label = when {
                             isAlarmTriggered -> "Alarm Aktif"
-                            isIgnitionOn -> "Motor Hidup"
+                            isIgnitionOn -> if (isCarMode) "Mobil Hidup" else "Motor Hidup"
                             isLockedAman -> "Mode Aman"
                             else -> "Bikora"
                         }
@@ -234,7 +244,8 @@ class MotorQuickTileService : TileService() {
                 val netSnap = repo.inspectLocalNetwork()
                 val activeIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
                 val activePort = motor?.port ?: settings.activePort
-                val canSendDirect = netSnap.isHotspotActive ||
+                val canSendDirect = repo.isBleConnectedAndAuthed() ||
+                    netSnap.isHotspotActive ||
                     (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
                     (netSnap.hasLocalLan && activeIp.isNotBlank() && repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600))
                 if (!canSendDirect) {

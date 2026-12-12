@@ -554,13 +554,17 @@ class MotorHttpClient(
         if (firmwareBytes.isEmpty()) {
             return@withContext OtaUploadResult.Failure("File pembaruan kosong.")
         }
-        val isEsp8266Bin = firmwareBytes[0] == 0xE9.toByte()
-        val isGzipBin = firmwareBytes.size >= 2 &&
-            firmwareBytes[0] == 0x1F.toByte() &&
-            firmwareBytes[1] == 0x8B.toByte()
-        if (!isEsp8266Bin && !isGzipBin) {
+        val isValidEspBinary = firmwareBytes[0] == 0xE9.toByte()
+        if (!isValidEspBinary) {
+            val isGzip = firmwareBytes.size >= 2 &&
+                firmwareBytes[0] == 0x1F.toByte() &&
+                firmwareBytes[1] == 0x8B.toByte()
             return@withContext OtaUploadResult.Failure(
-                "File pembaruan tidak valid. Pastikan memakai file pembaruan resmi."
+                if (isGzip) {
+                    "File kompresi .gz/.gzip tidak didukung. Ekstrak dan gunakan file .bin resmi."
+                } else {
+                    "File pembaruan tidak valid. Pastikan memakai file .bin resmi."
+                }
             )
         }
 

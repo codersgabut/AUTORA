@@ -205,7 +205,10 @@ internal fun WifiMotorViewModel.performExecuteAction(
 
 
     // Strict anti-2nd-command guard across all modes BEFORE network send
-    if (action == MotorAction.DIRECT_START || action == MotorAction.ENGINE_START) {
+    if (action == MotorAction.DIRECT_START ||
+        action == MotorAction.ENGINE_START ||
+        action == MotorAction.CAR_ENGINE_START
+    ) {
         if (directStartInFlight) {
             onFinished?.invoke(true)
             return
@@ -218,25 +221,25 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val hasKnownSilenceState = isConnectedLive || silenceSeq > 0L || prevSnapshot.optimisticSilenceMode != null
     val hasKnownVibrationSensorState = isConnectedLive || vibrationSensorSeq > 0L || prevSnapshot.optimisticVibrationSensor != null
     val alreadyInState = when (action) {
-        MotorAction.IGNITION_ON ->
+        MotorAction.IGNITION_ON, MotorAction.CAR_KONTAK_ON ->
             prevSnapshot.ignitionOn && !prevSnapshot.lockModeAman
-        MotorAction.IGNITION_OFF ->
+        MotorAction.IGNITION_OFF, MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF ->
             hasKnownIgnitionState && !prevSnapshot.ignitionOn && !prevSnapshot.warmUpTimer.isRunning
-        MotorAction.DIRECT_START ->
+        MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START ->
             !prevSnapshot.lockModeAman && prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
         MotorAction.ENGINE_START ->
             prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
-        MotorAction.MODE_AMAN ->
+        MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN ->
             prevSnapshot.lockModeAman && !prevSnapshot.ignitionOn && prevSnapshot.alarmVibrationAlert == null
-        MotorAction.MODE_NORMAL ->
+        MotorAction.MODE_NORMAL, MotorAction.CAR_MODE_NORMAL ->
             hasKnownLockState && !prevSnapshot.lockModeAman && prevSnapshot.alarmVibrationAlert == null
-        MotorAction.AUTO_START_ON ->
+        MotorAction.AUTO_START_ON, MotorAction.CAR_PROXIMITY_ON ->
             effectiveAutoStart
-        MotorAction.AUTO_START_OFF ->
+        MotorAction.AUTO_START_OFF, MotorAction.CAR_PROXIMITY_OFF ->
             hasKnownAutoStartState && !effectiveAutoStart
-        MotorAction.SILENCE ->
+        MotorAction.SILENCE, MotorAction.CAR_SILENT_ON ->
             effectiveSilence
-        MotorAction.SOUND ->
+        MotorAction.SOUND, MotorAction.CAR_SILENT_OFF ->
             hasKnownSilenceState && !effectiveSilence
         MotorAction.REMOTE_ON ->
             hasKnownRemoteState && prevSnapshot.remoteFisikOn
@@ -338,7 +341,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_KONTAK_ON ||
         action == MotorAction.CAR_KONTAK_OFF ||
         action == MotorAction.CAR_ENGINE_START ||
-        action == MotorAction.CAR_ENGINE_STOP
+        action == MotorAction.CAR_ENGINE_STOP ||
+        action == MotorAction.CAR_MODE_AMAN
     val touchesLock = action == MotorAction.MODE_AMAN ||
         action == MotorAction.MODE_NORMAL ||
         action == MotorAction.IGNITION_ON ||
@@ -692,7 +696,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                                     touchesIgnition -> verifiedBits.ignitionOn == targetIgnitionOn
                                     touchesLock -> verifiedBits.lockModeAman == targetLockModeAman
                                     touchesAutoStart && verifiedBits.hasExtendedRemote ->
-                                        verifiedBits.autoStartOn == (action == MotorAction.AUTO_START_ON)
+                                        verifiedBits.autoStartOn == (action == MotorAction.AUTO_START_ON || action == MotorAction.CAR_PROXIMITY_ON)
                                     touchesRemote && verifiedBits.hasExtendedRemote ->
                                         verifiedBits.remoteOn == targetRemoteOn
                                     else -> false
@@ -704,12 +708,14 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             if (verifyRes is MotorCommandResult.Success && alreadyAppliedOnHardware) {
                                 commandSucceeded = true
                                 if (touchesAutoStart && autoStartSeq == myAutoStartSeq) {
-                                    val committedAutoStart = action == MotorAction.AUTO_START_ON
+                                    val committedAutoStart = action == MotorAction.AUTO_START_ON ||
+                                        action == MotorAction.CAR_PROXIMITY_ON
                                     repository.updateAutoStart(committedAutoStart)
                                     transientState.update { it.copy(optimisticAutoStart = committedAutoStart) }
                                 }
                                 if (touchesSilence && silenceSeq == mySilenceSeq) {
-                                    val committedSilence = action == MotorAction.SILENCE
+                                    val committedSilence = action == MotorAction.SILENCE ||
+                                        action == MotorAction.CAR_SILENT_ON
                                     repository.updateSilenceMode(committedSilence)
                                     transientState.update { it.copy(optimisticSilenceMode = committedSilence) }
                                 }

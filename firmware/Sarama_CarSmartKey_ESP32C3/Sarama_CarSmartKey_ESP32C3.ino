@@ -148,11 +148,19 @@ void loop() {
 
   // Auto-matikan Setup AP jika idle > 10 menit (mengurangi exposure Wi-Fi terbuka)
   static bool setupApClosedByTimeout = false;
-  if (inSetupApMode && !setupApClosedByTimeout && WiFi.softAPgetStationNum() == 0 && now >= SETUP_AP_IDLE_TIMEOUT_MS) {
-    setupApClosedByTimeout = true;
-    WiFi.softAPdisconnect(true);
-    WiFi.mode(WIFI_OFF);
-    Serial.println(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
+  static unsigned long setupApIdleSinceMs = 0;
+  if (inSetupApMode && !setupApClosedByTimeout) {
+    if (WiFi.softAPgetStationNum() > 0 || kontakHidup || mesinHidup || startState != START_IDLE) {
+      setupApIdleSinceMs = now;
+    } else {
+      if (setupApIdleSinceMs == 0) setupApIdleSinceMs = now;
+      if (elapsedSince(now, setupApIdleSinceMs) >= SETUP_AP_IDLE_TIMEOUT_MS) {
+        setupApClosedByTimeout = true;
+        WiFi.softAPdisconnect(true);
+        WiFi.mode(WIFI_OFF);
+        Serial.println(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
+      }
+    }
   }
 
   // Manajemen daya WiFi STA adaptif (modem-sleep saat parkir & tidak ada klien WS aktif; full power saat kontak ON atau HP tersambung WS)
@@ -270,9 +278,11 @@ void loop() {
     }
   }
 
-  webSocket.loop();
-  server.handleClient();
-  prosesUdpDiscovery();
+  if (!wifiCutoffByLowBatt && !setupApClosedByTimeout) {
+    webSocket.loop();
+    server.handleClient();
+    prosesUdpDiscovery();
+  }
   updateBleService(now);
 
   updateBuzzer();

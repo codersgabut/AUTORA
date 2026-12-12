@@ -357,7 +357,8 @@ void updateTimersAndSafety(unsigned long now) {
 
   // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
   if (autoRelockArmed) {
-    if (kontakOn || cfg.modeAman || bengkelModeActive || physicalKeyStable) {
+    if (kontakOn || cfg.modeAman || bengkelModeActive || physicalKeyStable ||
+        inSetupApMode || rfLearnTarget != RF_LEARN_NONE || otaUpdateAuthorized || otaUploadSeen) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
     } else if (elapsedSince(now, autoRelockStartedMs) >= AUTO_RELOCK_IDLE_MS) {
@@ -596,19 +597,30 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       bool pumpPrimed = (kontakTurnedOnAtMs == 0) || (elapsedSince(now, kontakTurnedOnAtMs) >= smartPumpWaitMs);
       unsigned long requiredHoldMs = engineStartedInCycle ? STARTER_RESTART_HOLD_MS : STARTER_CRANK_HOLD_MS;
       if (pumpPrimed && elapsedSince(now, starterLastPressMs) >= requiredHoldMs) {
-        Serial.println(engineStartedInCycle
-          ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
-          : F("[SMARTKEY_STARTER] Tahan starter valid -> Dinamo Starter Memutar Mesin!"));
-        starterClickCount = 0; // Sudah menjadi aksi tahan starter, bukan urutan multi-klik
-        physicalStarterOwnsCrank = true;
-        starterPreDelayActive = false;
-        starterOn = true;
-        engineStartedInCycle = true;
-        starterStartMs = now;
-        setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
-        setRelay(PIN_RELAY_STARTER, true);
-        if (!sleepModeActive) {
-          broadcastWsStatus();
+        if (engineRunningDetectedByVolt || cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+          Serial.println(F("[SMARTKEY_STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
+          starterClickCount = 0;
+          forceBeepCount(2);
+        } else if (isStarterInCooldown(now)) {
+          Serial.println(F("[SMARTKEY_STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+          starterClickCount = 0;
+          forceBeepCount(2);
+        } else {
+          Serial.println(engineStartedInCycle
+            ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
+            : F("[SMARTKEY_STARTER] Tahan starter valid -> Dinamo Starter Memutar Mesin!"));
+          starterClickCount = 0; // Sudah menjadi aksi tahan starter, bukan urutan multi-klik
+          recordStarterCrankAttempt(now);
+          physicalStarterOwnsCrank = true;
+          starterPreDelayActive = false;
+          starterOn = true;
+          engineStartedInCycle = true;
+          starterStartMs = now;
+          setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
+          setRelay(PIN_RELAY_STARTER, true);
+          if (!sleepModeActive) {
+            broadcastWsStatus();
+          }
         }
       }
     }

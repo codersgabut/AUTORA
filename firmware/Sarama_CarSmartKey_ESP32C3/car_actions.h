@@ -457,7 +457,6 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
   bool wasKontakOn = kontakHidup;
   kontakHidup   = true;
   acHidup       = false;
-  mesinHidup    = true;
   countPushRem  = 1;
   alarmRemAktif = false;
   alarmRemBunyi = false;
@@ -498,6 +497,7 @@ void aksiLepasStarter() {
   manualCrankActive = false;
   setRelayPin(PIN_STARTER, false);
   if (startState == START_CRANKING) {
+    mesinHidup = true;
     startState = START_WAIT_AC;
     startTimer = millis();
   }
@@ -549,6 +549,7 @@ void updateStartMesin() {
     if (engineFiredEarly || crankElapsed >= maxCrankMs) {
       manualCrankActive = false;
       setRelayPin(PIN_STARTER, false);
+      mesinHidup = true;
       startState = START_WAIT_AC;
       startTimer = now;
       broadcastStatusAll();
@@ -570,7 +571,6 @@ void aksiCrankSaja() {
   }
   kontakHidup = true;
   acHidup     = false;
-  mesinHidup  = true;
   manualCrankActive = true;
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, false);
@@ -649,6 +649,19 @@ void aksiPemanasanMobil(unsigned long cutoffMs = REMOTE_START_CUTOFF_MS) {
   aksiStartMesin(true, safeCutoff);
 }
 
+bool startCarRfLearnSlot(RfLearnSlot slot) {
+  if (inSetupApMode || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) {
+    rfLearnSlot = RF_LEARN_NONE;
+    broadcastStatusAll();
+    return false;
+  }
+  rfLearnSlot = slot;
+  rfLearnStartMs = millis();
+  bip(1, 120, 0, true);
+  broadcastStatusAll();
+  return true;
+}
+
 void eksekusiPerintah(String cmd) {
   cmd.trim();
   if (cmd.equalsIgnoreCase("sistem/status")) {
@@ -722,10 +735,10 @@ void eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("fitur/proximity/off"))     { cfg.modeProximity = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))   { cfg.rssiBuka = -60; cfg.rssiKunci = -68; saveConfig(); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))    { cfg.rssiBuka = -65; cfg.rssiKunci = -78; saveConfig(); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/kunci"))   { rfLearnSlot = RF_LEARN_KUNCI; rfLearnStartMs = millis(); bip(1, 120, 0, true); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/buka"))    { rfLearnSlot = RF_LEARN_BUKA;  rfLearnStartMs = millis(); bip(1, 120, 0, true); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { rfLearnSlot = RF_LEARN_MESIN; rfLearnStartMs = millis(); bip(1, 120, 0, true); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { rfLearnSlot = RF_LEARN_AMAN;  rfLearnStartMs = millis(); bip(1, 120, 0, true); }
+  else if (cmd.equalsIgnoreCase("remote_rf/rekam/kunci"))   { startCarRfLearnSlot(RF_LEARN_KUNCI); }
+  else if (cmd.equalsIgnoreCase("remote_rf/rekam/buka"))    { startCarRfLearnSlot(RF_LEARN_BUKA); }
+  else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { startCarRfLearnSlot(RF_LEARN_MESIN); }
+  else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { startCarRfLearnSlot(RF_LEARN_AMAN); }
   else if (startsWithIgnoreCase(cmd, "startercal ")) {
     String args = cmd.substring(11);
     args.trim();

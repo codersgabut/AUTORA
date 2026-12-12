@@ -33,8 +33,14 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 val title = motor?.name ?: context.getString(R.string.widget_title)
                 val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
                 val activeSerial = motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial
-                val showSeat = motor?.hasSeatActuator ?: false
                 val snap = repo.liveSnapshot.value
+                val isCarMode = com.sarama.motor.data.VehicleMode.resolveEffective(
+                    preferred = settings.vehicleMode,
+                    motor = motor,
+                    liveVehicleType = snap.detectedVehicleType,
+                    deviceSerialFallback = settings.deviceSerial
+                ) == com.sarama.motor.data.VehicleMode.CAR
+                val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
 
                 updateWidgetIds(
                     context = context,
@@ -43,7 +49,8 @@ class MotorWidgetProvider : AppWidgetProvider() {
                     title = title,
                     ipLabel = ipLabel,
                     showSeatButton = showSeat,
-                    snapshot = snap
+                    snapshot = snap,
+                    isCarMode = isCarMode
                 )
 
                 // Ensure live WebSocket stream is connected only when Hotspot is active or host identity is verified via /setup/info.
@@ -81,6 +88,7 @@ class MotorWidgetProvider : AppWidgetProvider() {
             ipLabel: String,
             showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
+            isCarMode: Boolean = false,
             overrideStatusText: String? = null,
             overrideStatusColor: Int? = null
         ) {
@@ -98,6 +106,7 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 ipLabel = ipLabel,
                 showSeatButton = showSeatButton,
                 snapshot = snapshot,
+                isCarMode = isCarMode,
                 overrideStatusText = overrideStatusText,
                 overrideStatusColor = overrideStatusColor
             )
@@ -111,14 +120,16 @@ class MotorWidgetProvider : AppWidgetProvider() {
             ipLabel: String,
             showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
+            isCarMode: Boolean = false,
             overrideStatusText: String? = null,
             overrideStatusColor: Int? = null
         ) {
             val hasLiveState = snapshot.updatedAtMs > 0L
             val isModeAman = hasLiveState && snapshot.lockModeAman && !snapshot.ignitionOn
+            val runningLabel = if (isCarMode) "Mobil Hidup" else "Mesin Hidup"
             val (defaultText, defaultColor) = when {
                 !hasLiveState -> "Siap Terhubung" to ContextCompat.getColor(context, R.color.widget_info)
-                snapshot.ignitionOn && snapshot.engineStartedInCycle -> "Mesin Hidup" to ContextCompat.getColor(context, R.color.widget_safe_accent)
+                snapshot.ignitionOn && snapshot.engineStartedInCycle -> runningLabel to ContextCompat.getColor(context, R.color.widget_safe_accent)
                 snapshot.ignitionOn -> "Kontak Menyala" to ContextCompat.getColor(context, R.color.widget_warning)
                 snapshot.lockModeAman -> "Mode Aman" to ContextCompat.getColor(context, R.color.widget_safe_accent)
                 else -> "Mode Normal" to ContextCompat.getColor(context, R.color.widget_info)

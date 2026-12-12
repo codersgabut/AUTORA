@@ -9,8 +9,8 @@
 
 void prosesInputFisikMobil(unsigned long now) {
   // 0. Tombol RESET Fisik (SW1 di GPIO9, tahan 5 detik = Reset Wi-Fi & masuk Setup AP)
-  //    Keamanan: Ditolak saat Mode Aman (immobilizer aktif) agar pencuri tidak bisa reset modul.
-  if (!cfg.modeAman && digitalRead(PIN_RESET_BTN) == LOW) {
+  //    Keamanan: Ditolak saat Mode Aman atau saat kontak/mesin/AC/starter aktif agar aman saat berkendara.
+  if (!cfg.modeAman && !kontakHidup && !mesinHidup && !acHidup && startState == START_IDLE && digitalRead(PIN_RESET_BTN) == LOW) {
     if (resetBtnHoldStart == 0) {
       resetBtnHoldStart = now;
     } else if (elapsedSince(now, resetBtnHoldStart) >= RESET_HOLD_MS) {
@@ -51,7 +51,7 @@ void prosesInputFisikMobil(unsigned long now) {
     remStable = rawRem;
     if (remStable) {
       // OEM Keyless Takeover / Anti-Hijack saat mesin menyala dari Remote Start
-      if (remoteStartActive && mesinHidup) {
+      if (remoteStartActive && (mesinHidup || startState != START_IDLE)) {
         const bool ownerPresent = (bleClientConnected && bleClientAuthed) ||
                                   hasAuthenticatedWsClient() ||
                                   bengkelModeActive;
@@ -127,9 +127,10 @@ void prosesInputFisikMobil(unsigned long now) {
   bool pintuBuka  = (digitalRead(PIN_SENSOR) == LOW);
   bool getarAktif = (digitalRead(PIN_VIB) == HIGH);
 
-  // OEM Auto-Relock 45 detik: batal segera jika pintu dibuka, kontak/mesin/AC ON, atau Mode Bengkel aktif
+  // OEM Auto-Relock 45 detik: batal segera jika pintu dibuka, kontak/mesin/AC/starter/SetupAP/RF/OTA/Bengkel aktif
   if (carAutoRelockArmed) {
-    if (pintuTerkunci || pintuBuka || kontakHidup || mesinHidup || acHidup || bengkelModeActive) {
+    if (pintuTerkunci || pintuBuka || kontakHidup || mesinHidup || acHidup || startState != START_IDLE ||
+        bengkelModeActive || inSetupApMode || rfLearnSlot != RF_LEARN_NONE || otaUpdateAuth || otaUploadSeen) {
       carAutoRelockArmed     = false;
       carAutoRelockStartedMs = 0;
     } else if (elapsedSince(now, carAutoRelockStartedMs) >= CAR_AUTO_RELOCK_IDLE_MS) {
@@ -190,10 +191,15 @@ void prosesRemoteRF(unsigned long now) {
     if (val == lastRfCode && elapsedSince(now, lastRfMs) < 400UL) return;
     lastRfCode = val;
     lastRfMs   = now;
-    if (rfLearnSlot == RF_LEARN_KUNCI) cfg.rfKunci    = (uint32_t)val;
-    if (rfLearnSlot == RF_LEARN_BUKA)  cfg.rfBuka     = (uint32_t)val;
-    if (rfLearnSlot == RF_LEARN_MESIN) cfg.rfMesin    = (uint32_t)val;
-    if (rfLearnSlot == RF_LEARN_AMAN)  cfg.rfModeAman = (uint32_t)val;
+    uint32_t learned = (uint32_t)val;
+    if (rfLearnSlot != RF_LEARN_KUNCI && cfg.rfKunci    == learned) cfg.rfKunci    = 0;
+    if (rfLearnSlot != RF_LEARN_BUKA  && cfg.rfBuka     == learned) cfg.rfBuka     = 0;
+    if (rfLearnSlot != RF_LEARN_MESIN && cfg.rfMesin    == learned) cfg.rfMesin    = 0;
+    if (rfLearnSlot != RF_LEARN_AMAN  && cfg.rfModeAman == learned) cfg.rfModeAman = 0;
+    if (rfLearnSlot == RF_LEARN_KUNCI) cfg.rfKunci    = learned;
+    if (rfLearnSlot == RF_LEARN_BUKA)  cfg.rfBuka     = learned;
+    if (rfLearnSlot == RF_LEARN_MESIN) cfg.rfMesin    = learned;
+    if (rfLearnSlot == RF_LEARN_AMAN)  cfg.rfModeAman = learned;
     rfLearnSlot = RF_LEARN_NONE;
     saveConfig();
     flushConfigNow();
@@ -263,13 +269,40 @@ void prosesRemoteRF(unsigned long now) {
 }
 
 void prosesProximityWiFi() {
-  if (!cfg.modeProximity || bleClientConnected || WiFi.status() != WL_CONNECTED) return;
+  static unsigned long lastWifiProxMs = 0;
+  static uint8_t wifiNearTicks = 0;
+  static uint8_t wifiAwayTicks = 0;
+  if (!cfg.modeProximity || bleClientConnected || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
+      kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive) {
+    wifiNearTicks = 0;
+    wifiAwayTicks = 0;
+    return;
+  }
+  unsigned long now = millis();
+  if (elapsedSince(now, lastWifiProxMs) < 1000UL) return;
+  lastWifiProxMs = now;
   int rssi = WiFi.RSSI();
-  if (siapBukaProximity && !mesinHidup && rssi >= cfg.rssiBuka && rssi < 0) {
-    setModeAman(false);
-    aksiBukaPintu();
+  if (rssi >= 0 || rssi <= -120) {
+    wifiNearTicks = 0;
+    wifiAwayTicks = 0;
+    return;
+  }
+  if (siapBukaProximity && rssi >= cfg.rssiBuka) {
+    wifiAwayTicks = 0;
+    if (++wifiNearTicks >= 2) {
+      wifiNearTicks = 0;
+      setModeAman(false);
+      aksiBukaPintu();
+    }
   } else if (siapKunciProximity && rssi <= cfg.rssiKunci) {
-    setModeAman(true);
-    aksiKunciPintu();
+    wifiNearTicks = 0;
+    if (++wifiAwayTicks >= 3) {
+      wifiAwayTicks = 0;
+      setModeAman(true);
+      aksiKunciPintu();
+    }
+  } else {
+    wifiNearTicks = 0;
+    wifiAwayTicks = 0;
   }
 }

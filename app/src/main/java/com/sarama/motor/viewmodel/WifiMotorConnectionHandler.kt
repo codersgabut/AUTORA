@@ -39,8 +39,9 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
     hadActiveConnection = true
     consecutivePollFailures = 0
     when (action) {
-        MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
-        MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP -> engineStartedInCycle = false
+        MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
+        MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
+        MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> engineStartedInCycle = false
         else -> Unit
     }
     val parsed = result.parsedStatus
@@ -75,7 +76,12 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
             )
         }
     } else if (action != MotorAction.STATUS && action != MotorAction.STARTER_RELEASE) {
-        if ((action == MotorAction.IGNITION_OFF || action == MotorAction.MODE_AMAN || action == MotorAction.SLEEP) &&
+        if ((action == MotorAction.IGNITION_OFF ||
+                action == MotorAction.MODE_AMAN ||
+                action == MotorAction.SLEEP ||
+                action == MotorAction.CAR_ENGINE_STOP ||
+                action == MotorAction.CAR_KONTAK_OFF ||
+                action == MotorAction.CAR_MODE_AMAN) &&
             !warmUpAutoShutdownInFlight
         ) {
             warmUpJob?.cancel()
@@ -83,8 +89,10 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
         }
         transientState.update { current ->
             val nextIgn = when (action) {
-                MotorAction.IGNITION_ON, MotorAction.DIRECT_START, MotorAction.ENGINE_START -> true
-                MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP -> false
+                MotorAction.IGNITION_ON, MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                MotorAction.CAR_KONTAK_ON, MotorAction.CAR_ENGINE_START -> true
+                MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
+                MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> false
                 else -> current.ignitionOn
             }
             current.copy(
@@ -97,9 +105,11 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
                 warmUpTimer = if (!nextIgn) WarmUpTimerState() else current.warmUpTimer,
                 pendingVoiceShutdownConfirmation = if (!nextIgn) null else current.pendingVoiceShutdownConfirmation,
                 lockModeAman = when (action) {
-                    MotorAction.MODE_AMAN -> true
+                    MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> true
                     MotorAction.MODE_NORMAL, MotorAction.IGNITION_ON,
-                    MotorAction.DIRECT_START, MotorAction.ENGINE_START -> false
+                    MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                    MotorAction.CAR_MODE_NORMAL, MotorAction.CAR_KONTAK_ON,
+                    MotorAction.CAR_ENGINE_START -> false
                     else -> current.lockModeAman
                 },
                 remoteFisikOn = when (action) {

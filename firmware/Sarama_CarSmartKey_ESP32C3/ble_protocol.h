@@ -35,6 +35,9 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleConnHandle = connInfo.getConnHandle();
     bleClientNonce[0] = '\0';
     blePendingChallenge = true;
+    bleCmdHead = 0;
+    bleCmdTail = 0;
+    bleCmdCount = 0;
     bleDisconnectAutoLockArmed = false;
     bleDisconnectStopStarter = false;
     portEXIT_CRITICAL(&bleMux);
@@ -48,6 +51,10 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleConnHandle = 0xFFFF;
     bleLastRssi = -127;
     bleClientNonce[0] = '\0';
+    blePendingChallenge = false;
+    bleCmdHead = 0;
+    bleCmdTail = 0;
+    bleCmdCount = 0;
     if (wasAuthed) {
       bleDisconnectAutoLockArmed = true;
       bleDisconnectStopStarter = true;
@@ -62,10 +69,14 @@ class CarBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& connInfo) override {
     (void)connInfo;
     std::string val = pChar->getValue();
-    if (val.empty() || val.size() >= sizeof(blePendingCmd)) return;
+    if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
     portENTER_CRITICAL(&bleMux);
-    memcpy(blePendingCmd, val.data(), val.size());
-    blePendingCmd[val.size()] = '\0';
+    if (bleCmdCount < CAR_BLE_CMD_QUEUE_SIZE) {
+      memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
+      bleCmdQueue[bleCmdTail][val.size()] = '\0';
+      bleCmdTail = (uint8_t)((bleCmdTail + 1U) % CAR_BLE_CMD_QUEUE_SIZE);
+      bleCmdCount++;
+    }
     portEXIT_CRITICAL(&bleMux);
   }
 };
@@ -76,7 +87,8 @@ void startBleService() {
   NimBLEDevice::init(bleName);
   NimBLEDevice::setPower(9);
   NimBLEDevice::setMTU(512);
-  NimBLEDevice::setSecurityAuth(true, true, true); // Bonding + MITM + LE Secure Connections
+  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
+  NimBLEDevice::setSecurityAuth(true, false, true); // Bonding + LE Secure Connections (Just-Works tanpa MITM; HMAC aplikasi aktif)
 
   carBleServer = NimBLEDevice::createServer();
   carBleServer->setCallbacks(new CarBleServerCallbacks());
@@ -84,7 +96,7 @@ void startBleService() {
   NimBLEService* svc = carBleServer->createService(CAR_BLE_SERVICE_UUID);
   NimBLECharacteristic* cmdChar = svc->createCharacteristic(
     CAR_BLE_CMD_CHAR_UUID,
-    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::WRITE_ENC
+    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC
   );
   cmdChar->setCallbacks(new CarBleCmdCallbacks());
 
@@ -109,16 +121,11 @@ void updateBleService(unsigned long now) {
   bool needChallenge = false;
   bool needNotify = false;
   bool needStopStarter = false;
-  char incoming[168] = {0};
 
   portENTER_CRITICAL(&bleMux);
   if (blePendingChallenge) { needChallenge = true; blePendingChallenge = false; }
   if (bleStatusNotifyPending) { needNotify = true; bleStatusNotifyPending = false; }
   if (bleDisconnectStopStarter) { needStopStarter = true; bleDisconnectStopStarter = false; }
-  if (blePendingCmd[0] != '\0') {
-    strncpy(incoming, blePendingCmd, sizeof(incoming) - 1);
-    blePendingCmd[0] = '\0';
-  }
   portEXIT_CRITICAL(&bleMux);
 
   if (needStopStarter && startState == START_CRANKING && manualCrankActive) {
@@ -127,7 +134,19 @@ void updateBleService(unsigned long now) {
   }
   if (needChallenge) sendBleChallenge();
 
-  if (incoming[0] != '\0') {
+  for (uint8_t processed = 0; processed < CAR_BLE_CMD_QUEUE_SIZE; processed++) {
+    char incoming[168] = {0};
+    portENTER_CRITICAL(&bleMux);
+    if (bleCmdCount > 0) {
+      strncpy(incoming, bleCmdQueue[bleCmdHead], sizeof(incoming) - 1);
+      incoming[sizeof(incoming) - 1] = '\0';
+      bleCmdQueue[bleCmdHead][0] = '\0';
+      bleCmdHead = (uint8_t)((bleCmdHead + 1U) % CAR_BLE_CMD_QUEUE_SIZE);
+      bleCmdCount--;
+    }
+    portEXIT_CRITICAL(&bleMux);
+    if (incoming[0] == '\0') break;
+
     String cmd(incoming);
     cmd.trim();
     if (isAuthLocked(now)) {
@@ -152,13 +171,19 @@ void updateBleService(unsigned long now) {
       }
     } else if (bleClientAuthed) {
       eksekusiPerintah(cmd);
-      needNotify = true;
     } else {
       recordAuthFailure(now);
       const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\"}";
       sendBleRawText(err, strlen(err));
     }
   }
+
+  portENTER_CRITICAL(&bleMux);
+  if (bleStatusNotifyPending) {
+    needNotify = true;
+    bleStatusNotifyPending = false;
+  }
+  portEXIT_CRITICAL(&bleMux);
 
   if (needNotify && bleClientConnected && bleClientAuthed) {
     String st = buildStatusJson();
@@ -173,7 +198,7 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
 
   if (discArmed) {
-    if (bleClientConnected || !cfg.modeProximity || cfg.modeAman || kontakHidup || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleClientConnected || !cfg.modeProximity || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -190,33 +215,39 @@ void updateBleService(unsigned long now) {
 
   static unsigned long lastBleRssiMs = 0;
   static uint8_t nearTicks = 0, awayTicks = 0;
-  if (!bleClientConnected || !bleClientAuthed || bleConnHandle == 0xFFFF || !cfg.modeProximity || kontakHidup || bengkelModeActive) {
+  if (!bleClientConnected || !bleClientAuthed || bleConnHandle == 0xFFFF) {
     nearTicks = awayTicks = 0;
     return;
+  }
+  const bool proximityActive = cfg.modeProximity && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive;
+  if (!proximityActive) {
+    nearTicks = awayTicks = 0;
   }
   if (elapsedSince(now, lastBleRssiMs) >= 1000UL) {
     lastBleRssiMs = now;
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(bleConnHandle, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
-      if (pintuTerkunci && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
-        awayTicks = 0;
-        if (++nearTicks >= 2) {
-          nearTicks = 0;
-          autoLockedByAway = false;
-          setModeAman(false);
-          aksiBukaPintu();
-        }
-      } else if (!pintuTerkunci && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
-        nearTicks = 0;
-        if (++awayTicks >= 3) {
+      if (proximityActive) {
+        if (pintuTerkunci && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
           awayTicks = 0;
-          autoLockedByAway = true;
-          setModeAman(true);
-          aksiKunciPintu();
+          if (++nearTicks >= 2) {
+            nearTicks = 0;
+            autoLockedByAway = false;
+            setModeAman(false);
+            aksiBukaPintu();
+          }
+        } else if (!pintuTerkunci && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
+          nearTicks = 0;
+          if (++awayTicks >= 3) {
+            awayTicks = 0;
+            autoLockedByAway = true;
+            setModeAman(true);
+            aksiKunciPintu();
+          }
+        } else {
+          nearTicks = awayTicks = 0;
         }
-      } else {
-        nearTicks = awayTicks = 0;
       }
     }
   }

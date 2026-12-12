@@ -109,12 +109,25 @@ class WarmUpTimerService : Service() {
                 countdownJob?.cancel()
                 countdownJob = null
                 endElapsedMs = 0L
-                val currentName = motorName
-                val currentCarMode = isCarMode
+                val currentName = intent.getStringExtra(EXTRA_MOTOR_NAME)?.takeIf { it.isNotBlank() } ?: motorName
+                val currentCarMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, isCarMode)
                 _state.value = WarmUpTimerState()
+                startForegroundCompat(
+                    buildNotification(
+                        WarmUpTimerState(
+                            isRunning = false,
+                            totalSeconds = 1,
+                            remainingSeconds = 0,
+                            motorName = currentName
+                        )
+                    )
+                )
                 serviceScope.launch {
-                    executeAutoShutdown(currentName, currentCarMode, notifyFinished = false)
-                    stopForegroundAndSelf()
+                    try {
+                        executeAutoShutdown(currentName, currentCarMode, notifyFinished = false)
+                    } finally {
+                        stopForegroundAndSelf()
+                    }
                 }
             }
             else -> {
@@ -264,6 +277,8 @@ class WarmUpTimerService : Service() {
 
         val shutdownIntent = Intent(this, WarmUpTimerService::class.java).apply {
             action = ACTION_STOP_AND_SHUTDOWN
+            putExtra(EXTRA_MOTOR_NAME, timerState.motorName)
+            putExtra(EXTRA_IS_CAR_MODE, isCarMode)
         }
         val shutdownPending = PendingIntent.getService(
             this,
@@ -323,7 +338,11 @@ class WarmUpTimerService : Service() {
         private val _completionEvents = MutableSharedFlow<WarmUpCompletionEvent>(extraBufferCapacity = 4)
         val completionEvents: SharedFlow<WarmUpCompletionEvent> = _completionEvents.asSharedFlow()
 
+        @Volatile
+        private var lastIsCarMode: Boolean = false
+
         fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean) {
+            lastIsCarMode = isCarMode
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DURATION_SECONDS, durationSeconds)
@@ -363,6 +382,7 @@ class WarmUpTimerService : Service() {
             if (!_state.value.isRunning) return
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_STOP_AND_SHUTDOWN
+                putExtra(EXTRA_IS_CAR_MODE, lastIsCarMode)
             }
             try {
                 context.startService(intent)

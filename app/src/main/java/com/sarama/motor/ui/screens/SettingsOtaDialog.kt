@@ -226,13 +226,13 @@ internal fun OtaFirmwareDialog(
 
     AlertDialog(
         onDismissRequest = {
-            if (!otaState.isUploading && !isDownloadingOnline) {
+            if (!isBusy) {
                 onDismiss()
             }
         },
         properties = DialogProperties(
-            dismissOnBackPress = !otaState.isUploading && !isDownloadingOnline,
-            dismissOnClickOutside = !otaState.isUploading && !isDownloadingOnline
+            dismissOnBackPress = !isBusy,
+            dismissOnClickOutside = !isBusy
         ),
         icon = {
             Icon(

@@ -442,6 +442,7 @@ class LocalIpScanner(private val context: Context) {
                 lowerName.startsWith("pdp") ||
                 lowerName.startsWith("v4-pdp") ||
                 lowerName.startsWith("tun") ||
+                lowerName.startsWith("tap") ||
                 lowerName.startsWith("wg") ||
                 lowerName.startsWith("ipsec") ||
                 lowerName.startsWith("tailscale") ||
@@ -457,7 +458,8 @@ class LocalIpScanner(private val context: Context) {
         }
 
         internal fun isExplicitSoftApInterfaceName(lowerName: String): Boolean {
-            return lowerName.contains("ap") ||
+            return lowerName.startsWith("ap") ||
+                lowerName.contains("_ap") ||
                 lowerName.startsWith("softap") ||
                 lowerName.startsWith("swlan") ||
                 lowerName.startsWith("ap_br") ||

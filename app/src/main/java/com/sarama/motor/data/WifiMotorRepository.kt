@@ -682,18 +682,6 @@ class WifiMotorRepository(
         settingsStore.updateBackgroundDiscoveryEnabled(enabled)
     }
 
-    suspend fun updateShakeToControlEnabled(enabled: Boolean) {
-        if (cachedSettings?.shakeToControlEnabled == enabled) return
-        cachedSettings = cachedSettings?.copy(shakeToControlEnabled = enabled)
-        settingsStore.updateShakeToControlEnabled(enabled)
-    }
-
-    suspend fun updateShakeSensitivity(sensitivity: ShakeSensitivity) {
-        if (cachedSettings?.shakeSensitivity == sensitivity) return
-        cachedSettings = cachedSettings?.copy(shakeSensitivity = sensitivity)
-        settingsStore.updateShakeSensitivity(sensitivity)
-    }
-
     suspend fun updateFloatingRunning(running: Boolean) {
         cachedSettings = cachedSettings?.copy(floatingServiceRunning = running)
         settingsStore.updateFloatingServiceRunning(running)
@@ -1230,13 +1218,20 @@ class WifiMotorRepository(
         val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() }
             ?: settings?.activeIp
             ?: DEFAULT_SETUP_AP_IP
-        val showSeat = motor?.hasSeatActuator ?: true
+        val isCarMode = VehicleMode.resolveEffective(
+            preferred = settings?.vehicleMode ?: VehicleMode.MOTOR,
+            motor = motor,
+            liveVehicleType = _liveSnapshot.value.detectedVehicleType,
+            deviceSerialFallback = settings?.deviceSerial.orEmpty()
+        ) == VehicleMode.CAR
+        val showSeat = !isCarMode && (motor?.hasSeatActuator ?: true)
         MotorWidgetProvider.updateAllWidgetsNow(
             context = context,
             title = title,
             ipLabel = ipLabel,
             showSeatButton = showSeat,
             snapshot = _liveSnapshot.value,
+            isCarMode = isCarMode,
             overrideStatusText = overrideStatusText,
             overrideStatusColor = overrideStatusColor
         )

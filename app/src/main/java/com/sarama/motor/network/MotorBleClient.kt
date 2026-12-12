@@ -47,6 +47,90 @@ class MotorBleClient(private val context: Context) {
         fun decodeBleCommand(encodedCommand: String): String =
             encodedCommand.replace("%20", " ").trim()
 
+        internal fun shouldAcceptScanDevice(devName: String?, expectedPrefix: String?): Boolean {
+            if (expectedPrefix.isNullOrBlank()) return true
+            if (devName.isNullOrBlank()) return false
+            return devName.startsWith(expectedPrefix, ignoreCase = true)
+        }
+
+        internal class BleJsonFrameBuffer {
+            private val buffer = StringBuilder()
+
+            fun clear() {
+                buffer.setLength(0)
+            }
+
+            fun appendAndDrain(chunk: String): List<String> {
+                if (chunk.isEmpty()) return emptyList()
+                buffer.append(chunk)
+                if (buffer.length > 4096) {
+                    val lastOpen = buffer.lastIndexOf("{")
+                    if (lastOpen > 0) {
+                        buffer.delete(0, lastOpen)
+                    } else {
+                        buffer.setLength(0)
+                        return emptyList()
+                    }
+                }
+                val complete = mutableListOf<String>()
+                var scanStart = 0
+                while (scanStart < buffer.length) {
+                    val objStart = buffer.indexOf("{", scanStart)
+                    if (objStart < 0) {
+                        buffer.setLength(0)
+                        break
+                    }
+                    var depth = 0
+                    var inString = false
+                    var escaped = false
+                    var objEnd = -1
+                    for (i in objStart until buffer.length) {
+                        val ch = buffer[i]
+                        if (escaped) {
+                            escaped = false
+                            continue
+                        }
+                        if (ch == '\\' && inString) {
+                            escaped = true
+                            continue
+                        }
+                        if (ch == '"') {
+                            inString = !inString
+                            continue
+                        }
+                        if (!inString) {
+                            if (ch == '{') {
+                                depth++
+                            } else if (ch == '}') {
+                                depth--
+                                if (depth == 0) {
+                                    objEnd = i
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    if (objEnd >= objStart) {
+                        complete.add(buffer.substring(objStart, objEnd + 1))
+                        scanStart = objEnd + 1
+                    } else {
+                        if (objStart > 0) {
+                            buffer.delete(0, objStart)
+                        }
+                        break
+                    }
+                }
+                if (scanStart > 0 && complete.isNotEmpty()) {
+                    if (scanStart >= buffer.length) {
+                        buffer.setLength(0)
+                    } else {
+                        buffer.delete(0, scanStart)
+                    }
+                }
+                return complete
+            }
+        }
+
         fun computeHmacSha256HexUpperKey(serial: String, nonce: String): String {
             val mac = Mac.getInstance("HmacSHA256")
             val keyBytes = serial.trim().uppercase().toByteArray(Charsets.UTF_8)
@@ -68,6 +152,7 @@ class MotorBleClient(private val context: Context) {
     val events: SharedFlow<WsModuleEvent> = _events.asSharedFlow()
 
     private val lock = Any()
+    private val incomingFrameBuffer = BleJsonFrameBuffer()
     private var gatt: BluetoothGatt? = null
     private var cmdChar: BluetoothGattCharacteristic? = null
     private var activeSerial: String = ""
@@ -131,9 +216,9 @@ class MotorBleClient(private val context: Context) {
             private fun handleResult(result: ScanResult) {
                 val addr = result.device?.address?.takeIf { it.isNotBlank() } ?: return
                 val devName = result.scanRecord?.deviceName ?: runCatching { result.device?.name }.getOrNull()
-                if (inferredPrefix == null || devName.isNullOrBlank() || devName.startsWith(inferredPrefix, ignoreCase = true)) {
+                if (shouldAcceptScanDevice(devName, inferredPrefix)) {
                     foundAddress.complete(addr)
-                } else if (fallbackAddress == null) {
+                } else if (devName.isNullOrBlank() && fallbackAddress == null) {
                     fallbackAddress = addr
                 }
             }
@@ -223,11 +308,15 @@ class MotorBleClient(private val context: Context) {
         val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return
         val device = runCatching { manager.adapter?.getRemoteDevice(deviceAddress) }.getOrNull() ?: return
 
+        synchronized(lock) {
+            incomingFrameBuffer.clear()
+        }
         gatt = device.connectGatt(context, false, object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     isConnected = true
                     isAuthenticated = false
+                    synchronized(lock) { incomingFrameBuffer.clear() }
                     runCatching { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
                     onConnectionChanged(true, false)
                     if (!g.requestMtu(512)) {
@@ -238,6 +327,7 @@ class MotorBleClient(private val context: Context) {
                     isConnected = false
                     isAuthenticated = false
                     cmdChar = null
+                    synchronized(lock) { incomingFrameBuffer.clear() }
                     failPendingDeferreds()
                     onConnectionChanged(false, false)
                     if (wasConnected) {
@@ -295,24 +385,28 @@ class MotorBleClient(private val context: Context) {
         onStatusJson: (String) -> Unit,
         onConnectionChanged: (connected: Boolean, authed: Boolean) -> Unit
     ) {
-        val text = String(bytes, Charsets.UTF_8).trim()
-        if (text.isEmpty()) return
-        val parsed = runCatching { SimpleJsonParser.parse(text) as? Map<*, *> }.getOrNull() ?: return
-        val type = parsed["type"]?.toString()
-        if (type == "challenge") {
-            val nonce = parsed["nonce"]?.toString().orEmpty()
-            if (nonce.isNotBlank() && activeSerial.isNotBlank()) {
-                val hmacHex = computeHmacSha256HexUpperKey(activeSerial, nonce)
-                writeRaw("auth:$hmacHex")
-            }
-            return
+        val chunk = String(bytes, Charsets.UTF_8)
+        if (chunk.isEmpty()) return
+        val completeFrames = synchronized(lock) {
+            incomingFrameBuffer.appendAndDrain(chunk)
         }
+        for (text in completeFrames) {
+            val parsed = runCatching { SimpleJsonParser.parse(text) as? Map<*, *> }.getOrNull() ?: continue
+            val type = parsed["type"]?.toString()
+            if (type == "challenge") {
+                val nonce = parsed["nonce"]?.toString().orEmpty()
+                if (nonce.isNotBlank() && activeSerial.isNotBlank()) {
+                    val hmacHex = computeHmacSha256HexUpperKey(activeSerial, nonce)
+                    writeRaw("auth:$hmacHex")
+                }
+                continue
+            }
         if (type == "error") {
             synchronized(lock) {
                 pendingAuthDeferred?.complete(false)
                 pendingAuthDeferred = null
             }
-            return
+            continue
         }
         if (type == "status") {
             val newlyAuthed = !isAuthenticated
@@ -402,6 +496,7 @@ class MotorBleClient(private val context: Context) {
             )
             onStatusJson(text)
         }
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -450,11 +545,11 @@ class MotorBleClient(private val context: Context) {
         val g = gatt ?: return false
         val c = cmdChar ?: return false
         val bytes = payload.toByteArray(Charsets.UTF_8)
-        val supportsNoResponse = (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
-        val writeType = if (supportsNoResponse) {
-            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-        } else {
+        val supportsDefaultWrite = (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
+        val writeType = if (supportsDefaultWrite) {
             BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        } else {
+            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(c, bytes, writeType) ==

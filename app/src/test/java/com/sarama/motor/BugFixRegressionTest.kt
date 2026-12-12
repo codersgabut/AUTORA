@@ -8,8 +8,8 @@ import com.sarama.motor.network.LocalInterfaceCidr
 import com.sarama.motor.network.LocalIpScanner
 import com.sarama.motor.network.LocalNetworkSnapshot
 import com.sarama.motor.network.LocalSubnetBinder
+import com.sarama.motor.network.MotorBleClient
 import com.sarama.motor.network.MotorWebSocketClient
-import com.sarama.motor.network.ShakeControlDetector
 import com.sarama.motor.network.UdpDiscoveryHelper
 import com.sarama.motor.network.WsModuleEvent
 import com.sarama.motor.service.MotorDiscoveryService
@@ -322,27 +322,6 @@ class BugFixRegressionTest {
     }
 
     @Test
-    fun `DoubleShakeGestureTracker rejects single pothole bump and requires rhythmic double peak`() {
-        val tracker = ShakeControlDetector.DoubleShakeGestureTracker()
-        // Single bump (pothole) must NOT trigger
-        assertFalse(tracker.observe(linearAccelerationMps2 = 21.0f, nowMs = 1_000L))
-        // Immediate ringing sample < 130ms from same pothole impact must NOT trigger
-        assertFalse(tracker.observe(linearAccelerationMps2 = 20.5f, nowMs = 1_080L))
-        // Intentional second shake peak at +220ms MUST trigger
-        assertTrue(tracker.observe(linearAccelerationMps2 = 20.0f, nowMs = 1_220L))
-
-        // During 2500ms cooldown, subsequent shakes must be ignored
-        assertFalse(tracker.observe(linearAccelerationMps2 = 22.0f, nowMs = 2_000L))
-        assertFalse(tracker.observe(linearAccelerationMps2 = 22.0f, nowMs = 2_250L))
-
-        // After cooldown expires (t = 4000ms), peaks spaced > 550ms apart reset window instead of triggering
-        assertFalse(tracker.observe(linearAccelerationMps2 = 21.0f, nowMs = 4_000L))
-        assertFalse(tracker.observe(linearAccelerationMps2 = 21.0f, nowMs = 4_700L))
-        // Now 4_700 became the new first peak; second peak at 4_950 (+250ms) triggers cleanly
-        assertTrue(tracker.observe(linearAccelerationMps2 = 21.0f, nowMs = 4_950L))
-    }
-
-    @Test
     fun `MotorDiscoveryService offline backoff escalates smoothly from 6s to 60s`() {
         assertEquals(6_000L, MotorDiscoveryService.computeOfflineBackoffMs(0))
         assertEquals(6_000L, MotorDiscoveryService.computeOfflineBackoffMs(1))
@@ -368,12 +347,75 @@ class BugFixRegressionTest {
     }
 
     @Test
-    fun `AppSettings defaults shakeToControlEnabled to false for rider safety`() {
+    fun `AppSettings defaults security lockout fields safely`() {
         val defaults = AppSettings()
-        assertFalse(defaults.shakeToControlEnabled)
         assertFalse(defaults.keystoreRecoveryNeeded)
         assertEquals(0, defaults.lockFailedAttempts)
         assertEquals(0L, defaults.lockoutUntilWallMs)
+    }
+
+    @Test
+    fun `MotorBleClient prefix filter rejects foreign named devices and BleJsonFrameBuffer reassembles fragmented frames`() {
+        assertTrue(MotorBleClient.shouldAcceptScanDevice("Sarama_SmartKey_ABCD", "Sarama_SmartKey"))
+        assertTrue(MotorBleClient.shouldAcceptScanDevice("Sarama_CarSmartKey_1234", "Sarama_CarSmartKey"))
+        assertFalse(MotorBleClient.shouldAcceptScanDevice("JBL_Speaker", "Sarama_SmartKey"))
+        assertFalse(MotorBleClient.shouldAcceptScanDevice(null, "Sarama_SmartKey"))
+        assertTrue(MotorBleClient.shouldAcceptScanDevice("Unnamed", null))
+
+        val frameBuffer = MotorBleClient.Companion.BleJsonFrameBuffer()
+        assertTrue(frameBuffer.appendAndDrain("""{"type":"status","note":"brace } in string",""").isEmpty())
+        val frames = frameBuffer.appendAndDrain(""""kontak":true}{"type":"ack"}""")
+        assertEquals(2, frames.size)
+        assertEquals("""{"type":"status","note":"brace } in string","kontak":true}""", frames[0])
+        assertEquals("""{"type":"ack"}""", frames[1])
+    }
+
+    @Test
+    fun `SmartOfflineVoiceEngine Car mode interpretClassic and dynamic switch word boundaries behave safely`() {
+        val carStart = SmartOfflineVoiceEngine.interpretClassic(
+            spokenRaw = "hidupkan mobil",
+            customStartPhrase = "hidupkan motor",
+            customStopPhrase = "matikan motor",
+            customStartReply = "",
+            customStopReply = "",
+            isCarMode = true
+        )
+        assertEquals(MotorAction.CAR_ENGINE_START, carStart?.first)
+
+        val carLock = SmartOfflineVoiceEngine.interpretClassic(
+            spokenRaw = "kunci pintu",
+            customStartPhrase = "",
+            customStopPhrase = "",
+            customStartReply = "",
+            customStopReply = "",
+            isCarMode = true
+        )
+        assertEquals(MotorAction.CAR_LOCK, carLock?.first)
+
+        val carRejectedSeat = SmartOfflineVoiceEngine.interpretClassic(
+            spokenRaw = "buka jok",
+            customStartPhrase = "",
+            customStopPhrase = "",
+            customStartReply = "",
+            customStopReply = "",
+            isCarMode = true
+        )
+        assertNull(carRejectedSeat)
+
+        val ledSwitch = com.sarama.motor.network.DynamicFeatureItem(
+            id = "led",
+            label = "Lampu LED",
+            type = com.sarama.motor.network.DynamicControlType.SWITCH,
+            commandPath = "led/on",
+            offCommandPath = "led/off"
+        )
+        val falseMatchCtx = baseVoiceContext().copy(customDynamicSwitches = listOf(ledSwitch))
+        val nonMatch = SmartOfflineVoiceEngine.interpret("bed cover", falseMatchCtx)
+        assertTrue(nonMatch.dynamicSwitchCommands.isEmpty())
+
+        val realMatch = SmartOfflineVoiceEngine.interpret("nyalakan lampu led", falseMatchCtx)
+        assertEquals(1, realMatch.dynamicSwitchCommands.size)
+        assertTrue(realMatch.dynamicSwitchCommands.first().targetState)
     }
 
     @Test
