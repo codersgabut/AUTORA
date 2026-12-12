@@ -94,7 +94,7 @@ void handleSleep() {
   }
   if (cfg.rfNormal == 0) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote RF belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
     return;
   }
   if (!cfg.modeAman) {
@@ -221,21 +221,21 @@ void handleOtaUploadChunk() {
     otaErrorMessage = "";
 
     if (isAuthLocked(millis())) {
-      otaErrorMessage = "Terlalu banyak percobaan Serial salah. Tunggu 20 detik.";
+      otaErrorMessage = "Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.";
       return;
     }
     resetAuthFailures();
 
     if (inSetupApMode) {
-      otaErrorMessage = "Keluar dari Mode Setup WiFi terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
-      otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
 
@@ -245,7 +245,7 @@ void handleOtaUploadChunk() {
     expectedMd5.trim();
     expectedMd5.toLowerCase();
     if (expectedMd5.length() != 32 || !isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Checksum MD5 firmware wajib disertakan dan valid (32 hex) untuk keamanan OTA.";
+      otaErrorMessage = "Verifikasi keamanan berkas pembaruan tidak valid.";
       return;
     }
 
@@ -257,7 +257,7 @@ void handleOtaUploadChunk() {
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
       otaUpdateAuthorized = false;
       rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-      otaErrorMessage = "Memori flash tidak mencukupi (err=" + String(Update.getError()) + ").";
+      otaErrorMessage = "Memori perangkat tidak mencukupi (kode " + String(Update.getError()) + ").";
       return;
     }
     Update.setMD5(expectedMd5.c_str());
@@ -271,29 +271,29 @@ void handleOtaUploadChunk() {
           Update.end(false);
           otaUpdateAuthorized = false;
           rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-          otaErrorMessage = "File firmware bukan biner ESP32-C3 (.bin) yang valid.";
+          otaErrorMessage = "Berkas pembaruan tidak cocok dengan perangkat motor ini.";
           return;
         }
       }
       scanOtaMagicMarkerChunk(upload.buf, upload.currentSize);
       esp_task_wdt_reset();
       if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
-        otaErrorMessage = "Gagal menulis firmware ke flash (err=" + String(Update.getError()) + ", bytes=" + String(upload.totalSize) + ").";
+        otaErrorMessage = "Gagal menyimpan pembaruan ke perangkat (kode " + String(Update.getError()) + ").";
       }
     }
   } else if (upload.status == UPLOAD_FILE_END) {
     if (otaUpdateAuthorized) {
       if (otaErrorMessage.length() == 0 && upload.totalSize < 65536UL) {
         Update.end(false);
-        otaErrorMessage = "Data firmware tidak lengkap atau terlalu kecil (minimal 64 KB).";
+        otaErrorMessage = "Berkas pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMagicMarkerMatched) {
         Update.end(false);
-        otaErrorMessage = "File firmware ditolak: bukan biner resmi Bikora SmartKey.";
+        otaErrorMessage = "Berkas pembaruan ditolak: bukan berkas resmi Bikora Pro.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
           otaUpdateSucceeded = true;
         } else {
-          otaErrorMessage = "Validasi checksum/firmware gagal (err=" + String(Update.getError()) + ", bytes=" + String(upload.totalSize) + ").";
+          otaErrorMessage = "Verifikasi berkas pembaruan gagal (kode " + String(Update.getError()) + ").";
         }
       } else {
         Update.end(false);
@@ -309,7 +309,7 @@ void handleOtaUploadChunk() {
       otaMagicMarkerMatched = false;
       otaMarkerMatchPos = 0;
       rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-      otaErrorMessage = "Upload firmware dibatalkan sebelum selesai.";
+      otaErrorMessage = "Pengiriman pembaruan dibatalkan sebelum selesai.";
     }
   }
 }
@@ -330,23 +330,24 @@ void handleOtaFinished() {
   otaErrorMessage = "";
 
   if (authLockedNow) {
-    server.send(429, F("application/json"), F("{\"ok\":false,\"message\":\"Terlalu banyak percobaan Serial salah. Tunggu 20 detik.\"}"));
+    server.send(429, F("application/json"), F("{\"ok\":false,\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}"));
     return;
   }
   if (!seenUpload) {
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"File firmware (.bin) tidak ditemukan pada permintaan OTA.\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Berkas pembaruan tidak ditemukan pada permintaan.\"}"));
     return;
   }
   if (succeeded) {
-    forceBeepCount(3); // 3x Beep Pendek (115ms) tanda update firmware OTA selesai & modul akan restart
-    server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Firmware berhasil diperbarui. Modul sedang restart...\"}"));
+    server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Perangkat motor berhasil diperbarui. Memulai ulang...\"}"));
+    forceBeepCount(3); // 3x Beep Pendek tanda pembaruan selesai & perangkat akan restart
     otaRebootPending = true;
-    otaRebootAtMs = millis() + 850UL; // Beri waktu 850ms agar 3x beep selesai berbunyi utuh sebelum restart
+    otaRebootAtMs = millis() + 950UL; // Beri waktu 950ms agar 3x beep selesai berbunyi utuh sebelum restart
   } else {
-    String finalErr = errMsg.length() > 0 ? errMsg : String(F("Update firmware OTA gagal."));
+    String finalErr = errMsg.length() > 0 ? errMsg : String(F("Pembaruan perangkat gagal."));
     int httpCode = (finalErr.indexOf(F("kontak")) >= 0 ||
                     finalErr.indexOf(F("Mode Aman")) >= 0 ||
-                    finalErr.indexOf(F("Setup WiFi")) >= 0) ? 409 : 400;
+                    finalErr.indexOf(F("Mode Normal")) >= 0 ||
+                    finalErr.indexOf(F("Pengaturan Awal")) >= 0) ? 409 : 400;
     String json = F("{\"ok\":false,\"message\":\"");
     json += jsonEscapeSimple(finalErr);
     json += F("\"}");
@@ -611,6 +612,26 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
 
 void handleSetupWifiSubmit() {
   handleSetupWifiSubmitInternal(true);
+}
+
+void handleSetupResetWifi() {
+  if (!checkHttpAuthAllowed()) return;
+  lastConnectedActivityMs = millis();
+  if (cfg.modeAman) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    return;
+  }
+  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    return;
+  }
+  wifiSwitchPending = false;
+  wifiResetPending = true;
+  wifiActionPendingAtMs = millis() + 450UL;
+  server.sendHeader(F("Connection"), F("close"));
+  server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}"));
 }
 
 void registerSerialCaseVariants(const char* serialActive, const char* suffix, HTTPMethod method, void (*fn)()) {
@@ -935,6 +956,7 @@ void setupWebRoutes() {
         while (subCmd.startsWith("/")) subCmd.remove(0, 1);
         subCmd.trim();
         if      (subCmd.equalsIgnoreCase("setup/wifi"))                                                  { handleSetupWifiSubmit(); return; }
+        else if (subCmd.equalsIgnoreCase("setup/resetwifi"))                                             { handleSetupResetWifi(); return; }
         else if (subCmd.equalsIgnoreCase("startercal"))                                                  { handleStarterCal(); return; }
         else if (server.method() == HTTP_GET) {
           if      (subCmd.length() == 0 || subCmd.equalsIgnoreCase("sistem/status"))     { handleStatus(); return; }

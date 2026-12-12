@@ -11,13 +11,14 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
     fileName: String
 ) {
     val current = transientState.value
+    val vehicleLower = if (uiState.value.isCarMode) "mobil" else "motor"
     if (current.otaState.isUploading) return
     if (!current.isModuleConnected) {
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
                     selectedFileName = fileName,
-                    statusMessage = "Perangkat motor belum terhubung ke Hotspot HP. Pastikan sudah terhubung sebelum memperbarui.",
+                    statusMessage = "Perangkat $vehicleLower belum terhubung ke Hotspot HP. Pastikan sudah terhubung sebelum memperbarui.",
                     isError = true
                 )
             )
@@ -29,7 +30,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             it.copy(
                 otaState = OtaUpdateUiState(
                     selectedFileName = fileName,
-                    statusMessage = "Update OTA membutuhkan koneksi Wi-Fi / Hotspot HP (tidak bisa lewat BLE saja). Aktifkan Hotspot HP terlebih dahulu.",
+                    statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot HP (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot HP terlebih dahulu.",
                     isError = true
                 )
             )
@@ -53,7 +54,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             it.copy(
                 otaState = OtaUpdateUiState(
                     selectedFileName = fileName,
-                    statusMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.",
+                    statusMessage = "Matikan kontak dan mesin $vehicleLower terlebih dahulu sebelum memperbarui perangkat.",
                     isError = true
                 )
             )
@@ -80,7 +81,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     it.copy(
                         otaState = OtaUpdateUiState(
                             selectedFileName = fileName,
-                            statusMessage = "Ditolak demi keamanan: file ini untuk ${validation.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}.",
+                            statusMessage = "Ditolak demi keamanan: berkas ini untuk ${validation.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}.",
                             isError = true
                         )
                     )

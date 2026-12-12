@@ -905,6 +905,7 @@ class WifiMotorViewModel(
     fun detectSetupApModule() = performDetectSetupApModule()
     fun provisionModuleHotspot(serialNumber: String, ssid: String, password: String) =
         performProvisionModuleHotspot(serialNumber, ssid, password)
+    fun resetModuleWifiToSetupAp() = performResetModuleWifiToSetupAp()
     fun clearHotspotProvisionMessage() = performClearHotspotProvisionMessage()
 
     // --- Perintah Suara Offline ---
@@ -1730,11 +1731,11 @@ class WifiMotorViewModel(
                 return@launch
             }
             if (!repository.canAttemptBleConnect()) {
-                emitCommandFeedback("Aktifkan Bluetooth & izin Perangkat Terdekat untuk BLE 5.0.", isError = true)
+                emitCommandFeedback("Aktifkan Bluetooth & izin Perangkat Terdekat terlebih dahulu.", isError = true)
                 return@launch
             }
             transientState.update {
-                it.copy(connectionState = ConnectionBannerState.Sending("Menyambungkan BLE 5.0..."))
+                it.copy(connectionState = ConnectionBannerState.Sending("Menyambungkan Bluetooth..."))
             }
             val ok = repository.connectBleAuto(serial, timeoutMs = 5000L)
             if (ok) {
@@ -1745,18 +1746,18 @@ class WifiMotorViewModel(
                     it.copy(
                         isModuleConnected = true,
                         isBleActive = true,
-                        connectionState = ConnectionBannerState.Online("Terhubung via BLE 5.0", 1L)
+                        connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
                     )
                 }
             } else {
                 transientState.update {
                     it.copy(
                         connectionState = ConnectionBannerState.Offline(
-                            "Modul ESP32-C3 BLE tidak ditemukan di dekat HP."
+                            "Perangkat tidak ditemukan di dekat HP. Pastikan Bluetooth aktif."
                         )
                     )
                 }
-                emitCommandFeedback("Modul BLE 5.0 tidak merespons.", isError = true)
+                emitCommandFeedback("Perangkat Bluetooth tidak merespons.", isError = true)
             }
         }
     }

@@ -8,14 +8,18 @@ import kotlinx.coroutines.launch
 
 internal fun WifiMotorViewModel.performDetectSetupApModule() {
     val current = transientState.value.hotspotProvisionState
-    if (current.isCheckingSetupAp || current.isSubmitting) return
+    if (current.isCheckingSetupAp || current.isSubmitting || current.isResettingWifi) return
+
+    val isCar = uiState.value.isCarMode
+    val vehicleLower = if (isCar) "mobil" else "motor"
+    val setupSsidHint = if (isCar) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
 
     viewModelScope.launch {
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
                     isCheckingSetupAp = true,
-                    statusMessage = "Mencari perangkat motor...",
+                    statusMessage = "Mencari perangkat $vehicleLower...",
                     isError = false,
                     completedProvision = false
                 )
@@ -31,7 +35,7 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
                     else -> ""
                 }
                 val msg = if (info.setupMode) {
-                    "Perangkat ditemukan (${info.apSsid.ifBlank { "Mode Pemasangan" }}$snDisplay)"
+                    "Perangkat ditemukan (${info.apSsid.ifBlank { "Mode Pengaturan Awal" }}$snDisplay)"
                 } else {
                     "Perangkat merespons di mode normal$snDisplay"
                 }
@@ -59,7 +63,7 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
                             setupApDetected = false,
                             detectedApInfo = null,
                             statusMessage = err.message
-                                ?: "Perangkat belum ditemukan. Pastikan WiFi HP tersambung ke SmartKey_Setup_XXXX.",
+                                ?: "Perangkat belum ditemukan. Pastikan WiFi HP tersambung ke $setupSsidHint.",
                             isError = true,
                             completedProvision = false
                         )
@@ -76,8 +80,10 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
     password: String
 ) {
     val current = transientState.value.hotspotProvisionState
-    if (current.isSubmitting) return
+    if (current.isSubmitting || current.isResettingWifi) return
 
+    val isCar = uiState.value.isCarMode
+    val vehicleLabel = if (isCar) "Mobil" else "Motor"
     val cleanSerial = serialNumber.trim()
     val cleanSsid = ssid.trim()
     val cleanPass = password.replace("\r", "").replace("\n", "")
@@ -162,7 +168,7 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
                     )
                 }
                 emitCommandFeedback(
-                    message = "Hotspot tersimpan. Nyalakan Hotspot HP lalu ketuk Cari Motor.",
+                    message = "Hotspot tersimpan. Nyalakan Hotspot HP lalu ketuk Cari $vehicleLabel.",
                     isError = false
                 )
             }
@@ -171,6 +177,140 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
                     it.copy(
                         hotspotProvisionState = it.hotspotProvisionState.copy(
                             isSubmitting = false,
+                            statusMessage = result.message,
+                            isError = true,
+                            completedProvision = false
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
+    val current = transientState.value.hotspotProvisionState
+    if (current.isCheckingSetupAp || current.isSubmitting || current.isResettingWifi) return
+
+    val snapshot = uiState.value
+    val isCar = snapshot.isCarMode
+    val vehicleLower = if (isCar) "mobil" else "motor"
+    val setupSsidHint = if (isCar) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
+
+    if (!snapshot.isModuleConnected) {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    statusMessage = "Hubungkan perangkat $vehicleLower lewat Hotspot HP terlebih dahulu untuk mengatur ulang koneksi dari aplikasi.",
+                    isError = true,
+                    completedProvision = false
+                )
+            )
+        }
+        return
+    }
+    if (snapshot.isBleActive && !snapshot.isWebSocketConnected) {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    statusMessage = "Atur ulang koneksi WiFi memerlukan sambungan Hotspot HP (bukan Bluetooth saja).",
+                    isError = true,
+                    completedProvision = false
+                )
+            )
+        }
+        return
+    }
+    val isModeAman = snapshot.lockModeAman
+    if (isModeAman) {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    statusMessage = "Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi $vehicleLower.",
+                    isError = true,
+                    completedProvision = false
+                )
+            )
+        }
+        return
+    }
+    val isKontakOrEngineOn = snapshot.ignitionOn ||
+        snapshot.engineStartedInCycle ||
+        snapshot.isStarterPressed ||
+        (isCar && snapshot.carAcOn)
+    if (isKontakOrEngineOn) {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    statusMessage = "Matikan kontak dan mesin $vehicleLower terlebih dahulu sebelum mengatur ulang koneksi WiFi.",
+                    isError = true,
+                    completedProvision = false
+                )
+            )
+        }
+        return
+    }
+
+    val targetIp = snapshot.selectedMotor?.ipAddress?.takeIf { it.isNotBlank() }
+        ?: snapshot.settings.activeIp
+    val targetPort = snapshot.selectedMotor?.port ?: snapshot.settings.activePort
+    val serial = snapshot.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
+        ?: snapshot.settings.deviceSerial
+
+    if (targetIp.isBlank() || serial.trim().length < 6) {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    statusMessage = "Alamat koneksi atau Kode Perangkat belum tersedia.",
+                    isError = true,
+                    completedProvision = false
+                )
+            )
+        }
+        return
+    }
+
+    viewModelScope.launch {
+        transientState.update {
+            it.copy(
+                hotspotProvisionState = it.hotspotProvisionState.copy(
+                    isResettingWifi = true,
+                    statusMessage = "Mengatur ulang koneksi WiFi perangkat $vehicleLower...",
+                    isError = false,
+                    completedProvision = false
+                )
+            )
+        }
+        val result = repository.resetModuleWifiToSetupAp(
+            ip = targetIp,
+            port = targetPort,
+            serialNumber = serial.trim()
+        )
+        when (result) {
+            is ProvisionResult.Success -> {
+                val successMsg = "Pengaturan Hotspot dihapus. Perangkat $vehicleLower masuk Mode Pengaturan Awal ($setupSsidHint). Sambungkan WiFi HP ke jaringan tersebut lalu ketuk Cek Perangkat."
+                transientState.update {
+                    it.copy(
+                        hotspotProvisionState = HotspotProvisionUiState(
+                            isResettingWifi = false,
+                            setupApDetected = false,
+                            detectedApInfo = null,
+                            statusMessage = successMsg,
+                            isError = false,
+                            completedProvision = false
+                        )
+                    )
+                }
+                emitCommandFeedback(
+                    message = "Perangkat $vehicleLower masuk Mode Pengaturan Awal ($setupSsidHint).",
+                    isError = false
+                )
+            }
+            is ProvisionResult.Failure -> {
+                transientState.update {
+                    it.copy(
+                        hotspotProvisionState = it.hotspotProvisionState.copy(
+                            isResettingWifi = false,
                             statusMessage = result.message,
                             isError = true,
                             completedProvision = false

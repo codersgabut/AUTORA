@@ -199,10 +199,11 @@ fun PinLockOverlay(
         if (!deviceAuthReady || isLockedOut) return
         activeSignal?.cancel()
         errorText = null
+        val brandTitle = if (isCarMode) "AUTORA PRO" else "Bikora SmartKey"
         activeSignal = if (!hasLocalCredential) {
             BiometricAuthHelper.authenticateWithDeviceCredential(
                 context = context,
-                title = "Buka Kunci Bikora SmartKey",
+                title = "Buka Kunci $brandTitle",
                 subtitle = "Gunakan sidik jari, wajah, atau kunci layar bawaan HP",
                 onSuccess = {
                     errorText = null
@@ -215,7 +216,7 @@ fun PinLockOverlay(
             val fallbackLabel = if (activeMethod == AppLockMethod.PATTERN) "Pakai Pola" else "Pakai PIN 4 Digit"
             BiometricAuthHelper.authenticate(
                 context = context,
-                title = "Buka Kunci Bikora SmartKey",
+                title = "Buka Kunci $brandTitle",
                 subtitle = "Gunakan keamanan bawaan HP (sidik jari / wajah)",
                 mode = BiometricPromptMode.ANY,
                 negativeButtonText = fallbackLabel,
@@ -347,7 +348,7 @@ fun PinLockOverlay(
                         } else {
                             Icons.Filled.Lock
                         },
-                        contentDescription = "Kunci Bikora SmartKey",
+                        contentDescription = if (isCarMode) "Kunci AUTORA PRO" else "Kunci Bikora SmartKey",
                         tint = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(if (compactHeight) 24.dp else 28.dp)
                     )
@@ -375,7 +376,7 @@ fun PinLockOverlay(
                         }
                     }
                     Text(
-                        text = "Bikora SmartKey",
+                        text = if (isCarMode) "AUTORA PRO" else "Bikora SmartKey",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,

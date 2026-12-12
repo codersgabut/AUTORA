@@ -54,7 +54,7 @@ val MotorCockpitLexicon = CockpitLexicon(
     locatorLabel = "Cari Motor",
     warmUpLabel = "Timer Pemanasan",
     batteryGuardLabel = "Mode Hemat Daya",
-    remoteRfLabel = "Remote RF",
+    remoteRfLabel = "Remote Fisik",
     specialModeLabel = "Mode Stang"
 )
 
@@ -71,7 +71,7 @@ val CarCockpitLexicon = CockpitLexicon(
     locatorLabel = "Matikan Sirine",
     warmUpLabel = "Timer Pemanasan",
     batteryGuardLabel = "Mode Aman",
-    remoteRfLabel = "Remote RF",
+    remoteRfLabel = "Remote Fisik",
     specialModeLabel = "Buka Bagasi"
 )
 

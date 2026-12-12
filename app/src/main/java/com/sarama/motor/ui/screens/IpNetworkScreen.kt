@@ -98,6 +98,7 @@ fun IpNetworkScreen(
     onAutoScanAndSave: (String, Int) -> Unit,
     onDetectSetupApModule: () -> Unit = {},
     onProvisionModuleHotspot: (serial: String, ssid: String, password: String) -> Unit = { _, _, _ -> },
+    onResetModuleWifiToSetupAp: () -> Unit = {},
     onClearHotspotProvisionMessage: () -> Unit = {},
     onConsumeOpenWifiProvisioning: () -> Unit = {},
     onToggleAutoReconnect: (Boolean) -> Unit = {},
@@ -169,16 +170,16 @@ fun IpNetworkScreen(
                 SaramaPageHeader(
                     title = "Jaringan & Koneksi",
                     subtitle = if (isCar) {
-                        "Hotspot HP, Bluetooth dekat, dan pemasangan unit AUTORA PRO."
+                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat AUTORA PRO."
                     } else {
-                        "BLE 5.0 harian, Hotspot HP (OTA), dan pemasangan unit SmartKey."
+                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Bikora."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
                 )
             }
 
-            // Kontrol WiFi On-Demand khusus profil Bikora Pro (BLE-utama + Hotspot HP saat butuh OTA)
+            // Kontrol WiFi On-Demand khusus profil Bikora Pro (Bluetooth harian + Hotspot HP saat butuh pembaruan)
             val isBikoraProDetected = !isCar && (
                 uiState.isBleActive ||
                     uiState.resolvedConnectedOtaVariant == com.sarama.motor.network.FirmwareHardwareVariant.ESP32C3_MOTOR ||
@@ -193,13 +194,13 @@ fun IpNetworkScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Radio WiFi Bikora Pro (Hemat Daya)",
+                                text = "WiFi Bikora Pro (Hemat Daya)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "BLE aktif untuk harian. Bangunkan WiFi 3 menit saat menyalakan Hotspot HP atau Update OTA.",
+                                text = "Bluetooth aktif untuk pemakaian harian. Bangunkan WiFi selama 3 menit saat menyambung Hotspot HP atau memperbarui perangkat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -218,11 +219,11 @@ fun IpNetworkScreen(
                                     painter = androidx.compose.ui.res.painterResource(
                                         id = com.sarama.motor.ui.icons.BikoraUtilityIcons.WifiOta
                                     ),
-                                    contentDescription = "Bangunkan WiFi (OTA)",
+                                    contentDescription = "Bangunkan WiFi",
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Bangunkan WiFi (OTA)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Bangunkan WiFi", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
                                 onClick = { onExecuteAction(com.sarama.motor.data.MotorAction.WIFI_OFF) },
@@ -274,7 +275,7 @@ fun IpNetworkScreen(
                                 uiState.isModuleConnected && uiState.isWebSocketConnected -> "Koneksi langsung aktif • Siap dikendalikan"
                                 uiState.isModuleConnected -> "$vehicleLabel siap dikendalikan"
                                 uiState.localNetwork.isHotspotActive -> "Hotspot HP aktif • Siap mencari"
-                                uiState.localNetwork.isSetupApConnected -> "Setup AP modul aktif • Siap pengaturan awal"
+                                uiState.localNetwork.isSetupApConnected -> "Mode Pengaturan Awal aktif • Siap memasangkan"
                                 else -> "Nyalakan Hotspot HP atau Bluetooth untuk menyambungkan"
                             }
                             Text(
@@ -293,7 +294,7 @@ fun IpNetworkScreen(
                         }
                     }
 
-                    // Live Transport Telemetry Chips (WiFi / WS / BLE)
+                    // Status Jalur Koneksi & Kekuatan Sinyal
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -302,7 +303,7 @@ fun IpNetworkScreen(
                         val transportLabel = when {
                             uiState.isBleActive -> "Bluetooth Dekat"
                             uiState.isWebSocketConnected -> "Koneksi Langsung"
-                            uiState.isModuleConnected -> "Hotspot Lokal"
+                            uiState.isModuleConnected -> "Hotspot HP"
                             else -> "Siaga"
                         }
                         Surface(
@@ -317,14 +318,20 @@ fun IpNetworkScreen(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                             )
                         }
-                        if (uiState.moduleRssi != null && uiState.isModuleConnected) {
+                        val liveRssi = uiState.moduleRssi
+                        if (liveRssi != null && uiState.isModuleConnected) {
+                            val signalQualityLabel = when {
+                                liveRssi >= -55 -> "Sinyal Sangat Kuat"
+                                liveRssi >= -70 -> "Sinyal Baik"
+                                liveRssi >= -82 -> "Sinyal Cukup"
+                                else -> "Sinyal Lemah"
+                            }
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 shape = CircleShape
                             ) {
                                 Text(
-                                    text = "${uiState.moduleRssi} dBm",
-                                    fontFamily = JetBrainsMonoFamily,
+                                    text = signalQualityLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -663,10 +670,25 @@ fun IpNetworkScreen(
     if (showProvisionDialog) {
         val currentSerial = uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
             ?: uiState.settings.deviceSerial
+        val isCarDialog = uiState.isCarMode
+        val isModeAmanDialog = uiState.lockModeAman
+        val isKontakOrEngineDialog = uiState.ignitionOn ||
+            uiState.engineStartedInCycle ||
+            uiState.isStarterPressed ||
+            (isCarDialog && uiState.carAcOn)
+        val canResetWifiFromApp = uiState.isModuleConnected &&
+            (!uiState.isBleActive || uiState.isWebSocketConnected) &&
+            !isModeAmanDialog &&
+            !isKontakOrEngineDialog
         WifiProvisioningDialog(
             initialSerial = currentSerial,
             provisionState = uiState.hotspotProvisionState,
-            isCarMode = uiState.isCarMode,
+            isCarMode = isCarDialog,
+            isModuleConnected = uiState.isModuleConnected,
+            canResetWifiFromApp = canResetWifiFromApp,
+            isModeAman = isModeAmanDialog,
+            isKontakOrEngineOn = isKontakOrEngineDialog,
+            isBleOnly = uiState.isBleActive && !uiState.isWebSocketConnected,
             onDismiss = {
                 showProvisionDialog = false
                 onClearHotspotProvisionMessage()
@@ -674,7 +696,8 @@ fun IpNetworkScreen(
             onOpenWifiSettings = { openAndroidWifiSettings(context) },
             onOpenHotspotSettings = { openAndroidHotspotSettings(context) },
             onDetectSetupAp = onDetectSetupApModule,
-            onSubmitProvision = onProvisionModuleHotspot
+            onSubmitProvision = onProvisionModuleHotspot,
+            onResetWifiToSetupAp = onResetModuleWifiToSetupAp
         )
     }
 }

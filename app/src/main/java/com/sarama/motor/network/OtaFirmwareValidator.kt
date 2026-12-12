@@ -21,10 +21,10 @@ enum class FirmwareHardwareVariant(
         productSeries = "Bikora Pro"
     ),
     ESP32C3_CAR(
-        displayLabel = "Autora Pro • Mobil",
+        displayLabel = "AUTORA PRO • Mobil",
         chipName = "ESP32-C3",
         isCar = true,
-        productSeries = "Autora Pro"
+        productSeries = "AUTORA PRO"
     );
 
     fun expectedAssetName(tagName: String): String = when (this) {
@@ -69,17 +69,17 @@ object OtaFirmwareValidator {
     fun validate(bytes: ByteArray): OtaFirmwareValidationResult {
         if (bytes.size < MIN_FIRMWARE_BYTES) {
             return OtaFirmwareValidationResult.Invalid(
-                "File pembaruan terlalu kecil atau tidak lengkap (minimal 64 KB)."
+                "Berkas pembaruan terlalu kecil atau tidak lengkap (minimal 64 KB)."
             )
         }
         if (bytes.size > MAX_FIRMWARE_BYTES) {
             return OtaFirmwareValidationResult.Invalid(
-                "Ukuran file terlalu besar (maksimal 2 MB untuk perangkat SmartKey)."
+                "Ukuran berkas terlalu besar (maksimal 2 MB)."
             )
         }
         if (bytes[0] != ESP_IMAGE_MAGIC_BYTE) {
             return OtaFirmwareValidationResult.Invalid(
-                "File ditolak: bukan biner perangkat Sarama SmartKey yang valid."
+                "Berkas ditolak: bukan berkas pembaruan resmi Bikora / AUTORA PRO yang valid."
             )
         }
 
@@ -92,7 +92,7 @@ object OtaFirmwareValidator {
 
         if (!hasOfficialMarker && !hasLegacyMarkers) {
             return OtaFirmwareValidationResult.Invalid(
-                "File ditolak: tidak ditemukan penanda resmi firmware Sarama SmartKey."
+                "Berkas ditolak: tidak ditemukan penanda resmi perangkat Bikora / AUTORA PRO."
             )
         }
 

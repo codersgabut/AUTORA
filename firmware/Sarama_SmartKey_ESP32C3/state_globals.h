@@ -83,6 +83,7 @@ bool otaMagicMarkerMatched      = false;
 size_t otaMarkerMatchPos        = 0;
 bool otaRebootPending           = false;
 bool wifiSwitchPending          = false;
+bool wifiResetPending           = false;
 bool sleepPending               = false;
 bool bleClientConnected         = false;
 bool bleClientAuthed            = false;

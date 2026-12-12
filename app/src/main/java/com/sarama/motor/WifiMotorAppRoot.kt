@@ -1053,6 +1053,7 @@ internal fun WifiMotorAppRoot(
                                 onAutoScanAndSave = onAutoScanAndSaveStable,
                                 onDetectSetupApModule = viewModel::detectSetupApModule,
                                 onProvisionModuleHotspot = viewModel::provisionModuleHotspot,
+                                onResetModuleWifiToSetupAp = viewModel::resetModuleWifiToSetupAp,
                                 onClearHotspotProvisionMessage = viewModel::clearHotspotProvisionMessage,
                                 onConsumeOpenWifiProvisioning = viewModel::consumeOpenWifiProvisioning,
                                 onToggleAutoReconnect = viewModel::toggleAutoReconnect,

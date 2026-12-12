@@ -291,7 +291,7 @@ class MotorHttpClient(
                         )
                     } else {
                         MotorCommandResult.Failure(
-                            message = rawBody.take(160).ifBlank { "Perintah HTTP HMAC ditolak (HTTP ${response.code})" },
+                            message = rawBody.take(160).ifBlank { "Sesi keamanan ditolak, silakan sambungkan ulang." },
                             statusCode = response.code,
                             url = hmacUrl.toString()
                         )
@@ -299,7 +299,7 @@ class MotorHttpClient(
                 }
             } catch (e: IOException) {
                 return MotorCommandResult.Failure(
-                    message = "Koneksi HTTP HMAC terputus: ${e.message ?: "timeout"}",
+                    message = "Koneksi ke perangkat terputus: waktu sambung habis.",
                     url = hmacUrl.toString()
                 )
             }

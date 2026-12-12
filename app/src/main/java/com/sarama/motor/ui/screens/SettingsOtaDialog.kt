@@ -112,7 +112,7 @@ internal fun OtaFirmwareDialog(
                 otaHistoryPrefs.edit().putString(variantPrefKey, resolvedTag).apply()
                 installedReleaseTag = resolvedTag
                 onlineRelease = null
-                onlineStatusNote = "Firmware sudah versi terbaru ($resolvedTag)."
+                onlineStatusNote = "Perangkat sudah versi terbaru ($resolvedTag)."
                 onlineStatusIsError = false
             }
         }
@@ -200,12 +200,13 @@ internal fun OtaFirmwareDialog(
                 val (name, bytes, tooLarge) = loaded
                 when {
                     !name.endsWith(".bin", ignoreCase = true) -> {
-                        localReadError = "Format file tidak sesuai. Gunakan file pembaruan resmi Sarama SmartKey."
+                        val brandLabel = if (connectedVariant?.isCar == true) "AUTORA PRO" else "Bikora / AUTORA PRO"
+                        localReadError = "Format berkas tidak sesuai. Gunakan berkas pembaruan resmi $brandLabel."
                         pickedFileName = name
                         pickedBytes = null
                     }
                     tooLarge || bytes == null -> {
-                        localReadError = "Ukuran file terlalu besar (maksimal 2 MB untuk perangkat SmartKey)."
+                        localReadError = "Ukuran berkas terlalu besar (maksimal 2 MB)."
                         pickedFileName = name
                         pickedBytes = null
                     }
@@ -249,7 +250,7 @@ internal fun OtaFirmwareDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Perbarui firmware ${vehicleLabel.lowercase()} lewat Hotspot HP tanpa bongkar modul. Sistem otomatis mengunci varian chip agar tidak salah flash.",
+                    text = "Perbarui perangkat ${vehicleLabel.lowercase()} lewat Hotspot HP tanpa bongkar. Sistem otomatis mengenali tipe perangkat agar pembaruan selalu aman dan cocok.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -323,7 +324,7 @@ internal fun OtaFirmwareDialog(
                         )
                         if (connectedVariant == null) {
                             Text(
-                                text = "Sambungkan perangkat terlebih dahulu agar aplikasi dapat mengenali seri modul (Bikora SmartKey / Bikora Pro / Autora Pro) secara otomatis.",
+                                text = "Sambungkan perangkat terlebih dahulu agar aplikasi dapat mengenali seri perangkat (Bikora SmartKey / Bikora Pro / AUTORA PRO) secara otomatis.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -467,7 +468,7 @@ internal fun OtaFirmwareDialog(
                         text = pickedFileName?.let {
                             val kb = (pickedBytes?.size ?: 0) / 1024
                             if (kb > 0) "$it ($kb KB)" else it
-                        } ?: "Atau Pilih File .bin dari HP"
+                        } ?: "Atau Pilih Berkas Pembaruan dari HP"
                     )
                 }
 
@@ -495,7 +496,7 @@ internal fun OtaFirmwareDialog(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "File Resmi Sarama Terverifikasi",
+                                    text = "Berkas Resmi Terverifikasi",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = onlineTint
@@ -517,7 +518,7 @@ internal fun OtaFirmwareDialog(
                                 )
                             }
                             Text(
-                                text = "MD5: ${info.md5Hex.take(12)}… • SHA256: ${info.sha256Hex.take(12)}… (${info.sizeBytes / 1024} KB)",
+                                text = "Ukuran: ${info.sizeBytes / 1024} KB • Integritas berkas terverifikasi",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

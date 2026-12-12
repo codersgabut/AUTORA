@@ -152,6 +152,12 @@ void loop() {
     return;
   }
 
+  if (wifiResetPending && (long)(now - wifiActionPendingAtMs) >= 0) {
+    wifiResetPending = false;
+    enterWifiSetupApMode(true, true);
+    return;
+  }
+
   if (wifiSwitchPending && (long)(now - wifiActionPendingAtMs) >= 0) {
     wifiSwitchPending = false;
     String targetSsid = pendingWifiSsid;

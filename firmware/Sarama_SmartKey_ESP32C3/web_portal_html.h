@@ -5,13 +5,13 @@
 // Dipisahkan dari web_ota_routes.h agar logika endpoint HTTP/OTA lebih ringkas.
 // ============================================================================
 
-// --- Halaman Web Pairing 4 Tombol Remote RF ---
+// --- Halaman Web Pendaftaran 4 Tombol Remote Fisik ---
 const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pairing Remote RF — Bikora SmartKey</title>
+<title>Daftar Remote Fisik — Bikora Pro</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1220;color:#f1f5f9;margin:0;padding:16px}
   .card{background:#151f32;border:1px solid #283750;border-radius:14px;padding:14px;margin-bottom:12px;max-width:460px;margin-inline:auto}
@@ -32,19 +32,19 @@ const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
 </head>
 <body>
   <div class="card">
-    <h1>Pairing 4 Tombol Remote RF</h1>
-    <p class="sub">Receiver RF 433MHz (GPIO10) &bull; Tanpa kabel USB. Ketuk <b>Rekam</b> lalu tekan tombol di remote fisik.</p>
+    <h1>Daftar 4 Tombol Remote Fisik</h1>
+    <p class="sub">Pendaftaran nirkabel tanpa kabel. Ketuk <b>Rekam</b> lalu tekan tombol pada remote fisik Anda.</p>
     <div id="bn" class="banner idle">Memuat data remote...</div>
-    <div style="font-size:12px;color:#94a3b8">Kode RF terakhir terbaca: <b id="lastCode" style="color:#34d399;font-family:monospace">-</b></div>
+    <div style="font-size:12px;color:#94a3b8">Kode remote terakhir terbaca: <b id="lastCode" style="color:#34d399;font-family:monospace">-</b></div>
   </div>
   <div class="card">
-    <div class="row"><div><div class="name">1. LOCK / Mode Aman (Tekan = Kunci &bull; Tahan 2-3 dtk = Mode Hemat)</div><div id="c1" class="code">-</div></div><button onclick="learn(1)">Rekam</button></div>
-    <div class="row"><div><div class="name">2. UNLOCK / Mode Normal (Tekan = Buka &bull; Tahan 2-3 dtk = Bangun WiFi)</div><div id="c2" class="code">-</div></div><button onclick="learn(2)">Rekam</button></div>
-    <div class="row"><div><div class="name">3. Finder Motor (3x3 Beep)</div><div id="c3" class="code">-</div></div><button onclick="learn(3)">Rekam</button></div>
-    <div class="row"><div><div class="name">4. Start / Stop (Tahan 2-3 dtk) &bull; Reset WiFi (3x Cepat + 1x Panjang)</div><div id="c4" class="code">-</div></div><button onclick="learn(4)">Rekam</button></div>
+    <div class="row"><div><div class="name">1. Kunci / Mode Aman (Tekan = Kunci &bull; Tahan 2-3 dtk = Hemat Daya)</div><div id="c1" class="code">-</div></div><button onclick="learn(1)">Rekam</button></div>
+    <div class="row"><div><div class="name">2. Buka / Mode Normal (Tekan = Buka &bull; Tahan 2-3 dtk = Bangunkan Koneksi HP)</div><div id="c2" class="code">-</div></div><button onclick="learn(2)">Rekam</button></div>
+    <div class="row"><div><div class="name">3. Cari Motor (Bunyi Penanda)</div><div id="c3" class="code">-</div></div><button onclick="learn(3)">Rekam</button></div>
+    <div class="row"><div><div class="name">4. Hidup / Mati Mesin (Tahan 2-3 dtk) &bull; Ganti HP (3x Cepat + Tahan Tombol ke-4)</div><div id="c4" class="code">-</div></div><button onclick="learn(4)">Rekam</button></div>
     <div class="foot">
       <button class="warn" style="flex:1" onclick="callApi('rfcancel')">Batal Rekam</button>
-      <button class="err" style="flex:1" onclick="if(confirm('Hapus semua kode remote?'))callApi('rfclear')">Hapus Semua</button>
+      <button class="err" style="flex:1" onclick="if(confirm('Hapus semua tombol remote tersimpan?'))callApi('rfclear')">Hapus Semua</button>
     </div>
   </div>
 <script>
@@ -62,19 +62,19 @@ async function refresh(){
     document.getElementById('lastCode').textContent = d.lastSeen || '-';
     const bn = document.getElementById('bn');
     if(d.learning > 0){
-      const labels = ['','LOCK / Mode Aman','UNLOCK / Mode Normal','Finder Motor','Start / Stop (Tahan 2-3 dtk)'];
+      const labels = ['','Kunci / Mode Aman','Buka / Mode Normal','Cari Motor','Hidup / Mati Mesin'];
       bn.className = 'banner wait';
       const sec = (typeof d.learnLeftSec === 'number' && d.learnLeftSec > 0) ? (' (' + d.learnLeftSec + ' dtk)') : '';
       bn.textContent = 'MENUNGGU' + sec + ': Tekan tombol "' + labels[d.learning] + '" di remote fisik...';
     } else if(d.modeAman){
       bn.className = 'banner wait';
-      bn.textContent = 'TERKUNCI: Matikan Mode Aman (UNLOCK) dulu untuk pairing remote.';
+      bn.textContent = 'TERKUNCI: Buka Mode Normal terlebih dahulu untuk mendaftarkan remote.';
     } else if(d.kontakOn){
       bn.className = 'banner wait';
-      bn.textContent = 'KONTAK ON: Matikan kontak & mesin motor dulu untuk pairing remote.';
+      bn.textContent = 'KONTAK AKTIF: Matikan kontak & mesin motor terlebih dahulu untuk mendaftarkan remote.';
     } else {
       bn.className = 'banner idle';
-      bn.textContent = 'Siap Pairing (Mode Normal) • Remote Fisik: ' + (d.remoteOn ? 'AKTIF' : 'NONAKTIF');
+      bn.textContent = 'Siap Merekam (Mode Normal) • Remote Fisik: ' + (d.remoteOn ? 'AKTIF' : 'NONAKTIF');
     }
   }catch(e){}
 }
@@ -85,13 +85,13 @@ setInterval(refresh, 750);
 </html>
 )rawliteral";
 
-// --- Halaman Web Provisioning WiFi Hotspot (Produksi Masal & OTA Tanpa Kabel USB) ---
+// --- Halaman Web Pengaturan Hotspot HP (Tanpa Kabel) ---
 const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Setup Hotspot — Bikora SmartKey</title>
+<title>Pengaturan Hotspot — Bikora Pro</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1220;color:#f1f5f9;margin:0;padding:16px}
   .card{background:#151f32;border:1px solid #283750;border-radius:14px;padding:16px;max-width:440px;margin:12px auto}
@@ -110,19 +110,19 @@ const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(
 </head>
 <body>
   <div class="card">
-    <h1>Setup Hotspot Bikora SmartKey</h1>
-    <p class="sub">Serial Number modul terdeteksi otomatis. Anda juga dapat menggantinya sesuai keinginan (6-20 huruf/angka).</p>
+    <h1>Pengaturan Hotspot Bikora Pro</h1>
+    <p class="sub">Kode Perangkat terdeteksi otomatis, atau masukkan kode yang tertera pada stiker perangkat Anda (6-20 huruf/angka).</p>
     <div class="snbox">
-      <div class="snlbl">Serial Number Aktif Modul:</div>
+      <div class="snlbl">Kode Perangkat Aktif:</div>
       <div id="curSn" class="snval">Memuat...</div>
     </div>
-    <label for="sn">Serial Number Modul (Bisa Diubah)</label>
+    <label for="sn">Kode Perangkat (Bisa Diubah)</label>
     <input id="sn" placeholder="Contoh: SRM7A9C4E12" autocomplete="off">
     <label for="ssid">Nama Hotspot HP (2.4GHz)</label>
-    <input id="ssid" placeholder="Nama WiFi / Hotspot HP">
-    <label for="pass">Password Hotspot HP</label>
+    <input id="ssid" placeholder="Nama Hotspot HP Anda">
+    <label for="pass">Sandi Hotspot HP</label>
     <input id="pass" type="password" placeholder="Minimal 8 karakter (kosongkan jika tanpa sandi)">
-    <button onclick="submitSetup()">Simpan &amp; Aktifkan Modul</button>
+    <button onclick="submitSetup()">Simpan &amp; Aktifkan Perangkat</button>
     <div id="msg" class="msg"></div>
   </div>
 <script>
@@ -136,8 +136,14 @@ async function loadInfo(){
       document.getElementById('curSn').textContent = d.deviceSerial;
       const snInput = document.getElementById('sn');
       if(!snInput.value) snInput.value = d.deviceSerial;
+    } else if(d && d.serialHint){
+      document.getElementById('curSn').textContent = d.serialHint + ' (Isi sesuai stiker perangkat)';
+    } else {
+      document.getElementById('curSn').textContent = 'Isi sesuai stiker perangkat';
     }
-  }catch(_){}
+  }catch(_){
+    document.getElementById('curSn').textContent = 'Gagal membaca otomatis — isi manual';
+  }
 }
 loadInfo();
 async function submitSetup(){
@@ -146,10 +152,10 @@ async function submitSetup(){
   const pass = document.getElementById('pass').value;
   const msg = document.getElementById('msg');
   if(sn.length < 6 || sn.length > 20 || !/^[A-Za-z0-9]+$/.test(sn)){
-    msg.className='msg err'; msg.textContent='Serial Number wajib 6-20 huruf/angka tanpa spasi.'; return;
+    msg.className='msg err'; msg.textContent='Kode Perangkat wajib 6-20 huruf/angka tanpa spasi.'; return;
   }
-  if(!ssid){ msg.className='msg err'; msg.textContent='Nama Hotspot wajib diisi.'; return; }
-  if(pass.length > 0 && pass.length < 8){ msg.className='msg err'; msg.textContent='Password WPA2 minimal 8 karakter (atau kosongkan).'; return; }
+  if(!ssid){ msg.className='msg err'; msg.textContent='Nama Hotspot HP wajib diisi.'; return; }
+  if(pass.length > 0 && pass.length < 8){ msg.className='msg err'; msg.textContent='Sandi Hotspot minimal 8 karakter (atau kosongkan).'; return; }
   try{
     const authSn = activeSn || sn;
     const body = new URLSearchParams({ssid, pass, newSerial: sn});
@@ -165,7 +171,7 @@ async function submitSetup(){
     }
   }catch(e){
     msg.className='msg err';
-    msg.textContent='Gagal menghubungi modul. Pastikan HP masih terhubung ke WiFi Setup modul.';
+    msg.textContent='Gagal menghubungi perangkat. Pastikan HP masih terhubung ke WiFi Pengaturan Awal.';
   }
 }
 </script>

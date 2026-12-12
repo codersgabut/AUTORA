@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,8 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +58,9 @@ internal val SupportRowShape = RoundedCornerShape(16.dp)
 internal fun PremiumGuideStepCard(
     step: GuideStep,
     isExpanded: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null
 ) {
     val isDark = isCockpitDarkTheme()
     val cardColor by animateColorAsState(
@@ -182,6 +187,29 @@ internal fun PremiumGuideStepCard(
                                 text = point,
                                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
                                 color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    if (!actionLabel.isNullOrBlank() && onActionClick != null) {
+                        FilledTonalButton(
+                            onClick = onActionClick,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_guide_step_action_${step.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.WifiTethering,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = actionLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }

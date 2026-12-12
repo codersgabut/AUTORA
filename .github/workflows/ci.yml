@@ -133,6 +133,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Auto-Sync ESP8266 FIRMWARE_VERSION to Release Tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_tag }}" ]; then
+            RAW_TAG="${{ inputs.release_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+          else
+            RAW_TAG=""
+          fi
+          if [ -n "$RAW_TAG" ]; then
+            SYNC_VER="${RAW_TAG#v}"
+            echo "Syncing ESP8266 FIRMWARE_VERSION -> $SYNC_VER"
+            sed -i "s/^#define FIRMWARE_VERSION.*/#define FIRMWARE_VERSION         \"${SYNC_VER}\"/" \
+              firmware/Sarama_SmartKey/config.h
+          fi
+
       - name: Extract Firmware Version
         id: fw_meta
         run: |
@@ -173,8 +189,8 @@ jobs:
             arduino-cli lib install "rc-switch@2.6.4"
           fi
 
-      - name: Compile Sarama_SmartKey (Wemos D1 Mini)
-        run: arduino-cli compile --fqbn esp8266:esp8266:d1_mini --output-dir build_firmware firmware/Sarama_SmartKey
+      - name: Compile Sarama_SmartKey (Wemos D1 Mini, 16KB cache + 48KB IRAM)
+        run: arduino-cli compile --fqbn esp8266:esp8266:d1_mini:mmu=4816 --output-dir build_firmware firmware/Sarama_SmartKey
 
       - name: Upload ESP8266 OTA Binary Artifact
         uses: actions/upload-artifact@v4

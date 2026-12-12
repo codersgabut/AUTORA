@@ -6,7 +6,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v2.6.24`**)
 - Firmware **Mobil BIKORA CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v2.6.24`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v2.6.5`**)
-- Desain **PCB KiCad produksi JLCPCB PCBA** (`V3.1` s.d. `V4.3_CarSmartKey_X3`)
+- Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_V3.1_X1`, `PCB_V4.0_ESP32C3_X1`, dan `PCB_V4.3_CarSmartKey_X3`)
 
 ---
 
@@ -32,11 +32,8 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 │   └── verify_protocol_sync.sh           # Skrip verifikasi otomatis sinkronisasi protokol & flag produksi ESP32-C3
 ├── hardware/
 │   ├── PCB_V4.3_CarSmartKey_X3/          # Flagship Mobil V4.3 Box X3 (8-Relay 15A + 2x AUX AO3400A + VBAT, JLCPCB PCBA)
-│   ├── PCB_V4.2_CarSmartKey_PnP/         # Mobil V4.2 Plug-and-Play (7-Relay)
-│   ├── PCB_V4.1_CarSmartKey_ESP32C3/     # Mobil V4.1 ESP32-C3
 │   ├── PCB_V4.0_ESP32C3_X1/              # Motor V4.0 ESP32-C3 (Box Hitam X1, JLCPCB PCBA)
-│   ├── PCB_V3.1_X1/                      # Motor V3.1 Wemos D1 Mini (Box Hitam X1)
-│   └── PCB_V3.1/                         # Motor V3.1 Wemos D1 Mini (Standar)
+│   └── PCB_V3.1_X1/                      # Motor V3.1 Wemos D1 Mini (Box Hitam X1)
 ├── docs/                                 # Panduan Pengguna, Kartu Cepat, Panduan Teknisi, Checklist QC
 └── .github/workflows/ci.yml              # CI & Release otomatis: Android APK, ESP32-C3 Motor/Car BIN, ESP8266 BIN
 ```

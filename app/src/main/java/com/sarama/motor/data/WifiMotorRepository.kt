@@ -1097,6 +1097,18 @@ class WifiMotorRepository(
         )
     }
 
+    suspend fun resetModuleWifiToSetupAp(
+        ip: String,
+        port: Int = 80,
+        serialNumber: String
+    ): ProvisionResult {
+        return httpClient.resetModuleWifiToSetupAp(
+            ip = ip,
+            port = port,
+            serialNumber = serialNumber
+        )
+    }
+
     suspend fun persistDetectedHandshake(config: EspHandshakeConfig) {
         val current = getSelectedMotorOnce()
         if (current != null) {

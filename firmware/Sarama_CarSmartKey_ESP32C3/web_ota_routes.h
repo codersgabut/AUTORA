@@ -68,7 +68,7 @@ inline bool checkCarHttpAllowed(bool blockInSetupAp = true) {
   resetAuthFailures();
   if (blockInSetupAp && inSetupApMode) {
     server.sendHeader("Connection", "close");
-    server.send(409, "text/plain", "Modul dalam Mode Setup AP. Selesaikan pengaturan hotspot terlebih dahulu.");
+    server.send(409, "text/plain", "Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu.");
     return false;
   }
   return true;
@@ -110,15 +110,15 @@ void handleCarSetupInfo() {
 void handleSetupPage() {
   if (!inSetupApMode && REQUIRE_SERIAL_LOCK) {
     server.sendHeader("Connection", "close");
-    server.send(403, "text/plain", "Halaman setup hanya dapat diakses saat Mode Setup AP.");
+    server.send(403, "text/plain", "Halaman pengaturan hanya dapat diakses saat Mode Pengaturan Awal.");
     return;
   }
-  String html = F("<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Setup Bikora Car Pro</title></head><body style='font-family:sans-serif;max-width:420px;margin:20px auto;padding:0 16px'>");
-  html += F("<h2>Pengaturan Hotspot &amp; Serial Mobil</h2><form method='POST' action='/setup/save'>");
-  html += F("Serial Perangkat (kosongkan jika tidak diubah):<br><input name='serial' placeholder='CAR...' style='width:100%;padding:8px'><br><br>");
-  html += "SSID Hotspot HP:<br><input name='ssid' value='" + String(cfg.ssid) + "' style='width:100%;padding:8px'><br><br>";
-  html += F("Password Hotspot:<br><input name='pass' type='password' placeholder='Masukkan password hotspot' style='width:100%;padding:8px'><br><br>");
-  html += F("<button type='submit' style='padding:10px 18px'>Simpan &amp; Restart</button></form></body></html>");
+  String html = F("<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Pengaturan Hotspot — AUTORA PRO</title></head><body style='font-family:sans-serif;max-width:420px;margin:20px auto;padding:0 16px'>");
+  html += F("<h2>Pengaturan Hotspot &amp; Kode Perangkat AUTORA PRO</h2><form method='POST' action='/setup/save'>");
+  html += F("Kode Perangkat (kosongkan jika tidak diubah):<br><input name='serial' placeholder='CAR...' style='width:100%;padding:8px'><br><br>");
+  html += "Nama Hotspot HP:<br><input name='ssid' value='" + String(cfg.ssid) + "' style='width:100%;padding:8px'><br><br>";
+  html += F("Sandi Hotspot HP:<br><input name='pass' type='password' placeholder='Masukkan sandi hotspot' style='width:100%;padding:8px'><br><br>");
+  html += F("<button type='submit' style='padding:10px 18px'>Simpan &amp; Aktifkan Perangkat</button></form></body></html>");
   server.sendHeader("Connection", "close");
   server.send(200, "text/html", html);
 }
@@ -127,12 +127,12 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
   if (!checkCarHttpAllowed(false)) return;
   if (requireSetupApOnly && !inSetupApMode && REQUIRE_SERIAL_LOCK) {
     server.sendHeader("Connection", "close");
-    server.send(403, "application/json", "{\"ok\":false,\"message\":\"Hanya dapat diubah saat Mode Setup AP.\"}");
+    server.send(403, "application/json", "{\"ok\":false,\"message\":\"Hanya dapat diubah saat Mode Pengaturan Awal.\"}");
     return;
   }
   if (kontakHidup || mesinHidup || startState != START_IDLE) {
     server.sendHeader("Connection", "close");
-    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Matikan kontak dan mesin mobil terlebih dahulu sebelum mengubah WiFi Hotspot.\"}");
+    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Matikan kontak dan mesin mobil terlebih dahulu sebelum mengubah Hotspot HP.\"}");
     return;
   }
 
@@ -149,12 +149,12 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
 
   if (ssid.length() < 1 || ssid.length() > 32) {
     server.sendHeader("Connection", "close");
-    server.send(400, "application/json", "{\"ok\":false,\"message\":\"Nama WiFi / Hotspot harus 1 hingga 32 karakter.\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"message\":\"Nama Hotspot HP harus 1 hingga 32 karakter.\"}");
     return;
   }
   if (pass.length() > 0 && (pass.length() < 8 || pass.length() > 63)) {
     server.sendHeader("Connection", "close");
-    server.send(400, "application/json", "{\"ok\":false,\"message\":\"Password Hotspot WPA2 harus 8 hingga 63 karakter (atau kosongkan jika terbuka).\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"message\":\"Sandi Hotspot harus 8 hingga 63 karakter (atau kosongkan jika tanpa sandi).\"}");
     return;
   }
 
@@ -167,7 +167,7 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(cfg.deviceSerial)) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader("Connection", "close");
-      server.send(400, "application/json", "{\"ok\":false,\"message\":\"Serial Number wajib 6 hingga 20 huruf/angka tanpa spasi.\"}");
+      server.send(400, "application/json", "{\"ok\":false,\"message\":\"Kode Perangkat wajib 6 hingga 20 huruf/angka tanpa spasi.\"}");
       return;
     }
     strncpy(cfg.deviceSerial, newSerial.c_str(), sizeof(cfg.deviceSerial) - 1);
@@ -180,7 +180,7 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
   kedipSein(2);
 
   String json = "{\"ok\":true,\"message\":\"Hotspot '" + jsonEscapeCar(ssid) +
-                "' tersimpan! Modul akan restart dan menyambung ke Hotspot HP.\",\"mode\":\"STA\",\"deviceSerial\":\"" +
+                "' tersimpan! Perangkat mobil akan memulai ulang dan menyambung ke Hotspot HP.\",\"mode\":\"STA\",\"deviceSerial\":\"" +
                 jsonEscapeCar(String(cfg.deviceSerial)) + "\"}";
   server.sendHeader("Connection", "close");
   server.send(200, "application/json", json);
@@ -192,7 +192,7 @@ void handleCarResetWifi() {
   if (!checkCarHttpAllowed(false)) return;
   if (cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) {
     server.sendHeader("Connection", "close");
-    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Matikan kontak, mesin, dan Mode Aman terlebih dahulu sebelum mereset Hotspot.\"}");
+    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Buka Mode Normal serta matikan kontak dan mesin mobil terlebih dahulu sebelum mengatur ulang Hotspot.\"}");
     return;
   }
   cfg.ssid[0] = '\0';
@@ -200,12 +200,12 @@ void handleCarResetWifi() {
   cfg.wifiProvisioned = false;
   saveConfig();
   flushConfigNow();
+  server.sendHeader("Connection", "close");
+  server.send(200, "application/json", "{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat mobil masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}");
   bip(3, 150, 100, true);
   kedipSein(3);
-  server.sendHeader("Connection", "close");
-  server.send(200, "application/json", "{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Modul masuk Mode Setup AP...\",\"mode\":\"AP\"}");
   otaRebootPending = true;
-  otaRebootAtMs = millis() + 800UL;
+  otaRebootAtMs = millis() + 950UL;
 }
 
 void handleCarHandshake() {
@@ -359,20 +359,20 @@ void handleCarOtaUploadChunk() {
     otaErrorMessage = "";
 
     if (isAuthLocked(millis())) {
-      otaErrorMessage = "Terlalu banyak percobaan Serial salah. Tunggu 20 detik.";
+      otaErrorMessage = "Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.";
       return;
     }
     resetAuthFailures();
     if (inSetupApMode) {
-      otaErrorMessage = "Keluar dari Mode Setup WiFi terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Matikan Mode Aman terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (mesinHidup || kontakHidup || startState != START_IDLE) {
-      otaErrorMessage = "Matikan kontak dan mesin mobil terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Matikan kontak dan mesin mobil terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
 
@@ -382,7 +382,7 @@ void handleCarOtaUploadChunk() {
     expectedMd5.trim();
     expectedMd5.toLowerCase();
     if (expectedMd5.length() > 0 && !isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Checksum MD5 firmware tidak valid (harus 32 hex).";
+      otaErrorMessage = "Verifikasi keamanan file pembaruan tidak valid.";
       return;
     }
 
@@ -392,7 +392,7 @@ void handleCarOtaUploadChunk() {
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
       otaUpdateAuth = false;
       mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
-      otaErrorMessage = "Memori flash tidak mencukupi (err=" + String(Update.getError()) + ").";
+      otaErrorMessage = "Memori perangkat tidak mencukupi (kode " + String(Update.getError()) + ").";
       return;
     }
     if (expectedMd5.length() == 32) {
@@ -406,29 +406,29 @@ void handleCarOtaUploadChunk() {
           Update.abort();
           otaUpdateAuth = false;
           mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
-          otaErrorMessage = "File firmware bukan biner ESP32-C3 (.bin) yang valid.";
+          otaErrorMessage = "File pembaruan tidak cocok dengan perangkat mobil ini.";
           return;
         }
       }
       scanCarOtaMagicMarkerChunk(upload.buf, upload.currentSize);
       esp_task_wdt_reset();
       if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
-        otaErrorMessage = "Gagal menulis firmware ke flash (err=" + String(Update.getError()) + ").";
+        otaErrorMessage = "Gagal menyimpan pembaruan ke perangkat (kode " + String(Update.getError()) + ").";
       }
     }
   } else if (upload.status == UPLOAD_FILE_END) {
     if (otaUpdateAuth) {
       if (otaErrorMessage.length() == 0 && upload.totalSize < 65536UL) {
         Update.abort();
-        otaErrorMessage = "Data firmware tidak lengkap atau terlalu kecil (minimal 64 KB).";
+        otaErrorMessage = "File pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMarkerVerified) {
         Update.abort();
-        otaErrorMessage = "File firmware ditolak: bukan biner resmi Bikora Car SmartKey.";
+        otaErrorMessage = "File pembaruan ditolak: bukan file resmi AUTORA PRO.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
           otaUpdateSucceeded = true;
         } else {
-          otaErrorMessage = "Validasi checksum/firmware gagal (err=" + String(Update.getError()) + ").";
+          otaErrorMessage = "Verifikasi file pembaruan gagal (kode " + String(Update.getError()) + ").";
         }
       } else {
         Update.abort();
@@ -444,7 +444,7 @@ void handleCarOtaUploadChunk() {
       otaMarkerVerified = false;
       otaMarkerMatchPos = 0;
       mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
-      otaErrorMessage = "Upload firmware dibatalkan sebelum selesai.";
+      otaErrorMessage = "Pengiriman pembaruan dibatalkan sebelum selesai.";
     }
   }
 }
@@ -463,17 +463,17 @@ void handleCarOtaFinished() {
   otaErrorMessage = "";
 
   if (!seen) {
-    server.send(400, "application/json", "{\"ok\":false,\"message\":\"File firmware (.bin) tidak ditemukan pada permintaan OTA.\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"message\":\"File pembaruan tidak ditemukan pada permintaan.\"}");
     return;
   }
   if (ok) {
+    server.send(200, "application/json", "{\"ok\":true,\"message\":\"Perangkat mobil berhasil diperbarui. Memulai ulang...\"}");
     bip(3, 120, 120, true);
-    server.send(200, "application/json", "{\"ok\":true,\"message\":\"Firmware mobil berhasil diperbarui. Modul sedang restart...\"}");
     otaRebootPending = true;
     otaRebootAtMs = millis() + 850UL;
   } else {
-    String finalErr = errMsg.length() > 0 ? errMsg : String("Update OTA ditolak (binary tidak valid atau gagal).");
-    int code = (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Setup WiFi") >= 0) ? 409 : 400;
+    String finalErr = errMsg.length() > 0 ? errMsg : String("Pembaruan perangkat ditolak (file tidak valid atau gagal).");
+    int code = (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Normal") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Pengaturan Awal") >= 0) ? 409 : 400;
     server.send(code, "application/json", "{\"ok\":false,\"message\":\"" + jsonEscapeCar(finalErr) + "\"}");
   }
 }

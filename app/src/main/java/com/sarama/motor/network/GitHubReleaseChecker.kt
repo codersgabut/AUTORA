@@ -103,11 +103,11 @@ object GitHubReleaseChecker {
         runCatching {
             val cleanUrl = downloadUrl.trim()
             if (!cleanUrl.startsWith("https://")) {
-                error("URL unduhan firmware wajib menggunakan HTTPS.")
+                error("Alamat unduhan pembaruan harus menggunakan koneksi aman.")
             }
             val parsedHost = runCatching { java.net.URI(cleanUrl).host?.lowercase() }.getOrNull().orEmpty()
             if (!isAllowedGitHubHost(parsedHost)) {
-                error("Sumber unduhan firmware ditolak (bukan repositori resmi GitHub).")
+                error("Sumber unduhan pembaruan ditolak (bukan layanan resmi).")
             }
 
             val request = Request.Builder()
@@ -119,15 +119,15 @@ object GitHubReleaseChecker {
             client.newCall(request).execute().use { response ->
                 val finalHost = response.request.url.host.lowercase()
                 if (!isAllowedGitHubHost(finalHost)) {
-                    error("Redirect unduhan firmware keluar dari domain resmi GitHub.")
+                    error("Tautan unduhan pembaruan keluar dari layanan resmi.")
                 }
                 if (!response.isSuccessful) {
-                    error("Gagal mengunduh file firmware (HTTP ${response.code}).")
+                    error("Gagal mengunduh file pembaruan (kode ${response.code}).")
                 }
-                val body = response.body ?: error("Respons file firmware kosong.")
+                val body = response.body ?: error("File pembaruan kosong.")
                 val contentLength = body.contentLength()
                 if (contentLength > OtaFirmwareValidator.MAX_FIRMWARE_BYTES) {
-                    error("Ukuran file firmware melebihi batas aman 2 MB.")
+                    error("Ukuran file pembaruan melebihi batas aman 2 MB.")
                 }
 
                 val out = java.io.ByteArrayOutputStream()
@@ -220,7 +220,7 @@ object GitHubReleaseChecker {
                 }
                 if (!response.isSuccessful) {
                     return@use ApiFetchOutcome.Failed(
-                        ReleaseCheckResult.Error("Server pembaruan sedang sibuk (HTTP ${response.code}). Coba lagi nanti.")
+                        ReleaseCheckResult.Error("Layanan pembaruan sedang sibuk (kode ${response.code}). Coba lagi nanti.")
                     )
                 }
                 val body = response.body?.string().orEmpty()
@@ -305,20 +305,42 @@ object GitHubReleaseChecker {
     }
 
     /**
-     * Menentukan versi rilis firmware efektif untuk perbandingan OTA lintas HP:
-     * - Modul dengan versi rilis modern (misal "2.5.6") langsung dipercaya dari handshake modul.
-     * - Modul seri legacy fallback ke riwayat tag rilis lokal di HP bila tersedia.
+     * Mengenali nilai versi bawaan/placeholder yang bukan versi rilis aktual perangkat
+     * (misalnya fallback offline "1.0", "Sketch Code", atau versi dev sementara).
+     */
+    fun isPlaceholderFirmwareVersion(fwVersion: String?): Boolean {
+        val clean = fwVersion?.trim()?.removePrefix("v")?.removePrefix("V")
+            ?.lowercase(java.util.Locale.ROOT).orEmpty()
+        if (clean.isEmpty()) return true
+        return clean == "1.0" ||
+            clean == "1.0.0" ||
+            clean == "sketch code" ||
+            clean == "2.2.2-dev" ||
+            clean == "unknown"
+    }
+
+    /**
+     * Menentukan versi rilis firmware efektif untuk perbandingan pembaruan lintas HP:
+     * - Perangkat dengan versi rilis modern (misal "2.5.6") langsung dipercaya dari handshake perangkat.
+     * - Versi placeholder/bawaan offline ("1.0", "Sketch Code") dan seri legacy fallback ke riwayat tag lokal bila tersedia.
      */
     fun resolveEffectiveFirmwareReleaseVersion(
         moduleFirmwareVersion: String?,
         installedReleaseTag: String?
     ): String? {
         val mod = moduleFirmwareVersion?.trim()?.removePrefix("v")?.removePrefix("V").orEmpty()
-        if (mod.isNotEmpty() && !isLegacyHardwareFirmwareVersion(mod) && mod.first().isDigit()) {
+        if (mod.isNotEmpty() &&
+            !isPlaceholderFirmwareVersion(mod) &&
+            !isLegacyHardwareFirmwareVersion(mod) &&
+            mod.first().isDigit()
+        ) {
             return normalizeVersion(mod)
         }
         val tag = installedReleaseTag?.trim().orEmpty()
-        return if (tag.isNotEmpty()) normalizeVersion(tag) else null
+        if (tag.isNotEmpty() && !isPlaceholderFirmwareVersion(tag)) {
+            return normalizeVersion(tag)
+        }
+        return null
     }
 
     /**
@@ -333,7 +355,7 @@ object GitHubReleaseChecker {
             return "v$effective"
         }
         val raw = moduleFirmwareVersion?.trim()?.removePrefix("v")?.removePrefix("V").orEmpty()
-        return if (raw.isNotEmpty()) "v$raw" else null
+        return if (raw.isNotEmpty() && !isPlaceholderFirmwareVersion(raw)) "v$raw" else null
     }
 
     internal fun parseLatestReleaseJson(json: String): GitHubReleaseInfo? {

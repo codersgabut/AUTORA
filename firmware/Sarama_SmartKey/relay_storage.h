@@ -86,6 +86,8 @@ void allRelaysOffSafe() {
   rfAuthorizedStart          = false;
   warmupActive               = false;
   warmupEndAtMs              = 0;
+  autoRelockArmed            = false;
+  autoRelockStartedMs        = 0;
   alarmTriggered             = false;
   alarmHornPulse             = false;
   beepRemaining              = 0;
@@ -516,6 +518,10 @@ void enterPowerSaveSleep() {
   hotspotEverConnected       = false;
   wifiConnectBeepDone        = false;
   wifiDisconnectBeepDone     = false;
+  wifiModemSleepActive       = false;
+  psRadioAsleep              = false;
+  psCycleMs                  = millis();
+  wifiConnectedSinceMs       = 0;
   disconnectStartedMs        = 0;
   failSafeTriggered          = false;
   hotspotCountdownWarnActive = false;

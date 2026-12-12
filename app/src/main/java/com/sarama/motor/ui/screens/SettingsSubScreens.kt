@@ -290,7 +290,7 @@ fun PasswordScreen(
                                     text = if (hasExistingPin) {
                                         "PIN 4 digit sudah tersimpan. Isi kolom di bawah jika ingin menggantinya."
                                     } else {
-                                        "Buat PIN 4 digit untuk mengunci akses Sarama SmartKey."
+                                        "Buat PIN 4 digit untuk mengunci akses aplikasi."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -896,7 +896,7 @@ fun SerialScreen(
                                 text = if (hasSavedSerial) {
                                     "Kode aktif saat ini terkunci aman. Isi kode baru (minimal 6 karakter) hanya jika Anda mengganti perangkat $vehicleLower."
                                 } else {
-                                    "Masukkan Kode Perangkat (minimal 6 huruf/angka) yang tertera pada stiker Sarama SmartKey."
+                                    "Masukkan Kode Perangkat (minimal 6 huruf/angka) yang tertera pada stiker perangkat $vehicleLower."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -935,7 +935,7 @@ fun SerialScreen(
                                                 if (pasted.isNotEmpty()) {
                                                     serialInput = pasted
                                                 } else {
-                                                    Toast.makeText(context, "Clipboard kosong atau tidak valid.", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, "Papan klip kosong atau kode tidak sesuai.", Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                             modifier = Modifier

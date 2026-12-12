@@ -138,7 +138,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         isWebSocketReconnecting = false,
                         wsReconnectAttempt = 0,
                         connectionState = if (isBleTransport && current.connectionState !is ConnectionBannerState.Online) {
-                            ConnectionBannerState.Online("Terhubung via BLE 5.0", 1L)
+                            ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
                         } else {
                             current.connectionState
                         }
@@ -173,7 +173,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             stopAutoReconnectLoop()
             val currentSettings = repository.getSettingsOnce()
             val motor = repository.getSelectedMotorOnce()
-            val motorName = motor?.name ?: "Bikora SmartKey"
+            val motorName = motor?.name ?: if (uiState.value.isCarMode) "AUTORA PRO" else "Bikora SmartKey"
             val parsed = event.parsedStatus
 
             if (parsed != null && !parsed.triggerAlertVibration) {
@@ -325,7 +325,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 base.optimisticAutoStart
                             },
                             connectionState = stableOnlineState ?: ConnectionBannerState.Online(
-                                message = if (isBlePush) "Terhubung via BLE 5.0" else "Terhubung Langsung",
+                                message = if (isBlePush) "Terhubung via Bluetooth" else "Terhubung Langsung",
                                 latencyMs = stableLatency
                             )
                         )
@@ -333,7 +333,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     else -> base.copy(
                         engineStartedInCycle = if (!base.ignitionOn) false else (syncedEngineOnOverride ?: base.engineStartedInCycle),
                         connectionState = stableOnlineState ?: ConnectionBannerState.Online(
-                            message = if (isBlePush) "Terhubung via BLE 5.0" else "Terhubung Langsung",
+                            message = if (isBlePush) "Terhubung via Bluetooth" else "Terhubung Langsung",
                             latencyMs = stableLatency
                         )
                     )
@@ -455,7 +455,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         isWebSocketConnected = wsStillAlive,
                         isBleActive = bleStillAlive,
                         connectionState = if (!wsStillAlive && bleStillAlive) {
-                            ConnectionBannerState.Online("Terhubung via BLE 5.0", 1L)
+                            ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
                         } else {
                             it.connectionState
                         }
@@ -693,7 +693,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                     transientState.update {
                         it.copy(
                             connectionState = ConnectionBannerState.Sending(
-                                "Mencari modul via BLE 5.0..."
+                                "Mencari perangkat via Bluetooth..."
                             )
                         )
                     }
@@ -709,16 +709,17 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                         it.copy(
                             isModuleConnected = true,
                             isBleActive = true,
-                            connectionState = ConnectionBannerState.Online("Terhubung via BLE 5.0", 1L)
+                            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
                         )
                     }
                 } else {
+                    val vehicleLower = if (uiState.value.isCarMode) "mobil" else "motor"
                     transientState.update {
                         it.copy(
                             isModuleConnected = false,
                             isStarterPressed = false,
                             connectionState = ConnectionBannerState.Offline(
-                                "Perangkat motor belum merespons. Pastikan Hotspot HP atau Bluetooth aktif dan perangkat menyala."
+                                "Perangkat $vehicleLower belum merespons. Pastikan Hotspot HP atau Bluetooth aktif dan perangkat menyala."
                             )
                         )
                     }
@@ -1090,7 +1091,8 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
     if (!settings.walkAwayAlertEnabled || !wasConnected) return
     if (!wasIgnitionOn && wasLockedAman) return
 
-    val motorName = repository.getSelectedMotorOnce()?.name ?: "Bikora SmartKey"
+    val selectedVehicle = repository.getSelectedMotorOnce()
+    val motorName = selectedVehicle?.name ?: if (uiState.value.isCarMode) "AUTORA PRO" else "Bikora SmartKey"
     val reason = when {
         wasIgnitionOn -> "Sinyal $motorName terputus saat KONTAK masih menyala!"
         else -> "Sinyal $motorName terputus — Mode Aman belum dikunci!"
@@ -1124,7 +1126,7 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                             isModuleConnected = true,
                             isBleActive = true,
                             isAutoReconnecting = false,
-                            connectionState = ConnectionBannerState.Online("Terhubung via BLE 5.0", 1L)
+                            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
                         )
                     }
                 }

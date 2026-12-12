@@ -241,7 +241,7 @@ class MotorBleClient(private val context: Context) {
                     failPendingDeferreds()
                     onConnectionChanged(false, false)
                     if (wasConnected) {
-                        _events.tryEmit(WsModuleEvent.Disconnected("Koneksi BLE 5.0 terputus"))
+                        _events.tryEmit(WsModuleEvent.Disconnected("Koneksi Bluetooth terputus"))
                     }
                 }
             }

@@ -120,7 +120,7 @@ internal fun OverlayPermissionDialog(
         },
         text = {
             Text(
-                text = "Untuk menampilkan tombol cepat Hidup / Mati $vehicleLabel di atas aplikasi lain, izinkan opsi \"Tampilkan di atas aplikasi lain\" untuk Sarama SmartKey.",
+                text = "Untuk menampilkan tombol cepat Hidup / Mati $vehicleLabel di atas aplikasi lain, izinkan opsi \"Tampilkan di atas aplikasi lain\" untuk Bikora.",
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )

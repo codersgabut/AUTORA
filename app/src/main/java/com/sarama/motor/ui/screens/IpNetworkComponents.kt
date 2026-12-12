@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Tune
@@ -332,9 +333,9 @@ internal fun WifiProvisioningEntryCard(
                     )
                     Text(
                         text = if (isModuleConnected) {
-                            "Perangkat sudah terhubung. Untuk ganti HP atau Hotspot, atur ulang koneksi lewat Tombol 4 Remote Fisik (3x cepat + tahan tombol ke-4)."
+                            "Perangkat sudah terhubung. Untuk ganti HP atau Hotspot, Anda dapat mengatur ulang koneksi langsung dari menu ini atau lewat Remote Fisik."
                         } else {
-                            "Untuk unit baru atau ganti HP: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot HP Anda."
+                            "Untuk perangkat baru atau ganti HP: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot HP Anda."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -362,15 +363,22 @@ internal fun WifiProvisioningDialog(
     initialSerial: String,
     provisionState: HotspotProvisionUiState,
     isCarMode: Boolean = false,
+    isModuleConnected: Boolean = false,
+    canResetWifiFromApp: Boolean = false,
+    isModeAman: Boolean = false,
+    isKontakOrEngineOn: Boolean = false,
+    isBleOnly: Boolean = false,
     onDismiss: () -> Unit,
     onOpenWifiSettings: () -> Unit,
     onOpenHotspotSettings: () -> Unit,
     onDetectSetupAp: () -> Unit,
-    onSubmitProvision: (serial: String, ssid: String, password: String) -> Unit
+    onSubmitProvision: (serial: String, ssid: String, password: String) -> Unit,
+    onResetWifiToSetupAp: () -> Unit = {}
 ) {
     val isDark = isCockpitDarkTheme()
     val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
     val vehicleLower = if (isCarMode) "mobil" else "motor"
+    val setupSsidLabel = if (isCarMode) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
     val okTint = if (isDark) StatusOnline else StatusOnlineLight
     val errTint = if (isDark) StatusDanger else StatusDangerLight
 
@@ -378,6 +386,7 @@ internal fun WifiProvisioningDialog(
     var ssidInput by remember { mutableStateOf("") }
     var passInput by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
 
     val detectedFullSerial = provisionState.detectedApInfo?.deviceSerial.orEmpty().trim()
     LaunchedEffect(detectedFullSerial) {
@@ -386,7 +395,7 @@ internal fun WifiProvisioningDialog(
         }
     }
 
-    val busy = provisionState.isCheckingSetupAp || provisionState.isSubmitting
+    val busy = provisionState.isCheckingSetupAp || provisionState.isSubmitting || provisionState.isResettingWifi
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -445,7 +454,7 @@ internal fun WifiProvisioningDialog(
                     }
                 } else {
                     Text(
-                        text = "1. Sambungkan WiFi HP ke \"SmartKey_Setup_XXXX\" menggunakan sandi yang tertera pada stiker perangkat, lalu ketuk Cek Perangkat agar Kode Perangkat terisi otomatis. Mode Pengaturan Awal otomatis menutup jika tidak digunakan selama 10 menit.",
+                        text = "1. Sambungkan WiFi HP ke \"$setupSsidLabel\" menggunakan sandi yang tertera pada stiker perangkat, lalu ketuk Cek Perangkat agar Kode Perangkat terisi otomatis. Mode Pengaturan Awal otomatis menutup jika tidak digunakan selama 10 menit.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -577,19 +586,54 @@ internal fun WifiProvisioningDialog(
                         } else {
                             Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Simpan ke Perangkat Motor")
+                            Text("Simpan ke Perangkat $vehicleLabel")
                         }
                     }
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                     Text(
-                        text = "Cara Atur Ulang Koneksi (Ganti HP / Hotspot)",
+                        text = "Atur Ulang Koneksi (Ganti HP / Hotspot)",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    OutlinedButton(
+                        onClick = { showResetConfirm = true },
+                        enabled = canResetWifiFromApp && !busy,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_reset_wifi_to_setup_ap")
+                    ) {
+                        if (provisionState.isResettingWifi) {
+                            CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Mengatur Ulang Koneksi...")
+                        } else {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Atur Ulang ke Mode Pengaturan Awal")
+                        }
+                    }
+                    val resetRequirementHint = when {
+                        !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, sambungkan $vehicleLower lewat Hotspot HP terlebih dahulu."
+                        isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot HP (bukan Bluetooth saja)."
+                        isModeAman -> "Buka Mode Normal terlebih dahulu agar tombol Atur Ulang aktif."
+                        isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu agar tombol Atur Ulang aktif."
+                        else -> "Menghapus pengaturan Hotspot lama agar perangkat $vehicleLower kembali memancarkan \"$setupSsidLabel\"."
+                    }
                     Text(
-                        text = "Atur ulang koneksi dilakukan lewat Tombol 4 Remote Fisik: pastikan motor di Mode Normal dan kontak mati, lalu tekan Tombol 4 sebanyak 3x cepat (tanpa bunyi) + tekan dan tahan tombol ke-4 (±2,5 detik) hingga terdengar 4x bunyi pendek. Setelah itu jaringan \"SmartKey_Setup_XXXX\" akan aktif kembali.",
+                        text = resetRequirementHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (isCarMode) {
+                            "Jika HP lama sudah tidak terhubung, Anda juga dapat mengatur ulang lewat perangkat mobil saat Mode Normal dan kontak mati agar jaringan \"$setupSsidLabel\" aktif kembali."
+                        } else {
+                            "Jika HP lama tidak tersedia, atur ulang lewat Tombol 4 Remote Fisik: pastikan motor di Mode Normal dan kontak mati, lalu tekan Tombol 4 sebanyak 3x cepat (tanpa bunyi) + tekan dan tahan tombol ke-4 (±2,5 detik) hingga terdengar 4x bunyi pendek. Setelah itu jaringan \"$setupSsidLabel\" akan aktif kembali."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -606,4 +650,32 @@ internal fun WifiProvisioningDialog(
             }
         }
     )
+
+    if (showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            title = { Text("Atur Ulang Koneksi $vehicleLabel?") },
+            text = {
+                Text(
+                    "Pengaturan Hotspot HP pada perangkat $vehicleLower akan dihapus dan perangkat akan masuk ke Mode Pengaturan Awal ($setupSsidLabel). Kode Perangkat dan Remote Fisik tetap tersimpan aman."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetConfirm = false
+                        onResetWifiToSetupAp()
+                    },
+                    modifier = Modifier.testTag("btn_confirm_reset_wifi")
+                ) {
+                    Text("Ya, Atur Ulang")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 }

@@ -49,7 +49,7 @@ enum class MotorCockpitTheme(
     val defaultDensity: CockpitDensity
 ) {
     MOTOSPORT_CYAN(
-        title = "Sarama Quadrant",
+        title = "Bikora Quadrant",
         subtitle = "4-Kuadran melengkung mengelilingi dial starter krom & tick-mark",
         previewHex = 0xFF00E5FF,
         secondaryHex = 0xFFFF9800,

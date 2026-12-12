@@ -21,7 +21,7 @@ void handleSerialLine(String cmd) {
     Serial.println(F("Info      : status | wifi | rf list | rf clear | getar on | getar off"));
     Serial.println(F("Pairing   : rf learn 1 (Lock/Aman) | rf learn 2 (Unlock/Normal) | rf learn 3 (Finder) | rf learn 4 (Start/Stop & Reset WiFi)"));
     Serial.println(F("Kalibrasi : starter set <crankMs 400..2500> <pumpMs 0..4000>"));
-    Serial.println(F("Produksi  : serial set <SN> | wifi set <SSID>|<PASS>"));
+    Serial.println(F("Produksi  : serial set <SN> | wifi set <SSID>|<PASS> | wifi reset | reboot"));
     return;
   }
   if (cmd.equalsIgnoreCase("getar on")) {
@@ -54,6 +54,12 @@ void handleSerialLine(String cmd) {
     Serial.print(cfg.fuelPumpDelayMs);
     Serial.print(F("ms | A0 Base: "));
     Serial.println(starterA0Baseline);
+    Serial.print(F("Free Heap: "));
+    Serial.print(ESP.getFreeHeap());
+    Serial.print(F(" B | Max Block: "));
+    Serial.print(ESP.getMaxFreeBlockSize());
+    Serial.print(F(" B | Reset: "));
+    Serial.println(ESP.getResetReason());
     return;
   }
   if (startsWithIgnoreCase(cmd, "starter set ")) {
@@ -131,6 +137,27 @@ void handleSerialLine(String cmd) {
     }
     applyProvisionedWifiCredentials(ssid, pass);
     forceBeepCount(2);
+    return;
+  }
+  if (cmd.equalsIgnoreCase("wifi reset")) {
+    if (cfg.modeAman || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
+      Serial.println(F("[WIFI] Ditolak: Buka Mode Normal & matikan Kontak terlebih dahulu."));
+      return;
+    }
+    Serial.println(F("[WIFI] Menghapus pengaturan Hotspot & masuk Mode Pengaturan Awal (Setup AP)..."));
+    enterWifiSetupApMode(true, true);
+    return;
+  }
+  if (cmd.equalsIgnoreCase("reboot")) {
+    if (cfg.modeAman || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
+      Serial.println(F("[SYSTEM] Ditolak: Buka Mode Normal & matikan Kontak terlebih dahulu."));
+      return;
+    }
+    Serial.println(F("[SYSTEM] Memulai ulang perangkat..."));
+    allRelaysOffSafe();
+    flushConfigNow();
+    delay(150);
+    ESP.restart();
     return;
   }
   if (startsWithIgnoreCase(cmd, "serial set ")) {

@@ -456,8 +456,8 @@ internal fun CockpitHeroStageCard(
     val isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected
     val isEngineRunning = uiState.ignitionOn || uiState.engineStartedInCycle
     val vehicleTitle = uiState.selectedMotor?.name?.ifBlank {
-        if (isCar) "SARAMA MOBIL" else "SARAMA MOTOR"
-    } ?: if (isCar) "SARAMA MOBIL" else "SARAMA MOTOR"
+        if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
+    } ?: if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
     val battVolts = uiState.moduleBatteryVolts
     val floatingRunning = uiState.settings.floatingServiceRunning
 
@@ -617,7 +617,7 @@ internal fun CockpitHeroStageCard(
         val heroShape = RoundedCornerShape(18.dp)
         val connColor = if (isOnline) palette.neonGreen else palette.neonRed
         val connLabel = when {
-            isOnline && uiState.isBleActive -> "WIFI & BLE"
+            isOnline && uiState.isBleActive -> "WIFI & BT"
             isOnline -> "TERHUBUNG"
             else -> "TERPUTUS • SAMBUNG"
         }

@@ -20,6 +20,8 @@ void actionKontakOnPhysicalFactory(bool withBeep = true) {
     setRelay(PIN_RELAY_BEEP, false);
   }
   rfAuthorizedStart = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   kontakOn = true;
   kontakTurnedOnAtMs = millis();
   setRelay(PIN_RELAY_KONTAK, true);
@@ -53,6 +55,8 @@ void actionKontakOn() {
   }
   rfAuthorizedStart = false;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   kontakOn = true;
   kontakTurnedOnAtMs = millis();
   setRelay(PIN_RELAY_KONTAK, true);
@@ -152,6 +156,8 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   rfAuthorizedStart = fromRf;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
@@ -184,6 +190,8 @@ void applyModeAman(bool withBeep) {
   bengkelModeActive = false;
   warmupActive = false;
   warmupEndAtMs = 0;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   starterOwnerWsClient = -1;
   if (cfg.modeAman && !kontakOn && dsPhase == DS_IDLE && !starterOn && !starterPreDelayActive && !alarmTriggered) {
     // Mode Aman sudah aktif dan motor sudah mati — perintah ke-2 diblokir
@@ -246,6 +254,10 @@ void actionModeNormal() {
     physicalKeyStable = true;
     physicalKeyOwnsKontak = true;
     actionKontakOnPhysicalFactory(false);
+  } else if (!kontakOn && !bengkelModeActive) {
+    // OEM Re-Arm: jika 45 detik setelah Unlock kontak tidak disentuh, otomatis kunci kembali ke Mode Aman
+    autoRelockArmed = true;
+    autoRelockStartedMs = millis();
   }
   queueBeep(2); // 2x beep pendek cepat (2x 115 ms) khusus Mode Normal (UNLOCK) — WiFi tetap mati bila sedang di Mode Hemat
   saveConfig();
@@ -266,6 +278,8 @@ void actionKontakOnFromSmartStarter() {
   }
   smartKeyStarterActive = true;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   kontakOn = true;
   engineStartedInCycle = false;
   kontakTurnedOnAtMs = millis();
@@ -293,6 +307,8 @@ void wakeFromPowerSaveSleep() {
   sleepModeActive = false;
   cfg.modeAman = false;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   smartKeyStarterActive = false;
   physicalKeyOwnsKontak = false;
   starterOwnerWsClient = -1;
@@ -372,6 +388,8 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     saveConfig();
   }
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
 
   if (!engineStartedInCycle) {
     setRelay(PIN_RELAY_STANDAR, true);
@@ -582,6 +600,8 @@ void actionModeBengkelOn() {
   }
   autoStartReady = false;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();

@@ -94,7 +94,7 @@ void handleSleep() {
   }
   if (cfg.rfNormal == 0) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote RF belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
     return;
   }
   if (!cfg.modeAman) {
@@ -147,13 +147,19 @@ void handleDiag() {
   const unsigned int gp16cVal = (unsigned int)GPC16;
   const unsigned int gp16eVal = (unsigned int)(GP16E & 0x01U);
   const unsigned int gp16iVal = (unsigned int)(GP16I & 0x01U);
+  const unsigned long freeHeapVal = (unsigned long)ESP.getFreeHeap();
+  const unsigned long maxBlockVal = (unsigned long)ESP.getMaxFreeBlockSize();
+  String resetReasonEsc = jsonEscapeSimple(ESP.getResetReason());
 
-  char respBuf[512];
+  char respBuf[640];
   snprintf_P(
     respBuf,
     sizeof(respBuf),
-    PSTR("{\"ok\":true,\"firmware\":\"" FIRMWARE_VERSION "\",\"uptimeMs\":%lu,\"status\":\"%s\",\"d0Raw\":%d,\"d2Raw\":%d,\"a0Raw\":%d,\"a0Base\":%d,\"modeAman\":%s,\"kontakOn\":%s,\"alarm\":%s,\"silent\":%s,\"vibOn\":%s,\"vibCanMonitor\":%s,\"vibArmed\":%s,\"vibInGrace\":%s,\"vibInQuiet\":%s,\"vibInCool\":%s,\"vibAudioBusy\":%s,\"vibRawActive\":%s,\"vibPulseCount\":%u,\"vibHighDurMs\":%lu,\"gpf16\":%u,\"gp16c\":%u,\"gp16e\":%u,\"gp16i\":%u}"),
+    PSTR("{\"ok\":true,\"firmware\":\"" FIRMWARE_VERSION "\",\"uptimeMs\":%lu,\"freeHeap\":%lu,\"maxBlock\":%lu,\"resetReason\":\"%s\",\"status\":\"%s\",\"d0Raw\":%d,\"d2Raw\":%d,\"a0Raw\":%d,\"a0Base\":%d,\"modeAman\":%s,\"kontakOn\":%s,\"alarm\":%s,\"silent\":%s,\"vibOn\":%s,\"vibCanMonitor\":%s,\"vibArmed\":%s,\"vibInGrace\":%s,\"vibInQuiet\":%s,\"vibInCool\":%s,\"vibAudioBusy\":%s,\"vibRawActive\":%s,\"vibPulseCount\":%u,\"vibHighDurMs\":%lu,\"gpf16\":%u,\"gp16c\":%u,\"gp16e\":%u,\"gp16i\":%u}"),
     millis(),
+    freeHeapVal,
+    maxBlockVal,
+    resetReasonEsc.c_str(),
     codeBuf,
     d0Raw,
     d2Raw,
@@ -214,6 +220,52 @@ void handleOtaInfo() {
   server.send(200, F("application/json"), F("{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\"}"));
 }
 
+static bool otaPausedWs   = false;
+static bool otaPausedMdns = false;
+static bool otaPausedUdp  = false;
+
+static void pauseNetworkServicesForOta() {
+  if (wifiModemSleepActive) {
+    WiFi.setSleepMode(WIFI_NONE_SLEEP);
+    wifiModemSleepActive = false;
+  }
+  otaPausedWs   = wsServerRunning;
+  otaPausedMdns = mdnsRunning;
+  otaPausedUdp  = udpDiscoveryRunning;
+  if (wsServerRunning) {
+    webSocket.close();
+    wsServerRunning = false;
+    for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+      wsClientVerified[i]      = false;
+      wsClientSessionAuthed[i] = false;
+      wsClientNonce[i][0]      = '\0';
+      wsClientConnectedMs[i]   = 0;
+    }
+  }
+  if (mdnsRunning) {
+    MDNS.end();
+    mdnsRunning = false;
+  }
+  if (udpDiscoveryRunning) {
+    stopUdpDiscoveryService();
+  }
+}
+
+static void resumeNetworkServicesAfterFailedOta() {
+  if (otaPausedWs && !wsServerRunning && !sleepModeActive && !inSetupApMode) {
+    startWebSocketService();
+  }
+  if (otaPausedMdns && !mdnsRunning && !sleepModeActive && !inSetupApMode && WiFi.status() == WL_CONNECTED) {
+    startMdnsService();
+  }
+  if (otaPausedUdp && !udpDiscoveryRunning && !sleepModeActive && !inSetupApMode && WiFi.status() == WL_CONNECTED) {
+    startUdpDiscoveryService();
+  }
+  otaPausedWs   = false;
+  otaPausedMdns = false;
+  otaPausedUdp  = false;
+}
+
 void handleOtaUploadChunk() {
   HTTPUpload& upload = server.upload();
   if (upload.status == UPLOAD_FILE_START) {
@@ -226,21 +278,21 @@ void handleOtaUploadChunk() {
     otaErrorMessage = "";
 
     if (isAuthLocked(millis())) {
-      otaErrorMessage = "Terlalu banyak percobaan Serial salah. Tunggu 20 detik.";
+      otaErrorMessage = "Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.";
       return;
     }
     resetAuthFailures();
 
     if (inSetupApMode) {
-      otaErrorMessage = "Keluar dari Mode Setup WiFi terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
-      otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum update OTA.";
+      otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
 
@@ -250,20 +302,22 @@ void handleOtaUploadChunk() {
     expectedMd5.trim();
     expectedMd5.toLowerCase();
     if (expectedMd5.length() != 32 || !isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Checksum MD5 firmware wajib disertakan dan valid (32 hex) untuk keamanan OTA.";
+      otaErrorMessage = "Verifikasi keamanan file pembaruan tidak valid.";
       return;
     }
 
     flushConfigNow();
     allRelaysOffSafe();
     rfSwitch.disableReceive();
+    pauseNetworkServicesForOta();
     otaUpdateAuthorized = true;
 
     uint32_t maxSketchSpace = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
     if (!Update.begin(maxSketchSpace, U_FLASH)) {
       otaUpdateAuthorized = false;
       rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-      otaErrorMessage = "Memori flash tidak mencukupi (err=" + String(Update.getError()) + ").";
+      resumeNetworkServicesAfterFailedOta();
+      otaErrorMessage = "Memori perangkat tidak mencukupi (kode " + String(Update.getError()) + ").";
       return;
     }
     Update.setMD5(expectedMd5.c_str());
@@ -277,34 +331,36 @@ void handleOtaUploadChunk() {
           Update.end(false);
           otaUpdateAuthorized = false;
           rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-          otaErrorMessage = "File firmware bukan biner ESP8266 (.bin) yang valid.";
+          resumeNetworkServicesAfterFailedOta();
+          otaErrorMessage = "File pembaruan tidak cocok dengan perangkat motor ini.";
           return;
         }
       }
       scanOtaMagicMarkerChunk(upload.buf, upload.currentSize);
       if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
-        otaErrorMessage = "Gagal menulis firmware ke flash (err=" + String(Update.getError()) + ", bytes=" + String(upload.totalSize) + ").";
+        otaErrorMessage = "Gagal menyimpan pembaruan ke perangkat (kode " + String(Update.getError()) + ").";
       }
     }
   } else if (upload.status == UPLOAD_FILE_END) {
     if (otaUpdateAuthorized) {
       if (otaErrorMessage.length() == 0 && upload.totalSize < 65536UL) {
         Update.end(false);
-        otaErrorMessage = "Data firmware tidak lengkap atau terlalu kecil (minimal 64 KB).";
+        otaErrorMessage = "File pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMagicMarkerMatched) {
         Update.end(false);
-        otaErrorMessage = "File firmware ditolak: bukan biner resmi Bikora SmartKey.";
+        otaErrorMessage = "File pembaruan ditolak: bukan file resmi Bikora SmartKey.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
           otaUpdateSucceeded = true;
         } else {
-          otaErrorMessage = "Validasi checksum/firmware gagal (err=" + String(Update.getError()) + ", bytes=" + String(upload.totalSize) + ").";
+          otaErrorMessage = "Verifikasi file pembaruan gagal (kode " + String(Update.getError()) + ").";
         }
       } else {
         Update.end(false);
       }
       if (!otaUpdateSucceeded) {
         rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
+        resumeNetworkServicesAfterFailedOta();
       }
     }
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
@@ -314,7 +370,8 @@ void handleOtaUploadChunk() {
       otaMagicMarkerMatched = false;
       otaMarkerMatchPos = 0;
       rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
-      otaErrorMessage = "Upload firmware dibatalkan sebelum selesai.";
+      resumeNetworkServicesAfterFailedOta();
+      otaErrorMessage = "Pengiriman pembaruan dibatalkan sebelum selesai.";
     }
   }
 }
@@ -335,23 +392,27 @@ void handleOtaFinished() {
   otaErrorMessage = "";
 
   if (authLockedNow) {
-    server.send(429, F("application/json"), F("{\"ok\":false,\"message\":\"Terlalu banyak percobaan Serial salah. Tunggu 20 detik.\"}"));
+    server.send(429, F("application/json"), F("{\"ok\":false,\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}"));
     return;
   }
   if (!seenUpload) {
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"File firmware (.bin) tidak ditemukan pada permintaan OTA.\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"File pembaruan tidak ditemukan pada permintaan.\"}"));
     return;
   }
   if (succeeded) {
-    forceBeepCount(3); // 3x Beep Pendek (115ms) tanda update firmware OTA selesai & modul akan restart
-    server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Firmware berhasil diperbarui. Modul sedang restart...\"}"));
+    server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Perangkat berhasil diperbarui. Memulai ulang...\"}"));
+    forceBeepCount(3); // 3x Beep Pendek tuntas dulu sebelum restart
+    unsigned long now = millis();
+    otaBeepFinishedAtMs = 0;
+    otaRebootAtMs = now + 250UL;         // Jeda minimal flush respons HTTP
+    otaRebootDeadlineMs = now + 2200UL;  // Batas pengaman maksimum
     otaRebootPending = true;
-    otaRebootAtMs = millis() + 850UL; // Beri waktu 850ms agar 3x beep selesai berbunyi utuh sebelum restart
   } else {
-    String finalErr = errMsg.length() > 0 ? errMsg : String(F("Update firmware OTA gagal."));
+    String finalErr = errMsg.length() > 0 ? errMsg : String(F("Pembaruan perangkat gagal."));
     int httpCode = (finalErr.indexOf(F("kontak")) >= 0 ||
+                    finalErr.indexOf(F("Mode Normal")) >= 0 ||
                     finalErr.indexOf(F("Mode Aman")) >= 0 ||
-                    finalErr.indexOf(F("Setup WiFi")) >= 0) ? 409 : 400;
+                    finalErr.indexOf(F("Pengaturan Awal")) >= 0) ? 409 : 400;
     String json = F("{\"ok\":false,\"message\":\"");
     json += jsonEscapeSimple(finalErr);
     json += F("\"}");
@@ -559,21 +620,21 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
 
   if (ssid.length() < 1 || ssid.length() > 32) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Nama WiFi / Hotspot harus 1 hingga 32 karakter.\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Nama Hotspot HP harus 1 hingga 32 karakter.\"}"));
     return;
   }
   if (pass.length() > 0 && (pass.length() < 8 || pass.length() > 63)) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Password Hotspot WPA2 harus 8 hingga 63 karakter (atau kosongkan jika terbuka).\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Sandi Hotspot harus 8 hingga 63 karakter (atau kosongkan jika tanpa sandi).\"}"));
     return;
   }
 
-  // Izinkan kustomisasi Serial Number saat berada di Mode Setup AP (192.168.4.1) jika pengguna mengisi Serial baru yang valid
+  // Izinkan kustomisasi Kode Perangkat saat berada di Mode Pengaturan Awal (192.168.4.1) jika diisi kode baru yang valid
   bool serialUpdated = false;
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(activeSerialPrefix())) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Serial Number wajib 6 hingga 20 huruf/angka tanpa spasi.\"}"));
+      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 6 hingga 20 huruf/angka tanpa spasi.\"}"));
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
@@ -586,31 +647,33 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   pendingWifiPass = pass;
   wifiSwitchPending = true;
   wifiActionPendingAtMs = millis() + 550UL;
-  forceBeepCount(2); // 2x Beep Pendek (115ms) tanda konfigurasi Hotspot berhasil disimpan
 
   String json;
-  json.reserve(220);
+  json.reserve(240);
   json += F("{\"ok\":true,\"message\":\"Hotspot '");
   json += jsonEscapeSimple(ssid);
-  json += F("' & Serial '");
+  json += F("' & Kode Perangkat '");
   json += jsonEscapeSimple(String(activeSerialPrefix()));
-  json += F("' tersimpan! Nyalakan Hotspot HP Anda, lalu gunakan Auto Scan di aplikasi.\",\"mode\":\"STA\",\"deviceSerial\":\"");
+  json += F("' tersimpan! Nyalakan Hotspot HP Anda, lalu gunakan Pencarian Otomatis di aplikasi.\",\"mode\":\"STA\",\"deviceSerial\":\"");
   json += jsonEscapeSimple(String(activeSerialPrefix()));
   json += F("\"}");
 
   server.sendHeader(F("Connection"), F("close"));
   server.send(200, F("application/json"), json);
+  forceBeepCount(2); // 2x Beep Pendek tanda pengaturan Hotspot berhasil disimpan
   if (serialUpdated) {
-    // Jika Serial Number ikut diubah saat Setup AP, simpan WiFi dan jadwalkan restart non-blocking (600ms)
-    // agar 2x Beep Pendek (115ms ON / 120ms OFF / 115ms ON) selesai berbunyi utuh sebelum modul reboot.
+    // Jika Kode Perangkat ikut diubah saat Mode Pengaturan Awal, simpan WiFi dan tunggu 2x beep tuntas sebelum restart.
     copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), ssid.c_str());
     copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), pass.c_str());
     cfg.wifiProvisioned = true;
     saveConfig();
     flushConfigNow();
     wifiSwitchPending = false;
+    unsigned long now = millis();
+    otaBeepFinishedAtMs = 0;
+    otaRebootAtMs = now + 250UL;
+    otaRebootDeadlineMs = now + 1800UL;
     otaRebootPending = true;
-    otaRebootAtMs = millis() + 600UL;
   }
 }
 
@@ -618,47 +681,37 @@ void handleSetupWifiSubmit() {
   handleSetupWifiSubmitInternal(true);
 }
 
-void registerSerialCaseVariants(const char* serialActive, const char* suffix, HTTPMethod method, void (*fn)()) {
-  if (strlen(serialActive) == 0) return;
-  String exactPath = String("/") + serialActive + suffix;
-  server.on(exactPath.c_str(), method, fn);
-
-  String serialUpper = String(serialActive);
-  serialUpper.toUpperCase();
-  String upperPath = String("/") + serialUpper + suffix;
-  if (!upperPath.equals(exactPath)) {
-    server.on(upperPath.c_str(), method, fn);
+void handleSetupResetWifi() {
+  if (!checkHttpAuthAllowed()) return;
+  lastConnectedActivityMs = millis();
+  if (cfg.modeAman) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    return;
   }
-
-  String serialLower = String(serialActive);
-  serialLower.toLowerCase();
-  String lowerPath = String("/") + serialLower + suffix;
-  if (!lowerPath.equals(exactPath) && !lowerPath.equals(upperPath)) {
-    server.on(lowerPath.c_str(), method, fn);
+  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    return;
   }
-  if (serialLower.length() > 0) {
-    String serialTitle = serialLower;
-    if (serialTitle[0] >= 'a' && serialTitle[0] <= 'z') {
-      serialTitle.setCharAt(0, (char)(serialTitle[0] - 32));
-    }
-    String titlePath = String("/") + serialTitle + suffix;
-    if (!titlePath.equals(exactPath) && !titlePath.equals(upperPath) && !titlePath.equals(lowerPath)) {
-      server.on(titlePath.c_str(), method, fn);
-    }
-  }
+  wifiSwitchPending = false;
+  wifiResetPending = true;
+  wifiActionPendingAtMs = millis() + 450UL;
+  server.sendHeader(F("Connection"), F("close"));
+  server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}"));
 }
 
-void registerOtaSerialCaseVariants(const char* serialActive) {
+// Registrasi upload multipart OTA (ESP8266WebServer hanya memanggil callback upload pada route POST eksplisit;
+// GET /<SERIAL>ota & seluruh route GET/POST serial lain ditangani case-insensitive oleh server.onNotFound untuk hemat heap)
+void registerOtaPostVariants(const char* serialActive) {
   if (strlen(serialActive) == 0) return;
   String exactPath = String("/") + serialActive + "ota";
-  server.on(exactPath.c_str(), HTTP_GET, handleOtaInfo);
   server.on(exactPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
 
   String serialUpper = String(serialActive);
   serialUpper.toUpperCase();
   String upperPath = String("/") + serialUpper + "ota";
   if (!upperPath.equals(exactPath)) {
-    server.on(upperPath.c_str(), HTTP_GET, handleOtaInfo);
     server.on(upperPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
   }
 
@@ -666,37 +719,14 @@ void registerOtaSerialCaseVariants(const char* serialActive) {
   serialLower.toLowerCase();
   String lowerPath = String("/") + serialLower + "ota";
   if (!lowerPath.equals(exactPath) && !lowerPath.equals(upperPath)) {
-    server.on(lowerPath.c_str(), HTTP_GET, handleOtaInfo);
     server.on(lowerPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-  }
-  if (serialLower.length() > 0) {
-    String serialTitle = serialLower;
-    if (serialTitle[0] >= 'a' && serialTitle[0] <= 'z') {
-      serialTitle.setCharAt(0, (char)(serialTitle[0] - 32));
-    }
-    String titlePath = String("/") + serialTitle + "ota";
-    if (!titlePath.equals(exactPath) && !titlePath.equals(upperPath) && !titlePath.equals(lowerPath)) {
-      server.on(titlePath.c_str(), HTTP_GET, handleOtaInfo);
-      server.on(titlePath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-    }
   }
 }
 
-// --- Registrasi Route HTTP Server ---
+// --- Registrasi Route HTTP Server (hanya dipakai saat REQUIRE_SERIAL_LOCK == false; mode Serial Lock diproses lewat onNotFound) ---
 void registerRoute(const char* cmdPath, void (*fn)()) {
-  const char* serialActive = activeSerialPrefix();
   if (!REQUIRE_SERIAL_LOCK) {
     server.on(String("/") + cmdPath, HTTP_GET, fn);
-  }
-  if (strlen(serialActive) > 0) {
-    String exactPath = String("/") + serialActive + "/" + cmdPath;
-    server.on(exactPath.c_str(), HTTP_GET, fn);
-    String serialUpper = String(serialActive);
-    serialUpper.toUpperCase();
-    String upperPath = String("/") + serialUpper + "/" + cmdPath;
-    if (upperPath != exactPath) {
-      server.on(upperPath.c_str(), HTTP_GET, fn);
-    }
   }
 }
 
@@ -884,29 +914,25 @@ void setupWebRoutes() {
   registerRoute("sistem/info",            handleHandshake);
   registerRoute("sistem/diagnostik",      handleDiag);
 
-  // Pairing 4 Tombol Remote RF lewat Browser HP / Aplikasi (dilindungi Serial Lock)
+  // Pairing 4 Tombol Remote RF & Kalibrasi Starter (saat REQUIRE_SERIAL_LOCK=true, seluruh rute Serial ditangani oleh onNotFound)
   registerRoute("rf",             handleRfPairPage);
   registerRoute("rfstate",        handleRfStateJson);
   registerRoute("rflearn",        handleRfLearnWeb);
   registerRoute("rfcancel",       handleRfCancelWeb);
   registerRoute("rfclear",        handleRfClearWeb);
   registerRoute("startercal",     handleStarterCal);
-  registerSerialCaseVariants(serialActive, "startercal", HTTP_POST, handleStarterCal);
 
-  // Provisioning WiFi Hotspot (dilindungi Serial Lock, mendukung GET & POST)
+  // Provisioning WiFi Hotspot & Kalibrasi Starter non-Serial (bila REQUIRE_SERIAL_LOCK = false)
   if (!REQUIRE_SERIAL_LOCK) {
+    server.on("/startercal", HTTP_POST, handleStarterCal);
     server.on("/setup/wifi", HTTP_GET, handleSetupWifiSubmit);
     server.on("/setup/wifi", HTTP_POST, handleSetupWifiSubmit);
-  }
-  registerSerialCaseVariants(serialActive, "setup/wifi", HTTP_GET, handleSetupWifiSubmit);
-  registerSerialCaseVariants(serialActive, "setup/wifi", HTTP_POST, handleSetupWifiSubmit);
-
-  // Update Firmware OTA lewat WiFi (dilindungi Serial Lock, mendukung huruf besar/kecil/campuran)
-  if (!REQUIRE_SERIAL_LOCK) {
     server.on("/ota", HTTP_GET, handleOtaInfo);
     server.on("/ota", HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
   }
-  registerOtaSerialCaseVariants(serialActive);
+
+  // Update Firmware OTA POST multipart (wajib registrasi eksplisit agar callback upload chunk bekerja)
+  registerOtaPostVariants(serialActive);
 
   server.onNotFound([]() {
     String uri = server.uri();
@@ -940,6 +966,7 @@ void setupWebRoutes() {
         while (subCmd.startsWith("/")) subCmd.remove(0, 1);
         subCmd.trim();
         if      (subCmd.equalsIgnoreCase("setup/wifi"))                                                  { handleSetupWifiSubmit(); return; }
+        else if (subCmd.equalsIgnoreCase("setup/resetwifi"))                                             { handleSetupResetWifi(); return; }
         else if (subCmd.equalsIgnoreCase("startercal"))                                                  { handleStarterCal(); return; }
         else if (server.method() == HTTP_GET) {
           if      (subCmd.length() == 0 || subCmd.equalsIgnoreCase("sistem/status"))     { handleStatus(); return; }

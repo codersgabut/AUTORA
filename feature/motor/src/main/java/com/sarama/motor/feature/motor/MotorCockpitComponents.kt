@@ -687,7 +687,7 @@ internal fun MotorDailyActionGrid3x3(
                     .height(39.dp)
             )
             ReferencePanelTile(
-                title = "REMOTE RF",
+                title = "REMOTE FISIK",
                 subtitle = "",
                 iconRes = R.drawable.ic_util_rf,
                 accent = palette.neonAmber,

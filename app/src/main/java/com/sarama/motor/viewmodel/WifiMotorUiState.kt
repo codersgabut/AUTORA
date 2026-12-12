@@ -130,6 +130,7 @@ data class StarterCalibrationUiState(
 data class HotspotProvisionUiState(
     val isCheckingSetupAp: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isResettingWifi: Boolean = false,
     val setupApDetected: Boolean = false,
     val detectedApInfo: ProvisioningApInfo? = null,
     val statusMessage: String? = null,

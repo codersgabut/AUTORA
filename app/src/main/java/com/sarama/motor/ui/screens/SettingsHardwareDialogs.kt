@@ -72,6 +72,7 @@ internal fun RfRemotePairingDialog(
     ignitionOn: Boolean,
     activeIp: String,
     rfState: RfPairingUiState,
+    isCarMode: Boolean = false,
     onRefreshState: (Boolean) -> Unit,
     onStartLearnSlot: (Int) -> Unit,
     onCancelLearn: () -> Unit,
@@ -79,6 +80,8 @@ internal fun RfRemotePairingDialog(
     onDismiss: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
+    val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
+    val vehicleLower = if (isCarMode) "mobil" else "motor"
     val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
     val dangerTint = if (isDark) StatusDanger else StatusDangerLight
     val warningTint = if (isDark) StatusWarning else StatusWarningLight
@@ -122,7 +125,7 @@ internal fun RfRemotePairingDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Daftarkan 4 tombol remote fisik langsung ke perangkat motor. Pendaftaran otomatis berhenti dalam 15 detik demi keamanan.",
+                    text = "Daftarkan 4 tombol remote fisik langsung ke perangkat $vehicleLower. Pendaftaran otomatis berhenti dalam 15 detik demi keamanan.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -141,9 +144,9 @@ internal fun RfRemotePairingDialog(
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         val slotTitle = when (snap.learningSlot) {
-                            1 -> "1. Kunci (Mode Aman)"
-                            2 -> "2. Buka (Mode Normal)"
-                            3 -> "3. Cari Motor"
+                            1 -> if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)"
+                            2 -> if (isCarMode) "2. Buka Pintu & Mode Normal" else "2. Buka (Mode Normal)"
+                            3 -> if (isCarMode) "3. Kunci Sentral / Cari Mobil" else "3. Cari Motor"
                             4 -> "4. Hidup / Matikan Mesin"
                             else -> null
                         }
@@ -174,7 +177,7 @@ internal fun RfRemotePairingDialog(
                                 color = if (!effectiveModeAman) onlineTint else dangerTint
                             )
                             Text(
-                                text = if (!effectiveKontakOn) "• Kontak Motor: Mati (Siap)" else "• Kontak Motor: Menyala (Matikan mesin/kontak dulu)",
+                                text = if (!effectiveKontakOn) "• Kontak $vehicleLabel: Mati (Siap)" else "• Kontak $vehicleLabel: Menyala (Matikan mesin/kontak dulu)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (!effectiveKontakOn) onlineTint else dangerTint
@@ -205,8 +208,12 @@ internal fun RfRemotePairingDialog(
                     ) {
                         RfLearnSlotRow(
                             slotNumber = 1,
-                            title = "1. Kunci (Mode Aman)",
-                            subtitle = "Tekan 1x = Kunci Mode Aman • Tahan 2–3 dtk = Hemat Daya",
+                            title = if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)",
+                            subtitle = if (isCarMode) {
+                                "Kunci pintu, tutup kaca otomatis & aktifkan Mode Aman"
+                            } else {
+                                "Tekan 1x = Kunci Mode Aman • 2x cepat saat mesin hidup = Sirine Anti-Begal • Tahan 2–3 dtk = Hemat Daya"
+                            },
                             isRecorded = snap.codeLockAman > 0L,
                             isLearningThis = snap.learningSlot == 1,
                             enabled = canModifyRf,
@@ -216,8 +223,12 @@ internal fun RfRemotePairingDialog(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         RfLearnSlotRow(
                             slotNumber = 2,
-                            title = "2. Buka (Mode Normal)",
-                            subtitle = "Tekan 1x = Mode Normal • Tahan 2–3 dtk = Aktifkan Koneksi HP",
+                            title = if (isCarMode) "2. Buka Pintu & Mode Normal" else "2. Buka (Mode Normal)",
+                            subtitle = if (isCarMode) {
+                                "Buka pintu & aktifkan Mode Normal mobil"
+                            } else {
+                                "Tekan 1x = Mode Normal • Tahan 2–3 dtk = Aktifkan Koneksi HP"
+                            },
                             isRecorded = snap.codeUnlockNormal > 0L,
                             isLearningThis = snap.learningSlot == 2,
                             enabled = canModifyRf,
@@ -227,8 +238,12 @@ internal fun RfRemotePairingDialog(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         RfLearnSlotRow(
                             slotNumber = 3,
-                            title = "3. Cari Motor",
-                            subtitle = "Bunyikan suara penanda untuk mencari posisi motor di parkiran",
+                            title = if (isCarMode) "3. Kunci Sentral / Cari Mobil" else "3. Cari Motor",
+                            subtitle = if (isCarMode) {
+                                "Kunci sentral cepat atau bunyikan penanda lokasi mobil"
+                            } else {
+                                "Bunyikan suara penanda untuk mencari posisi motor di parkiran"
+                            },
                             isRecorded = snap.codeFinderBeep > 0L,
                             isLearningThis = snap.learningSlot == 3,
                             enabled = canModifyRf,
@@ -239,7 +254,11 @@ internal fun RfRemotePairingDialog(
                         RfLearnSlotRow(
                             slotNumber = 4,
                             title = "4. Hidup / Matikan Mesin",
-                            subtitle = "Tahan 2–3 dtk = Hidup/Mati • 3x cepat + 1x tahan = Ganti HP",
+                            subtitle = if (isCarMode) {
+                                "Tahan 2–3 dtk = Hidupkan atau matikan mesin mobil"
+                            } else {
+                                "Tahan 2–3 dtk = Hidup/Mati • 3x cepat + 1x tahan = Ganti HP"
+                            },
                             isRecorded = snap.codeStartStop > 0L,
                             isLearningThis = snap.learningSlot == 4,
                             enabled = canModifyRf,
@@ -313,7 +332,7 @@ internal fun RfRemotePairingDialog(
                 }
 
                 Text(
-                    text = "Data remote tersimpan permanen di perangkat motor meskipun aki dilepas.",
+                    text = "Data remote tersimpan permanen di perangkat $vehicleLower meskipun aki dilepas.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -429,6 +448,37 @@ private val StarterBrandPresets = listOf(
     )
 )
 
+private val CarStarterPresets = listOf(
+    StarterBrandPreset(
+        id = "car_efi_fast",
+        label = "Mobil Injeksi",
+        caption = "1,0 dtk • Pompa 2,5 dtk",
+        crankMs = 1000,
+        pumpDelayMs = 2500
+    ),
+    StarterBrandPreset(
+        id = "car_mpv_suv",
+        label = "MPV / SUV",
+        caption = "1,2 dtk • Pompa 3,0 dtk",
+        crankMs = 1200,
+        pumpDelayMs = 3000
+    ),
+    StarterBrandPreset(
+        id = "car_diesel",
+        label = "Diesel / Glow",
+        caption = "1,5 dtk • Pompa 4,0 dtk",
+        crankMs = 1500,
+        pumpDelayMs = 4000
+    ),
+    StarterBrandPreset(
+        id = "car_direct",
+        label = "Starter Langsung",
+        caption = "1,2 dtk • Tanpa Jeda",
+        crankMs = 1200,
+        pumpDelayMs = 0
+    )
+)
+
 internal fun formatSecondsShort(ms: Int): String {
     val tenths = (ms / 100f).roundToInt()
     return "${tenths / 10},${tenths % 10} dtk"
@@ -440,6 +490,7 @@ internal fun StarterCalibrationDialog(
     initialCrankMs: Int,
     initialPumpDelayMs: Int,
     calibrationState: StarterCalibrationUiState,
+    isCarMode: Boolean = false,
     onSave: (crankMs: Int, pumpDelayMs: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -447,6 +498,8 @@ internal fun StarterCalibrationDialog(
     val isDark = isCockpitDarkTheme()
     val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
     val dangerTint = if (isDark) StatusDanger else StatusDangerLight
+    val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
+    val activePresets = if (isCarMode) CarStarterPresets else StarterBrandPresets
 
     var crankMs by remember(initialCrankMs) {
         mutableIntStateOf(
@@ -493,7 +546,7 @@ internal fun StarterCalibrationDialog(
                 ) {
                     Text(
                         text = if (isModuleConnected) {
-                            "• Motor Terhubung — siap menyimpan setelan ke perangkat"
+                            "• $vehicleLabel Terhubung — siap menyimpan setelan ke perangkat"
                         } else {
                             "• Belum Terhubung — nyalakan Hotspot HP terlebih dahulu"
                         },
@@ -504,15 +557,15 @@ internal fun StarterCalibrationDialog(
                     )
                 }
 
-                // Quick motor presets (modern 2x2 card grid)
+                // Quick vehicle presets (modern 2x2 card grid)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Pilih Cepat Sesuai Jenis Motor",
+                        text = "Pilih Cepat Sesuai Jenis $vehicleLabel",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    StarterBrandPresets.chunked(2).forEach { rowPresets ->
+                    activePresets.chunked(2).forEach { rowPresets ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -687,7 +740,11 @@ internal fun StarterCalibrationDialog(
                             .testTag("slider_fuel_pump_delay_ms")
                     )
                     Text(
-                        text = "Geser ke 0 detik untuk motor karburator agar langsung starter tanpa jeda.",
+                        text = if (isCarMode) {
+                            "Geser ke 0 detik agar mobil langsung starter tanpa jeda pompa bahan bakar."
+                        } else {
+                            "Geser ke 0 detik untuk motor karburator agar langsung starter tanpa jeda."
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -711,7 +768,11 @@ internal fun StarterCalibrationDialog(
                 }
 
                 Text(
-                    text = "Tombol starter di setang menyesuaikan otomatis dengan motor Anda. Setelan ini berlaku sama untuk Aplikasi, Widget, dan Remote Fisik.",
+                    text = if (isCarMode) {
+                        "Setelan ini berlaku sama untuk Aplikasi, Widget, dan Remote Fisik mobil Anda."
+                    } else {
+                        "Tombol starter di setang menyesuaikan otomatis dengan motor Anda. Setelan ini berlaku sama untuk Aplikasi, Widget, dan Remote Fisik."
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

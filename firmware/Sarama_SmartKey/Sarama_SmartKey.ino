@@ -134,7 +134,16 @@ void loop() {
 
   if (otaRebootPending) {
     updateBeepTimer(now);
-    if ((long)(now - otaRebootAtMs) >= 0) {
+    bool minDelayPassed = (long)(now - otaRebootAtMs) >= 0;
+    bool deadlinePassed = (otaRebootDeadlineMs != 0) && ((long)(now - otaRebootDeadlineMs) >= 0);
+    bool beepDone = (beepRemaining == 0 && !beepIsHigh);
+    if (minDelayPassed && beepDone) {
+      if (otaBeepFinishedAtMs == 0) {
+        otaBeepFinishedAtMs = now;
+      }
+    }
+    bool quietBufferPassed = (otaBeepFinishedAtMs != 0) && (elapsedSince(now, otaBeepFinishedAtMs) >= 150UL);
+    if ((minDelayPassed && beepDone && quietBufferPassed) || deadlinePassed) {
       allRelaysOffSafe();
       delay(40);
       ESP.restart();
@@ -147,6 +156,12 @@ void loop() {
   if (sleepPending && (long)(now - sleepPendingAtMs) >= 0) {
     sleepPending = false;
     enterPowerSaveSleep();
+    return;
+  }
+
+  if (wifiResetPending && (long)(now - wifiActionPendingAtMs) >= 0) {
+    wifiResetPending = false;
+    enterWifiSetupApMode(true, true);
     return;
   }
 

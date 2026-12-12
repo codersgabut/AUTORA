@@ -266,7 +266,7 @@ fun GuideAndAboutScreen(
                                             shape = CircleShape
                                         ) {
                                             Text(
-                                                text = if (isCar) "WIFI + BLUETOOTH" else "HOTSPOT HP",
+                                                text = if (isCar) "WIFI & BLUETOOTH" else "HOTSPOT HP • BLUETOOTH",
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                                                 fontWeight = FontWeight.Bold,
                                                 color = hotspotBadgeTint,
@@ -282,9 +282,9 @@ fun GuideAndAboutScreen(
                                     )
                                     Text(
                                         text = if (isCar) {
-                                            "5 langkah ringkas dari pemasangan awal unit AUTORA PRO hingga kendali Kunci Sentral, AC, dan Hidup/Mati Mesin harian."
+                                            "5 langkah ringkas dari pemasangan awal perangkat AUTORA PRO hingga kendali Kunci Sentral, Kelistrikan Kabin, dan Hidup/Mati Mesin harian."
                                         } else {
-                                            "5 langkah ringkas dari pemasangan pertama unit baru hingga kendali harian lewat Hotspot HP."
+                                            "5 langkah ringkas dari pemasangan awal perangkat baru hingga kendali harian, Remote Fisik, dan penghematan aki."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -301,7 +301,13 @@ fun GuideAndAboutScreen(
                                     isExpanded = isExpanded,
                                     onToggle = {
                                         expandedStepId = if (isExpanded) "" else step.id
-                                    }
+                                    },
+                                    actionLabel = if (step.id == "hotspot" && onOpenWifiProvisioning != null) {
+                                        "Buka Pengaturan WiFi"
+                                    } else {
+                                        null
+                                    },
+                                    onActionClick = if (step.id == "hotspot") onOpenWifiProvisioning else null
                                 )
                             }
                         }
@@ -359,7 +365,7 @@ fun GuideAndAboutScreen(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         com.sarama.motor.ui.components.AnimatedSaramaBrandTitle(
-                                            text = if (isCar) "AUTORA PRO SMARTKEY" else "BIKORA SMARTKEY",
+                                            text = if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY",
                                             style = MaterialTheme.typography.titleMedium,
                                             baseColor = MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Start
@@ -417,7 +423,7 @@ fun GuideAndAboutScreen(
                                     val fwDisplayValue = GitHubReleaseChecker.formatFirmwareDisplayVersion(
                                         moduleFirmwareVersion = liveFwVer,
                                         installedReleaseTag = installedFwReleaseTag
-                                    ) ?: if (isModuleConn) "Terhubung" else "Terputus"
+                                    ) ?: if (isModuleConn) "Terhubung" else "—"
                                     val fwSubLabel = when {
                                         connectedVariant != null -> connectedVariant.productSeries
                                         isModuleConn -> "Perangkat aktif"
@@ -503,7 +509,7 @@ fun GuideAndAboutScreen(
                                                             .background(if (isModuleConn) onlineTint else MaterialTheme.colorScheme.outline)
                                                     )
                                                     Text(
-                                                        text = "Versi Modul",
+                                                        text = "Versi Perangkat",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -759,9 +765,9 @@ fun GuideAndAboutScreen(
                                             if (latestRelease != null) {
                                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                                                 val fwStatusTitle = when {
-                                                    connectedVariant == null -> "Modul Perangkat (Belum Terhubung)"
-                                                    isFwUpToDate -> "Modul Sudah Versi Terbaru (${latestRelease.tagName})"
-                                                    fwAssetForConnected != null -> "Pembaruan Modul Tersedia (${latestRelease.tagName})"
+                                                    connectedVariant == null -> "Perangkat Kendaraan (Belum Terhubung)"
+                                                    isFwUpToDate -> "Perangkat Sudah Versi Terbaru (${latestRelease.tagName})"
+                                                    fwAssetForConnected != null -> "Pembaruan Perangkat Tersedia (${latestRelease.tagName})"
                                                     else -> "Pembaruan Belum Tersedia untuk ${connectedVariant.productSeries}"
                                                 }
                                                 val fwStatusColor = when {
@@ -778,10 +784,10 @@ fun GuideAndAboutScreen(
                                                 )
                                                 Text(
                                                     text = when {
-                                                        connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan pembaruan khusus seri modul Anda secara otomatis."
-                                                        isFwUpToDate -> "Modul ${connectedVariant.displayLabel} sudah menggunakan versi terbaru (${latestRelease.tagName})."
+                                                        connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan pembaruan khusus seri perangkat Anda secara otomatis."
+                                                        isFwUpToDate -> "Perangkat ${connectedVariant.displayLabel} sudah menggunakan versi terbaru (${latestRelease.tagName})."
                                                         fwAssetForConnected != null -> "Siap diperbarui untuk ${connectedVariant.displayLabel}."
-                                                        else -> "Rilis ${latestRelease.tagName} belum menyertakan pembaruan untuk seri modul ini."
+                                                        else -> "Rilis ${latestRelease.tagName} belum menyertakan pembaruan untuk seri perangkat ini."
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurface
@@ -796,7 +802,7 @@ fun GuideAndAboutScreen(
                                                             .testTag("btn_update_firmware_unified")
                                                     ) {
                                                         Text(
-                                                            text = "Perbarui Modul (${latestRelease.tagName})",
+                                                            text = "Perbarui Perangkat (${latestRelease.tagName})",
                                                             style = MaterialTheme.typography.labelMedium
                                                         )
                                                     }

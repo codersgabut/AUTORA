@@ -170,4 +170,32 @@ class GitHubReleaseCheckerTest {
             GitHubReleaseChecker.formatFirmwareDisplayVersion("3.0.0-sarama-ota", "v2.5.5")
         )
     }
+
+    @Test
+    fun placeholderFirmwareVersions_areIgnoredAndFallbackToInstalledTag() {
+        for (placeholder in listOf("", "1.0", "v1.0", "1.0.0", "Sketch Code", "2.2.2-dev", "unknown")) {
+            assertTrue(
+                "Expected placeholder: $placeholder",
+                GitHubReleaseChecker.isPlaceholderFirmwareVersion(placeholder)
+            )
+            assertNull(
+                "Expected null effective version without history for: $placeholder",
+                GitHubReleaseChecker.resolveEffectiveFirmwareReleaseVersion(placeholder, null)
+            )
+            assertNull(
+                "Expected null display version without history for: $placeholder",
+                GitHubReleaseChecker.formatFirmwareDisplayVersion(placeholder, null)
+            )
+            assertEquals(
+                "2.6.30",
+                GitHubReleaseChecker.resolveEffectiveFirmwareReleaseVersion(placeholder, "v2.6.30")
+            )
+            assertEquals(
+                "v2.6.30",
+                GitHubReleaseChecker.formatFirmwareDisplayVersion(placeholder, "v2.6.30")
+            )
+        }
+        assertFalse(GitHubReleaseChecker.isPlaceholderFirmwareVersion("2.6.30"))
+        assertEquals("v2.6.30", GitHubReleaseChecker.formatFirmwareDisplayVersion("2.6.30", null))
+    }
 }

@@ -384,7 +384,7 @@ fun SettingsHubScreen(
                             }
                             SettingsNavRow(
                                 title = "Kalibrasi Panaskan & Pompa",
-                                subtitle = "Crank Otomatis ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
+                                subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
                                 icon = Icons.Filled.Tune,
                                 iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
                                 badgeText = if (uiState.isModuleConnected) "Siap" else "Terputus",
@@ -816,7 +816,13 @@ fun SettingsHubScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = if (hasCustomBg) "Foto galeri perangkat" else "Bawaan Bikora SmartKey",
+                                            text = if (hasCustomBg) {
+                                                "Foto galeri perangkat"
+                                            } else if (uiState.isCarMode) {
+                                                "Bawaan AUTORA PRO"
+                                            } else {
+                                                "Bawaan Bikora SmartKey"
+                                            },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -1208,6 +1214,7 @@ fun SettingsHubScreen(
             isModuleConnected = uiState.isModuleConnected,
             lockModeAman = uiState.lockModeAman,
             ignitionOn = uiState.ignitionOn,
+            isCarMode = uiState.isCarMode,
             activeIp = uiState.selectedMotor?.ipAddress ?: settings.activeIp,
             rfState = uiState.rfPairingState,
             onRefreshState = onRefreshRfPairingState,
@@ -1224,6 +1231,7 @@ fun SettingsHubScreen(
             initialCrankMs = settings.starterCrankMs,
             initialPumpDelayMs = settings.fuelPumpDelayMs,
             calibrationState = uiState.starterCalibrationState,
+            isCarMode = uiState.isCarMode,
             onSave = onSaveStarterCalibration,
             onDismiss = {
                 if (!uiState.starterCalibrationState.isSaving) {

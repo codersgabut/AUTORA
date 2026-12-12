@@ -26,6 +26,9 @@ void updateRf433Receiver(unsigned long now) {
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
   }
+  if (rfLockPanicArmedMs != 0 && (elapsedSince(now, rfLockPanicArmedMs) > RF_LOCK_PANIC_WINDOW_MS)) {
+    rfLockPanicArmedMs = 0;
+  }
 
   // Reset status tahan Tombol 2 (UNLOCK) bila tombol sudah dilepas
   if (rfUnlockLastPacketMs != 0 && (elapsedSince(now, rfUnlockLastPacketMs) > RF_HOLD_PACKET_GAP_MS)) {
@@ -85,6 +88,7 @@ void updateRf433Receiver(unsigned long now) {
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
+    rfLockPanicArmedMs      = 0;
     rfUnlockHoldStartMs     = 0;
     rfUnlockLastPacketMs    = 0;
     rfUnlockHoldWakeFired   = false;
@@ -108,6 +112,7 @@ void updateRf433Receiver(unsigned long now) {
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
+    rfLockPanicArmedMs      = 0;
     rfUnlockHoldStartMs     = 0;
     rfUnlockLastPacketMs    = 0;
     rfUnlockHoldWakeFired   = false;
@@ -170,12 +175,48 @@ void updateRf433Receiver(unsigned long now) {
   rfStartStopHoldFired    = false;
 
   // Tombol 1: LOCK
-  // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Tegas 240 ms)
+  // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Pendek 115 ms; langsung matikan mesin jika sedang ON)
+  // - Tekan 2x cepat (hanya dari posisi mesin sedang ON): Panic Anti-Begal -> Mati + Mode Aman + Sirine Alarm 10 detik
   // - Tahan ~2,4 detik (saat Kontak OFF): Kunci Mode Aman + Masuk Mode Hemat Daya (3x Beep Pendek, WiFi OFF)
   if (cfg.rfAman != 0 && code == cfg.rfAman) {
     rfUnlockHoldStartMs   = 0;
     rfUnlockLastPacketMs  = 0;
     rfUnlockHoldWakeFired = false;
+
+    bool panicWindowActive = (rfLockPanicArmedMs != 0) &&
+                             (elapsedSince(now, rfLockPanicArmedMs) <= RF_LOCK_PANIC_WINDOW_MS);
+    bool releasedSincePrevLock = (rfLockLastPacketMs == 0) ||
+                                 (elapsedSince(now, rfLockLastPacketMs) >= RF_BTN4_PRESS_GAP_MS);
+    if (panicWindowActive && releasedSincePrevLock) {
+      rfLockPanicArmedMs      = 0;
+      rfLockHoldStartMs       = now;
+      rfLockLastPacketMs      = now;
+      rfLockHoldSleepFired    = false;
+      rfLockHoldStartedKontak = true; // Cegah tahan tombol ke-2 ikut memicu sleep
+      lastRfCode              = code;
+      lastRfMs                = now;
+      lastConnectedActivityMs = now;
+      Serial.println(F("[RF] Tombol 1 (LOCK) 2x cepat dari mesin ON -> PANIC ANTI-BEGAL (Sirine 10 dtk)!"));
+      if (!cfg.modeAman || kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
+        applyModeAman(false);
+      }
+      cancelFinderSequence();
+      disarmBeepHardwareCutoff();
+      hotspotCountdownWarnActive = false;
+      hotspotWarnPulse = false;
+      beepRemaining = 0;
+      beepIsHigh = false;
+      alarmTriggered = true;
+      alarmTriggeredMs = now;
+      alarmLastBlinkMs = now;
+      alarmHornPulse = true;
+      setRelay(PIN_RELAY_BEEP, true);
+      if (!sleepModeActive) {
+        broadcastWsStatus();
+      }
+      return;
+    }
+
     bool isNewLockPress = (rfLockLastPacketMs == 0) || (elapsedSince(now, rfLockLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
     if (isNewLockPress) {
       if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
@@ -186,6 +227,7 @@ void updateRf433Receiver(unsigned long now) {
       rfLockLastPacketMs      = now;
       rfLockHoldSleepFired    = false;
       rfLockHoldStartedKontak = (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive);
+      rfLockPanicArmedMs      = rfLockHoldStartedKontak ? now : 0UL;
       Serial.print(F("[RF] Tombol 1 (LOCK) diterima: "));
       Serial.println(code);
       actionModeAman();
@@ -211,11 +253,12 @@ void updateRf433Receiver(unsigned long now) {
     return;
   }
 
-  // Tombol selain Tombol 1 -> reset status tahan Tombol 1
+  // Tombol selain Tombol 1 -> reset status tahan & panic window Tombol 1
   rfLockHoldStartMs       = 0;
   rfLockLastPacketMs      = 0;
   rfLockHoldSleepFired    = false;
   rfLockHoldStartedKontak = false;
+  rfLockPanicArmedMs      = 0;
 
   // Tombol 2: UNLOCK
   // - Tekan 1x singkat: Buka Mode Normal (2x Beep Pendek 115 ms — WiFi tetap mati bila sedang di Mode Hemat)
@@ -330,6 +373,20 @@ void updateTimersAndSafety(unsigned long now) {
       forceBeepCount(2);
     } else {
       broadcastWsStatus();
+    }
+  }
+
+  // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
+  if (autoRelockArmed) {
+    if (kontakOn || cfg.modeAman || bengkelModeActive || physicalKeyStable ||
+        inSetupApMode || (rfLearnTarget != RF_LEARN_NONE) || otaUpdateAuthorized) {
+      autoRelockArmed = false;
+      autoRelockStartedMs = 0;
+    } else if (elapsedSince(now, autoRelockStartedMs) >= AUTO_RELOCK_IDLE_MS) {
+      autoRelockArmed = false;
+      autoRelockStartedMs = 0;
+      Serial.println(F("[OEM RE-ARM] 45 dtk tanpa kontak ON setelah Unlock -> Auto-Lock kembali ke Mode Aman!"));
+      applyModeAman(true);
     }
   }
 
@@ -477,57 +534,56 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
               broadcastWsStatus();
             }
           }
-          return;
-        }
-
-        // --- MODE AMAN / SESI SMARTKEY (FITUR 3X CEPAT TERPROTEKSI) ---
-        if (starterLastReleaseMs == 0 || elapsedSince(now, starterLastReleaseMs) > STARTER_CLICK_GAP_MS) {
-          starterClickCount = 1;
         } else {
-          starterClickCount++;
-        }
+          // --- MODE AMAN / SESI SMARTKEY (FITUR 3X CEPAT TERPROTEKSI) ---
+          if (starterLastReleaseMs == 0 || elapsedSince(now, starterLastReleaseMs) > STARTER_CLICK_GAP_MS) {
+            starterClickCount = 1;
+          } else {
+            starterClickCount++;
+          }
 
-        Serial.print(F("[SMARTKEY_STARTER] Ketukan ke-"));
-        Serial.print(starterClickCount);
-        Serial.print(F(" | Kontak: "));
-        Serial.println(kontakOn ? F("ON") : F("OFF"));
+          Serial.print(F("[SMARTKEY_STARTER] Ketukan ke-"));
+          Serial.print(starterClickCount);
+          Serial.print(F(" | Kontak: "));
+          Serial.println(kontakOn ? F("ON") : F("OFF"));
 
-        // KASUS 1: KONTAK MASIH OFF (DI MODE AMAN) -> 3x Cepat untuk Nyalakan Kontak
-        if (!kontakOn) {
-          if (starterClickCount >= 3) {
-            starterClickCount = 0;
-            starterLastReleaseMs = 0;
+          // KASUS 1: KONTAK MASIH OFF (DI MODE AMAN) -> 3x Cepat untuk Nyalakan Kontak
+          if (!kontakOn) {
+            if (starterClickCount >= 3) {
+              starterClickCount = 0;
+              starterLastReleaseMs = 0;
 
-            // OPSI 2 TERPROTEKSI: Wajib ada HP Pemilik DEKAT motor (Hotspot tersambung + RSSI >= -78 dBm) atau Remote RF
-            int currentRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
-            bool phoneNearby = (WiFi.status() == WL_CONNECTED) &&
-                               (currentRssi < 0) &&
-                               (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
-            bool isAuthorized = phoneNearby || rfAuthorizedStart;
+              // OPSI 2 TERPROTEKSI: Wajib ada HP Pemilik DEKAT motor (Hotspot tersambung + RSSI >= -78 dBm) atau Remote RF
+              int currentRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
+              bool phoneNearby = (WiFi.status() == WL_CONNECTED) &&
+                                 (currentRssi < 0) &&
+                                 (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
+              bool isAuthorized = phoneNearby || rfAuthorizedStart;
 
-            if (isAuthorized) {
-              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
-              actionKontakOnFromSmartStarter();
-            } else {
-              Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
-              Serial.print(currentRssi);
-              Serial.println(F(" dBm)!"));
-              forceBeepCount(3); // 3x beep peringatan akses ditolak
+              if (isAuthorized) {
+                Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
+                actionKontakOnFromSmartStarter();
+              } else {
+                Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
+                Serial.print(currentRssi);
+                Serial.println(F(" dBm)!"));
+                forceBeepCount(3); // 3x beep peringatan akses ditolak
+              }
             }
           }
-        }
-        // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
-        else if (smartKeyStarterActive) {
-          // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
-          // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
-          if (starterClickCount >= 3) {
-            starterClickCount = 0;
-            starterLastReleaseMs = 0;
-            Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
-            if (starterOn) {
-              stopStarterOutputKeepKontak();
+          // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
+          else if (smartKeyStarterActive) {
+            // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
+            // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
+            if (starterClickCount >= 3) {
+              starterClickCount = 0;
+              starterLastReleaseMs = 0;
+              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
+              if (starterOn) {
+                stopStarterOutputKeepKontak();
+              }
+              actionMatikanFromSmartStarter();
             }
-            actionMatikanFromSmartStarter();
           }
         }
       } else {
@@ -561,19 +617,28 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       bool pumpPrimed = (kontakTurnedOnAtMs == 0) || (elapsedSince(now, kontakTurnedOnAtMs) >= smartPumpWaitMs);
       unsigned long requiredHoldMs = engineStartedInCycle ? STARTER_RESTART_HOLD_MS : STARTER_CRANK_HOLD_MS;
       if (pumpPrimed && elapsedSince(now, starterLastPressMs) >= requiredHoldMs) {
-        Serial.println(engineStartedInCycle
-          ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
-          : F("[SMARTKEY_STARTER] Tahan starter valid -> Dinamo Starter Memutar Mesin!"));
-        starterClickCount = 0; // Sudah menjadi aksi tahan starter, bukan urutan multi-klik
-        physicalStarterOwnsCrank = true;
-        starterPreDelayActive = false;
-        starterOn = true;
-        engineStartedInCycle = true;
-        starterStartMs = now;
-        setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
-        setRelay(PIN_RELAY_STARTER, true);
-        if (!sleepModeActive) {
-          broadcastWsStatus();
+        if (isStarterInCooldown(now)) {
+          Serial.println(F("[SMARTKEY_STARTER] Dinamo dalam jeda pendinginan 5 dtk — starter ditahan."));
+          starterClickCount = 0;
+          if (!sleepModeActive) {
+            broadcastWsStatus();
+          }
+        } else {
+          Serial.println(engineStartedInCycle
+            ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
+            : F("[SMARTKEY_STARTER] Tahan starter valid -> Dinamo Starter Memutar Mesin!"));
+          recordStarterCrankAttempt(now);
+          starterClickCount = 0; // Sudah menjadi aksi tahan starter, bukan urutan multi-klik
+          physicalStarterOwnsCrank = true;
+          starterPreDelayActive = false;
+          starterOn = true;
+          engineStartedInCycle = true;
+          starterStartMs = now;
+          setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
+          setRelay(PIN_RELAY_STARTER, true);
+          if (!sleepModeActive) {
+            broadcastWsStatus();
+          }
         }
       }
     }

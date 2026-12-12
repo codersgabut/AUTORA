@@ -820,7 +820,7 @@ internal fun CarHiddenMenuDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CarPanelTile(
-                        title = "REMOTE RF",
+                        title = "REMOTE FISIK",
                         subtitle = if (state.remoteRfOn) "Aktif" else "Nonaktif",
                         iconRes = R.drawable.ic_util_rf,
                         accent = palette.neonAmber,

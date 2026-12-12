@@ -1,4 +1,0 @@
-(fp_lib_table
-  (version 7)
-  (lib (name "Sarama")(type "KiCad")(uri "${KIPRJMOD}/lib/Sarama.pretty")(options "")(descr "Footprint relay HKE CMA51H (dari LCSC C125689)"))
-)
