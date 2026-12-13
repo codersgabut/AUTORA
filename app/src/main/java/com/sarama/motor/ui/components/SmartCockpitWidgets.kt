@@ -211,25 +211,7 @@ fun LowBatterySafeguardBanner(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
-                if (hasSeat) {
-                    Button(
-                        onClick = onOpenSeat,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_low_battery_open_seat")
-                    ) {
-                        Text(
-                            text = "Buka Jok Sekarang",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                // Tombol Buka Jok dihapus dari popup peringatan baterai sesuai permintaan pengguna
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(

@@ -588,6 +588,7 @@ class WifiMotorViewModel(
     private var smartClickTimeoutJob: Job? = null
     private var lastStarterTapMs: Long = 0L
     internal var lastActionDispatchAtMs: Long = 0L
+    internal val lastActionDispatchByActionMs = mutableMapOf<MotorAction, Long>()
 
     fun registerSmartStarterClick(count: Int, processing: Boolean = false) {
         smartClickTimeoutJob?.cancel()

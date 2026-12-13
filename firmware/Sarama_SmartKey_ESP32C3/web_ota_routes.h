@@ -38,15 +38,19 @@ inline bool rejectIfInSetupApMode() {
 
 static bool guardHttpActionCooldown(bool allowDuringStarterBusy = false) {
   static unsigned long lastHttpActMs = 0UL;
+  static char lastHttpUri[48] = "";
   unsigned long now = millis();
-  if (lastHttpActMs != 0UL && (unsigned long)(now - lastHttpActMs) < 350UL) {
+  String uri = server.uri();
+  bool isSameUri = (lastHttpUri[0] != '\0') && uri.equalsIgnoreCase(lastHttpUri);
+  if (isSameUri && lastHttpActMs != 0UL && (unsigned long)(now - lastHttpActMs) < 100UL) {
     sendStatusResponse();
-    return false; // Cooldown senyap (tanpa beep error)
+    return false; // Debounce per-endpoint identik (100ms) tanpa menahan tombol berbeda
   }
   if (!allowDuringStarterBusy && (dsPhase != DS_IDLE || starterPreDelayActive)) {
     sendStatusResponse();
     return false; // Transisi starter sedang aktif (senyap)
   }
+  copySafeCString(lastHttpUri, sizeof(lastHttpUri), uri.c_str());
   lastHttpActMs = now;
   return true;
 }
@@ -58,7 +62,7 @@ void handleLangsungHidup()  { if (!checkHttpAuthAllowed() || rejectIfInSetupApMo
 void handleModeAman()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionModeAman();       sendStatusResponse(); }
 void handleModeNormal()     { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionModeNormal();     sendStatusResponse(); }
 void handleBukaJok()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionBukaJok();        sendStatusResponse(); }
-void handleStarterPress()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionStarterPress();   sendStatusResponse(); }
+void handleStarterPress()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterPress();   sendStatusResponse(); }
 void handleStarterRelease() { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterRelease(); sendStatusResponse(); }
 void handleAutoStartOn()    { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionAutoStartOn();    sendStatusResponse(); }
 void handleAutoStartOff()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionAutoStartOff();   sendStatusResponse(); }

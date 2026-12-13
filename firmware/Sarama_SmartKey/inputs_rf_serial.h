@@ -499,11 +499,16 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   bool needPollA0 = (!rfHoldInProgress || physicalStarterOwnsCrank) &&
                     (kontakOn || (!sleepModeActive && (cfg.modeAman || smartKeyStarterActive)));
 
+  const unsigned long starterPollIntervalMs =
+      (kontakOn || smartKeyStarterActive || physicalStarterLastRaw || physicalStarterStable || starterClickCount > 0)
+          ? PHYSICAL_STARTER_POLL_MS
+          : 120UL;
+
   if (!needPollA0) {
     physicalStarterLastRaw = false;
     physicalStarterStable = false;
     starterClickCount = 0;
-  } else if (elapsedSince(now, lastStarterA0PollMs) >= PHYSICAL_STARTER_POLL_MS) {
+  } else if (elapsedSince(now, lastStarterA0PollMs) >= starterPollIntervalMs) {
     lastStarterA0PollMs = now;
     int rawA0 = analogRead(PIN_STARTER_FISIK);
     bool rawPressed = physicalStarterLastRaw ? (rawA0 < starterA0ReleaseThreshold)

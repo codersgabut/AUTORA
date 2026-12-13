@@ -177,12 +177,10 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_MODE_AMAN ||
         action == MotorAction.CAR_SIRINE_OFF
     val nowMs = System.currentTimeMillis()
-    if (!isSafetyBypass && (nowMs - lastActionDispatchAtMs) < 320L) {
+    val lastSameActionMs = lastActionDispatchByActionMs[action] ?: 0L
+    if (!isSafetyBypass && (nowMs - lastSameActionMs) < 140L) {
         onFinished?.invoke(false)
         return
-    }
-    if (!isSafetyBypass) {
-        lastActionDispatchAtMs = nowMs
     }
 
     val prevSnapshot = transientState.value
@@ -254,6 +252,10 @@ internal fun WifiMotorViewModel.performExecuteAction(
     if (alreadyInState) {
         onFinished?.invoke(true)
         return
+    }
+    if (!isSafetyBypass) {
+        lastActionDispatchAtMs = nowMs
+        lastActionDispatchByActionMs[action] = nowMs
     }
 
     val touchesJarak = action == MotorAction.JARAK_PLUS || action == MotorAction.JARAK_MIN

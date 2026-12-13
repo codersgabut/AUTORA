@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -182,17 +183,18 @@ fun DashboardScreen(
     } else {
     var showMotorPickerSheet by remember { mutableStateOf(false) }
     var showWarmUpSheet by remember { mutableStateOf(false) }
+    var warmUpPopupHidden by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.warmUpTimer.isRunning) {
+        if (!uiState.warmUpTimer.isRunning) {
+            warmUpPopupHidden = false
+        }
+    }
     var showParkingSheet by remember { mutableStateOf(false) }
     var showAppUpdateSheet by remember { mutableStateOf(false) }
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var lastDockUiTapAtMs by remember { mutableStateOf(0L) }
-    fun acceptDockUiTap(): Boolean {
-        val nowMs = System.currentTimeMillis()
-        if (nowMs - lastDockUiTapAtMs < 250L) return false
-        lastDockUiTapAtMs = nowMs
-        return true
-    }
+    // Debounce per-tombol ditangani di WifiMotorActionExecutor agar ketukan berurutan antar tombol berbeda selalu 0 ms.
+    fun acceptDockUiTap(): Boolean = true
 
     val fingerprintStartRequired = uiState.settings.fingerprintMotorControlEnabled
     val isLiveConnected = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -341,6 +343,10 @@ fun DashboardScreen(
                         },
                         onOpenWarmUpSheet = {
                             if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
+                            if (uiState.warmUpTimer.isRunning) {
+                                warmUpPopupHidden = false
+                                return@PremiumAutomotiveCockpit
+                            }
                             runWithManualSafetyIfNeeded("Panasin Mesin $vehicleWord") {
                                 showWarmUpSheet = true
                             }
@@ -486,16 +492,7 @@ fun DashboardScreen(
                         }
                     }
 
-                    if (uiState.warmUpTimer.isRunning) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                            ActiveWarmUpCard(
-                                warmUpState = uiState.warmUpTimer,
-                                onExtendWarmUp = onExtendWarmUp,
-                                onStopAndKill = onStopWarmUpAndKill,
-                                onCancelKeepRunning = onCancelWarmUpKeepRunning
-                            )
-                        }
-                    }
+                    // ActiveWarmUpCard dipindahkan menjadi popup overlay di atas kokpit agar tidak mendorong menu/dock lain
                 }
             },
             bottomDock = {
@@ -543,6 +540,24 @@ fun DashboardScreen(
                 )
             }
         )
+
+        if (uiState.warmUpTimer.isRunning && !warmUpPopupHidden) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                ActiveWarmUpCard(
+                    warmUpState = uiState.warmUpTimer,
+                    onExtendWarmUp = onExtendWarmUp,
+                    onStopAndKill = onStopWarmUpAndKill,
+                    onCancelKeepRunning = onCancelWarmUpKeepRunning,
+                    onMinimize = { warmUpPopupHidden = true }
+                )
+            }
+        }
     }
 
     if (showMotorPickerSheet) {

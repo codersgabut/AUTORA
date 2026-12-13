@@ -344,22 +344,26 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   }
 
   static unsigned long lastMotorWsCmdMs = 0UL;
+  static char lastMotorWsCmd[32] = "";
   bool isSafetyCmd = cmd.equalsIgnoreCase("kontak/off") ||
                      cmd.equalsIgnoreCase("mesin/stop") ||
+                     cmd.equalsIgnoreCase("starter/tekan") ||
                      cmd.equalsIgnoreCase("starter/lepas") ||
                      cmd.equalsIgnoreCase("keamanan/aman") ||
                      cmd.equalsIgnoreCase("mesin/pemanasan/batal");
   if (!isSafetyCmd) {
-    if (lastMotorWsCmdMs != 0UL && (unsigned long)(now - lastMotorWsCmdMs) < 350UL) {
+    bool isSameCmd = (lastMotorWsCmd[0] != '\0') && cmd.equalsIgnoreCase(lastMotorWsCmd);
+    if (isSameCmd && lastMotorWsCmdMs != 0UL && (unsigned long)(now - lastMotorWsCmdMs) < 100UL) {
       if (fromWebSocket) sendWsStatusTo(wsClientNum, ackId);
-      return true; // Cooldown senyap (tanpa beep error)
+      return true; // Debounce per-perintah identik (100ms) tanpa menahan tombol berbeda
     }
     if ((dsPhase != DS_IDLE || starterPreDelayActive) && !cmd.equalsIgnoreCase("pencarian/bunyi")) {
       if (fromWebSocket) sendWsStatusTo(wsClientNum, ackId);
       return true; // Transisi starter sedang berjalan (senyap)
     }
+    copySafeCString(lastMotorWsCmd, sizeof(lastMotorWsCmd), cmd.c_str());
+    lastMotorWsCmdMs = now;
   }
-  lastMotorWsCmdMs = now;
 
   bool handled = true;
   if      (cmd.equalsIgnoreCase("kontak/on"))              { actionKontakOn(); }

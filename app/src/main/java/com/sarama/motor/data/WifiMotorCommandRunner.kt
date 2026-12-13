@@ -339,7 +339,8 @@ internal class WifiMotorCommandRunner(
             overridePort = overridePort,
             overrideTimeoutMs = overrideTimeoutMs,
             allowMdnsFallback = allowMdnsFallback,
-            overrideSerial = overrideSerial
+            overrideSerial = overrideSerial,
+            isBackgroundPoll = isBackgroundPoll
         )
     }
 
@@ -378,13 +379,16 @@ internal class WifiMotorCommandRunner(
         overridePort: Int? = null,
         overrideTimeoutMs: Int? = null,
         allowMdnsFallback: Boolean = true,
-        overrideSerial: String? = null
+        overrideSerial: String? = null,
+        isBackgroundPoll: Boolean = false
     ): MotorCommandResult {
         if (triggerHaptic) {
             triggerInstantActionFeedback(action)
         }
 
-        val isEmergencySafetyAction = action == MotorAction.STARTER_RELEASE ||
+        val isEmergencySafetyAction = isBackgroundPoll ||
+            action == MotorAction.STARTER_PRESS ||
+            action == MotorAction.STARTER_RELEASE ||
             action == MotorAction.IGNITION_OFF ||
             action == MotorAction.MODE_AMAN ||
             action == MotorAction.CAR_ENGINE_STOP ||

@@ -193,6 +193,9 @@ void loop() {
     processSerialCommand();
     if (!inSetupApMode) {
       updateAutoStartRssi(millis());
+      if (psRadioAsleep || wifiModemSleepActive) {
+        delay(2);
+      }
     } else {
       delay(1);
     }
