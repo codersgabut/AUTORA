@@ -101,8 +101,11 @@ void setup() {
     const char* apPass = (COMMERCIAL_LOCKED_SETUP_AP && strlen(cfg.deviceSerial) >= 8)
                          ? cfg.deviceSerial : SETUP_AP_PASS;
     WiFi.mode(WIFI_AP);
-    WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & lebih dingin di dalam Box X3
-    WiFi.softAP(apSsid, apPass, 6, false, 2);
+    delay(50);
+    WiFi.setSleep(false);
+    WiFi.setTxPower(WIFI_POWER_15dBm); // Stabil & lebih dingin di dalam Box X3
+    WiFi.softAP(apSsid, apPass, 6, false, 4);
+    delay(100);
     Serial.print(F("[WiFi] Mode Setup AP aktif (terkunci per unit): "));
     Serial.println(apSsid);
   } else {

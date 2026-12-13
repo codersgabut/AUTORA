@@ -24,6 +24,7 @@ void startSetupApService() {
   inSetupApMode = true;
   setupApIdleClosed = false;
   wifiModemSleepActive = false;
+  wifiRadioParkedOff = false;
   setupApStartedMs = now;
   wifiWasConnected = false;
   hotspotEverConnected = false;
@@ -41,12 +42,18 @@ void startSetupApService() {
   bool usesSerialPass = buildSetupApPassword(apPass, sizeof(apPass));
 
   WiFi.persistent(false);
-  WiFi.disconnect(false);
+  WiFi.softAPdisconnect(true);
+  WiFi.disconnect(true);
+  delay(50);
   WiFi.mode(WIFI_AP);
+  delay(50);
+  WiFi.setSleep(false);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
+  WiFi.softAP(setupApSsid.c_str(), apPass, 6, false, 4);
+  delay(100);
   IPAddress apIp(192, 168, 4, 1);
   IPAddress subnet(255, 255, 255, 0);
   WiFi.softAPConfig(apIp, apIp, subnet);
-  WiFi.softAP(setupApSsid.c_str(), apPass, 6, false, 2);
 
   Serial.print(F("[SETUP AP] Aktif -> SSID: "));
   Serial.print(setupApSsid);

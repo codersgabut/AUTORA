@@ -193,6 +193,8 @@ void loop() {
     processSerialCommand();
     if (!inSetupApMode) {
       updateAutoStartRssi(millis());
+    } else {
+      delay(1);
     }
   } else {
     delay(2);
