@@ -189,13 +189,27 @@ data class CockpitDesignTokens(
     @DrawableRes val heroDrawableRes: Int
 )
 
-fun heroDrawableForMotorTheme(theme: MotorCockpitTheme): Int = when (theme) {
-    MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant
-    MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine
-    MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital
-    MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono
-    MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber
-    MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical
+fun heroDrawableForMotorTheme(
+    theme: MotorCockpitTheme,
+    darkTheme: Boolean = true
+): Int = if (darkTheme) {
+    when (theme) {
+        MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant
+        MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine
+        MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital
+        MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono
+        MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber
+        MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical
+    }
+} else {
+    when (theme) {
+        MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant_light
+        MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine_light
+        MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital_light
+        MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono_light
+        MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber_light
+        MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical_light
+    }
 }
 
 fun heroDrawableForCarTheme(theme: CarCockpitTheme): Int = when (theme) {
@@ -218,7 +232,7 @@ fun buildCockpitDesignTokens(
     val heroRes = if (isCarMode) {
         heroDrawableForCarTheme(carTheme)
     } else {
-        heroDrawableForMotorTheme(motorTheme)
+        heroDrawableForMotorTheme(motorTheme, darkTheme = darkTheme)
     }
     return CockpitDesignTokens(
         isCarMode = isCarMode,

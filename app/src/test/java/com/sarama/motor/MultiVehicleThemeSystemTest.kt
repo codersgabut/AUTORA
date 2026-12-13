@@ -11,6 +11,7 @@ import com.sarama.motor.ui.theme.motorPaletteFor
 import com.sarama.motor.ui.theme.resolveCockpitControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,13 +76,21 @@ class MultiVehicleThemeSystemTest {
 
     @Test
     fun heroDrawablesAndLexiconAdaptToVehicleAndLightDarkMode() {
-        val motorExpected = mapOf(
+        val motorExpectedDark = mapOf(
             MotorCockpitTheme.MOTOSPORT_CYAN to com.sarama.motor.core.designsystem.R.drawable.hero_motor_quadrant,
             MotorCockpitTheme.BIKORA_RACING_AMBER to com.sarama.motor.core.designsystem.R.drawable.hero_motor_turbine,
             MotorCockpitTheme.NMAX_TOURING_SLATE to com.sarama.motor.core.designsystem.R.drawable.hero_motor_orbital,
             MotorCockpitTheme.STEALTH_NIGHT_OPS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_chrono,
             MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_cyber,
             MotorCockpitTheme.RETRO_STREET_VOLT to com.sarama.motor.core.designsystem.R.drawable.hero_motor_tactical
+        )
+        val motorExpectedLight = mapOf(
+            MotorCockpitTheme.MOTOSPORT_CYAN to com.sarama.motor.core.designsystem.R.drawable.hero_motor_quadrant_light,
+            MotorCockpitTheme.BIKORA_RACING_AMBER to com.sarama.motor.core.designsystem.R.drawable.hero_motor_turbine_light,
+            MotorCockpitTheme.NMAX_TOURING_SLATE to com.sarama.motor.core.designsystem.R.drawable.hero_motor_orbital_light,
+            MotorCockpitTheme.STEALTH_NIGHT_OPS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_chrono_light,
+            MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to com.sarama.motor.core.designsystem.R.drawable.hero_motor_cyber_light,
+            MotorCockpitTheme.RETRO_STREET_VOLT to com.sarama.motor.core.designsystem.R.drawable.hero_motor_tactical_light
         )
         val carExpected = mapOf(
             CarCockpitTheme.EXECUTIVE_CHAMPAGNE to com.sarama.motor.core.designsystem.R.drawable.hero_car_champagne,
@@ -96,9 +105,11 @@ class MultiVehicleThemeSystemTest {
         MotorCockpitTheme.entries.forEach { theme ->
             val dark = buildCockpitDesignTokens(false, true, theme, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
             val light = buildCockpitDesignTokens(false, false, theme, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-            assertEquals(motorExpected[theme], dark.heroDrawableRes)
-            assertEquals(motorExpected[theme], light.heroDrawableRes)
+            assertEquals(motorExpectedDark[theme], dark.heroDrawableRes)
+            assertEquals(motorExpectedLight[theme], light.heroDrawableRes)
+            assertNotEquals(dark.heroDrawableRes, light.heroDrawableRes)
             resolvedDrawables += dark.heroDrawableRes
+            resolvedDrawables += light.heroDrawableRes
         }
         CarCockpitTheme.entries.forEach { theme ->
             val dark = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, theme)
@@ -108,7 +119,7 @@ class MultiVehicleThemeSystemTest {
             resolvedDrawables += dark.heroDrawableRes
         }
 
-        assertEquals(12, resolvedDrawables.size)
+        assertEquals(18, resolvedDrawables.size)
 
         val motorSample = buildCockpitDesignTokens(false, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
         val carSample = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
