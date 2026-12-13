@@ -365,134 +365,6 @@ fun DashboardScreen(
                         onOpenMotorsScreen = onOpenMotorsScreen,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
-
-                    if (uiState.lowBatteryAlertMessage != null) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                            LowBatterySafeguardBanner(
-                                message = uiState.lowBatteryAlertMessage,
-                                onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
-                                onDismiss = onDismissLowBatteryAlert,
-                                hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
-                            )
-                        }
-                    }
-
-                    if (uiState.walkAwayAlertMessage != null) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                            WalkAwayAlertBanner(
-                                message = uiState.walkAwayAlertMessage,
-                                onDismiss = onDismissWalkAwayAlert
-                            )
-                        }
-                    }
-
-                    if (uiState.alarmVibrationAlert != null) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                            VibrationAlertBanner(
-                                message = uiState.alarmVibrationAlert,
-                                onLockAman = {
-                                    onDismissAlarmAlert()
-                                    onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
-                                },
-                                onDismiss = onDismissAlarmAlert
-                            )
-                        }
-                    }
-
-                    val availableUpdate = uiState.availableAppUpdate
-                    if (availableUpdate != null && !uiState.appUpdateBannerDismissed) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .minimumInteractiveComponentSize()
-                                .clip(DashboardBannerShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .clickable { showAppUpdateSheet = true }
-                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-                                .testTag("banner_in_app_update"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Pembaruan Aplikasi",
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Pembaruan Aplikasi v${availableUpdate.normalizedVersion}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "Ketuk untuk unduh & pasang langsung di aplikasi",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                                )
-                            }
-                            IconButton(
-                                onClick = onDismissAppUpdateBanner,
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = "Tutup info pembaruan",
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (!uiState.settings.isSerialConfigured) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .minimumInteractiveComponentSize()
-                                .clip(DashboardBannerShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .clickable(onClick = onOpenSerialScreen)
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                                .testTag("banner_missing_serial"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Key,
-                                contentDescription = "Atur Kode Perangkat",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Kode Perangkat Belum Diatur",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = if (uiState.isCarMode) {
-                                        "Ketuk untuk memasukkan Kode Perangkat mobil"
-                                    } else {
-                                        "Ketuk untuk memasukkan Kode Perangkat motor"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-
-                    // ActiveWarmUpCard dipindahkan menjadi popup overlay di atas kokpit agar tidak mendorong menu/dock lain
                 }
             },
             bottomDock = {
@@ -541,23 +413,24 @@ fun DashboardScreen(
             }
         )
 
-        if (uiState.warmUpTimer.isRunning && !warmUpPopupHidden) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                ActiveWarmUpCard(
-                    warmUpState = uiState.warmUpTimer,
-                    onExtendWarmUp = onExtendWarmUp,
-                    onStopAndKill = onStopWarmUpAndKill,
-                    onCancelKeepRunning = onCancelWarmUpKeepRunning,
-                    onMinimize = { warmUpPopupHidden = true }
-                )
-            }
-        }
+        CockpitFloatingOverlayStack(
+            uiState = uiState,
+            warmUpPopupHidden = warmUpPopupHidden,
+            onMinimizeWarmUp = { warmUpPopupHidden = true },
+            onExtendWarmUp = onExtendWarmUp,
+            onStopWarmUpAndKill = onStopWarmUpAndKill,
+            onCancelWarmUpKeepRunning = onCancelWarmUpKeepRunning,
+            onSelectVehicleMode = onUpdateVehicleMode,
+            onOpenMotorsScreen = onOpenMotorsScreen,
+            onOpenSerialScreen = onOpenSerialScreen,
+            onOpenAppUpdateSheet = { showAppUpdateSheet = true },
+            onDismissAppUpdateBanner = onDismissAppUpdateBanner,
+            onDismissLowBatteryAlert = onDismissLowBatteryAlert,
+            onDismissWalkAwayAlert = onDismissWalkAwayAlert,
+            onDismissAlarmAlert = onDismissAlarmAlert,
+            onExecuteAction = onExecuteAction,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (showMotorPickerSheet) {
