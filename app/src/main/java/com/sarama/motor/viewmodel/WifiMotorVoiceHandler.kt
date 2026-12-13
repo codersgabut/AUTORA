@@ -19,6 +19,7 @@ internal fun WifiMotorViewModel.performConfirmPendingVoiceShutdown() {
         warmUpEndElapsedMs = 0L
         warmUpJob?.cancel()
         warmUpJob = null
+        com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
         transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
     }
     voiceActionJob?.cancel()
@@ -130,6 +131,16 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
                 emitCommandFeedback(message = blockedMsg, isError = false)
                 return
             }
+            if ((action == MotorAction.DIRECT_START ||
+                    action == MotorAction.ENGINE_START ||
+                    action == MotorAction.CAR_ENGINE_START) &&
+                snapshot.selectedMotor?.isManualTransmission == true
+            ) {
+                val manualMsg = "Kendaraan transmisi Manual. Pastikan gigi Netral lalu hidupkan starter dari layar kokpit."
+                transientState.update { it.copy(pendingTtsAnnouncement = manualMsg) }
+                emitCommandFeedback(message = manualMsg, isError = true)
+                return
+            }
             if (action == MotorAction.SLEEP) {
                 val confirmMsg = "Konfirmasi dibutuhkan untuk mengaktifkan Mode Hemat Daya."
                 transientState.update {
@@ -191,6 +202,7 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
                 warmUpEndElapsedMs = 0L
                 warmUpJob?.cancel()
                 warmUpJob = null
+                com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
                 transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
             }
             if (action == MotorAction.IGNITION_OFF ||
@@ -354,6 +366,7 @@ internal fun WifiMotorViewModel.performSubmitVoiceInput(spokenRaw: String) {
             warmUpEndElapsedMs = 0L
             warmUpJob?.cancel()
             warmUpJob = null
+            com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
             transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
             voiceActionJob = viewModelScope.launch {
                 val stopAction = if (uiState.value.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
@@ -480,7 +493,7 @@ private suspend fun WifiMotorViewModel.performLiveStatusSyncForVoice(): String? 
     val hasLan = localNet.isHotspotActive ||
         localNet.isWifiConnected ||
         localNet.allLocalSubnets.isNotEmpty()
-    if (!hasLan) {
+    if (!hasLan && !repository.isBleConnectedAndAuthed()) {
         transientState.update {
             it.copy(
                 isModuleConnected = false,

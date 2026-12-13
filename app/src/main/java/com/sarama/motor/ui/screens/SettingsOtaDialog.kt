@@ -86,7 +86,14 @@ internal fun OtaFirmwareDialog(
     val otaHistoryPrefs = remember(context) {
         context.getSharedPreferences("sarama_ota_history", android.content.Context.MODE_PRIVATE)
     }
-    val variantPrefKey = connectedVariant?.let { "installed_release_tag_${it.name}" }
+    var lastKnownVariant by remember { mutableStateOf(connectedVariant) }
+    LaunchedEffect(connectedVariant) {
+        if (connectedVariant != null) {
+            lastKnownVariant = connectedVariant
+        }
+    }
+    val effectiveVariant = connectedVariant ?: lastKnownVariant ?: validatedInfo?.targetVariant
+    val variantPrefKey = effectiveVariant?.let { "installed_release_tag_${it.name}" }
     var installedReleaseTag by remember(variantPrefKey) {
         mutableStateOf(
             if (variantPrefKey != null) otaHistoryPrefs.getString(variantPrefKey, null) else null
@@ -146,6 +153,7 @@ internal fun OtaFirmwareDialog(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
+        onlineRelease = null
         localReadError = null
         validatedInfo = null
         scope.launch {
@@ -335,41 +343,44 @@ internal fun OtaFirmwareDialog(
                                     onlineStatusNote = null
                                     onlineStatusIsError = false
                                     scope.launch {
-                                        val effectiveVer = com.sarama.motor.network.GitHubReleaseChecker
-                                            .resolveEffectiveFirmwareReleaseVersion(
-                                                moduleFirmwareVersion = currentFirmwareVersion,
-                                                installedReleaseTag = installedReleaseTag
-                                            )
-                                        val refTag = effectiveVer ?: "0.0.0"
-                                        when (val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(refTag)) {
-                                            is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable -> {
-                                                val asset = res.release.firmwareFor(connectedVariant)
-                                                if (asset != null) {
-                                                    onlineRelease = res.release
-                                                    onlineStatusNote = if (effectiveVer != null) {
-                                                        "Pembaruan tersedia: v$effectiveVer → ${res.release.tagName} untuk ${connectedVariant.displayLabel}."
+                                        try {
+                                            val effectiveVer = com.sarama.motor.network.GitHubReleaseChecker
+                                                .resolveEffectiveFirmwareReleaseVersion(
+                                                    moduleFirmwareVersion = currentFirmwareVersion,
+                                                    installedReleaseTag = installedReleaseTag
+                                                )
+                                            val refTag = effectiveVer ?: "0.0.0"
+                                            when (val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(refTag)) {
+                                                is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable -> {
+                                                    val asset = res.release.firmwareFor(connectedVariant)
+                                                    if (asset != null) {
+                                                        onlineRelease = res.release
+                                                        onlineStatusNote = if (effectiveVer != null) {
+                                                            "Pembaruan tersedia: v$effectiveVer → ${res.release.tagName} untuk ${connectedVariant.displayLabel}."
+                                                        } else {
+                                                            "Pembaruan tersedia: ${res.release.tagName} untuk ${connectedVariant.displayLabel}."
+                                                        }
+                                                        onlineStatusIsError = false
                                                     } else {
-                                                        "Pembaruan tersedia: ${res.release.tagName} untuk ${connectedVariant.displayLabel}."
+                                                        onlineRelease = null
+                                                        onlineStatusNote = "Rilis ${res.release.tagName} belum menyertakan berkas pembaruan untuk ${connectedVariant.displayLabel}."
+                                                        onlineStatusIsError = true
                                                     }
-                                                    onlineStatusIsError = false
-                                                } else {
+                                                }
+                                                is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> {
                                                     onlineRelease = null
-                                                    onlineStatusNote = "Rilis ${res.release.tagName} belum menyertakan berkas pembaruan untuk ${connectedVariant.displayLabel}."
+                                                    onlineStatusNote = "Perangkat sudah menggunakan versi terbaru (${res.release.tagName}). Tidak perlu diunduh ulang."
+                                                    onlineStatusIsError = false
+                                                }
+                                                is com.sarama.motor.network.ReleaseCheckResult.Error -> {
+                                                    onlineRelease = null
+                                                    onlineStatusNote = res.message
                                                     onlineStatusIsError = true
                                                 }
                                             }
-                                            is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> {
-                                                onlineRelease = null
-                                                onlineStatusNote = "Perangkat sudah menggunakan versi terbaru (${res.release.tagName}). Tidak perlu diunduh ulang."
-                                                onlineStatusIsError = false
-                                            }
-                                            is com.sarama.motor.network.ReleaseCheckResult.Error -> {
-                                                onlineRelease = null
-                                                onlineStatusNote = res.message
-                                                onlineStatusIsError = true
-                                            }
+                                        } finally {
+                                            isCheckingOnline = false
                                         }
-                                        isCheckingOnline = false
                                     }
                                 },
                                 enabled = !isBusy,
@@ -392,20 +403,23 @@ internal fun OtaFirmwareDialog(
                                         localReadError = null
                                         validatedInfo = null
                                         scope.launch {
-                                            val dl = com.sarama.motor.network.GitHubReleaseChecker.downloadFirmwareBinary(
-                                                downloadUrl = assetUrl,
-                                                onProgress = { pct -> downloadProgress = pct }
-                                            )
-                                            isDownloadingOnline = false
-                                            dl.onSuccess { bytes ->
-                                                applyValidatedFirmware(assetName, bytes)
-                                                if (localReadError == null) {
-                                                    onlineStatusNote = "Unduhan selesai dan terverifikasi. Tekan Kirim Pembaruan untuk memulai pemasangan."
-                                                    onlineStatusIsError = false
+                                            try {
+                                                val dl = com.sarama.motor.network.GitHubReleaseChecker.downloadFirmwareBinary(
+                                                    downloadUrl = assetUrl,
+                                                    onProgress = { pct -> downloadProgress = pct }
+                                                )
+                                                dl.onSuccess { bytes ->
+                                                    applyValidatedFirmware(assetName, bytes)
+                                                    if (localReadError == null) {
+                                                        onlineStatusNote = "Unduhan selesai dan terverifikasi. Tekan Kirim Pembaruan untuk memulai pemasangan."
+                                                        onlineStatusIsError = false
+                                                    }
+                                                }.onFailure { err ->
+                                                    onlineStatusNote = err.message ?: "Gagal mengunduh berkas pembaruan."
+                                                    onlineStatusIsError = true
                                                 }
-                                            }.onFailure { err ->
-                                                onlineStatusNote = err.message ?: "Gagal mengunduh berkas pembaruan."
-                                                onlineStatusIsError = true
+                                            } finally {
+                                                isDownloadingOnline = false
                                             }
                                         }
                                     },

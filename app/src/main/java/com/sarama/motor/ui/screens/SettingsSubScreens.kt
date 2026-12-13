@@ -177,20 +177,40 @@ fun PasswordScreen(
     }
 
     fun requestOwnerAuth(actionType: String, subtitle: String) {
-        val allowFingerprint = uiState.settings.fingerprintUnlockEnabled &&
-            BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-        if (hasAnyCredential && allowFingerprint) {
-            BiometricAuthHelper.authenticate(
-                context = context,
-                title = "Verifikasi Sidik Jari",
-                subtitle = subtitle,
-                negativeButtonText = "Pakai Kunci Lama",
-                onNegativeButton = { pendingVerifiedAction = actionType },
-                onSuccess = { executePendingAction(actionType) },
-                onError = { pendingVerifiedAction = actionType }
-            )
-        } else {
-            pendingVerifiedAction = actionType
+        val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
+        val canUseDeviceBiometric = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+        val allowFingerprint = uiState.settings.fingerprintUnlockEnabled && canUseDeviceBiometric
+        when {
+            hasPinOrPattern && allowFingerprint -> {
+                BiometricAuthHelper.authenticate(
+                    context = context,
+                    title = "Verifikasi Sidik Jari",
+                    subtitle = subtitle,
+                    negativeButtonText = "Pakai Kunci Lama",
+                    onNegativeButton = { pendingVerifiedAction = actionType },
+                    onSuccess = { executePendingAction(actionType) },
+                    onError = { pendingVerifiedAction = actionType }
+                )
+            }
+            hasPinOrPattern -> {
+                pendingVerifiedAction = actionType
+            }
+            hasAnyCredential && canUseDeviceBiometric -> {
+                BiometricAuthHelper.authenticateWithDeviceCredential(
+                    context = context,
+                    title = "Verifikasi Keamanan",
+                    subtitle = subtitle,
+                    onSuccess = { executePendingAction(actionType) },
+                    onError = { msg ->
+                        if (msg.isNotBlank()) {
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+            }
+            else -> {
+                pendingVerifiedAction = actionType
+            }
         }
     }
 
@@ -767,11 +787,11 @@ fun SerialScreen(
     }
 
     fun requestSerialReplaceAuth() {
-        val hasAppLock = uiState.settings.hasAnyAppLockCredential
+        val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
         val canUseDeviceBiometric = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
         val allowFingerprint = uiState.settings.fingerprintUnlockEnabled && canUseDeviceBiometric
         when {
-            hasAppLock && allowFingerprint -> {
+            hasPinOrPattern && allowFingerprint -> {
                 BiometricAuthHelper.authenticate(
                     context = context,
                     title = "Verifikasi Ganti Kode Perangkat",
@@ -782,7 +802,7 @@ fun SerialScreen(
                     onError = { showSerialAuthGate = true }
                 )
             }
-            hasAppLock -> showSerialAuthGate = true
+            hasPinOrPattern -> showSerialAuthGate = true
             canUseDeviceBiometric -> {
                 BiometricAuthHelper.authenticateWithDeviceCredential(
                     context = context,
@@ -927,7 +947,7 @@ fun SerialScreen(
                                         IconButton(
                                             onClick = {
                                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                val pasted = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                                                val pasted = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                                                     ?.filter { ch -> ch.isLetterOrDigit() }
                                                     ?.uppercase()
                                                     ?.take(20)

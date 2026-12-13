@@ -146,6 +146,14 @@ void loop() {
   unsigned long now = millis();
 
   if (otaRebootPending && (long)(now - otaRebootAtMs) >= 0) {
+    disarmCarBuzCutoff();
+    portENTER_CRITICAL(&srMux);
+    relayShiftState = 0x00;
+    portEXIT_CRITICAL(&srMux);
+    flushRelayShiftRegister();
+    digitalWrite(PIN_AUX1, LOW);
+    digitalWrite(PIN_AUX2, LOW);
+    delay(30);
     ESP.restart();
   }
 
@@ -166,9 +174,18 @@ void loop() {
     }
   }
 
-  // Manajemen daya WiFi STA adaptif (modem-sleep saat parkir & tidak ada klien WS aktif; full power saat kontak ON atau HP tersambung WS)
+  // Manajemen daya WiFi STA adaptif (modem-sleep saat parkir & tidak ada klien WS aktif; full power saat kontak ON, OTA, alarm, starter, Mode Bengkel, atau WS aktif)
   if (!inSetupApMode && !wifiCutoffByLowBatt) {
-    bool shouldModemSleep = !kontakHidup && (webSocket.connectedClients() == 0);
+    bool shouldModemSleep = !kontakHidup &&
+      !mesinHidup &&
+      startState == START_IDLE &&
+      !alarmPintuAktif &&
+      !alarmRemAktif &&
+      !sirineManualAktif &&
+      !bengkelModeActive &&
+      !otaUpdateAuth &&
+      !otaUploadSeen &&
+      (webSocket.connectedClients() == 0);
     if (shouldModemSleep && !wifiModemSleepActive) {
       WiFi.setSleep(true);
       wifiModemSleepActive = true;
@@ -184,7 +201,16 @@ void loop() {
     battLowSinceMs = 0;
     WiFi.mode(WIFI_STA);
     WiFi.setTxPower(WIFI_POWER_17dBm);
-    bool shouldSleepNow = !kontakHidup && (webSocket.connectedClients() == 0);
+    bool shouldSleepNow = !kontakHidup &&
+      !mesinHidup &&
+      startState == START_IDLE &&
+      !alarmPintuAktif &&
+      !alarmRemAktif &&
+      !sirineManualAktif &&
+      !bengkelModeActive &&
+      !otaUpdateAuth &&
+      !otaUploadSeen &&
+      (webSocket.connectedClients() == 0);
     WiFi.setSleep(shouldSleepNow);
     wifiModemSleepActive = shouldSleepNow;
     WiFi.setAutoReconnect(true);
@@ -207,6 +233,7 @@ void loop() {
   static unsigned long lastTelemetryPushMs = 0;
   static float lastPushedBattV = 0.0f;
   static int lastPushedRssi = -127;
+  static uint8_t engineStallLowVoltTicks = 0;
   if (elapsedSince(now, lastBattMs) >= 2000UL) {
     lastBattMs = now;
     cachedBatteryVolts = readBatteryVoltageV();
@@ -215,6 +242,7 @@ void loop() {
 
     if (!kontakHidup) {
       engineDetectedByVolt = false;
+      engineStallLowVoltTicks = 0;
       batteryOverchargeActive = false;
       if (cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_LOW_WARN_V) {
         if (!batteryLowActive) {
@@ -245,10 +273,28 @@ void loop() {
       }
     } else {
       battLowSinceMs = 0;
-      if (startState == START_IDLE && cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V && !engineDetectedByVolt) {
-        engineDetectedByVolt = true;
-        broadcastStatusAll();
-        pushedThisTick = true;
+      if (startState == START_IDLE) {
+        if (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+          engineStallLowVoltTicks = 0;
+          if (!engineDetectedByVolt) {
+            engineDetectedByVolt = true;
+            broadcastStatusAll();
+            pushedThisTick = true;
+          }
+        } else if (engineDetectedByVolt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < 12.60f) {
+          if (++engineStallLowVoltTicks >= 3) {
+            engineStallLowVoltTicks = 0;
+            engineDetectedByVolt = false;
+            mesinHidup = false;
+            Serial.println(F("[ENGINE] Tegangan turun <12.6V selama 6 dtk -> mesin terdeteksi mati/stall, izinkan starter ulang."));
+            broadcastStatusAll();
+            pushedThisTick = true;
+          }
+        } else {
+          engineStallLowVoltTicks = 0;
+        }
+      } else {
+        engineStallLowVoltTicks = 0;
       }
       if (cachedBatteryVolts >= BATTERY_OVERCHARGE_V && !batteryOverchargeActive) {
         batteryOverchargeActive = true;

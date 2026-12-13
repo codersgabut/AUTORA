@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,24 +85,26 @@ private const val COMPASS_MIN_DELTA_DEG = 2
 
 @Composable
 internal fun SmartCockpitHudCard(
-    warmUpTimer: WarmUpTimerState = WarmUpTimerState()
+    warmUpTimer: WarmUpTimerState = WarmUpTimerState(),
+    batteryVolts: Float? = null
 ) {
     val context = LocalContext.current
-    var rideDurationSec by remember { mutableIntStateOf(0) }
+    val isDark = com.sarama.motor.ui.theme.isCockpitDarkTheme()
     val clockFormatter = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
     var clockText by remember { mutableStateOf(clockFormatter.format(Date())) }
     var batteryPct by remember { mutableIntStateOf(readPhoneBatteryPercent(context)) }
     var headingDegrees by remember { mutableStateOf<Int?>(null) }
 
-    // 1-second clock & ride duration ticker + periodic phone battery readout
+    // 1-second clock ticker + periodic phone battery readout
     LaunchedEffect(Unit) {
+        var ticks = 0
         while (true) {
             clockText = clockFormatter.format(Date())
-            if (rideDurationSec % 30 == 0) {
+            if (ticks % 30 == 0) {
                 batteryPct = readPhoneBatteryPercent(context)
             }
             delay(1000L)
-            rideDurationSec += 1
+            ticks += 1
         }
     }
 
@@ -139,15 +142,39 @@ internal fun SmartCockpitHudCard(
             }
         }
 
+        val remappedMatrix = FloatArray(9)
+        fun computeRemappedAzimuthDeg(): Int {
+            val rotation = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                runCatching { context.display.rotation }.getOrDefault(android.view.Surface.ROTATION_0)
+            } else {
+                @Suppress("DEPRECATION")
+                (context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager)?.defaultDisplay?.rotation
+                    ?: android.view.Surface.ROTATION_0
+            }
+            val (axisX, axisY) = when (rotation) {
+                android.view.Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                android.view.Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                android.view.Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            }
+            val matrixToUse = if (axisX == SensorManager.AXIS_X && axisY == SensorManager.AXIS_Y) {
+                rotationMatrix
+            } else if (SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, remappedMatrix)) {
+                remappedMatrix
+            } else {
+                rotationMatrix
+            }
+            SensorManager.getOrientation(matrixToUse, orientationAngles)
+            return ((Math.toDegrees(orientationAngles[0].toDouble()) + 360.0) % 360.0).roundToInt() % 360
+        }
+
         val listener = object : SensorEventListener {
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
             override fun onSensorChanged(event: SensorEvent) {
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> {
                         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                        SensorManager.getOrientation(rotationMatrix, orientationAngles)
-                        val deg = ((Math.toDegrees(orientationAngles[0].toDouble()) + 360.0) % 360.0).roundToInt() % 360
-                        publishHeadingIfChanged(deg)
+                        publishHeadingIfChanged(computeRemappedAzimuthDeg())
                     }
                     Sensor.TYPE_ACCELEROMETER -> {
                         if (event.values.size >= 3) {
@@ -164,9 +191,7 @@ internal fun SmartCockpitHudCard(
                 }
                 if (rotationSensor == null && hasAccel && hasMagnet) {
                     if (SensorManager.getRotationMatrix(rotationMatrix, null, lastAccel, lastMagnet)) {
-                        SensorManager.getOrientation(rotationMatrix, orientationAngles)
-                        val deg = ((Math.toDegrees(orientationAngles[0].toDouble()) + 360.0) % 360.0).roundToInt() % 360
-                        publishHeadingIfChanged(deg)
+                        publishHeadingIfChanged(computeRemappedAzimuthDeg())
                     }
                 }
             }
@@ -187,12 +212,28 @@ internal fun SmartCockpitHudCard(
     val compassText = headingDegrees?.let { deg ->
         "${azimuthToIndonesianDirection(deg)} ${deg}°"
     } ?: "--°"
-    val durationText = String.format(Locale.US, "%02d:%02d", rideDurationSec / 60, rideDurationSec % 60)
+    val battVoltText = batteryVolts?.takeIf { it > 1.0f }?.let { v ->
+        String.format(Locale.US, "%.1fV", v)
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    val cardShape = RoundedCornerShape(22.dp)
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(
+            colors = listOf(Color(0xFF0E1826), Color(0xFF0B131E))
+        )
+    } else {
+        Brush.horizontalGradient(
+            colors = listOf(Color(0xFFFFFFFF), Color(0xFFF3F7FC))
+        )
+    }
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = 1.dp,
+        color = Color.Transparent,
+        shape = cardShape,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = if (isDark) accent.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_smart_cockpit_hud")
@@ -200,10 +241,11 @@ internal fun SmartCockpitHudCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .background(bgBrush)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Top Telemetry Strip: Clock, Compass, Phone Battery
+            // Modern Compact Telemetry Strip: Clock, Compass, Vehicle Aki (V), Phone Battery (%)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,81 +261,32 @@ internal fun SmartCockpitHudCard(
                     label = compassText,
                     tint = MaterialTheme.colorScheme.secondary
                 )
+                if (battVoltText != null) {
+                    val lowAki = batteryVolts < 11.8f
+                    HudMiniMetric(
+                        icon = Icons.Filled.Bolt,
+                        label = "AKI $battVoltText",
+                        tint = if (lowAki) MaterialTheme.colorScheme.error else accent
+                    )
+                }
                 HudMiniMetric(
                     icon = Icons.Filled.BatteryStd,
                     label = if (batteryPct in 0..100) "HP $batteryPct%" else "HP --%",
                     tint = when {
                         batteryPct in 0..20 -> MaterialTheme.colorScheme.error
-                        batteryPct in 21..45 -> MaterialTheme.colorScheme.primary
+                        batteryPct in 21..45 -> accent
                         else -> MaterialTheme.colorScheme.tertiary
                     }
                 )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-
-            // Compact Ride Duration Strip + Reset (GPS stays strictly for parking location)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    modifier = Modifier.testTag("hud_ride_duration"),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "DURASI BERKENDARA",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = durationText,
-                        fontFamily = JetBrainsMonoFamily,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { rideDurationSec = 0 }
-                        .testTag("btn_hud_reset_trip")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.RestartAlt,
-                            contentDescription = "Reset durasi berkendara",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Atur Ulang Durasi",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
             if (warmUpTimer.isRunning) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("hud_warmup_indicator"),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -307,31 +300,43 @@ internal fun SmartCockpitHudCard(
                             Icon(
                                 imageVector = Icons.Filled.LocalFireDepartment,
                                 contentDescription = "Pemanas mesin sedang aktif",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = accent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "PEMANAS MESIN AKTIF",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = accent
                             )
                         }
                         Text(
                             text = warmUpTimer.formattedRemaining,
                             fontFamily = JetBrainsMonoFamily,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            fontWeight = FontWeight.ExtraBold,
+                            color = accent
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { warmUpTimer.progress },
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(accent.copy(alpha = if (isDark) 0.18f else 0.14f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction = warmUpTimer.progress.coerceIn(0.02f, 1f))
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(accent, MaterialTheme.colorScheme.tertiary)
+                                    )
+                                )
+                        )
+                    }
                 }
             }
         }

@@ -170,7 +170,13 @@ class MotorHttpClient(
         return hex.toString()
     }
 
-    private fun fetchHttpNonce(client: OkHttpClient, ip: String, port: Int): String? {
+    private sealed interface NonceFetchResult {
+        data class Ok(val nonce: String) : NonceFetchResult
+        data object LegacyUnsupported : NonceFetchResult
+        data class NetworkFailure(val latencyMs: Long) : NonceFetchResult
+    }
+
+    private fun fetchHttpNonce(client: OkHttpClient, ip: String, port: Int): NonceFetchResult {
         val nonceUrl = HttpUrl.Builder()
             .scheme("http")
             .host(ip)
@@ -184,25 +190,28 @@ class MotorHttpClient(
             .header("Connection", "close")
             .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
             .build()
+        val startMs = System.currentTimeMillis()
         return try {
             client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
+                if (!resp.isSuccessful) return NonceFetchResult.LegacyUnsupported
                 val headerNonce = resp.header("X-Next-Nonce")?.trim().orEmpty()
                 if (headerNonce.length == 32) {
                     httpNonceCache["$ip:$port"] = headerNonce
-                    return headerNonce
+                    return NonceFetchResult.Ok(headerNonce)
                 }
                 val bodyStr = resp.peekBody(1024L).string().trim()
                 val jsonNonce = JSONObject(bodyStr).optString("nonce", "").trim()
                 if (jsonNonce.length == 32) {
                     httpNonceCache["$ip:$port"] = jsonNonce
-                    jsonNonce
+                    NonceFetchResult.Ok(jsonNonce)
                 } else {
-                    null
+                    NonceFetchResult.LegacyUnsupported
                 }
             }
+        } catch (_: IOException) {
+            NonceFetchResult.NetworkFailure((System.currentTimeMillis() - startMs).coerceAtLeast(1L))
         } catch (_: Exception) {
-            null
+            NonceFetchResult.LegacyUnsupported
         }
     }
 
@@ -237,7 +246,15 @@ class MotorHttpClient(
             return null
         }
 
-        var nonce = httpNonceCache.remove(hostKey) ?: fetchHttpNonce(client, cleanIp, port) ?: return null
+        var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
+            is NonceFetchResult.Ok -> fetched.nonce
+            NonceFetchResult.LegacyUnsupported -> return null
+            is NonceFetchResult.NetworkFailure -> return MotorCommandResult.Failure(
+                message = "Koneksi ke perangkat terputus: waktu sambung habis.",
+                latencyMs = fetched.latencyMs,
+                url = hmacUrl.toString()
+            )
+        }
         repeat(2) { attempt ->
             val sig = computeHttpHmacHex(cleanSerial, nonce, cleanCmd)
             val request = Request.Builder()
@@ -261,7 +278,8 @@ class MotorHttpClient(
                     }
                     if (response.code == 401 && attempt == 0) {
                         // Nonce mungkin kedaluwarsa/reset -> ambil nonce segar dari header atau /auth/nonce lalu coba 1x lagi
-                        val retryNonce = httpNonceCache.remove(hostKey) ?: fetchHttpNonce(client, cleanIp, port)
+                        val retryNonce = httpNonceCache.remove(hostKey)
+                            ?: (fetchHttpNonce(client, cleanIp, port) as? NonceFetchResult.Ok)?.nonce
                         if (retryNonce != null) {
                             nonce = retryNonce
                             return@repeat
@@ -290,16 +308,22 @@ class MotorHttpClient(
                             parsedHandshake = handshake
                         )
                     } else {
+                        val parsedErrMsg = runCatching {
+                            JSONObject(rawBody).optString("message").trim().takeIf { it.isNotBlank() }
+                        }.getOrNull()
                         MotorCommandResult.Failure(
-                            message = rawBody.take(160).ifBlank { "Sesi keamanan ditolak, silakan sambungkan ulang." },
+                            message = (parsedErrMsg ?: rawBody.take(160)).ifBlank { "Sesi keamanan ditolak, silakan sambungkan ulang." },
                             statusCode = response.code,
+                            latencyMs = latency,
                             url = hmacUrl.toString()
                         )
                     }
                 }
             } catch (e: IOException) {
+                val failLatency = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
                 return MotorCommandResult.Failure(
                     message = "Koneksi ke perangkat terputus: waktu sambung habis.",
+                    latencyMs = failLatency,
                     url = hmacUrl.toString()
                 )
             }

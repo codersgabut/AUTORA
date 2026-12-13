@@ -24,6 +24,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import javax.crypto.Mac
@@ -152,12 +154,14 @@ class MotorBleClient(private val context: Context) {
     val events: SharedFlow<WsModuleEvent> = _events.asSharedFlow()
 
     private val lock = Any()
+    private val connectMutex = Mutex()
+    private val commandMutex = Mutex()
     private val incomingFrameBuffer = BleJsonFrameBuffer()
-    private var gatt: BluetoothGatt? = null
-    private var cmdChar: BluetoothGattCharacteristic? = null
-    private var activeSerial: String = ""
+    @Volatile private var gatt: BluetoothGatt? = null
+    @Volatile private var cmdChar: BluetoothGattCharacteristic? = null
+    @Volatile private var activeSerial: String = ""
     private var pendingAuthDeferred: CompletableDeferred<Boolean>? = null
-    private var pendingCmdDeferred: CompletableDeferred<MotorCommandResult.Success>? = null
+    private var pendingCmdDeferred: CompletableDeferred<MotorCommandResult.Success?>? = null
     private var pendingCmdStartedMs: Long = 0L
 
     @Volatile
@@ -195,11 +199,11 @@ class MotorBleClient(private val context: Context) {
         serialNumber: String,
         timeoutMs: Long = 8500L,
         expectedNamePrefix: String? = null
-    ): Boolean {
-        if (isConnected && isAuthenticated) return true
-        if (!isBluetoothReady() || !hasBlePermissions()) return false
+    ): Boolean = connectMutex.withLock {
+        if (isConnected && isAuthenticated) return@withLock true
+        if (!isBluetoothReady() || !hasBlePermissions()) return@withLock false
         val serial = serialNumber.trim()
-        if (serial.isBlank()) return false
+        if (serial.isBlank()) return@withLock false
 
         val inferredPrefix = expectedNamePrefix ?: when {
             serial.uppercase().startsWith("CAR") -> "SaramaCar_"
@@ -207,8 +211,8 @@ class MotorBleClient(private val context: Context) {
             else -> null
         }
 
-        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return false
-        val scanner = manager.adapter?.bluetoothLeScanner ?: return false
+        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return@withLock false
+        val scanner = manager.adapter?.bluetoothLeScanner ?: return@withLock false
 
         val foundAddress = CompletableDeferred<String?>()
         var fallbackAddress: String? = null
@@ -255,33 +259,37 @@ class MotorBleClient(private val context: Context) {
             runCatching { scanner.stopScan(scanCallback) }
         }
 
-        if (address.isNullOrBlank()) return false
+        if (address.isNullOrBlank()) return@withLock false
 
-        disconnect()
-        val authDeferred = CompletableDeferred<Boolean>()
-        synchronized(lock) {
-            pendingAuthDeferred = authDeferred
-        }
-
-        connectInternal(
-            deviceAddress = address,
-            serialNumber = serial,
-            onStatusJson = { /* sudah diproses di handleIncomingBytes -> _events */ },
-            onConnectionChanged = { connected, authed ->
-                if (connected && authed) {
-                    authDeferred.complete(true)
-                } else if (!connected) {
-                    authDeferred.complete(false)
-                }
-            }
-        )
-
-        val authTimeout = (timeoutMs - scanTimeout).coerceAtLeast(6500L)
-        val ok = withTimeoutOrNull(authTimeout) { authDeferred.await() } == true
-        if (!ok) {
+        var ok = false
+        try {
             disconnect()
+            val authDeferred = CompletableDeferred<Boolean>()
+            synchronized(lock) {
+                pendingAuthDeferred = authDeferred
+            }
+
+            connectInternal(
+                deviceAddress = address,
+                serialNumber = serial,
+                onStatusJson = { /* sudah diproses di handleIncomingBytes -> _events */ },
+                onConnectionChanged = { connected, authed ->
+                    if (connected && authed) {
+                        authDeferred.complete(true)
+                    } else if (!connected) {
+                        authDeferred.complete(false)
+                    }
+                }
+            )
+
+            val authTimeout = (timeoutMs - scanTimeout).coerceAtLeast(6500L)
+            ok = withTimeoutOrNull(authTimeout) { authDeferred.await() } == true
+            ok
+        } finally {
+            if (!ok) {
+                disconnect()
+            }
         }
-        return ok
     }
 
     @SuppressLint("MissingPermission")
@@ -313,6 +321,7 @@ class MotorBleClient(private val context: Context) {
         }
         gatt = device.connectGatt(context, false, object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                if (gatt !== g) return
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     isConnected = true
                     isAuthenticated = false
@@ -327,6 +336,8 @@ class MotorBleClient(private val context: Context) {
                     isConnected = false
                     isAuthenticated = false
                     cmdChar = null
+                    gatt = null
+                    runCatching { g.close() }
                     synchronized(lock) { incomingFrameBuffer.clear() }
                     failPendingDeferreds()
                     onConnectionChanged(false, false)
@@ -337,16 +348,30 @@ class MotorBleClient(private val context: Context) {
             }
 
             override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+                if (gatt !== g) return
                 g.discoverServices()
             }
 
             override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-                if (status != BluetoothGatt.GATT_SUCCESS) return
-                val svc = g.getService(SERVICE_UUID) ?: return
+                if (gatt !== g) return
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    failPendingDeferreds()
+                    return
+                }
+                val svc = g.getService(SERVICE_UUID) ?: run {
+                    failPendingDeferreds()
+                    return
+                }
                 cmdChar = svc.getCharacteristic(CMD_CHAR_UUID)
-                val statusChar = svc.getCharacteristic(STATUS_CHAR_UUID) ?: return
+                val statusChar = svc.getCharacteristic(STATUS_CHAR_UUID) ?: run {
+                    failPendingDeferreds()
+                    return
+                }
                 g.setCharacteristicNotification(statusChar, true)
-                val cccd = statusChar.getDescriptor(CCCD_UUID) ?: return
+                val cccd = statusChar.getDescriptor(CCCD_UUID) ?: run {
+                    failPendingDeferreds()
+                    return
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
                 } else {
@@ -358,8 +383,11 @@ class MotorBleClient(private val context: Context) {
             }
 
             override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+                if (gatt !== g) return
                 if (status == BluetoothGatt.GATT_SUCCESS) {
                     writeRaw("hello")
+                } else {
+                    failPendingDeferreds()
                 }
             }
 
@@ -368,11 +396,13 @@ class MotorBleClient(private val context: Context) {
                 characteristic: BluetoothGattCharacteristic,
                 value: ByteArray
             ) {
+                if (gatt !== g) return
                 handleIncomingBytes(value, onStatusJson, onConnectionChanged)
             }
 
             @Deprecated("Deprecated in API 33")
             override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+                if (gatt !== g) return
                 @Suppress("DEPRECATION")
                 val value = characteristic.value ?: return
                 handleIncomingBytes(value, onStatusJson, onConnectionChanged)
@@ -405,6 +435,8 @@ class MotorBleClient(private val context: Context) {
             synchronized(lock) {
                 pendingAuthDeferred?.complete(false)
                 pendingAuthDeferred = null
+                pendingCmdDeferred?.complete(null)
+                pendingCmdDeferred = null
             }
             continue
         }
@@ -445,7 +477,7 @@ class MotorBleClient(private val context: Context) {
             val valetMode = parsed["bengkel"] as? Boolean
             val firmwareWarmup = (parsed["warmup"] as? Boolean) ?: (parsed["remote_start"] as? Boolean)
 
-            val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult.Success>, Long>? =
+            val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult.Success?>, Long>? =
                 synchronized(lock) {
                     val d = pendingCmdDeferred
                     if (d != null) {
@@ -512,14 +544,14 @@ class MotorBleClient(private val context: Context) {
     suspend fun sendCommandAndAwaitStatus(
         encodedCommand: String,
         timeoutMs: Long = 2200L
-    ): MotorCommandResult? {
-        if (!isConnected || !isAuthenticated) return null
+    ): MotorCommandResult? = commandMutex.withLock {
+        if (!isConnected || !isAuthenticated) return@withLock null
         val decoded = decodeBleCommand(encodedCommand)
-        if (decoded.isBlank()) return null
+        if (decoded.isBlank()) return@withLock null
 
-        val deferred = CompletableDeferred<MotorCommandResult.Success>()
+        val deferred = CompletableDeferred<MotorCommandResult.Success?>()
         synchronized(lock) {
-            pendingCmdDeferred?.cancel()
+            pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = deferred
             pendingCmdStartedMs = SystemClock.elapsedRealtime()
         }
@@ -528,14 +560,15 @@ class MotorBleClient(private val context: Context) {
             synchronized(lock) {
                 if (pendingCmdDeferred === deferred) pendingCmdDeferred = null
             }
-            return null
+            return@withLock null
         }
 
-        return withTimeoutOrNull(timeoutMs) { deferred.await() } ?: run {
+        try {
+            withTimeoutOrNull(timeoutMs) { deferred.await() }
+        } finally {
             synchronized(lock) {
                 if (pendingCmdDeferred === deferred) pendingCmdDeferred = null
             }
-            null
         }
     }
 
@@ -568,7 +601,7 @@ class MotorBleClient(private val context: Context) {
         synchronized(lock) {
             pendingAuthDeferred?.complete(false)
             pendingAuthDeferred = null
-            pendingCmdDeferred?.cancel()
+            pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = null
         }
     }

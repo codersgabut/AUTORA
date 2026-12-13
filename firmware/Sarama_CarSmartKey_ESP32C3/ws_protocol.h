@@ -28,7 +28,12 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     String msg((const char*)payload, length);
     msg.trim();
     unsigned long now = millis();
-    if (isAuthLocked(now)) return;
+    if (isAuthLocked(now)) {
+      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
+      wsClientAuthed[num] = false;
+      webSocket.disconnect(num);
+      return;
+    }
 
     if (msg.startsWith("auth:") || msg.startsWith("AUTH:")) {
       String token = msg.substring(5);

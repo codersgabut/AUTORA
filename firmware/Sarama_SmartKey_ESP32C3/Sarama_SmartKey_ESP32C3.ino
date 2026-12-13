@@ -59,7 +59,9 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_OFF);
 
+#if ARDUINO_USB_CDC_ON_BOOT
   Serial.begin(115200);
+#endif
   delay(40);
 
   loadConfig();
@@ -152,6 +154,12 @@ void loop() {
     return;
   }
 
+  if (wifiParkPending && (long)(now - wifiParkPendingAtMs) >= 0) {
+    wifiParkPending = false;
+    parkWifiRadioForBlePowerSave();
+    return;
+  }
+
   if (wifiResetPending && (long)(now - wifiActionPendingAtMs) >= 0) {
     wifiResetPending = false;
     enterWifiSetupApMode(true, true);
@@ -180,6 +188,7 @@ void loop() {
 
     if (!kontakOn) {
       engineRunningDetectedByVolt = false;
+      engineStallLowVoltTicks = 0;
       batteryOverchargeSinceMs = 0;
       if (batteryOverchargeActive) {
         batteryOverchargeActive = false;
@@ -187,11 +196,21 @@ void loop() {
       }
     } else {
       if (!starterOn && dsPhase == DS_IDLE && cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+        engineStallLowVoltTicks = 0;
         if (!engineRunningDetectedByVolt) {
           engineRunningDetectedByVolt = true;
           engineStartedInCycle = true;
           broadcastWsStatus();
         }
+      } else if (!starterOn && dsPhase == DS_IDLE && engineRunningDetectedByVolt &&
+                 cachedBatteryVolts > 5.0f && cachedBatteryVolts <= (BATTERY_ENGINE_RUNNING_V - 0.50f)) {
+        if (++engineStallLowVoltTicks >= 2) {
+          engineStallLowVoltTicks = 0;
+          engineRunningDetectedByVolt = false;
+          broadcastWsStatus();
+        }
+      } else {
+        engineStallLowVoltTicks = 0;
       }
       if (cachedBatteryVolts >= BATTERY_OVERCHARGE_V) {
         if (batteryOverchargeSinceMs == 0) {
@@ -216,22 +235,27 @@ void loop() {
       if (cachedBatteryVolts < BATTERY_LOW_WARN_V) {
         if (batteryLowSinceMs == 0) {
           batteryLowSinceMs = now;
-        } else if (!batteryLowActive && elapsedSince(now, batteryLowSinceMs) >= BATTERY_LOW_HOLD_MS) {
+        } else if ((!batteryLowActive || WiFi.getMode() != WIFI_OFF) && elapsedSince(now, batteryLowSinceMs) >= BATTERY_LOW_HOLD_MS) {
+          bool newlyLow = !batteryLowActive;
           batteryLowActive = true;
-          Serial.print(F("[AKI] Tegangan aki rendah ("));
-          Serial.print(cachedBatteryVolts, 2);
-          Serial.println(F("V) -> aktifkan peringatan & hemat daya Wi-Fi (BLE tetap aktif)."));
-          broadcastWsStatus();
-          if (WiFi.status() != WL_CONNECTED && !inSetupApMode) {
-            WiFi.disconnect(true, false);
-            WiFi.mode(WIFI_OFF);
+          if (newlyLow) {
+            Serial.print(F("[AKI] Tegangan aki rendah ("));
+            Serial.print(cachedBatteryVolts, 2);
+            Serial.println(F("V) -> aktifkan peringatan & hemat daya Wi-Fi (BLE tetap aktif)."));
+            broadcastWsStatus();
+          }
+          bool inWifiWakeWindow = (wifiWakeWindowUntilMs != 0 && (long)(wifiWakeWindowUntilMs - now) > 0);
+          if (!inWifiWakeWindow && WiFi.status() != WL_CONNECTED && !inSetupApMode && WiFi.getMode() != WIFI_OFF) {
+            wifiParkedByLowBatt = true;
+            parkWifiRadioForBlePowerSave();
           }
         }
       } else if (cachedBatteryVolts >= (BATTERY_LOW_WARN_V + 0.30f)) {
         batteryLowSinceMs = 0;
         if (batteryLowActive) {
           batteryLowActive = false;
-          if (!sleepModeActive && !setupApIdleClosed && cfg.wifiProvisioned && WiFi.getMode() == WIFI_OFF) {
+          if (wifiParkedByLowBatt && !sleepModeActive && !setupApIdleClosed && cfg.wifiProvisioned && WiFi.getMode() == WIFI_OFF) {
+            wifiParkedByLowBatt = false;
             startWifiServices();
           }
           broadcastWsStatus();
@@ -239,7 +263,8 @@ void loop() {
       }
     } else {
       batteryLowSinceMs = 0;
-      if (kontakOn && !sleepModeActive && !setupApIdleClosed && cfg.wifiProvisioned && WiFi.getMode() == WIFI_OFF) {
+      if (kontakOn && wifiParkedByLowBatt && !sleepModeActive && !setupApIdleClosed && cfg.wifiProvisioned && WiFi.getMode() == WIFI_OFF) {
+        wifiParkedByLowBatt = false;
         startWifiServices();
       }
     }

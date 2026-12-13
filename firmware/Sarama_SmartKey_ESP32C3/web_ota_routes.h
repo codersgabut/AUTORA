@@ -255,6 +255,8 @@ void handleOtaUploadChunk() {
 
     flushConfigNow();
     allRelaysOffSafe();
+    WiFi.setSleep(false);
+    wifiModemSleepActive = false;
     rfSwitch.disableReceive();
     otaUpdateAuthorized = true;
 
@@ -272,7 +274,7 @@ void handleOtaUploadChunk() {
         // Hanya terima biner ESP32-C3 murni (0xE9); tolak gzip agar penanda identitas tidak bisa dilewati
         bool validMagic = upload.currentSize >= 1 && (upload.buf[0] == 0xE9);
         if (!validMagic) {
-          Update.end(false);
+          Update.abort();
           otaUpdateAuthorized = false;
           rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
           otaErrorMessage = "Berkas pembaruan tidak cocok dengan perangkat motor ini.";
@@ -288,10 +290,10 @@ void handleOtaUploadChunk() {
   } else if (upload.status == UPLOAD_FILE_END) {
     if (otaUpdateAuthorized) {
       if (otaErrorMessage.length() == 0 && upload.totalSize < 65536UL) {
-        Update.end(false);
+        Update.abort();
         otaErrorMessage = "Berkas pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMagicMarkerMatched) {
-        Update.end(false);
+        Update.abort();
         otaErrorMessage = "Berkas pembaruan ditolak: bukan berkas resmi Bikora Pro.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
@@ -300,15 +302,16 @@ void handleOtaUploadChunk() {
           otaErrorMessage = "Verifikasi berkas pembaruan gagal (kode " + String(Update.getError()) + ").";
         }
       } else {
-        Update.end(false);
+        Update.abort();
       }
       if (!otaUpdateSucceeded) {
         rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
       }
     }
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
+    otaUploadSeen = false;
     if (otaUpdateAuthorized) {
-      Update.end(false);
+      Update.abort();
       otaUpdateAuthorized = false;
       otaMagicMarkerMatched = false;
       otaMarkerMatchPos = 0;
@@ -858,6 +861,20 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
   else if (subCmd.equalsIgnoreCase("fitur/bengkel/off"))                         { handleBengkelOff(); return true; }
   else if (subCmd.equalsIgnoreCase("pencarian/bunyi"))                           { handleCariMotor(); return true; }
   else if (subCmd.equalsIgnoreCase("daya/hemat"))                                { handleSleep(); return true; }
+  else if (subCmd.equalsIgnoreCase("wifi/on")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return true;
+    wifiParkPending = false;
+    wakeWifiRadioOnDemand(millis());
+    sendStatusResponse();
+    return true;
+  }
+  else if (subCmd.equalsIgnoreCase("wifi/off")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return true;
+    sendStatusResponse();
+    wifiParkPending = true;
+    wifiParkPendingAtMs = millis() + 80UL;
+    return true;
+  }
   return false;
 }
 

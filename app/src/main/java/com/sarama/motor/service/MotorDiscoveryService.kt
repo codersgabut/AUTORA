@@ -268,6 +268,9 @@ class MotorDiscoveryService : Service() {
                     }
                 }
                 is com.sarama.motor.network.WsModuleEvent.Disconnected -> {
+                    if (repository.isBleConnectedAndAuthed() || repository.isWebSocketConnectedNow()) {
+                        return@collect
+                    }
                     val wasConnected = hasObservedConnectedStatus
                     val wasIgnitionOn = lastKnownIgnitionOn
                     val wasLocked = lastKnownLockModeAman
@@ -840,8 +843,10 @@ class MotorDiscoveryService : Service() {
                 runCatching { app.repository.updateBackgroundDiscoveryEnabled(false) }
             }
             kotlinx.coroutines.withContext(Dispatchers.Main) {
-                runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-                stopSelf()
+                if (!isStartPendingOrRunning.get()) {
+                    runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                    stopSelf()
+                }
             }
         }
     }

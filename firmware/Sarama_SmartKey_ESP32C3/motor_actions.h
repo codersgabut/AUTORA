@@ -93,6 +93,8 @@ void actionKontakOff() {
   starterClickCount = 0;
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
+  engineRunningDetectedByVolt = false;
+  engineStallLowVoltTicks = 0;
   setRelay(PIN_RELAY_KONTAK, false);
   queueBeep(1);
   broadcastWsStatus();
@@ -139,8 +141,14 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     broadcastWsStatus();
     return;
   }
-  if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive || (kontakOn && engineStartedInCycle)) {
+  float liveV = kontakOn ? readBatteryVoltageV() : 0.0f;
+  if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive ||
+      (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V))) {
     // Proses starter/langsung hidup sudah berjalan atau mesin sudah hidup di siklus ini — perintah ke-2 diblokir
+    if (kontakOn && liveV >= BATTERY_ENGINE_RUNNING_V) {
+      engineRunningDetectedByVolt = true;
+      engineStartedInCycle = true;
+    }
     broadcastWsStatus();
     return;
   }
@@ -216,6 +224,8 @@ void applyModeAman(bool withBeep) {
   starterClickCount = 0;
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
+  engineRunningDetectedByVolt = false;
+  engineStallLowVoltTicks = 0;
   setRelay(PIN_RELAY_STARTER, false);
   setRelay(PIN_RELAY_STANDAR, false);
   setRelay(PIN_RELAY_KONTAK, false);
@@ -280,6 +290,8 @@ void actionKontakOnFromSmartStarter() {
   }
   smartKeyStarterActive = true;
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   kontakOn = true;
   engineStartedInCycle = false;
   kontakTurnedOnAtMs = millis();
@@ -304,9 +316,14 @@ void wakeFromPowerSaveSleep() {
   }
   stopFinderSequenceCompletely();
   bool wasAlarmActive = alarmTriggered;
+  bool canDisarmModeAman = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
   sleepModeActive = false;
-  cfg.modeAman = false;
+  if (canDisarmModeAman) {
+    cfg.modeAman = false;
+  }
   autoStartLockedAway = false;
+  autoRelockArmed = false;
+  autoRelockStartedMs = 0;
   smartKeyStarterActive = false;
   physicalKeyOwnsKontak = false;
   starterOwnerWsClient = -1;
@@ -363,7 +380,12 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     return;
   }
   // Proteksi OEM Anti-Grind: blokir starter jika mesin sudah hidup (pengisian kiprok >= 13.4V)
-  if (engineRunningDetectedByVolt || cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+  float liveV = readBatteryVoltageV();
+  if (engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {
+    if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+      engineRunningDetectedByVolt = true;
+      engineStartedInCycle = true;
+    }
     Serial.println(F("[STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
     broadcastWsStatus();
     return;
@@ -380,7 +402,6 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     broadcastWsStatus();
     return;
   }
-  recordStarterCrankAttempt(nowMs);
   stopFinderSequenceCompletely();
   bool wasAlarmActive = alarmTriggered;
   alarmTriggered = false;

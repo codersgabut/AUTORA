@@ -83,20 +83,45 @@ class BikoraBleCmdCallbacks : public NimBLECharacteristicCallbacks {
 };
 
 void sendBleRawText(const char* text, size_t len) {
-  if (!bleClientConnected || bikoraBleStatusChar == nullptr || text == nullptr || len == 0) return;
-  bikoraBleStatusChar->setValue(reinterpret_cast<const uint8_t*>(text), len);
-  bikoraBleStatusChar->notify();
+  if (bikoraBleStatusChar == nullptr || text == nullptr || len == 0) return;
+
+  const size_t chunkMax = 240U;
+  size_t offset = 0;
+  while (offset < len) {
+    bool connected = false;
+    portENTER_CRITICAL(&bleMux);
+    connected = bleClientConnected;
+    portEXIT_CRITICAL(&bleMux);
+    if (!connected) return;
+
+    size_t chunkLen = len - offset;
+    if (chunkLen > chunkMax) chunkLen = chunkMax;
+    bikoraBleStatusChar->setValue(reinterpret_cast<const uint8_t*>(text + offset), chunkLen);
+    bikoraBleStatusChar->notify();
+    offset += chunkLen;
+    if (offset < len) {
+      delay(5);
+    }
+  }
 }
 
 void sendBleChallenge() {
-  if (!bleClientConnected) return;
-  generateRandomNonceHex(bleClientNonce);
+  char nonceCopy[33];
+  generateRandomNonceHex(nonceCopy);
+  bool connected = false;
+  portENTER_CRITICAL(&bleMux);
+  connected = bleClientConnected;
+  if (connected) {
+    memcpy(bleClientNonce, nonceCopy, sizeof(bleClientNonce));
+  }
+  portEXIT_CRITICAL(&bleMux);
+  if (!connected) return;
   char challengeBuf[112];
   int len = snprintf(
     challengeBuf,
     sizeof(challengeBuf),
     "{\"type\":\"challenge\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}",
-    bleClientNonce
+    nonceCopy
   );
   if (len > 0 && len < (int)sizeof(challengeBuf)) {
     sendBleRawText(challengeBuf, (size_t)len);
@@ -104,7 +129,11 @@ void sendBleChallenge() {
 }
 
 void notifyBleStatus() {
-  if (!bleClientConnected || !bleClientAuthed) return;
+  bool ok = false;
+  portENTER_CRITICAL(&bleMux);
+  ok = bleClientConnected && bleClientAuthed;
+  portEXIT_CRITICAL(&bleMux);
+  if (!ok) return;
   char codeBuf[6];
   if (alarmTriggered) {
     codeBuf[0] = '2';
@@ -195,30 +224,50 @@ void processBleCommand(String cmd, unsigned long now) {
     token.trim();
     if (!REQUIRE_SERIAL_LOCK || strlen(serialActive) == 0) {
       resetAuthFailures();
-      bleClientAuthed = true;
+      portENTER_CRITICAL(&bleMux);
+      if (bleClientConnected) bleClientAuthed = true;
+      portEXIT_CRITICAL(&bleMux);
       notifyBleStatus();
       return;
     }
+    char nonceSnap[33];
+    bool stillConnected = false;
+    portENTER_CRITICAL(&bleMux);
+    stillConnected = bleClientConnected;
+    memcpy(nonceSnap, bleClientNonce, sizeof(nonceSnap));
+    portEXIT_CRITICAL(&bleMux);
+
     char expectedHex[65];
-    computeHmacSha256HexUpperKey(serialActive, bleClientNonce, expectedHex);
-    if (bleClientNonce[0] != '\0' &&
+    computeHmacSha256HexUpperKey(serialActive, nonceSnap, expectedHex);
+    if (stillConnected &&
+        nonceSnap[0] != '\0' &&
         token.length() == 64 &&
         constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
       resetAuthFailures();
-      bleClientAuthed = true;
-      bleClientNonce[0] = '\0';
+      portENTER_CRITICAL(&bleMux);
+      if (bleClientConnected) {
+        bleClientAuthed = true;
+        bleClientNonce[0] = '\0';
+      }
+      portEXIT_CRITICAL(&bleMux);
       lastConnectedActivityMs = now;
       notifyBleStatus();
       return;
     }
     recordAuthFailure(now);
+    portENTER_CRITICAL(&bleMux);
     bleClientAuthed = false;
+    portEXIT_CRITICAL(&bleMux);
     const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi BLE gagal.\"}";
     sendBleRawText(err, strlen(err));
     return;
   }
 
-  if (!bleClientAuthed) {
+  bool isAuthedNow = false;
+  portENTER_CRITICAL(&bleMux);
+  isAuthedNow = bleClientConnected && bleClientAuthed;
+  portEXIT_CRITICAL(&bleMux);
+  if (!isAuthedNow) {
     recordAuthFailure(now);
     const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
     sendBleRawText(err, strlen(err));
@@ -226,11 +275,31 @@ void processBleCommand(String cmd, unsigned long now) {
   }
 
   // Sesi BLE sudah terautentikasi HMAC -> eksekusi perintah dengan prefix Serial internal
+  String baseCmd = cmd;
+  int bleAckSep = baseCmd.indexOf('|');
+  if (bleAckSep >= 0) {
+    baseCmd = baseCmd.substring(0, bleAckSep);
+    baseCmd.trim();
+  }
+  if (baseCmd.equalsIgnoreCase("sistem/info")) {
+    String infoJson = buildHandshakeJson();
+    sendBleRawText(infoJson.c_str(), infoJson.length());
+    return;
+  }
+  bool isStatusQuery = baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status");
+  if (sleepModeActive && !isStatusQuery && !baseCmd.equalsIgnoreCase("daya/hemat") && !baseCmd.equalsIgnoreCase("wifi/off")) {
+    sleepModeActive = false;
+  }
   String authedCmd = (REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0)
     ? (String(serialActive) + ":" + cmd)
     : cmd;
-  executeModuleCommandToken(authedCmd, 255, false);
-  notifyBleStatus();
+  bool ok = executeModuleCommandToken(authedCmd, 255, false);
+  if (!ok) {
+    const char* err = "{\"type\":\"error\",\"code\":\"CMD_REJECTED\",\"message\":\"Perintah ditolak atau sedang sibuk.\"}";
+    sendBleRawText(err, strlen(err));
+  } else if (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off")) {
+    notifyBleStatus();
+  }
 }
 
 void updateBleService(unsigned long now) {
@@ -300,7 +369,13 @@ void updateBleService(unsigned long now) {
   static unsigned long lastBleRssiCheckMs = 0;
   static uint8_t bleNearTicks = 0;
   static uint8_t bleAwayTicks = 0;
-  if (!bleClientConnected || !bleClientAuthed || bleConnHandle == 0xFFFF) {
+  bool rssiReady = false;
+  uint16_t connHandleSnap = 0xFFFF;
+  portENTER_CRITICAL(&bleMux);
+  rssiReady = bleClientConnected && bleClientAuthed && (bleConnHandle != 0xFFFF);
+  connHandleSnap = bleConnHandle;
+  portEXIT_CRITICAL(&bleMux);
+  if (!rssiReady) {
     bleNearTicks = 0;
     bleAwayTicks = 0;
     return;
@@ -313,7 +388,7 @@ void updateBleService(unsigned long now) {
   if (elapsedSince(now, lastBleRssiCheckMs) >= 1000UL) {
     lastBleRssiCheckMs = now;
     int8_t rssi = -127;
-    if (ble_gap_conn_rssi(bleConnHandle, &rssi) == 0 && rssi < 0 && rssi > -120) {
+    if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
       if (proximityActive) {
         if (cfg.modeAman && autoStartLockedAway && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {

@@ -594,10 +594,11 @@ internal fun WifiMotorAppRoot(
     // Foreground-only fallback sync on Dashboard:
     // ZERO HTTP polling while WebSocket 2-way push is active (keeps UI completely stable with no refreshes).
     // Only runs gentle 2.5s recovery sync when module is connected via HTTP while WebSocket reconnects.
-    LaunchedEffect(lifecycleOwner, currentRoute, uiState.isModuleConnected, uiState.isWebSocketConnected) {
+    LaunchedEffect(lifecycleOwner, currentRoute, uiState.isModuleConnected, uiState.isWebSocketConnected, uiState.isBleActive) {
         if (currentRoute == WifiMotorRoutes.ROUTE_DASHBOARD &&
             uiState.isModuleConnected &&
-            !uiState.isWebSocketConnected
+            !uiState.isWebSocketConnected &&
+            !uiState.isBleActive
         ) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {

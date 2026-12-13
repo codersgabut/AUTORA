@@ -231,32 +231,68 @@ fun PilihMotorScreen(
             onDismiss = { showEditorDialog = false },
             onSave = { motor ->
                 showEditorDialog = false
+                val oldPhotoPath = editingMotor?.photoPath.orEmpty()
+                val commitSave: (MotorEntity) -> Unit = { target ->
+                    if (oldPhotoPath.isNotBlank() && oldPhotoPath != target.photoPath) {
+                        com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(oldPhotoPath)
+                    }
+                    onSaveMotor(target, true)
+                }
                 val serialChanged = originalSerialForEdit.trim().length >= 6 &&
                     !motor.serialNumber.trim().equals(originalSerialForEdit.trim(), ignoreCase = true)
+                val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
                 val hasAppLock = uiState.settings.hasAnyAppLockCredential
                 if (serialChanged && hasAppLock) {
                     motorPendingSerialAuth = motor
-                    val allowFingerprint = uiState.settings.fingerprintUnlockEnabled &&
-                        com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-                    if (allowFingerprint) {
-                        com.sarama.motor.network.BiometricAuthHelper.authenticate(
-                            context = context,
-                            title = "Verifikasi Ganti Kode Perangkat",
-                            subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat motor.",
-                            negativeButtonText = "Pakai Kunci Aplikasi",
-                            onNegativeButton = { showSerialAuthGate = true },
-                            onSuccess = {
-                                val pending = motorPendingSerialAuth
-                                motorPendingSerialAuth = null
-                                if (pending != null) onSaveMotor(pending, true)
-                            },
-                            onError = { showSerialAuthGate = true }
-                        )
-                    } else {
-                        showSerialAuthGate = true
+                    val canUseDeviceBiometric = com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+                    val allowFingerprint = uiState.settings.fingerprintUnlockEnabled && canUseDeviceBiometric
+                    when {
+                        hasPinOrPattern && allowFingerprint -> {
+                            com.sarama.motor.network.BiometricAuthHelper.authenticate(
+                                context = context,
+                                title = "Verifikasi Ganti Kode Perangkat",
+                                subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat motor.",
+                                negativeButtonText = "Pakai Kunci Aplikasi",
+                                onNegativeButton = { showSerialAuthGate = true },
+                                onSuccess = {
+                                    val pending = motorPendingSerialAuth
+                                    motorPendingSerialAuth = null
+                                    if (pending != null) commitSave(pending)
+                                },
+                                onError = { showSerialAuthGate = true }
+                            )
+                        }
+                        hasPinOrPattern -> {
+                            showSerialAuthGate = true
+                        }
+                        canUseDeviceBiometric -> {
+                            com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
+                                context = context,
+                                title = "Verifikasi Ganti Kode Perangkat",
+                                subtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat motor.",
+                                onSuccess = {
+                                    val pending = motorPendingSerialAuth
+                                    motorPendingSerialAuth = null
+                                    if (pending != null) commitSave(pending)
+                                },
+                                onError = { msg ->
+                                    val cancelled = motorPendingSerialAuth
+                                    motorPendingSerialAuth = null
+                                    if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoPath) {
+                                        com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
+                                    }
+                                    if (msg.isNotBlank()) {
+                                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
+                        }
+                        else -> {
+                            showSerialAuthGate = true
+                        }
                     }
                 } else {
-                    onSaveMotor(motor, true)
+                    commitSave(motor)
                 }
             },
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock
@@ -264,6 +300,7 @@ fun PilihMotorScreen(
     }
 
     if (showSerialAuthGate && motorPendingSerialAuth != null) {
+        val oldPhotoForPending = editingMotor?.photoPath.orEmpty()
         OwnerSecurityAuthGateDialog(
             featureName = "Penggantian Kode Perangkat",
             actionButtonLabel = "Verifikasi & Simpan",
@@ -278,15 +315,28 @@ fun PilihMotorScreen(
                 val pending = motorPendingSerialAuth
                 motorPendingSerialAuth = null
                 showSerialAuthGate = false
-                if (pending != null) onSaveMotor(pending, true)
+                if (pending != null) {
+                    if (oldPhotoForPending.isNotBlank() && oldPhotoForPending != pending.photoPath) {
+                        com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(oldPhotoForPending)
+                    }
+                    onSaveMotor(pending, true)
+                }
             },
             onOpenPinSettings = {
+                val cancelled = motorPendingSerialAuth
                 motorPendingSerialAuth = null
                 showSerialAuthGate = false
+                if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoForPending) {
+                    com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
+                }
             },
             onDismiss = {
+                val cancelled = motorPendingSerialAuth
                 motorPendingSerialAuth = null
                 showSerialAuthGate = false
+                if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoForPending) {
+                    com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
+                }
             }
         )
     }

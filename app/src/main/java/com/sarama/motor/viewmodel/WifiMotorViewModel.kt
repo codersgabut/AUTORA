@@ -52,6 +52,7 @@ class WifiMotorViewModel(
     internal var rfRefreshJob: Job? = null
     private var starterRestartHoldJob: Job? = null
     @Volatile internal var rfStateGeneration = 0L
+    @Volatile internal var sessionGeneration = 0L
     @Volatile internal var activeCommandCount = 0
     @Volatile internal var lastWsStatusPushAtMs = 0L
     @Volatile internal var ignitionSeq = 0L
@@ -453,10 +454,21 @@ class WifiMotorViewModel(
                     if (!liveNet.hasLocalLan) {
                         stopAutoReconnectLoop()
                         repository.suspendWebSocketForNetworkLoss("Hotspot / WiFi nonaktif")
-                        handleConfirmedDisconnect(
-                            networkDropped = true,
-                            settings = repository.getSettingsOnce()
-                        )
+                        if (repository.isBleConnectedAndAuthed()) {
+                            transientState.update {
+                                it.copy(
+                                    isModuleConnected = true,
+                                    isBleActive = true,
+                                    isWebSocketConnected = false,
+                                    isWebSocketReconnecting = false
+                                )
+                            }
+                        } else {
+                            handleConfirmedDisconnect(
+                                networkDropped = true,
+                                settings = repository.getSettingsOnce()
+                            )
+                        }
                     }
                 }
             }
@@ -937,6 +949,7 @@ class WifiMotorViewModel(
         rfRefreshJob?.cancel()
         rfRefreshJob = null
         rfStateGeneration++
+        sessionGeneration++
         warmUpJob?.cancel()
         warmUpJob = null
         warmUpEndElapsedMs = 0L
@@ -966,11 +979,13 @@ class WifiMotorViewModel(
         transientState.update {
             it.copy(
                 isModuleConnected = false,
+                isBleActive = false,
                 isWebSocketConnected = false,
                 isWebSocketReconnecting = false,
                 wsReconnectAttempt = 0,
                 moduleRssi = null,
                 moduleBatteryVolts = null,
+                moduleCrankMinVolts = null,
                 moduleTempC = null,
                 lastCommandLatencyMs = null,
                 ignitionOn = false,

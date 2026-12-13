@@ -286,6 +286,7 @@ void updateTimersAndSafety(unsigned long now) {
   if (starterPreDelayActive && (elapsedSince(now, starterPreDelayMs) >= BYPASS_PRE_STARTER_MS)) {
     starterPreDelayActive = false;
     if (kontakOn && isAppWifiControlAllowed()) {
+      recordStarterCrankAttempt(now);
       starterOn = true;
       engineStartedInCycle = true;
       starterStartMs = now;
@@ -513,57 +514,56 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
               broadcastWsStatus();
             }
           }
-          return;
-        }
-
-        // --- MODE AMAN / SESI SMARTKEY (FITUR 3X CEPAT TERPROTEKSI) ---
-        if (starterLastReleaseMs == 0 || elapsedSince(now, starterLastReleaseMs) > STARTER_CLICK_GAP_MS) {
-          starterClickCount = 1;
         } else {
-          starterClickCount++;
-        }
+          // --- MODE AMAN / SESI SMARTKEY (FITUR 3X CEPAT TERPROTEKSI) ---
+          if (starterLastReleaseMs == 0 || elapsedSince(now, starterLastReleaseMs) > STARTER_CLICK_GAP_MS) {
+            starterClickCount = 1;
+          } else {
+            starterClickCount++;
+          }
 
-        Serial.print(F("[SMARTKEY_STARTER] Ketukan ke-"));
-        Serial.print(starterClickCount);
-        Serial.print(F(" | Kontak: "));
-        Serial.println(kontakOn ? F("ON") : F("OFF"));
+          Serial.print(F("[SMARTKEY_STARTER] Ketukan ke-"));
+          Serial.print(starterClickCount);
+          Serial.print(F(" | Kontak: "));
+          Serial.println(kontakOn ? F("ON") : F("OFF"));
 
-        // KASUS 1: KONTAK MASIH OFF (DI MODE AMAN) -> 3x Cepat untuk Nyalakan Kontak
-        if (!kontakOn) {
-          if (starterClickCount >= 3) {
-            starterClickCount = 0;
-            starterLastReleaseMs = 0;
+          // KASUS 1: KONTAK MASIH OFF (DI MODE AMAN) -> 3x Cepat untuk Nyalakan Kontak
+          if (!kontakOn) {
+            if (starterClickCount >= 3) {
+              starterClickCount = 0;
+              starterLastReleaseMs = 0;
 
-            // OPSI 2 TERPROTEKSI: Wajib ada HP Pemilik DEKAT motor (Hotspot tersambung + RSSI >= -78 dBm) atau Remote RF
-            int currentRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
-            bool phoneNearby = (WiFi.status() == WL_CONNECTED) &&
-                               (currentRssi < 0) &&
-                               (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
-            bool isAuthorized = phoneNearby || bleClientAuthed || rfAuthorizedStart;
+              // OPSI 2 TERPROTEKSI: Wajib ada HP Pemilik DEKAT motor (Hotspot tersambung + RSSI >= -78 dBm) atau Remote RF
+              int currentRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
+              bool phoneNearby = (WiFi.status() == WL_CONNECTED) &&
+                                 (currentRssi < 0) &&
+                                 (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
+              bool isAuthorized = phoneNearby || bleClientAuthed || rfAuthorizedStart;
 
-            if (isAuthorized) {
-              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
-              actionKontakOnFromSmartStarter();
-            } else {
-              Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
-              Serial.print(currentRssi);
-              Serial.println(F(" dBm)!"));
-              forceBeepCount(3); // 3x beep peringatan akses ditolak
+              if (isAuthorized) {
+                Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
+                actionKontakOnFromSmartStarter();
+              } else {
+                Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
+                Serial.print(currentRssi);
+                Serial.println(F(" dBm)!"));
+                forceBeepCount(3); // 3x beep peringatan akses ditolak
+              }
             }
           }
-        }
-        // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
-        else if (smartKeyStarterActive) {
-          // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
-          // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
-          if (starterClickCount >= 3) {
-            starterClickCount = 0;
-            starterLastReleaseMs = 0;
-            Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
-            if (starterOn) {
-              stopStarterOutputKeepKontak();
+          // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
+          else if (smartKeyStarterActive) {
+            // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
+            // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
+            if (starterClickCount >= 3) {
+              starterClickCount = 0;
+              starterLastReleaseMs = 0;
+              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
+              if (starterOn) {
+                stopStarterOutputKeepKontak();
+              }
+              actionMatikanFromSmartStarter();
             }
-            actionMatikanFromSmartStarter();
           }
         }
       } else {
@@ -597,7 +597,12 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       bool pumpPrimed = (kontakTurnedOnAtMs == 0) || (elapsedSince(now, kontakTurnedOnAtMs) >= smartPumpWaitMs);
       unsigned long requiredHoldMs = engineStartedInCycle ? STARTER_RESTART_HOLD_MS : STARTER_CRANK_HOLD_MS;
       if (pumpPrimed && elapsedSince(now, starterLastPressMs) >= requiredHoldMs) {
-        if (engineRunningDetectedByVolt || cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+        float liveV = readBatteryVoltageV();
+        if (engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {
+          if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+            engineRunningDetectedByVolt = true;
+            engineStartedInCycle = true;
+          }
           Serial.println(F("[SMARTKEY_STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
           starterClickCount = 0;
           forceBeepCount(2);

@@ -52,24 +52,49 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                     it.copy(connectionState = ConnectionBannerState.Sending("Menghidupkan mesin untuk pemanasan $safeMinutes menit..."))
                 }
                 val nativeWarmupRes = repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
+                val shouldFallbackToStart = nativeWarmupRes is MotorCommandResult.Failure &&
+                    (nativeWarmupRes.statusCode == 404 || nativeWarmupRes.statusCode == 0)
                 val startResult = if (nativeWarmupRes is MotorCommandResult.Success) {
                     nativeWarmupRes
-                } else {
+                } else if (shouldFallbackToStart) {
                     // Fallback aman untuk firmware lama yang belum mendukung mesin/pemanasan
                     repository.executeAction(action = startAction)
+                } else {
+                    nativeWarmupRes
                 }
                 when (startResult) {
                     is MotorCommandResult.Failure -> {
-                        transientState.update {
-                            it.copy(
-                                isModuleConnected = false,
-                                isWebSocketConnected = false,
-                                connectionState = ConnectionBannerState.Offline(startResult.message)
-                            )
+                        val isSafetyReject = startResult.statusCode == 400 || startResult.statusCode == 409
+                        if (isSafetyReject) {
+                            transientState.update {
+                                it.copy(
+                                    connectionState = ConnectionBannerState.Online(
+                                        message = startResult.message,
+                                        latencyMs = startResult.latencyMs
+                                    )
+                                )
+                            }
+                            emitCommandFeedback(message = startResult.message, isError = true)
+                        } else {
+                            transientState.update {
+                                it.copy(
+                                    isModuleConnected = false,
+                                    isWebSocketConnected = false,
+                                    connectionState = ConnectionBannerState.Offline(startResult.message)
+                                )
+                            }
                         }
                         return@launch
                     }
                     is MotorCommandResult.Success -> {
+                        if (startResult.parsedStatus != null && !startResult.parsedStatus.ignitionOn) {
+                            applyParsedStatus(startResult.parsedStatus, startResult.latencyMs, "Pemanasan belum dimulai")
+                            emitCommandFeedback(
+                                message = "Mesin belum dapat dihidupkan — periksa Mode Aman atau tunggu jeda pendinginan starter.",
+                                isError = true
+                            )
+                            return@launch
+                        }
                         engineStartedInCycle = true
                         applyParsedStatus(startResult.parsedStatus, startResult.latencyMs, "Pemanasan $safeMinutes menit dimulai")
                         transientState.update { current ->

@@ -253,8 +253,7 @@ internal class WifiMotorCommandRunner(
 ) {
     private val moduleCommandMutex = Mutex()
 
-    @Volatile
-    private var directStartInFlight: Boolean = false
+    private val directStartInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun isCommandPipelineBusy(): Boolean = moduleCommandMutex.isLocked
 
@@ -321,7 +320,10 @@ internal class WifiMotorCommandRunner(
         ) {
             liveSnapshot.value = liveSnapshot.value.copy(engineStartedInCycle = false)
         }
-        if (action == MotorAction.DIRECT_START || action == MotorAction.CAR_ENGINE_START) {
+        if (action == MotorAction.DIRECT_START ||
+            action == MotorAction.ENGINE_START ||
+            action == MotorAction.CAR_ENGINE_START
+        ) {
             return executeSafeDirectStart(
                 action = action,
                 triggerHaptic = triggerHaptic,
@@ -353,10 +355,9 @@ internal class WifiMotorCommandRunner(
         allowMdnsFallback: Boolean,
         overrideSerial: String?
     ): MotorCommandResult {
-        if (directStartInFlight) {
+        if (!directStartInFlight.compareAndSet(false, true)) {
             return MotorCommandResult.Failure("Proses menghidupkan mesin sedang berjalan.")
         }
-        directStartInFlight = true
         try {
             return executeSingleAction(
                 action = action,
@@ -368,7 +369,7 @@ internal class WifiMotorCommandRunner(
                 overrideSerial = overrideSerial
             )
         } finally {
-            directStartInFlight = false
+            directStartInFlight.set(false)
         }
     }
 

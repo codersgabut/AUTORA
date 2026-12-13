@@ -327,6 +327,7 @@ class WifiMotorRepository(
         }
         webSocketClient.updateSerial(cleanSerial)
         webSocketClient.disconnect("Motor switched", clearTarget = false)
+        bleClient.disconnect()
         _liveSnapshot.value = LiveMotorButtonSnapshot()
         refreshWidgets()
     }
@@ -375,6 +376,7 @@ class WifiMotorRepository(
                 )
                 webSocketClient.updateSerial(cleanMotor.serialNumber)
                 webSocketClient.disconnect("Motor serial updated", clearTarget = false)
+                bleClient.disconnect()
             }
         }
         refreshWidgets()
@@ -409,12 +411,14 @@ class WifiMotorRepository(
                 )
                 webSocketClient.updateSerial(cleanSerial)
                 webSocketClient.disconnect("Motor deleted", clearTarget = false)
+                bleClient.disconnect()
                 _liveSnapshot.value = LiveMotorButtonSnapshot()
             } else {
                 settingsStore.updateDeviceSerial("")
                 cachedSettings = cachedSettings?.copy(deviceSerial = "")
                 webSocketClient.updateSerial("")
                 webSocketClient.disconnect("All motors deleted", clearTarget = true)
+                bleClient.disconnect()
                 _liveSnapshot.value = LiveMotorButtonSnapshot()
             }
         } else {
@@ -457,6 +461,7 @@ class WifiMotorRepository(
         }
         webSocketClient.updateSerial(clean)
         webSocketClient.disconnect("Serial changed", clearTarget = false)
+        bleClient.disconnect()
     }
 
     suspend fun updateAppPin(pin: String, requireOnLaunch: Boolean) {

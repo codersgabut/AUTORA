@@ -355,10 +355,12 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     bool isSameCmd = (lastMotorWsCmd[0] != '\0') && cmd.equalsIgnoreCase(lastMotorWsCmd);
     if (isSameCmd && lastMotorWsCmdMs != 0UL && (unsigned long)(now - lastMotorWsCmdMs) < 100UL) {
       if (fromWebSocket) sendWsStatusTo(wsClientNum, ackId);
+      else notifyBleStatus();
       return true; // Debounce per-perintah identik (100ms) tanpa menahan tombol berbeda
     }
     if ((dsPhase != DS_IDLE || starterPreDelayActive) && !cmd.equalsIgnoreCase("pencarian/bunyi")) {
       if (fromWebSocket) sendWsStatusTo(wsClientNum, ackId);
+      else notifyBleStatus();
       return true; // Transisi starter sedang berjalan (senyap)
     }
     copySafeCString(lastMotorWsCmd, sizeof(lastMotorWsCmd), cmd.c_str());
@@ -395,8 +397,8 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     actionPemanasanStart(durMs);
   }
   else if (cmd.equalsIgnoreCase("pencarian/bunyi"))        { actionCariMotor(); }
-  else if (cmd.equalsIgnoreCase("wifi/on"))                { wakeWifiRadioOnDemand(millis()); }
-  else if (cmd.equalsIgnoreCase("wifi/off"))               { parkWifiRadioForBlePowerSave(); }
+  else if (cmd.equalsIgnoreCase("wifi/on"))                { wifiParkPending = false; wakeWifiRadioOnDemand(millis()); }
+  else if (cmd.equalsIgnoreCase("wifi/off"))               { wifiParkPending = true; wifiParkPendingAtMs = millis() + 80UL; }
   else if (startsWithIgnoreCase(cmd, "startercal ")) {
     String args = cmd.substring(11);
     args.trim();
@@ -442,6 +444,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     flushConfigNow();
     allRelaysOffSafe();
     if (fromWebSocket) sendWsStatusTo(wsClientNum, ackId);
+    else notifyBleStatus();
     sleepPending = true;
     sleepPendingAtMs = millis() + 80UL;
     return true;

@@ -369,7 +369,10 @@ void aksiBukaPintu() {
 }
 
 void aksiAcOn() {
-  if (cfg.modeAman) return;
+  if (cfg.modeAman) {
+    broadcastStatusAll();
+    return;
+  }
   acHidup         = true;
   alarmRemAktif   = false;
   alarmRemBunyi   = false;
@@ -396,7 +399,10 @@ void aksiAcOff() {
 }
 
 void aksiKontakOn() {
-  if (cfg.modeAman) return;
+  if (cfg.modeAman) {
+    broadcastStatusAll();
+    return;
+  }
   kontakHidup     = true;
   acHidup         = true;
   countPushNonRem = 2;
@@ -670,22 +676,29 @@ void eksekusiPerintah(String cmd) {
   }
 
   static unsigned long lastCarCmdMs = 0UL;
+  static char lastCarCmd[32] = "";
   unsigned long now = millis();
   bool isSafetyCmd = cmd.equalsIgnoreCase("mesin/stop") ||
                      cmd.equalsIgnoreCase("kontak/off") ||
+                     cmd.equalsIgnoreCase("starter/tekan") ||
                      cmd.equalsIgnoreCase("starter/lepas") ||
                      cmd.equalsIgnoreCase("keamanan/aman") ||
                      cmd.equalsIgnoreCase("pencarian/sirine/off") ||
                      cmd.equalsIgnoreCase("mesin/pemanasan/batal");
-  if (!isSafetyCmd && lastCarCmdMs != 0UL && (unsigned long)(now - lastCarCmdMs) < 350UL) {
-    broadcastStatusAll(); // Cooldown senyap (tanpa beep error/tabrakan relay)
-    return;
+  if (!isSafetyCmd) {
+    bool isSameCmd = (lastCarCmd[0] != '\0') && cmd.equalsIgnoreCase(lastCarCmd);
+    if (isSameCmd && lastCarCmdMs != 0UL && (unsigned long)(now - lastCarCmdMs) < 150UL) {
+      broadcastStatusAll(); // Debounce per-perintah identik (150ms) tanpa menahan tombol berbeda
+      return;
+    }
+    if (startState != START_IDLE) {
+      broadcastStatusAll(); // Transisi starter sedang aktif (senyap tanpa beep error)
+      return;
+    }
+    strncpy(lastCarCmd, cmd.c_str(), sizeof(lastCarCmd) - 1);
+    lastCarCmd[sizeof(lastCarCmd) - 1] = '\0';
+    lastCarCmdMs = now;
   }
-  if (!isSafetyCmd && startState != START_IDLE) {
-    broadcastStatusAll(); // Transisi starter sedang aktif (senyap tanpa beep error)
-    return;
-  }
-  lastCarCmdMs = now;
 
   if      (cmd.equalsIgnoreCase("pintu/kunci"))             { aksiKunciPintu(); }
   else if (cmd.equalsIgnoreCase("pintu/buka"))              { aksiBukaPintu(); }
@@ -717,7 +730,16 @@ void eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("lampu/sein/on"))           { hazardAktif = true; seinTimer = millis(); setRelayPin(PIN_SEIN, true); seinSedangNyala = true; broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("lampu/sein/off"))          { hazardAktif = false; seinSisaKedip = 0; setRelayPin(PIN_SEIN, false); seinSedangNyala = false; broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("lampu/hazard"))            { hazardAktif = !hazardAktif; seinTimer = millis(); setRelayPin(PIN_SEIN, hazardAktif); seinSedangNyala = hazardAktif; broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("keamanan/aman"))           { setModeAman(true); aksiKunciPintu(); }
+  else if (cmd.equalsIgnoreCase("keamanan/aman")) {
+    setModeAman(true);
+    if (kontakHidup || mesinHidup || acHidup || startState != START_IDLE) {
+      int8_t savedClient = wsActiveReplyClient;
+      wsActiveReplyClient = -1;
+      aksiMatikanMesin(false);
+      wsActiveReplyClient = savedClient;
+    }
+    aksiKunciPintu();
+  }
   else if (cmd.equalsIgnoreCase("keamanan/normal"))         { setModeAman(false); aksiBukaPintu(); }
   else if (cmd.equalsIgnoreCase("pencarian/sirine/on"))     { disarmCarBuzCutoff(); buzSisaBip = 0; buzSedangNyala = false; sirineManualAktif = true; sirineManualStartMs = millis(); setRelayPin(PIN_BUZZER, true); buzCutoffTicker.once_ms(SIRINE_MANUAL_MAX_MS, onCarBuzCutoffTimer); kedipSein(3); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("pencarian/sirine/off"))    { disarmCarBuzCutoff(); sirineManualAktif = false; setRelayPin(PIN_BUZZER, false); buzSisaBip = 0; buzSedangNyala = false; alarmPintuAktif = false; alarmRemAktif = false; alarmRemBunyi = false; if (!hazardAktif) setRelayPin(PIN_SEIN, false); broadcastStatusAll(); }
@@ -752,7 +774,9 @@ void eksekusiPerintah(String cmd) {
       saveConfig();
       flushConfigNow();
       bip(1, 90, 0);
-      broadcastStatusAll();
     }
+    broadcastStatusAll();
+  } else {
+    broadcastStatusAll();
   }
 }

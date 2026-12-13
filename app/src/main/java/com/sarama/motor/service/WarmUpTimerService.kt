@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -53,6 +54,10 @@ class WarmUpTimerService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var countdownJob: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    @Volatile
+    private var serviceGeneration: Long = 0L
 
     @Volatile
     private var endElapsedMs: Long = 0L
@@ -89,7 +94,9 @@ class WarmUpTimerService : Service() {
                 if (_state.value.isRunning && endElapsedMs > 0L) {
                     endElapsedMs += extraSec * 1000L
                     totalSeconds += extraSec
-                    val remSec = ((endElapsedMs - SystemClock.elapsedRealtime() + 999L) / 1000L)
+                    val remMs = (endElapsedMs - SystemClock.elapsedRealtime()).coerceAtLeast(1000L)
+                    acquireWakeLock(remMs + 30_000L)
+                    val remSec = ((remMs + 999L) / 1000L)
                         .toInt()
                         .coerceAtLeast(1)
                     val updated = WarmUpTimerState(
@@ -103,16 +110,37 @@ class WarmUpTimerService : Service() {
                 }
             }
             ACTION_CANCEL_KEEP_RUNNING -> {
-                stopCountdownAndSelf()
+                val myGen = ++serviceGeneration
+                val cancelFirmware = intent.getBooleanExtra(EXTRA_CANCEL_FIRMWARE, false)
+                if (cancelFirmware) {
+                    val currentCarMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, isCarMode)
+                    countdownJob?.cancel()
+                    countdownJob = null
+                    endElapsedMs = 0L
+                    _state.value = WarmUpTimerState()
+                    serviceScope.launch {
+                        try {
+                            val cancelAction = if (currentCarMode) MotorAction.CAR_WARMUP_CANCEL else MotorAction.WARMUP_CANCEL
+                            runCatching { repository.executeAction(action = cancelAction, triggerHaptic = false) }
+                        } finally {
+                            if (serviceGeneration == myGen) {
+                                stopForegroundAndSelf()
+                            }
+                        }
+                    }
+                } else {
+                    stopCountdownAndSelf()
+                }
             }
             ACTION_STOP_AND_SHUTDOWN -> {
+                val myGen = ++serviceGeneration
                 countdownJob?.cancel()
                 countdownJob = null
                 endElapsedMs = 0L
                 val currentName = intent.getStringExtra(EXTRA_MOTOR_NAME)?.takeIf { it.isNotBlank() } ?: motorName
                 val currentCarMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, isCarMode)
                 _state.value = WarmUpTimerState()
-                startForegroundCompat(
+                val fgOk = startForegroundCompat(
                     buildNotification(
                         WarmUpTimerState(
                             isRunning = false,
@@ -122,11 +150,20 @@ class WarmUpTimerService : Service() {
                         )
                     )
                 )
+                acquireWakeLock(20_000L)
                 serviceScope.launch {
                     try {
                         executeAutoShutdown(currentName, currentCarMode, notifyFinished = false)
                     } finally {
-                        stopForegroundAndSelf()
+                        if (serviceGeneration == myGen) {
+                            if (fgOk) {
+                                stopForegroundAndSelf()
+                            } else {
+                                isStartPendingOrRunning.set(false)
+                                releaseWakeLock()
+                                stopSelf()
+                            }
+                        }
                     }
                 }
             }
@@ -140,15 +177,18 @@ class WarmUpTimerService : Service() {
     }
 
     override fun onDestroy() {
+        isStartPendingOrRunning.set(false)
         countdownJob?.cancel()
         countdownJob = null
         endElapsedMs = 0L
         _state.value = WarmUpTimerState()
+        releaseWakeLock()
         serviceScope.cancel()
         super.onDestroy()
     }
 
     private fun startCountdown(durationSeconds: Int, name: String, carMode: Boolean) {
+        val myGen = ++serviceGeneration
         countdownJob?.cancel()
         motorName = name
         isCarMode = carMode
@@ -162,10 +202,18 @@ class WarmUpTimerService : Service() {
             motorName = motorName
         )
         _state.value = initial
-        startForegroundCompat(buildNotification(initial))
+        if (!startForegroundCompat(buildNotification(initial))) {
+            isStartPendingOrRunning.set(false)
+            endElapsedMs = 0L
+            _state.value = WarmUpTimerState()
+            releaseWakeLock()
+            stopSelf()
+            return
+        }
+        acquireWakeLock(durationSeconds * 1000L + 30_000L)
 
         countdownJob = serviceScope.launch {
-            while (isActive && _state.value.isRunning) {
+            while (isActive && _state.value.isRunning && serviceGeneration == myGen) {
                 val remainingMs = endElapsedMs - SystemClock.elapsedRealtime()
                 val nextRemSec = ((remainingMs + 999L) / 1000L).toInt().coerceAtLeast(0)
                 val current = _state.value
@@ -178,14 +226,19 @@ class WarmUpTimerService : Service() {
                 delay(minOf(1000L, remainingMs.coerceAtLeast(100L)))
             }
 
-            if (!isActive || !_state.value.isRunning) return@launch
+            if (!isActive || !_state.value.isRunning || serviceGeneration != myGen) return@launch
 
             val finishedName = motorName
             val finishedCarMode = isCarMode
             endElapsedMs = 0L
             _state.value = WarmUpTimerState()
-            executeAutoShutdown(finishedName, finishedCarMode, notifyFinished = true)
-            stopForegroundAndSelf()
+            try {
+                executeAutoShutdown(finishedName, finishedCarMode, notifyFinished = true)
+            } finally {
+                if (serviceGeneration == myGen) {
+                    stopForegroundAndSelf()
+                }
+            }
         }
     }
 
@@ -225,6 +278,8 @@ class WarmUpTimerService : Service() {
     }
 
     private fun stopForegroundAndSelf() {
+        isStartPendingOrRunning.set(false)
+        releaseWakeLock()
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {
@@ -232,15 +287,42 @@ class WarmUpTimerService : Service() {
         stopSelf()
     }
 
-    private fun startForegroundCompat(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+    private fun acquireWakeLock(timeoutMs: Long) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            val wl = wakeLock ?: pm.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "SaramaMotor:WarmUpTimerWakeLock"
+            ).apply {
+                setReferenceCounted(false)
+                wakeLock = this
+            }
+            wl.acquire(timeoutMs.coerceIn(15_000L, 45 * 60 * 1000L))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            wakeLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun startForegroundCompat(notification: Notification): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -289,6 +371,8 @@ class WarmUpTimerService : Service() {
 
         val keepRunningIntent = Intent(this, WarmUpTimerService::class.java).apply {
             action = ACTION_CANCEL_KEEP_RUNNING
+            putExtra(EXTRA_CANCEL_FIRMWARE, true)
+            putExtra(EXTRA_IS_CAR_MODE, isCarMode)
         }
         val keepRunningPending = PendingIntent.getService(
             this,
@@ -317,7 +401,7 @@ class WarmUpTimerService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "bikora_warmup_timer"
-        private const val NOTIFICATION_ID = 4203
+        private const val NOTIFICATION_ID = 4207
         private const val REQ_OPEN_APP = 42031
         private const val REQ_SHUTDOWN = 42032
         private const val REQ_KEEP_RUNNING = 42033
@@ -331,6 +415,7 @@ class WarmUpTimerService : Service() {
         private const val EXTRA_EXTRA_SECONDS = "extra_extra_seconds"
         private const val EXTRA_MOTOR_NAME = "extra_motor_name"
         private const val EXTRA_IS_CAR_MODE = "extra_is_car_mode"
+        private const val EXTRA_CANCEL_FIRMWARE = "extra_cancel_firmware"
 
         private val _state = MutableStateFlow(WarmUpTimerState())
         val state: StateFlow<WarmUpTimerState> = _state.asStateFlow()
@@ -338,11 +423,14 @@ class WarmUpTimerService : Service() {
         private val _completionEvents = MutableSharedFlow<WarmUpCompletionEvent>(extraBufferCapacity = 4)
         val completionEvents: SharedFlow<WarmUpCompletionEvent> = _completionEvents.asSharedFlow()
 
+        private val isStartPendingOrRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
         @Volatile
         private var lastIsCarMode: Boolean = false
 
         fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean) {
             lastIsCarMode = isCarMode
+            isStartPendingOrRunning.set(true)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DURATION_SECONDS, durationSeconds)
@@ -352,11 +440,12 @@ class WarmUpTimerService : Service() {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (_: Exception) {
+                isStartPendingOrRunning.set(false)
             }
         }
 
         fun extend(context: Context, extraSeconds: Int) {
-            if (!_state.value.isRunning) return
+            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_EXTEND
                 putExtra(EXTRA_EXTRA_SECONDS, extraSeconds)
@@ -368,7 +457,8 @@ class WarmUpTimerService : Service() {
         }
 
         fun cancelKeepRunning(context: Context) {
-            if (!_state.value.isRunning) return
+            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
+            isStartPendingOrRunning.set(false)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_CANCEL_KEEP_RUNNING
             }
@@ -379,7 +469,8 @@ class WarmUpTimerService : Service() {
         }
 
         fun stopAndShutdown(context: Context) {
-            if (!_state.value.isRunning) return
+            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
+            isStartPendingOrRunning.set(false)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_STOP_AND_SHUTDOWN
                 putExtra(EXTRA_IS_CAR_MODE, lastIsCarMode)

@@ -1,7 +1,25 @@
 package com.sarama.motor.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -24,9 +43,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,13 +63,38 @@ import com.sarama.motor.data.VehicleMode
 import com.sarama.motor.ui.components.LowBatterySafeguardBanner
 import com.sarama.motor.ui.components.WalkAwayAlertBanner
 import com.sarama.motor.ui.theme.ChakraPetchFamily
+import com.sarama.motor.ui.theme.isCockpitDarkTheme
 import com.sarama.motor.viewmodel.WifiMotorUiState
 
-private val OverlayBannerShape = RoundedCornerShape(18.dp)
+private val OverlayBannerShape = RoundedCornerShape(20.dp)
+
+private fun overlayEnterTransition() =
+    slideInVertically(
+        initialOffsetY = { -it / 2 },
+        animationSpec = spring(
+            dampingRatio = 0.78f,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    ) + scaleIn(
+        initialScale = 0.94f,
+        animationSpec = spring(
+            dampingRatio = 0.80f,
+            stiffness = Spring.StiffnessMedium
+        )
+    ) + fadeIn(animationSpec = tween(220)) + expandVertically(expandFrom = Alignment.Top)
+
+private fun overlayExitTransition() =
+    slideOutVertically(
+        targetOffsetY = { -it / 2 },
+        animationSpec = tween(180, easing = FastOutSlowInEasing)
+    ) + scaleOut(
+        targetScale = 0.95f,
+        animationSpec = tween(180)
+    ) + fadeOut(animationSpec = tween(160)) + shrinkVertically(shrinkTowards = Alignment.Top)
 
 /**
- * Modular floating overlay stack positioned on top of the cockpit so alert, warm-up,
- * update, and setup banners NEVER push cockpit buttons or the bottom utility dock.
+ * Modular floating overlay stack positioned on top of the cockpit with spring entrance/exit
+ * animations so alert, warm-up, update, and setup banners NEVER push cockpit buttons or bottom dock.
  */
 @Composable
 internal fun CockpitFloatingOverlayStack(
@@ -75,16 +126,14 @@ internal fun CockpitFloatingOverlayStack(
     val showAppUpdate = availableUpdate != null && !uiState.appUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured
 
-    val hasAnyOverlay = showWarmUp ||
-        showHardwareMismatch ||
-        showMissingProfile ||
-        showLowBattery ||
-        showWalkAway ||
-        showAlarmVibration ||
-        showAppUpdate ||
-        showMissingSerial
-
-    if (!hasAnyOverlay) return
+    var lastAlarmAlert by remember { mutableStateOf("") }
+    if (uiState.alarmVibrationAlert != null) lastAlarmAlert = uiState.alarmVibrationAlert
+    var lastLowBatteryAlert by remember { mutableStateOf("") }
+    if (uiState.lowBatteryAlertMessage != null) lastLowBatteryAlert = uiState.lowBatteryAlertMessage
+    var lastWalkAwayAlert by remember { mutableStateOf("") }
+    if (uiState.walkAwayAlertMessage != null) lastWalkAwayAlert = uiState.walkAwayAlertMessage
+    var lastUpdateVersion by remember { mutableStateOf("") }
+    if (availableUpdate != null) lastUpdateVersion = availableUpdate.normalizedVersion
 
     Column(
         modifier = modifier
@@ -93,9 +142,14 @@ internal fun CockpitFloatingOverlayStack(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (showAlarmVibration) {
+        AnimatedVisibility(
+            visible = showAlarmVibration,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_alarm_vibration"
+        ) {
             VibrationAlertBanner(
-                message = uiState.alarmVibrationAlert.orEmpty(),
+                message = lastAlarmAlert,
                 onLockAman = {
                     onDismissAlarmAlert()
                     onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
@@ -104,7 +158,12 @@ internal fun CockpitFloatingOverlayStack(
             )
         }
 
-        if (showWarmUp) {
+        AnimatedVisibility(
+            visible = showWarmUp,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_warmup_active"
+        ) {
             ActiveWarmUpCard(
                 warmUpState = uiState.warmUpTimer,
                 onExtendWarmUp = onExtendWarmUp,
@@ -114,43 +173,75 @@ internal fun CockpitFloatingOverlayStack(
             )
         }
 
-        if (showHardwareMismatch) {
+        AnimatedVisibility(
+            visible = showHardwareMismatch,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_hardware_mismatch"
+        ) {
             HardwareMismatchOverlayBanner(
                 hwIsCar = uiState.connectedHardwareIsCar == true,
                 onSwitchMode = { targetMode -> onSelectVehicleMode(targetMode) }
             )
-        } else if (showMissingProfile) {
+        }
+
+        AnimatedVisibility(
+            visible = showMissingProfile,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_missing_profile"
+        ) {
             MissingGarageProfileOverlayBanner(
                 isCarMode = uiState.isCarMode,
                 onOpenMotorsScreen = onOpenMotorsScreen
             )
         }
 
-        if (showLowBattery) {
+        AnimatedVisibility(
+            visible = showLowBattery,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_low_battery"
+        ) {
             LowBatterySafeguardBanner(
-                message = uiState.lowBatteryAlertMessage.orEmpty(),
+                message = lastLowBatteryAlert,
                 onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                 onDismiss = onDismissLowBatteryAlert,
                 hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
             )
         }
 
-        if (showWalkAway) {
+        AnimatedVisibility(
+            visible = showWalkAway,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_walk_away"
+        ) {
             WalkAwayAlertBanner(
-                message = uiState.walkAwayAlertMessage.orEmpty(),
+                message = lastWalkAwayAlert,
                 onDismiss = onDismissWalkAwayAlert
             )
         }
 
-        if (showAppUpdate && availableUpdate != null) {
+        AnimatedVisibility(
+            visible = showAppUpdate,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_app_update"
+        ) {
             AppUpdateOverlayBanner(
-                normalizedVersion = availableUpdate.normalizedVersion,
+                normalizedVersion = lastUpdateVersion,
                 onOpenSheet = onOpenAppUpdateSheet,
                 onDismiss = onDismissAppUpdateBanner
             )
         }
 
-        if (showMissingSerial) {
+        AnimatedVisibility(
+            visible = showMissingSerial,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_missing_serial"
+        ) {
             MissingSerialOverlayBanner(
                 isCarMode = uiState.isCarMode,
                 onOpenSerialScreen = onOpenSerialScreen
@@ -165,11 +256,30 @@ internal fun HardwareMismatchOverlayBanner(
     onSwitchMode: (VehicleMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isCockpitDarkTheme()
     val targetMode = if (hwIsCar) VehicleMode.CAR else VehicleMode.MOTOR
+    val alertAccent = MaterialTheme.colorScheme.error
+    val infiniteTransition = rememberInfiniteTransition(label = "mismatch_pulse")
+    val dotScale by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.25f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "mismatch_dot_scale"
+    )
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(listOf(Color(0xF5220D14), Color(0xF5150A11)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFAFFF5F5), Color(0xFAFFEBEE)))
+    }
+    val textColor = if (isDark) Color(0xFFFFB4AB) else Color(0xFF93000A)
+
     Surface(
         shape = OverlayBannerShape,
-        color = MaterialTheme.colorScheme.errorContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.2.dp, alertAccent.copy(alpha = 0.65f)),
         modifier = modifier
             .fillMaxWidth()
             .clickable { onSwitchMode(targetMode) }
@@ -177,10 +287,18 @@ internal fun HardwareMismatchOverlayBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .background(bgBrush)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .scale(dotScale)
+                    .clip(CircleShape)
+                    .background(alertAccent)
+            )
             Text(
                 text = if (hwIsCar) {
                     "Modul Mobil terhubung • Tombol Motor diblokir"
@@ -188,9 +306,9 @@ internal fun HardwareMismatchOverlayBanner(
                     "Modul Motor terhubung • Tombol Mobil diblokir"
                 },
                 fontFamily = ChakraPetchFamily,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -198,15 +316,15 @@ internal fun HardwareMismatchOverlayBanner(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(MaterialTheme.colorScheme.error)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .background(alertAccent)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = if (hwIsCar) "KE MOBIL" else "KE MOTOR",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onError
+                    color = Color.White
                 )
             }
         }
@@ -219,11 +337,20 @@ internal fun MissingGarageProfileOverlayBanner(
     onOpenMotorsScreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isCockpitDarkTheme()
+    val accent = MaterialTheme.colorScheme.primary
     val targetLabel = if (isCarMode) "mobil" else "motor"
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(listOf(Color(0xF50E1B2B), Color(0xF50A1422)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAF0F6FD)))
+    }
+    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+
     Surface(
         shape = OverlayBannerShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.48f)),
         modifier = modifier
             .fillMaxWidth()
             .testTag("banner_missing_garage_profile")
@@ -232,16 +359,17 @@ internal fun MissingGarageProfileOverlayBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .background(bgBrush)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = "Belum ada profil $targetLabel di Garasi",
                 fontFamily = ChakraPetchFamily,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = inkPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -249,8 +377,8 @@ internal fun MissingGarageProfileOverlayBanner(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .background(accent)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = "+ Tambah",
@@ -271,10 +399,20 @@ internal fun AppUpdateOverlayBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isCockpitDarkTheme()
+    val accent = MaterialTheme.colorScheme.secondary
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(listOf(Color(0xF5101D2D), Color(0xF50B1522)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAF2F8FC)))
+    }
+    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+    val inkMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+
     Surface(
         shape = OverlayBannerShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.50f)),
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -284,38 +422,51 @@ internal fun AppUpdateOverlayBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .background(bgBrush)
+                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = "Pembaruan Aplikasi",
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f))
+                    .border(1.dp, accent.copy(alpha = 0.42f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = "Pembaruan Aplikasi",
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Pembaruan Aplikasi v$normalizedVersion",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                    color = inkPrimary
                 )
                 Text(
                     text = "Ketuk untuk unduh & pasang langsung di aplikasi",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                    color = inkMuted
                 )
             }
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(inkMuted.copy(alpha = if (isDark) 0.14f else 0.10f))
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Tutup info pembaruan",
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(16.dp)
+                    tint = inkMuted,
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -328,10 +479,20 @@ internal fun MissingSerialOverlayBanner(
     onOpenSerialScreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isCockpitDarkTheme()
+    val accent = MaterialTheme.colorScheme.primary
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(listOf(Color(0xF50F1C2C), Color(0xF50A1420)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAF0F6FD)))
+    }
+    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+    val inkMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+
     Surface(
         shape = OverlayBannerShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.50f)),
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -341,22 +502,32 @@ internal fun MissingSerialOverlayBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .background(bgBrush)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Key,
-                contentDescription = "Atur Kode Perangkat",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f))
+                    .border(1.dp, accent.copy(alpha = 0.42f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Key,
+                    contentDescription = "Atur Kode Perangkat",
+                    tint = accent,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Kode Perangkat Belum Diatur",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = inkPrimary
                 )
                 Text(
                     text = if (isCarMode) {
@@ -365,13 +536,13 @@ internal fun MissingSerialOverlayBanner(
                         "Ketuk untuk memasukkan Kode Perangkat motor"
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    color = inkMuted
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                tint = accent
             )
         }
     }

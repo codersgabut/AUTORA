@@ -244,11 +244,12 @@ fun SettingsHubScreen(
     }
 
     fun requestProtectedAccess(action: ProtectedSettingsAction) {
+        val hasPinOrPattern = settings.hasAppPin || settings.hasAppPattern
         val hasAppLock = settings.hasAnyAppLockCredential
-        val allowFingerprint = settings.fingerprintUnlockEnabled &&
-            BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+        val canUseDeviceBiometric = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+        val allowFingerprint = settings.fingerprintUnlockEnabled && canUseDeviceBiometric
         when {
-            hasAppLock && allowFingerprint -> {
+            hasPinOrPattern && allowFingerprint -> {
                 BiometricAuthHelper.authenticate(
                     context = context,
                     title = "Verifikasi ${action.featureName}",
@@ -258,6 +259,22 @@ fun SettingsHubScreen(
                     onNegativeButton = { pendingAuthAction = action },
                     onSuccess = { openProtectedAction(action) },
                     onError = { pendingAuthAction = action }
+                )
+            }
+            hasPinOrPattern -> {
+                pendingAuthAction = action
+            }
+            hasAppLock && canUseDeviceBiometric -> {
+                BiometricAuthHelper.authenticateWithDeviceCredential(
+                    context = context,
+                    title = "Verifikasi ${action.featureName}",
+                    subtitle = action.promptSubtitle,
+                    onSuccess = { openProtectedAction(action) },
+                    onError = { msg ->
+                        if (msg.isNotBlank()) {
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 )
             }
             else -> {

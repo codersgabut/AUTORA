@@ -490,9 +490,6 @@ internal fun MotorEditorDialog(
                         return@Button
                     }
                     validationError = null
-                    if (originalPhotoPath.isNotBlank() && originalPhotoPath != photoPath) {
-                        LocalPhotoHelper.deletePhotoFile(originalPhotoPath)
-                    }
                     val saved = (initialMotor ?: MotorEntity(
                         name = cleanName,
                         brandModel = brandModel.trim(),

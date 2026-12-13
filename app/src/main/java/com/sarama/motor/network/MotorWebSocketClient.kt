@@ -114,7 +114,7 @@ class MotorWebSocketClient(
     private var authTimeoutJob: Job? = null
     private var legacyAuthFallbackJob: Job? = null
     private var lastSerial: String = ""
-    private var pendingReply: CompletableDeferred<WsReplyOutcome>? = null
+    private var pendingReply: CompletableDeferred<WsReplyOutcome?>? = null
     private var pendingReplyReqId: String? = null
 
     private sealed interface WsReplyOutcome {
@@ -188,7 +188,7 @@ class MotorWebSocketClient(
         val jobToCancel: Job?
         val authJobToCancel: Job?
         val fallbackJobToCancel: Job?
-        val stalePending: CompletableDeferred<WsReplyOutcome>?
+        val stalePending: CompletableDeferred<WsReplyOutcome?>?
         val myConnSeq: Long
         synchronized(lock) {
             val serialChanged = lastSerial != cleanSerial
@@ -232,7 +232,7 @@ class MotorWebSocketClient(
         jobToCancel?.cancel()
         authJobToCancel?.cancel()
         fallbackJobToCancel?.cancel()
-        stalePending?.cancel()
+        stalePending?.complete(null)
         previousSocket?.close(1000, "Switch target")
 
         launchOpenSocket(cleanIp, wsPort, myConnSeq)
@@ -313,7 +313,7 @@ class MotorWebSocketClient(
      */
     fun suspendForNetworkLoss(reason: String = "WiFi/Hotspot terputus") {
         val toClose: WebSocket?
-        val pending: CompletableDeferred<WsReplyOutcome>?
+        val pending: CompletableDeferred<WsReplyOutcome?>?
         val jobToCancel: Job?
         val authJobToCancel: Job?
         val fallbackJobToCancel: Job?
@@ -341,13 +341,13 @@ class MotorWebSocketClient(
         jobToCancel?.cancel()
         authJobToCancel?.cancel()
         fallbackJobToCancel?.cancel()
-        pending?.cancel()
+        pending?.complete(null)
         toClose?.close(1000, reason)
     }
 
     fun disconnect(reason: String = "Manual disconnect", clearTarget: Boolean = true) {
         val toClose: WebSocket?
-        val pending: CompletableDeferred<WsReplyOutcome>?
+        val pending: CompletableDeferred<WsReplyOutcome?>?
         val jobToCancel: Job?
         val authJobToCancel: Job?
         val fallbackJobToCancel: Job?
@@ -380,7 +380,7 @@ class MotorWebSocketClient(
         jobToCancel?.cancel()
         authJobToCancel?.cancel()
         fallbackJobToCancel?.cancel()
-        pending?.cancel()
+        pending?.complete(null)
         toClose?.close(1000, reason)
     }
 
@@ -592,7 +592,7 @@ class MotorWebSocketClient(
         if (cleanCmd.isBlank() || cleanCmd.contains("..")) return@withContext null
 
         return@withContext commandMutex.withLock {
-            val deferred = CompletableDeferred<WsReplyOutcome>()
+            val deferred = CompletableDeferred<WsReplyOutcome?>()
             val socket: WebSocket?
             val wirePayload: String
             synchronized(lock) {
@@ -629,15 +629,20 @@ class MotorWebSocketClient(
                 return@withLock null
             }
 
-            val outcome = withTimeoutOrNull(timeoutMs) {
-                deferred.await()
+            val outcome = try {
+                withTimeoutOrNull(timeoutMs) {
+                    deferred.await()
+                }
+            } finally {
+                synchronized(lock) {
+                    if (pendingReply === deferred) {
+                        pendingReply = null
+                        pendingReplyReqId = null
+                    }
+                }
             }
             var shouldDropSocket = false
             synchronized(lock) {
-                if (pendingReply === deferred) {
-                    pendingReply = null
-                    pendingReplyReqId = null
-                }
                 if (outcome != null) {
                     consecutiveReplyTimeouts = 0
                 } else if (socket === activeSocket) {
@@ -740,7 +745,7 @@ class MotorWebSocketClient(
     }
 
     private fun clearIfCurrent(socket: WebSocket, expectedConnSeq: Long? = null): Boolean {
-        val pending: CompletableDeferred<WsReplyOutcome>?
+        val pending: CompletableDeferred<WsReplyOutcome?>?
         val authJobToCancel: Job?
         val fallbackJobToCancel: Job?
         val matched: Boolean
@@ -769,7 +774,7 @@ class MotorWebSocketClient(
         }
         authJobToCancel?.cancel()
         fallbackJobToCancel?.cancel()
-        pending?.cancel()
+        pending?.complete(null)
         return matched
     }
 
@@ -961,7 +966,7 @@ class MotorWebSocketClient(
         outcome: WsReplyOutcome,
         incomingAckId: String? = null
     ) {
-        val pending: CompletableDeferred<WsReplyOutcome>?
+        val pending: CompletableDeferred<WsReplyOutcome?>?
         synchronized(lock) {
             val expected = pendingReplyReqId
             val shouldResolve = when {

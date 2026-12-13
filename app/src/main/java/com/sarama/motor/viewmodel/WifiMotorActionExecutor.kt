@@ -427,6 +427,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
         }
     }
 
+    val mySessionGen = sessionGeneration
     val startIgnitionSeq = ignitionSeq
     val tracksStartFlight = action == MotorAction.DIRECT_START ||
         action == MotorAction.ENGINE_START ||
@@ -437,6 +438,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
         var commandSucceeded = false
         try {
             val result = repository.executeAction(action = action, triggerHaptic = false)
+            if (sessionGeneration != mySessionGen) return@launch
             when (result) {
                 is MotorCommandResult.Success -> {
                     commandSucceeded = true
@@ -679,6 +681,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         val liveNet = refreshLocalNetworkNow()
                         val settings = repository.getSettingsOnce()
                         val stillReachable = isModuleStillReachable(settings)
+                        if (sessionGeneration != mySessionGen) return@launch
                         val hasLan = liveNet.isHotspotActive || liveNet.isWifiConnected
                         val networkDropped = !hasLan && !stillReachable
 
@@ -691,6 +694,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                                     allowMdnsFallback = false
                                 )
                             } else null
+                            if (sessionGeneration != mySessionGen) return@launch
 
                             val verifiedBits = (verifyRes as? MotorCommandResult.Success)?.parsedStatus
                             val alreadyAppliedOnHardware = if (verifiedBits != null && !verifiedBits.triggerAlertVibration) {
@@ -783,13 +787,15 @@ internal fun WifiMotorViewModel.performExecuteAction(
                 }
             }
         } finally {
-            if (tracksStartFlight) directStartInFlight = false
-            if (touchesIgnition && inFlightIgnitionSeq == myIgnitionSeq) inFlightIgnitionSeq = 0L
-            if (touchesLock && inFlightLockSeq == myLockSeq) inFlightLockSeq = 0L
-            if (touchesRemote && inFlightRemoteSeq == myRemoteSeq) inFlightRemoteSeq = 0L
-            if (touchesAutoStart && inFlightAutoStartSeq == myAutoStartSeq) inFlightAutoStartSeq = 0L
-            if (touchesSilence && inFlightSilenceSeq == mySilenceSeq) inFlightSilenceSeq = 0L
-            if (touchesVibrationSensor && inFlightVibrationSensorSeq == myVibrationSensorSeq) inFlightVibrationSensorSeq = 0L
+            if (sessionGeneration == mySessionGen) {
+                if (tracksStartFlight) directStartInFlight = false
+                if (touchesIgnition && inFlightIgnitionSeq == myIgnitionSeq) inFlightIgnitionSeq = 0L
+                if (touchesLock && inFlightLockSeq == myLockSeq) inFlightLockSeq = 0L
+                if (touchesRemote && inFlightRemoteSeq == myRemoteSeq) inFlightRemoteSeq = 0L
+                if (touchesAutoStart && inFlightAutoStartSeq == myAutoStartSeq) inFlightAutoStartSeq = 0L
+                if (touchesSilence && inFlightSilenceSeq == mySilenceSeq) inFlightSilenceSeq = 0L
+                if (touchesVibrationSensor && inFlightVibrationSensorSeq == myVibrationSensorSeq) inFlightVibrationSensorSeq = 0L
+            }
             activeCommandCount = (activeCommandCount - 1).coerceAtLeast(0)
             onFinished?.invoke(commandSucceeded)
         }
@@ -808,6 +814,7 @@ internal fun WifiMotorViewModel.applyParsedStatus(
                 warmUpEndElapsedMs = 0L
                 warmUpJob?.cancel()
                 warmUpJob = null
+                com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
             }
         }
         if (!parsed.triggerAlertVibration &&
@@ -900,12 +907,15 @@ internal fun WifiMotorViewModel.applyParsedStatus(
         }
         if (next == current) current else next
     }
+    if (parsed != null && !parsed.triggerAlertVibration && inFlightIgnitionSeq == 0L && parsed.vehicleType == "car") {
+        engineStartedInCycle = parsed.engineRunning
+    }
     val latest = transientState.value
     repository.publishLiveSnapshot(
         ignitionOn = latest.ignitionOn,
         lockModeAman = latest.lockModeAman,
         remoteFisikOn = latest.remoteFisikOn,
-        engineStartedInCycle = if (latest.ignitionOn) engineStartedInCycle else false,
+        engineStartedInCycle = if (latest.ignitionOn) latest.engineStartedInCycle else false,
         parsedStatus = parsed
     )
 }

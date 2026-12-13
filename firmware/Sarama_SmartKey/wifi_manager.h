@@ -17,10 +17,7 @@ void startSetupApService() {
   unsigned long now = millis();
   WiFi.forceSleepWake();
   delay(10);
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+  stopWebSocketService();
   if (mdnsRunning) {
     MDNS.end();
     mdnsRunning = false;

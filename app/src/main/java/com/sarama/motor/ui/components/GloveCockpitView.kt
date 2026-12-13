@@ -176,12 +176,18 @@ fun GloveCockpitView(
                             onToggleTouchLock = { isTouchLocked = true },
                             onExitGloveMode = onExitGloveMode
                         )
-                        SmartCockpitHudCard(warmUpTimer = uiState.warmUpTimer)
+                        SmartCockpitHudCard(
+                            warmUpTimer = uiState.warmUpTimer,
+                            batteryVolts = uiState.moduleBatteryVolts
+                        )
                     }
                     GloveBottomUtilityRow(
                         uiState = uiState,
                         onRefreshStatus = onRefreshStatus,
                         onQuickReconnect = onQuickReconnect,
+                        onFindVehicle = {
+                            onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
+                        },
                         onLaunchVoiceCommand = onLaunchVoiceCommand
                     )
                 }
@@ -232,7 +238,10 @@ fun GloveCockpitView(
                     onExitGloveMode = onExitGloveMode
                 )
 
-                SmartCockpitHudCard(warmUpTimer = uiState.warmUpTimer)
+                SmartCockpitHudCard(
+                    warmUpTimer = uiState.warmUpTimer,
+                    batteryVolts = uiState.moduleBatteryVolts
+                )
 
                 GloveActionTilesSection(
                     uiState = uiState,
@@ -266,6 +275,9 @@ fun GloveCockpitView(
                     uiState = uiState,
                     onRefreshStatus = onRefreshStatus,
                     onQuickReconnect = onQuickReconnect,
+                    onFindVehicle = {
+                        onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
+                    },
                     onLaunchVoiceCommand = onLaunchVoiceCommand
                 )
             }
@@ -314,11 +326,17 @@ private fun GloveHeaderBar(
     )
     Surface(
         color = headerBgColor,
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = 1.dp,
-        border = if (highContrastSunMode) {
-            BorderStroke(0.5.dp, headerBorderColor.copy(alpha = 0.45f))
-        } else null,
+        shape = RoundedCornerShape(22.dp),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(
+            width = if (highContrastSunMode) 1.25.dp else 1.dp,
+            color = if (highContrastSunMode) {
+                headerBorderColor.copy(alpha = 0.55f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            }
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -928,28 +946,30 @@ private fun GloveActionTilesSection(
                                         return@clickable
                                     }
                                     val vehicleCurrentlyOn = ignitionOn
+                                    if (!vehicleCurrentlyOn) {
+                                        onExecuteAction(
+                                            if (uiState.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+                                        )
+                                        return@clickable
+                                    }
+                                    if (uiState.isVehicleModeHardwareMismatch) {
+                                        onExecuteAction(
+                                            if (uiState.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                                        )
+                                        return@clickable
+                                    }
                                     val vehicleWordCap = if (uiState.isCarMode) "Mobil" else "Motor"
                                     com.sarama.motor.network.BiometricAuthHelper.authenticate(
                                         context = gloveContext,
-                                        title = if (vehicleCurrentlyOn) "Matikan $vehicleWordCap via Sidik Jari" else "Hidupkan $vehicleWordCap via Sidik Jari",
-                                        subtitle = if (vehicleCurrentlyOn) {
-                                            "Tempelkan sidik jari untuk mematikan kontak dan mesin"
-                                        } else {
-                                            "Tempelkan sidik jari untuk langsung menghidupkan mesin"
-                                        },
+                                        title = "Matikan $vehicleWordCap via Sidik Jari",
+                                        subtitle = "Tempelkan sidik jari untuk mematikan kontak dan mesin",
                                         mode = com.sarama.motor.network.BiometricPromptMode.FINGERPRINT,
                                         negativeButtonText = "Batal",
                                         onNegativeButton = {},
                                         onSuccess = {
-                                            if (vehicleCurrentlyOn) {
-                                                onExecuteAction(
-                                                    if (uiState.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
-                                                )
-                                            } else {
-                                                onExecuteAction(
-                                                    if (uiState.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
-                                                )
-                                            }
+                                            onExecuteAction(
+                                                if (uiState.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                                            )
                                         },
                                         onError = { errMsg ->
                                             if (errMsg.isNotBlank()) {
@@ -1450,16 +1470,19 @@ private fun GloveBottomUtilityRow(
     uiState: WifiMotorUiState,
     onRefreshStatus: () -> Unit,
     onQuickReconnect: () -> Unit,
+    onFindVehicle: () -> Unit,
     onLaunchVoiceCommand: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         FilledTonalButton(
             onClick = {
                 if (uiState.isModuleConnected) onRefreshStatus() else onQuickReconnect()
             },
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(56.dp)
@@ -1481,7 +1504,29 @@ private fun GloveBottomUtilityRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (uiState.isModuleConnected) "Cek Status" else "Sambung",
-                style = MaterialTheme.typography.titleSmall
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        FilledTonalButton(
+            onClick = onFindVehicle,
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            modifier = Modifier
+                .height(56.dp)
+                .testTag("glove_btn_find")
+        ) {
+            Icon(
+                painter = painterResource(id = com.sarama.motor.core.designsystem.R.drawable.ic_btn_siren_horn),
+                contentDescription = if (uiState.isCarMode) "Sirine / Cari Mobil" else "Cari Motor / Klakson",
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Klakson",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
             )
         }
 

@@ -84,6 +84,7 @@ class FloatingControlService : Service() {
     private var currentFeedbackKind: FeedbackKind = FeedbackKind.READY
     private var currentFeedbackProcessing: Boolean = false
     private val isCommandInFlight = AtomicBoolean(false)
+    @Volatile private var floatingStarterHeld = false
     @Volatile private var pendingStarterRelease = false
     @Volatile private var pendingStarterReleasePod: HudPodId? = null
     @Volatile private var lastFloatingTapAtMs = 0L
@@ -448,7 +449,7 @@ class FloatingControlService : Service() {
             weight = 1.05f,
             marginEndDp = 8
         ) {}
-        var floatingStarterHeld = false
+        floatingStarterHeld = false
         hidupPod.container.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -634,7 +635,20 @@ class FloatingControlService : Service() {
         activeOverlayAnimator = createOverlayEnterAnimator(target, ENTER_ANIM_DURATION_MS)
     }
 
+    private fun releaseHeldStarterIfNeeded() {
+        val shouldRelease = floatingStarterHeld || pendingStarterRelease
+        floatingStarterHeld = false
+        pendingStarterRelease = false
+        pendingStarterReleasePod = null
+        if (!shouldRelease) return
+        val repo = (application as? WifiMotorApp)?.repository ?: return
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { repo.executeAction(action = MotorAction.STARTER_RELEASE, triggerHaptic = false) }
+        }
+    }
+
     private fun dismissOverlayAndStop(openAppAfter: Boolean) {
+        releaseHeldStarterIfNeeded()
         if (isDismissing) return
         markRunningState(false)
 
@@ -704,6 +718,7 @@ class FloatingControlService : Service() {
             action == MotorAction.CAR_KONTAK_OFF ||
             action == MotorAction.STARTER_RELEASE
         if (currentSettings.fingerprintMotorControlEnabled && isStartOrIgnition) {
+            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "SIDIK JARI",
                 detail = "Nyalakan $vName lewat Sidik Jari di aplikasi",
@@ -717,6 +732,7 @@ class FloatingControlService : Service() {
         if (appLockEnforced && !isShutdownAction) {
             val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
             if (km?.isKeyguardLocked == true) {
+                if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "TERKUNCI",
                     detail = "Buka kunci HP & aplikasi terlebih dahulu",
@@ -732,12 +748,14 @@ class FloatingControlService : Service() {
         if (action != MotorAction.STARTER_RELEASE &&
             (isCommandInFlight.get() || (nowMs - lastFloatingTapAtMs) < 650L)
         ) {
+            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             return
         }
 
         val repo = (application as WifiMotorApp).repository
         val prevSnap = repo.liveSnapshot.value
         if (action == MotorAction.STARTER_PRESS && !prevSnap.ignitionOn) {
+            floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "KONTAK OFF",
                 detail = "Nyalakan KONTAK dulu sebelum Starter",
@@ -764,6 +782,7 @@ class FloatingControlService : Service() {
                 } else null
             }
             if (alreadyInStateMsg != null) {
+                if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "INFO",
                     detail = alreadyInStateMsg,
@@ -779,6 +798,8 @@ class FloatingControlService : Service() {
             if (action == MotorAction.STARTER_RELEASE) {
                 pendingStarterRelease = true
                 pendingStarterReleasePod = podId
+            } else if (action == MotorAction.STARTER_PRESS) {
+                floatingStarterHeld = false
             }
             return
         }
@@ -803,8 +824,11 @@ class FloatingControlService : Service() {
         serviceScope.launch {
             try {
                 val motor = repo.getSelectedMotorOnce()
-                val isCrankAction = action == MotorAction.DIRECT_START || action == MotorAction.CAR_ENGINE_START
+                val isCrankAction = action == MotorAction.DIRECT_START ||
+                    action == MotorAction.STARTER_PRESS ||
+                    action == MotorAction.CAR_ENGINE_START
                 if (isCrankAction && motor?.isManualTransmission == true) {
+                    if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                     withContext(Dispatchers.Main) {
                         applyPodVisualState(previousPod)
                         updateFeedbackBar(
@@ -819,7 +843,7 @@ class FloatingControlService : Service() {
                 }
                 val targetIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: currentSettings.activeIp
                 val targetPort = motor?.port ?: currentSettings.activePort
-                val netSnap = repo.inspectLocalNetwork()
+                val netSnap = withContext(Dispatchers.IO) { repo.inspectLocalNetwork() }
                 val hostTrusted = repo.isBleConnectedAndAuthed() ||
                     (targetIp.isNotBlank() && repo.isWebSocketConnectedTo(targetIp)) ||
                     netSnap.isHotspotActive ||
@@ -993,6 +1017,7 @@ class FloatingControlService : Service() {
     }
 
     override fun onDestroy() {
+        releaseHeldStarterIfNeeded()
         unregisterScreenOffReceiver()
         liveSyncJob?.cancel()
         settingsSyncJob?.cancel()

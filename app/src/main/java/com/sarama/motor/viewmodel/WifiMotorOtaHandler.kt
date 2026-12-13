@@ -105,70 +105,106 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
     }
 
     viewModelScope.launch {
-        repository.suspendWebSocketForNetworkLoss("Persiapan pembaruan perangkat")
-        val result = repository.uploadOtaFirmware(
-            firmwareBytes = firmwareBytes,
-            fileName = fileName,
-            onProgress = { pct ->
-                transientState.update { state ->
-                    if (state.otaState.isUploading) {
-                        state.copy(
-                            otaState = state.otaState.copy(
-                                progress = pct,
-                                statusMessage = "Mengirim pembaruan (${(pct * 100).toInt()}%)..."
+        var otaSucceeded = false
+        try {
+            repository.suspendWebSocketForNetworkLoss("Persiapan pembaruan perangkat")
+            val result = repository.uploadOtaFirmware(
+                firmwareBytes = firmwareBytes,
+                fileName = fileName,
+                onProgress = { pct ->
+                    transientState.update { state ->
+                        if (state.otaState.isUploading) {
+                            state.copy(
+                                otaState = state.otaState.copy(
+                                    progress = pct,
+                                    statusMessage = "Mengirim pembaruan (${(pct * 100).toInt()}%)..."
+                                )
+                            )
+                        } else state
+                    }
+                }
+            )
+            when (result) {
+                is OtaUploadResult.Success -> {
+                    otaSucceeded = true
+                    hasSyncedHandshakeThisSession = false
+                    forceHandshakeRefreshOnConnect = true
+                    clearCachedHandshake()
+                    repository.clearSelectedMotorHandshakeCache()
+                    transientState.update {
+                        it.copy(
+                            isModuleConnected = false,
+                            isWebSocketConnected = false,
+                            otaState = OtaUpdateUiState(
+                                isUploading = false,
+                                progress = 1f,
+                                selectedFileName = fileName,
+                                statusMessage = result.message,
+                                isError = false,
+                                succeeded = true
                             )
                         )
-                    } else state
+                    }
+                    emitCommandFeedback(message = result.message, isError = false)
+                    delay(3800L)
+                    if (uiState.value.settings.autoReconnectEnabled) {
+                        if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
+                            ensureWebSocketConnected()
+                        }
+                        quickReconnect(autoFallbackScan = false)
+                        startAutoReconnectLoop(immediate = false)
+                    }
                 }
-            }
-        )
-        when (result) {
-            is OtaUploadResult.Success -> {
-                hasSyncedHandshakeThisSession = false
-                forceHandshakeRefreshOnConnect = true
-                clearCachedHandshake()
-                repository.clearSelectedMotorHandshakeCache()
-                transientState.update {
-                    it.copy(
-                        isModuleConnected = false,
-                        isWebSocketConnected = false,
-                        otaState = OtaUpdateUiState(
-                            isUploading = false,
-                            progress = 1f,
-                            selectedFileName = fileName,
-                            statusMessage = result.message,
-                            isError = false,
-                            succeeded = true
+                is OtaUploadResult.Failure -> {
+                    transientState.update {
+                        it.copy(
+                            otaState = OtaUpdateUiState(
+                                isUploading = false,
+                                progress = 0f,
+                                selectedFileName = fileName,
+                                statusMessage = result.message,
+                                isError = true,
+                                succeeded = false
+                            )
                         )
-                    )
-                }
-                emitCommandFeedback(message = result.message, isError = false)
-                delay(3800L)
-                if (uiState.value.settings.autoReconnectEnabled) {
+                    }
                     if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
                         ensureWebSocketConnected()
                     }
-                    quickReconnect(autoFallbackScan = false)
-                    startAutoReconnectLoop(immediate = false)
+                    emitCommandFeedback(message = result.message, isError = true)
                 }
             }
-            is OtaUploadResult.Failure -> {
-                transientState.update {
-                    it.copy(
-                        otaState = OtaUpdateUiState(
-                            isUploading = false,
-                            progress = 0f,
-                            selectedFileName = fileName,
-                            statusMessage = result.message,
-                            isError = true,
-                            succeeded = false
-                        )
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            transientState.update { state ->
+                if (state.otaState.isUploading) {
+                    state.copy(otaState = state.otaState.copy(isUploading = false))
+                } else state
+            }
+            if (!otaSucceeded) {
+                repository.resumeWebSocketAutoReconnect(retryImmediately = false)
+            }
+            throw ce
+        } catch (e: Throwable) {
+            val errMsg = e.message?.takeIf { it.isNotBlank() } ?: "Pembaruan gagal karena gangguan tak terduga."
+            transientState.update {
+                it.copy(
+                    otaState = OtaUpdateUiState(
+                        isUploading = false,
+                        progress = 0f,
+                        selectedFileName = fileName,
+                        statusMessage = errMsg,
+                        isError = true,
+                        succeeded = false
                     )
-                }
-                if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
-                    ensureWebSocketConnected()
-                }
-                emitCommandFeedback(message = result.message, isError = true)
+                )
+            }
+            if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
+                ensureWebSocketConnected()
+            }
+            emitCommandFeedback(message = errMsg, isError = true)
+        } finally {
+            if (transientState.value.otaState.isUploading) {
+                transientState.update { it.copy(otaState = it.otaState.copy(isUploading = false)) }
             }
         }
     }
@@ -323,6 +359,9 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
         return
     }
     rfRefreshJob?.cancel()
+    transientState.update {
+        if (it.rfPairingState.isLoading) it.copy(rfPairingState = it.rfPairingState.copy(isLoading = false)) else it
+    }
     val opGen = ++rfStateGeneration
     viewModelScope.launch {
         val res = repository.startRfLearnSlot(slot)
@@ -339,6 +378,7 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                     it.copy(
                         isModuleConnected = true,
                         rfPairingState = it.rfPairingState.copy(
+                            isLoading = false,
                             snapshot = it.rfPairingState.snapshot.copy(
                                 learningSlot = slot,
                                 learnRemainingSec = 15
@@ -354,6 +394,7 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                 transientState.update {
                     it.copy(
                         rfPairingState = it.rfPairingState.copy(
+                            isLoading = false,
                             statusMessage = err.message ?: "Gagal memulai perekaman tombol remote.",
                             isError = true
                         )
@@ -371,6 +412,9 @@ internal fun WifiMotorViewModel.performCancelRfLearn() {
         return
     }
     rfRefreshJob?.cancel()
+    transientState.update {
+        if (it.rfPairingState.isLoading) it.copy(rfPairingState = it.rfPairingState.copy(isLoading = false)) else it
+    }
     val opGen = ++rfStateGeneration
     viewModelScope.launch {
         repository.cancelRfLearn()
@@ -378,6 +422,7 @@ internal fun WifiMotorViewModel.performCancelRfLearn() {
         transientState.update {
             it.copy(
                 rfPairingState = it.rfPairingState.copy(
+                    isLoading = false,
                     snapshot = it.rfPairingState.snapshot.copy(
                         learningSlot = 0,
                         learnRemainingSec = 0
@@ -420,6 +465,9 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
         return
     }
     rfRefreshJob?.cancel()
+    transientState.update {
+        if (it.rfPairingState.isLoading) it.copy(rfPairingState = it.rfPairingState.copy(isLoading = false)) else it
+    }
     val opGen = ++rfStateGeneration
     viewModelScope.launch {
         val res = repository.clearRfRemoteCodes()
@@ -430,6 +478,7 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
                     it.copy(
                         isModuleConnected = true,
                         rfPairingState = it.rfPairingState.copy(
+                            isLoading = false,
                             snapshot = it.rfPairingState.snapshot.copy(
                                 learningSlot = 0,
                                 learnRemainingSec = 0,
@@ -449,6 +498,7 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
                 transientState.update {
                     it.copy(
                         rfPairingState = it.rfPairingState.copy(
+                            isLoading = false,
                             statusMessage = err.message ?: "Gagal menghapus kode remote.",
                             isError = true
                         )

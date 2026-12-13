@@ -85,7 +85,7 @@ fun ThemedCockpitUtilityDock(
             ),
         shape = shellShape,
         color = if (hasCustomBg) Color.Transparent else palette.shellBgTop,
-        shadowElevation = if (hasCustomBg || !palette.isDark) 0.dp else 6.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier

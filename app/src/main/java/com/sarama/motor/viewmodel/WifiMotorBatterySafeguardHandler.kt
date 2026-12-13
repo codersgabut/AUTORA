@@ -24,7 +24,11 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
         if (isCharging || batteryPct > 15) {
             lastAlertedThreshold = 0
             transientState.update {
-                if (it.lowBatteryAlertMessage != null) it.copy(lowBatteryAlertMessage = null) else it
+                if (it.lowBatteryAlertMessage?.startsWith("Baterai HP tersisa") == true) {
+                    it.copy(lowBatteryAlertMessage = null)
+                } else {
+                    it
+                }
             }
             continue
         }

@@ -368,6 +368,7 @@ void handleOtaUploadChunk() {
       }
     }
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
+    otaUploadSeen = false;
     if (otaUpdateAuthorized) {
       Update.end(false);
       otaUpdateAuthorized = false;

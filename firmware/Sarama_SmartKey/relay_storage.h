@@ -470,6 +470,19 @@ void updateBeepTimer(unsigned long now) {
   }
 }
 
+inline void stopWebSocketService() {
+  if (wsServerRunning) {
+    webSocket.close();
+    wsServerRunning = false;
+  }
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    wsClientVerified[i] = false;
+    wsClientSessionAuthed[i] = false;
+    wsClientNonce[i][0] = '\0';
+    wsClientConnectedMs[i] = 0;
+  }
+}
+
 void enterPowerSaveSleep() {
   if (sleepModeActive || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     return;
@@ -502,10 +515,7 @@ void enterPowerSaveSleep() {
   yield();
   delay(25);
 
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+  stopWebSocketService();
   if (mdnsRunning) {
     MDNS.end();
     mdnsRunning = false;
@@ -513,6 +523,7 @@ void enterPowerSaveSleep() {
   stopUdpDiscoveryService();
 
   Serial.println(F("[HEMAT AKI] Mode Aman aktif & WiFi dimatikan (Mode Hemat). Bangun WiFi: Tahan Tombol 2 (UNLOCK) 2-3 dtk."));
+  inSetupApMode              = false;
   sleepModeActive            = true;
   wifiWasConnected           = false;
   hotspotEverConnected       = false;
@@ -526,6 +537,7 @@ void enterPowerSaveSleep() {
   failSafeTriggered          = false;
   hotspotCountdownWarnActive = false;
   hotspotWarnPulse           = false;
+  WiFi.softAPdisconnect(true);
   WiFi.disconnect(false);
   WiFi.mode(WIFI_OFF);
   WiFi.forceSleepBegin();

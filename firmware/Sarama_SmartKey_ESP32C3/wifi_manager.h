@@ -11,10 +11,7 @@ String buildDeviceHostname() {
 void startSetupApService() {
   unsigned long now = millis();
   delay(10);
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+  stopWebSocketService();
   if (mdnsRunning) {
     MDNS.end();
     mdnsRunning = false;
@@ -25,6 +22,7 @@ void startSetupApService() {
   setupApIdleClosed = false;
   wifiModemSleepActive = false;
   wifiRadioParkedOff = false;
+  wifiParkedByLowBatt = false;
   setupApStartedMs = now;
   wifiWasConnected = false;
   hotspotEverConnected = false;
@@ -107,10 +105,7 @@ void applyProvisionedWifiCredentials(const String& ssid, const String& pass) {
 
 void parkWifiRadioForBlePowerSave() {
   if (inSetupApMode) return;
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+  stopWebSocketService();
   if (mdnsRunning) {
     MDNS.end();
     mdnsRunning = false;
@@ -127,6 +122,8 @@ void parkWifiRadioForBlePowerSave() {
 }
 
 void wakeWifiRadioOnDemand(unsigned long now) {
+  sleepModeActive = false;
+  wifiParkedByLowBatt = false;
   if (!cfg.wifiProvisioned || strlen(activeWifiSsid()) == 0) {
     enterWifiSetupApMode(false, false);
     return;
@@ -141,6 +138,7 @@ void wakeWifiRadioOnDemand(unsigned long now) {
 }
 
 void startWifiServices() {
+  wifiParkedByLowBatt = false;
   if (!cfg.wifiProvisioned || strlen(activeWifiSsid()) == 0) {
     startSetupApService();
     return;
@@ -287,8 +285,16 @@ void updateWifiStation(unsigned long now) {
   bool connected = (WiFi.status() == WL_CONNECTED);
 
   if (connected) {
-    // Saat parkir & tidak ada klien WS aktif, aktifkan Modem-Sleep; saat Kontak ON atau ada HP terhubung WS matikan sleep agar respons instan (<15ms)
-    bool shouldModemSleep = !kontakOn && (!wsServerRunning || webSocket.connectedClients() == 0);
+    // Saat parkir & tidak ada klien WS aktif, aktifkan Modem-Sleep; saat Kontak ON, OTA, alarm, starter, Mode Bengkel, atau WS aktif matikan sleep agar respons instan (<15ms)
+    bool shouldModemSleep = !kontakOn &&
+      !starterOn &&
+      !starterPreDelayActive &&
+      dsPhase == DS_IDLE &&
+      !alarmTriggered &&
+      !bengkelModeActive &&
+      !otaUpdateAuthorized &&
+      !otaUploadSeen &&
+      (!wsServerRunning || webSocket.connectedClients() == 0);
     if (shouldModemSleep && !wifiModemSleepActive) {
       WiFi.setSleep(true);
       wifiModemSleepActive = true;
@@ -416,7 +422,14 @@ void updateWifiStation(unsigned long now) {
   }
 
   unsigned long idleDisconnectedMs = elapsedSince(now, lastConnectedActivityMs);
-  bool inWakeWindow = (wifiWakeWindowUntilMs != 0 && (long)(wifiWakeWindowUntilMs - now) > 0);
+  bool inWakeWindow = false;
+  if (wifiWakeWindowUntilMs != 0) {
+    if ((long)(wifiWakeWindowUntilMs - now) > 0) {
+      inWakeWindow = true;
+    } else {
+      wifiWakeWindowUntilMs = 0;
+    }
+  }
   if (!inWakeWindow && (bleClientConnected || (!kontakOn && idleDisconnectedMs >= WIFI_AUTO_OFF_IDLE_MS))) {
     // Hemat aki BLE-utama: Hotspot HP tidak aktif -> matikan radio WiFi total (bangunkan via perintah BLE 'wifi/on' saat butuh OTA)
     parkWifiRadioForBlePowerSave();

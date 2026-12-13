@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.sarama.motor.data.MotorAction
 import com.sarama.motor.data.MotorEntity
 import com.sarama.motor.network.DynamicFeatureItem
@@ -123,78 +124,8 @@ fun DashboardScreen(
     val context = LocalContext.current
     val activeMotor = uiState.selectedMotor
     var showSleepDialog by remember { mutableStateOf(false) }
-
-    if (uiState.gloveModeActive) {
-        Box(modifier = modifier.fillMaxSize()) {
-            GloveCockpitView(
-                uiState = uiState,
-                onToggleIgnition = onToggleIgnition,
-                onStarterPressDown = onStarterPressDown,
-                onStarterRelease = onStarterRelease,
-                onExecuteAction = onExecuteAction,
-                onQuickReconnect = onQuickReconnect,
-                onRefreshStatus = {
-                    onRefreshNetwork()
-                    onExecuteAction(MotorAction.STATUS)
-                },
-                onLaunchVoiceCommand = onLaunchVoiceCommand,
-                onExitGloveMode = onExitGloveMode,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (uiState.lowBatteryAlertMessage != null ||
-                uiState.walkAwayAlertMessage != null ||
-                uiState.alarmVibrationAlert != null
-            ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .widthIn(max = 680.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (uiState.alarmVibrationAlert != null) {
-                        VibrationAlertBanner(
-                            message = uiState.alarmVibrationAlert,
-                            onLockAman = {
-                                onDismissAlarmAlert()
-                                onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
-                            },
-                            onDismiss = onDismissAlarmAlert
-                        )
-                    }
-                    if (uiState.walkAwayAlertMessage != null) {
-                        WalkAwayAlertBanner(
-                            message = uiState.walkAwayAlertMessage,
-                            onDismiss = onDismissWalkAwayAlert
-                        )
-                    }
-                    if (uiState.lowBatteryAlertMessage != null) {
-                        LowBatterySafeguardBanner(
-                            message = uiState.lowBatteryAlertMessage,
-                            onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
-                            onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: true)
-                        )
-                    }
-                }
-            }
-        }
-    } else {
-    var showMotorPickerSheet by remember { mutableStateOf(false) }
-    var showWarmUpSheet by remember { mutableStateOf(false) }
-    var warmUpPopupHidden by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.warmUpTimer.isRunning) {
-        if (!uiState.warmUpTimer.isRunning) {
-            warmUpPopupHidden = false
-        }
-    }
-    var showParkingSheet by remember { mutableStateOf(false) }
-    var showAppUpdateSheet by remember { mutableStateOf(false) }
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    // Debounce per-tombol ditangani di WifiMotorActionExecutor agar ketukan berurutan antar tombol berbeda selalu 0 ms.
-    fun acceptDockUiTap(): Boolean = true
 
     val fingerprintStartRequired = uiState.settings.fingerprintMotorControlEnabled
     val isLiveConnected = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -282,6 +213,76 @@ fun DashboardScreen(
             onToggleIgnition()
         }
     }
+
+    if (uiState.gloveModeActive) {
+        Box(modifier = modifier.fillMaxSize()) {
+            GloveCockpitView(
+                uiState = uiState,
+                onToggleIgnition = guardedToggleIgnition,
+                onStarterPressDown = onStarterPressDown,
+                onStarterRelease = onStarterRelease,
+                onExecuteAction = guardedExecuteAction,
+                onQuickReconnect = onQuickReconnect,
+                onRefreshStatus = {
+                    onRefreshNetwork()
+                    onExecuteAction(MotorAction.STATUS)
+                },
+                onLaunchVoiceCommand = onLaunchVoiceCommand,
+                onExitGloveMode = onExitGloveMode,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (uiState.lowBatteryAlertMessage != null ||
+                uiState.walkAwayAlertMessage != null ||
+                uiState.alarmVibrationAlert != null
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .widthIn(max = 680.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (uiState.alarmVibrationAlert != null) {
+                        VibrationAlertBanner(
+                            message = uiState.alarmVibrationAlert,
+                            onLockAman = {
+                                onDismissAlarmAlert()
+                                onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
+                            },
+                            onDismiss = onDismissAlarmAlert
+                        )
+                    }
+                    if (uiState.walkAwayAlertMessage != null) {
+                        WalkAwayAlertBanner(
+                            message = uiState.walkAwayAlertMessage,
+                            onDismiss = onDismissWalkAwayAlert
+                        )
+                    }
+                    if (uiState.lowBatteryAlertMessage != null) {
+                        LowBatterySafeguardBanner(
+                            message = uiState.lowBatteryAlertMessage,
+                            onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
+                            onDismiss = onDismissLowBatteryAlert,
+                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: true)
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+    var showMotorPickerSheet by remember { mutableStateOf(false) }
+    var showWarmUpSheet by remember { mutableStateOf(false) }
+    var warmUpPopupHidden by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.warmUpTimer.isRunning) {
+        if (!uiState.warmUpTimer.isRunning) {
+            warmUpPopupHidden = false
+        }
+    }
+    var showParkingSheet by remember { mutableStateOf(false) }
+    var showAppUpdateSheet by remember { mutableStateOf(false) }
+    // Debounce per-tombol ditangani di WifiMotorActionExecutor agar ketukan berurutan antar tombol berbeda selalu 0 ms.
+    fun acceptDockUiTap(): Boolean = true
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -429,7 +430,9 @@ fun DashboardScreen(
             onDismissWalkAwayAlert = onDismissWalkAwayAlert,
             onDismissAlarmAlert = onDismissAlarmAlert,
             onExecuteAction = onExecuteAction,
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .zIndex(50f)
         )
     }
 
@@ -447,7 +450,11 @@ fun DashboardScreen(
     if (showWarmUpSheet) {
         WarmUpDurationSheet(
             motorName = uiState.matchingSelectedMotor?.name ?: if (uiState.isCarMode) "AUTORA PRO" else "Bikora SmartKey",
-            onStartWarmUp = onStartWarmUp,
+            onStartWarmUp = { mins ->
+                runWithFingerprintIfNeeded("Panaskan Mesin $vehicleWord") {
+                    onStartWarmUp(mins)
+                }
+            },
             onDismiss = { showWarmUpSheet = false }
         )
     }
@@ -472,6 +479,7 @@ fun DashboardScreen(
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = { showAppUpdateSheet = false }
         )
+    }
     }
 
     val manualAction = pendingManualStartAction
@@ -534,7 +542,6 @@ fun DashboardScreen(
                 }
             }
         )
-    }
     }
 
     if (showSleepDialog || uiState.pendingVoiceSleepConfirmation) {

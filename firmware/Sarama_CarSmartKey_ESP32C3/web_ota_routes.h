@@ -395,6 +395,8 @@ void handleCarOtaUploadChunk() {
     }
 
     flushConfigNow();
+    WiFi.setSleep(false);
+    wifiModemSleepActive = false;
     mySwitch.disableReceive();
     otaUpdateAuth = true;
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
@@ -444,6 +446,7 @@ void handleCarOtaUploadChunk() {
       }
     }
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
+    otaUploadSeen = false;
     if (otaUpdateAuth) {
       Update.abort();
       otaUpdateAuth = false;
@@ -647,6 +650,7 @@ void daftarkanRoutes() {
         handleCarHandshake();
         return;
       }
+      if (!checkCarHttpAllowed(true)) return;
       eksekusiPerintah(subCmd);
       kirimHttpStatus();
       return;
