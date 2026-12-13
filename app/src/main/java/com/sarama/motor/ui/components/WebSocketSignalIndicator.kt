@@ -614,13 +614,17 @@ fun AnimatedSaramaBrandTitle(
         baseColor.copy(alpha = if (isDark) 0.94f else 0.98f)
     }
     val resolvedStyle = remember(style, primarySignalColor, isDark) {
-        style.copy(
-            shadow = Shadow(
-                color = primarySignalColor.copy(alpha = if (isDark) 0.36f else 0.18f),
-                offset = Offset(0f, 0f),
-                blurRadius = if (isDark) 8f else 5f
+        if (isDark) {
+            style.copy(
+                shadow = Shadow(
+                    color = primarySignalColor.copy(alpha = 0.36f),
+                    offset = Offset(0f, 0f),
+                    blurRadius = 8f
+                )
             )
-        )
+        } else {
+            style.copy(shadow = null)
+        }
     }
 
     Text(

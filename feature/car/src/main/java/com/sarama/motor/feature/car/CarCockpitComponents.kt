@@ -261,7 +261,7 @@ internal fun CarMetallicStarterDial(
             .size(dialSize)
             .scale(if (state.isStarterPressed) 0.94f else 1f)
             .shadow(
-                elevation = if (state.isStarterPressed) 20.dp else if (isDark) 16.dp else 10.dp,
+                elevation = if (!isDark) 0.dp else if (state.isStarterPressed) 20.dp else 16.dp,
                 shape = CircleShape,
                 ambientColor = ringPrimary.copy(alpha = if (state.isStarterPressed) 0.78f else 0.55f),
                 spotColor = ringSecondary.copy(alpha = if (state.isStarterPressed) 0.78f else 0.55f)
@@ -489,7 +489,7 @@ internal fun CarPanelTile(
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (isGlass) 0.dp else if (isActive) 8.dp else if (isDark) 3.dp else 2.dp,
+                elevation = if (isGlass || !isDark) 0.dp else if (isActive) 8.dp else 3.dp,
                 shape = shape,
                 ambientColor = if (isActive) accent.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.25f),
                 spotColor = if (isActive) accent.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.25f)

@@ -76,7 +76,7 @@ internal fun GroupedSettingsPanel(content: @Composable () -> Unit) {
         shape = RoundedCornerShape(24.dp),
         color = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         tonalElevation = if (isDark) 1.dp else 0.dp,
-        shadowElevation = if (isDark) 0.dp else 1.5.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)

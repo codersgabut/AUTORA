@@ -258,7 +258,7 @@ fun PasswordScreen(
                             shape = RoundedCornerShape(24.dp),
                             color = if (isDarkScreen) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                             tonalElevation = if (isDarkScreen) 1.dp else 0.dp,
-                            shadowElevation = if (isDarkScreen) 0.dp else 1.5.dp,
+                            shadowElevation = 0.dp,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkScreen) 0.34f else 0.52f)
@@ -485,7 +485,7 @@ fun PasswordScreen(
                             shape = RoundedCornerShape(18.dp),
                             color = if (isDarkScreen) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                             tonalElevation = if (isDarkScreen) 1.dp else 0.dp,
-                            shadowElevation = if (isDarkScreen) 0.dp else 1.dp,
+                            shadowElevation = 0.dp,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkScreen) 0.34f else 0.52f)
@@ -864,7 +864,7 @@ fun SerialScreen(
                         shape = RoundedCornerShape(24.dp),
                         color = if (isDarkSerial) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                         tonalElevation = if (isDarkSerial) 1.dp else 0.dp,
-                        shadowElevation = if (isDarkSerial) 0.dp else 1.5.dp,
+                        shadowElevation = 0.dp,
                         border = androidx.compose.foundation.BorderStroke(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkSerial) 0.34f else 0.52f)

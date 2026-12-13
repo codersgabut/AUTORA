@@ -84,7 +84,7 @@ internal fun PremiumGuideStepCard(
         shape = GuideStepShape,
         color = cardColor,
         tonalElevation = if (isDark) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
-        shadowElevation = if (isDark) 0.dp else 1.dp,
+        shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             width = if (isExpanded) 1.5.dp else 1.dp,
             color = if (isExpanded) {

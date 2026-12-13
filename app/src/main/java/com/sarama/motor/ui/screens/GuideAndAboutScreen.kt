@@ -264,7 +264,7 @@ fun GuideAndAboutScreen(
                                 shape = GuideHeroShape,
                                 color = cardBg,
                                 tonalElevation = if (isDark) 1.dp else 0.dp,
-                                shadowElevation = if (isDark) 0.dp else 1.5.dp,
+                                shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -351,7 +351,7 @@ fun GuideAndAboutScreen(
                                 shape = RoundedCornerShape(18.dp),
                                 color = cardBg,
                                 tonalElevation = if (isDark) 1.dp else 0.dp,
-                                shadowElevation = if (isDark) 0.dp else 1.dp,
+                                shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -430,7 +430,7 @@ fun GuideAndAboutScreen(
                                 shape = RoundedCornerShape(18.dp),
                                 color = cardBg,
                                 tonalElevation = if (isDark) 1.dp else 0.dp,
-                                shadowElevation = if (isDark) 0.dp else 1.dp,
+                                shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -857,7 +857,7 @@ fun GuideAndAboutScreen(
                                 shape = RoundedCornerShape(18.dp),
                                 color = cardBg,
                                 tonalElevation = if (isDark) 1.dp else 0.dp,
-                                shadowElevation = if (isDark) 0.dp else 1.dp,
+                                shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
                             ) {

@@ -110,7 +110,7 @@ fun PremiumAutomotiveCockpit(
             ),
         shape = shellShape,
         color = if (hasCustomBg) Color.Transparent else palette.shellBgTop,
-        shadowElevation = if (hasCustomBg) 0.dp else if (palette.isDark) 10.dp else 4.dp
+        shadowElevation = if (hasCustomBg || !palette.isDark) 0.dp else 10.dp
     ) {
         Column(
             modifier = Modifier

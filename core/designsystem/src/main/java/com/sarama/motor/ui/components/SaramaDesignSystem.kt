@@ -226,7 +226,7 @@ fun SaramaSurfaceCard(
         shape = shape,
         color = containerColor,
         tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
-        shadowElevation = if (isDark || useTransparentLight || containerColor.alpha < 1f) 0.dp else 1.5.dp,
+        shadowElevation = 0.dp,
         border = borderStroke,
         modifier = modifier.fillMaxWidth()
     ) {

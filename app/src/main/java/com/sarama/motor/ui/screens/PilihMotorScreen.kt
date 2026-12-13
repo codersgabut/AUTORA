@@ -368,7 +368,7 @@ private fun MotorProfileCard(
         shape = MotorCardShape,
         color = cardContainerColor,
         tonalElevation = if (isDark) (if (motor.isSelected) 2.dp else 1.dp) else 0.dp,
-        shadowElevation = if (isDark || cardContainerColor.alpha < 1f) 0.dp else 1.5.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(if (motor.isSelected && !isDark) 1.5.dp else 1.dp, cardBorderColor),
         modifier = Modifier
             .fillMaxWidth()
