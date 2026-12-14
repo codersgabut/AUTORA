@@ -133,22 +133,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Auto-Sync ESP8266 FIRMWARE_VERSION to Release Tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_tag }}" ]; then
-            RAW_TAG="${{ inputs.release_tag }}"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            RAW_TAG="${GITHUB_REF_NAME}"
-          else
-            RAW_TAG=""
-          fi
-          if [ -n "$RAW_TAG" ]; then
-            SYNC_VER="${RAW_TAG#v}"
-            echo "Syncing ESP8266 FIRMWARE_VERSION -> $SYNC_VER"
-            sed -i "s/^[[:space:]]*#define[[:space:]]\+FIRMWARE_VERSION[[:space:]].*/#define FIRMWARE_VERSION         \"${SYNC_VER}\"/" \
-              firmware/Sarama_SmartKey/config.h
-          fi
-
       - name: Extract Firmware Version
         id: fw_meta
         run: |
@@ -205,6 +189,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       firmware_version: ${{ steps.fw_meta.outputs.firmware_version }}
+      car_firmware_version: ${{ steps.fw_meta.outputs.car_firmware_version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -213,6 +198,7 @@ jobs:
         uses: arduino/setup-arduino-cli@v2
 
       - name: Cache Arduino ESP32 Core & Libraries
+        id: arduino_cache_c3
         uses: actions/cache@v4
         with:
           path: |
@@ -244,23 +230,6 @@ jobs:
             arduino-cli lib install "rc-switch@2.6.4"
           fi
 
-      - name: Auto-Sync ESP32-C3 FIRMWARE_VERSION to Release Tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_tag }}" ]; then
-            RAW_TAG="${{ inputs.release_tag }}"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            RAW_TAG="${GITHUB_REF_NAME}"
-          else
-            RAW_TAG=""
-          fi
-          if [ -n "$RAW_TAG" ]; then
-            SYNC_VER="${RAW_TAG#v}"
-            echo "Syncing ESP32-C3 FIRMWARE_VERSION -> $SYNC_VER"
-            sed -i "s/^[[:space:]]*#define[[:space:]]\+FIRMWARE_VERSION[[:space:]].*/#define FIRMWARE_VERSION            \"${SYNC_VER}\"/" \
-              firmware/Sarama_SmartKey_ESP32C3/config.h \
-              firmware/Sarama_CarSmartKey_ESP32C3/config.h
-          fi
-
       - name: Verify ESP32-C3 Protocol & Production Flag Sync
         run: bash firmware/verify_protocol_sync.sh
 
@@ -268,8 +237,11 @@ jobs:
         id: fw_meta
         run: |
           FW_VER=$(sed -n 's/^#define[[:space:]]\+FIRMWARE_VERSION[[:space:]]\+"\([^"]*\)".*/\1/p' firmware/Sarama_SmartKey_ESP32C3/config.h | head -n 1)
-          echo "Detected ESP32-C3 FIRMWARE_VERSION=${FW_VER:-unknown}"
+          CAR_VER=$(sed -n 's/^#define[[:space:]]\+FIRMWARE_VERSION[[:space:]]\+"\([^"]*\)".*/\1/p' firmware/Sarama_CarSmartKey_ESP32C3/config.h | head -n 1)
+          echo "Detected ESP32-C3 Motor FIRMWARE_VERSION=${FW_VER:-unknown}"
+          echo "Detected ESP32-C3 Car FIRMWARE_VERSION=${CAR_VER:-unknown}"
           echo "firmware_version=${FW_VER:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "car_firmware_version=${CAR_VER:-unknown}" >> "$GITHUB_OUTPUT"
 
       - name: Compile Sarama_SmartKey_ESP32C3 (BIKORA PRO V4.0 - Motor Box X1)
         run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs --output-dir build_firmware_c3 firmware/Sarama_SmartKey_ESP32C3
@@ -320,6 +292,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           FIRMWARE_VERSION: ${{ needs.firmware-esp8266-compile.outputs.firmware_version }}
           FIRMWARE_C3_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.firmware_version }}
+          FIRMWARE_CAR_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.car_firmware_version }}
         run: |
           APK_FILE="release-assets/Bikora-${RELEASE_TAG}.apk"
           BIN_FILE="release-assets/Sarama_SmartKey-${RELEASE_TAG}-ota.bin"
@@ -345,7 +318,7 @@ jobs:
           ### Info Build
           - **Firmware WeMos (ESP8266):** \`${FIRMWARE_VERSION}\`
           - **Firmware ESP32-C3 Motor (Box X1):** \`${FIRMWARE_C3_VERSION}\`
-          - **Firmware ESP32-C3 Mobil (Box X3):** \`${RELEASE_TAG#v}\`
+          - **Firmware ESP32-C3 Mobil (Box X3):** \`${FIRMWARE_CAR_VERSION}\`
 
           ### Checksums
           - \`Bikora-${RELEASE_TAG}.apk\`

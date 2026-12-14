@@ -84,14 +84,25 @@ check_eq "Motor VIBRATION_WARNAWAY_WINDOW_MS (ESP8266 == C3)" \
   "$(extract_const_num "$ESP8266_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")" \
   "$(extract_const_num "$MOTOR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")"
 
-# 5. Sinkronisasi versi App & seluruh firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
+# 5. Validasi format SemVer independen untuk App & masing-masing firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
+check_semver() {
+  local label="$1"
+  local actual="$2"
+  if [[ "$actual" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+    echo "OK:   $label = $actual"
+  else
+    echo "FAIL: $label bukan format SemVer valid (actual='$actual')"
+    FAIL=1
+  fi
+}
 APP_VER=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' "$APP_GRADLE" | head -n 1)
 ESP8266_VER=$(extract_define "$ESP8266_CFG" "FIRMWARE_VERSION")
 MOTOR_VER=$(extract_define "$MOTOR_CFG" "FIRMWARE_VERSION")
 CAR_VER=$(extract_define "$CAR_CFG" "FIRMWARE_VERSION")
-check_eq "Motor ESP8266 FIRMWARE_VERSION == App versionName" "$ESP8266_VER" "$APP_VER"
-check_eq "Motor ESP32-C3 FIRMWARE_VERSION == App versionName" "$MOTOR_VER" "$APP_VER"
-check_eq "Car ESP32-C3 FIRMWARE_VERSION == App versionName" "$CAR_VER" "$APP_VER"
+check_semver "App versionName" "$APP_VER"
+check_semver "Motor ESP8266 FIRMWARE_VERSION" "$ESP8266_VER"
+check_semver "Motor ESP32-C3 FIRMWARE_VERSION" "$MOTOR_VER"
+check_semver "Car ESP32-C3 FIRMWARE_VERSION" "$CAR_VER"
 
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"

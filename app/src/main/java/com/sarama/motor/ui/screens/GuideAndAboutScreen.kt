@@ -643,9 +643,15 @@ fun GuideAndAboutScreen(
                                         } else {
                                             null
                                         }
-                                        val isFwUpToDate = latestRelease != null &&
+                                        val targetFwVer = if (latestRelease != null && connectedVariant != null) {
+                                            latestRelease.firmwareVersionFor(connectedVariant)
+                                        } else {
+                                            latestRelease?.normalizedVersion
+                                        }
+                                        val targetFwLabel = targetFwVer?.let { "v$it" } ?: latestRelease?.tagName.orEmpty()
+                                        val isFwUpToDate = targetFwVer != null &&
                                             !effectiveFwVer.isNullOrBlank() &&
-                                            !GitHubReleaseChecker.isNewerVersion(latestRelease.normalizedVersion, effectiveFwVer)
+                                            !GitHubReleaseChecker.isNewerVersion(targetFwVer, effectiveFwVer)
                                         val display = when (result) {
                                             is ReleaseCheckResult.UpdateAvailable -> {
                                                 ReleaseCheckDisplay(
@@ -819,8 +825,8 @@ fun GuideAndAboutScreen(
                                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                                                 val fwStatusTitle = when {
                                                     connectedVariant == null -> "Perangkat Kendaraan (Belum Terhubung)"
-                                                    isFwUpToDate -> "Perangkat Sudah Versi Terbaru (${latestRelease.tagName})"
-                                                    fwAssetForConnected != null -> "Pembaruan Perangkat Tersedia (${latestRelease.tagName})"
+                                                    isFwUpToDate -> "Perangkat Sudah Versi Terbaru ($targetFwLabel)"
+                                                    fwAssetForConnected != null -> "Pembaruan Perangkat Tersedia ($targetFwLabel)"
                                                     else -> "Pembaruan Belum Tersedia untuk ${connectedVariant.productSeries}"
                                                 }
                                                 val fwStatusColor = when {
@@ -838,7 +844,7 @@ fun GuideAndAboutScreen(
                                                 Text(
                                                     text = when {
                                                         connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan pembaruan khusus seri perangkat Anda secara otomatis."
-                                                        isFwUpToDate -> "Perangkat ${connectedVariant.displayLabel} sudah menggunakan versi terbaru (${latestRelease.tagName})."
+                                                        isFwUpToDate -> "Perangkat ${connectedVariant.displayLabel} sudah menggunakan versi terbaru ($targetFwLabel)."
                                                         fwAssetForConnected != null -> "Siap diperbarui untuk ${connectedVariant.displayLabel}."
                                                         else -> "Rilis ${latestRelease.tagName} belum menyertakan pembaruan untuk seri perangkat ini."
                                                     },
@@ -855,7 +861,7 @@ fun GuideAndAboutScreen(
                                                             .testTag("btn_update_firmware_unified")
                                                     ) {
                                                         Text(
-                                                            text = "Perbarui Perangkat (${latestRelease.tagName})",
+                                                            text = "Perbarui Perangkat ($targetFwLabel)",
                                                             style = MaterialTheme.typography.labelMedium
                                                         )
                                                     }

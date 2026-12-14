@@ -16,7 +16,8 @@ data class GitHubReleaseInfo(
     val firmwareAssetName: String?,
     val firmwareDownloadUrl: String?,
     val publishedAt: String?,
-    val firmwareAssets: Map<FirmwareHardwareVariant, Pair<String, String>> = emptyMap()
+    val firmwareAssets: Map<FirmwareHardwareVariant, Pair<String, String>> = emptyMap(),
+    val firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap()
 ) {
     fun firmwareFor(variant: FirmwareHardwareVariant): Pair<String, String>? {
         return firmwareAssets[variant]
@@ -25,6 +26,10 @@ data class GitHubReleaseInfo(
             } else {
                 null
             }
+    }
+
+    fun firmwareVersionFor(variant: FirmwareHardwareVariant): String {
+        return firmwareVersions[variant]?.takeIf { it.isNotBlank() } ?: normalizedVersion
     }
 }
 
@@ -395,6 +400,8 @@ object GitHubReleaseChecker {
         }
         val defaultFw = variantsMap[FirmwareHardwareVariant.ESP8266_MOTOR]
             ?: binUrls.firstOrNull()?.let { it.substringAfterLast('/') to it }
+        val releaseBody = extractTopLevelString(json, "body").orEmpty()
+        val parsedFirmwareVersions = parseFirmwareVersionsFromReleaseBody(releaseBody)
 
         return GitHubReleaseInfo(
             tagName = tagName,
@@ -406,8 +413,26 @@ object GitHubReleaseChecker {
             firmwareAssetName = defaultFw?.first,
             firmwareDownloadUrl = defaultFw?.second,
             publishedAt = publishedAt,
-            firmwareAssets = variantsMap
+            firmwareAssets = variantsMap,
+            firmwareVersions = parsedFirmwareVersions
         )
+    }
+
+    internal fun parseFirmwareVersionsFromReleaseBody(body: String): Map<FirmwareHardwareVariant, String> {
+        if (body.isBlank()) return emptyMap()
+        val result = mutableMapOf<FirmwareHardwareVariant, String>()
+        val patterns = listOf(
+            FirmwareHardwareVariant.ESP8266_MOTOR to Regex("""Firmware\s+WeMos\s*\(ESP8266\)[^`\n]*`v?([0-9]+(?:\.[0-9]+)+[^`\s]*)`""", RegexOption.IGNORE_CASE),
+            FirmwareHardwareVariant.ESP32C3_MOTOR to Regex("""Firmware\s+ESP32-C3\s+Motor[^`\n]*`v?([0-9]+(?:\.[0-9]+)+[^`\s]*)`""", RegexOption.IGNORE_CASE),
+            FirmwareHardwareVariant.ESP32C3_CAR to Regex("""Firmware\s+ESP32-C3\s+Mobil[^`\n]*`v?([0-9]+(?:\.[0-9]+)+[^`\s]*)`""", RegexOption.IGNORE_CASE)
+        )
+        for ((variant, regex) in patterns) {
+            val match = regex.find(body)?.groupValues?.getOrNull(1)?.trim()
+            if (!match.isNullOrBlank()) {
+                result[variant] = normalizeVersion(match)
+            }
+        }
+        return result
     }
 
     private fun parseNumericParts(version: String): List<Int> =
@@ -423,5 +448,8 @@ object GitHubReleaseChecker {
     private fun unescapeJsonString(value: String): String =
         value.replace("\\/", "/")
             .replace("\\\"", "\"")
+            .replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
+            .replace("\\r", "\n")
             .replace("\\\\", "\\")
 }

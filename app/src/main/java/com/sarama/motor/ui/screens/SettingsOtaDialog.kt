@@ -247,7 +247,9 @@ internal fun OtaFirmwareDialog(
     )
     val targetVersionLabel = validatedInfo?.detectedVersion?.let {
         if (it.startsWith("v", ignoreCase = true)) it else "v$it"
-    } ?: onlineRelease?.tagName
+    } ?: onlineRelease?.let { rel ->
+        connectedVariant?.let { "v${rel.firmwareVersionFor(it)}" } ?: rel.tagName
+    }
 
     AlertDialog(
         onDismissRequest = {
@@ -614,32 +616,41 @@ internal fun OtaFirmwareDialog(
                                                                 installedReleaseTag = installedReleaseTag
                                                             )
                                                         val refTag = effectiveVer ?: "0.0.0"
-                                                        when (val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(refTag)) {
-                                                            is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable -> {
-                                                                val asset = res.release.firmwareFor(connectedVariant)
+                                                        val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(refTag)
+                                                        val release = when (res) {
+                                                            is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable -> res.release
+                                                            is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> res.release
+                                                            is com.sarama.motor.network.ReleaseCheckResult.Error -> null
+                                                        }
+                                                        if (res is com.sarama.motor.network.ReleaseCheckResult.Error || release == null) {
+                                                            onlineRelease = null
+                                                            onlineStatusNote = (res as? com.sarama.motor.network.ReleaseCheckResult.Error)?.message
+                                                                ?: "Gagal memeriksa pembaruan."
+                                                            onlineStatusIsError = true
+                                                        } else {
+                                                            val targetFwVer = release.firmwareVersionFor(connectedVariant)
+                                                            val targetFwTag = "v$targetFwVer"
+                                                            val hasNewerFw = effectiveVer.isNullOrBlank() ||
+                                                                com.sarama.motor.network.GitHubReleaseChecker.isNewerVersion(targetFwVer, effectiveVer)
+                                                            if (hasNewerFw) {
+                                                                val asset = release.firmwareFor(connectedVariant)
                                                                 if (asset != null) {
-                                                                    onlineRelease = res.release
+                                                                    onlineRelease = release
                                                                     onlineStatusNote = if (effectiveVer != null) {
-                                                                        "Tersedia pembaruan v$effectiveVer → ${res.release.tagName}."
+                                                                        "Tersedia pembaruan v$effectiveVer → $targetFwTag."
                                                                     } else {
-                                                                        "Tersedia pembaruan ${res.release.tagName}."
+                                                                        "Tersedia pembaruan $targetFwTag."
                                                                     }
                                                                     onlineStatusIsError = false
                                                                 } else {
                                                                     onlineRelease = null
-                                                                    onlineStatusNote = "Rilis ${res.release.tagName} belum menyertakan berkas untuk ${connectedVariant.displayLabel}."
+                                                                    onlineStatusNote = "Rilis ${release.tagName} belum menyertakan berkas untuk ${connectedVariant.displayLabel}."
                                                                     onlineStatusIsError = true
                                                                 }
-                                                            }
-                                                            is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> {
+                                                            } else {
                                                                 onlineRelease = null
-                                                                onlineStatusNote = "Sudah menggunakan versi terbaru (${res.release.tagName})."
+                                                                onlineStatusNote = "Sudah menggunakan versi terbaru ($targetFwTag)."
                                                                 onlineStatusIsError = false
-                                                            }
-                                                            is com.sarama.motor.network.ReleaseCheckResult.Error -> {
-                                                                onlineRelease = null
-                                                                onlineStatusNote = res.message
-                                                                onlineStatusIsError = true
                                                             }
                                                         }
                                                     } finally {
