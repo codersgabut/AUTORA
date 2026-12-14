@@ -9,7 +9,7 @@
 
 static NimBLEServer*         bikoraBleServer            = nullptr;
 static NimBLECharacteristic* bikoraBleStatusChar        = nullptr;
-static const uint8_t         BLE_CMD_QUEUE_SIZE         = 4;
+static const uint8_t         BLE_CMD_QUEUE_SIZE         = 8;
 static char                  bleCmdQueue[BLE_CMD_QUEUE_SIZE][168] = {{0}};
 static uint8_t               bleCmdHead                 = 0;
 static uint8_t               bleCmdTail                 = 0;
@@ -66,17 +66,36 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
   }
 };
 
+static bool isBleSafetyCriticalCmd(const std::string& raw) {
+  std::string lower = raw;
+  for (size_t i = 0; i < lower.size(); i++) {
+    if (lower[i] >= 'A' && lower[i] <= 'Z') lower[i] = (char)(lower[i] + 32);
+  }
+  return (lower.find("lepas") != std::string::npos) ||
+         (lower.find("kontak/off") != std::string::npos) ||
+         (lower.find("mesin/stop") != std::string::npos) ||
+         (lower.find("keamanan/aman") != std::string::npos);
+}
+
 class BikoraBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pCharacteristic, NimBLEConnInfo& connInfo) override {
     (void)connInfo;
     std::string val = pCharacteristic->getValue();
     if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
+    bool safetyCritical = isBleSafetyCriticalCmd(val);
     portENTER_CRITICAL(&bleMux);
     if (bleCmdCount < BLE_CMD_QUEUE_SIZE) {
       memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
       bleCmdQueue[bleCmdTail][val.size()] = '\0';
       bleCmdTail = (uint8_t)((bleCmdTail + 1U) % BLE_CMD_QUEUE_SIZE);
       bleCmdCount++;
+    } else if (safetyCritical) {
+      // Antrean penuh saat perintah keselamatan datang: geser slot terlama agar lepas/mati tidak pernah terbuang
+      bleCmdHead = (uint8_t)((bleCmdHead + 1U) % BLE_CMD_QUEUE_SIZE);
+      memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
+      bleCmdQueue[bleCmdTail][val.size()] = '\0';
+      bleCmdTail = (uint8_t)((bleCmdTail + 1U) % BLE_CMD_QUEUE_SIZE);
+      bleDisconnectStopStarter = true;
     }
     portEXIT_CRITICAL(&bleMux);
   }

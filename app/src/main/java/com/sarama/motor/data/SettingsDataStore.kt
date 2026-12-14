@@ -680,5 +680,21 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.AUX2_CONFIG_CSV] = aux2.toStored()
         }
     }
+
+    /**
+     * Re-encrypts any legacy or fallback plaintext deviceSerial stored in DataStore
+     * once Android Keystore is available, preventing permanent plaintext persistence.
+     */
+    suspend fun reEncryptPlaintextSerialIfNeeded() {
+        context.wifiMotorDataStore.edit { prefs ->
+            val raw = prefs[Keys.DEVICE_SERIAL]?.trim().orEmpty()
+            if (raw.isNotEmpty() && !LocalCryptoHelper.isEncryptedAtRest(raw)) {
+                val encrypted = LocalCryptoHelper.encryptAtRest(raw)
+                if (LocalCryptoHelper.isEncryptedAtRest(encrypted)) {
+                    prefs[Keys.DEVICE_SERIAL] = encrypted
+                }
+            }
+        }
+    }
 }
 

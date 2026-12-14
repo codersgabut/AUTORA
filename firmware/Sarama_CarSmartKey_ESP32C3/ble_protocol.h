@@ -87,17 +87,35 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
   }
 };
 
+static bool isCarBleSafetyCriticalCmd(const std::string& raw) {
+  std::string lower = raw;
+  for (size_t i = 0; i < lower.size(); i++) {
+    if (lower[i] >= 'A' && lower[i] <= 'Z') lower[i] = (char)(lower[i] + 32);
+  }
+  return (lower.find("lepas") != std::string::npos) ||
+         (lower.find("kontak/off") != std::string::npos) ||
+         (lower.find("mesin/stop") != std::string::npos) ||
+         (lower.find("keamanan/aman") != std::string::npos);
+}
+
 class CarBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& connInfo) override {
     (void)connInfo;
     std::string val = pChar->getValue();
     if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
+    bool safetyCritical = isCarBleSafetyCriticalCmd(val);
     portENTER_CRITICAL(&bleMux);
     if (bleCmdCount < CAR_BLE_CMD_QUEUE_SIZE) {
       memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
       bleCmdQueue[bleCmdTail][val.size()] = '\0';
       bleCmdTail = (uint8_t)((bleCmdTail + 1U) % CAR_BLE_CMD_QUEUE_SIZE);
       bleCmdCount++;
+    } else if (safetyCritical) {
+      bleCmdHead = (uint8_t)((bleCmdHead + 1U) % CAR_BLE_CMD_QUEUE_SIZE);
+      memcpy(bleCmdQueue[bleCmdTail], val.data(), val.size());
+      bleCmdQueue[bleCmdTail][val.size()] = '\0';
+      bleCmdTail = (uint8_t)((bleCmdTail + 1U) % CAR_BLE_CMD_QUEUE_SIZE);
+      bleDisconnectStopStarter = true;
     }
     portEXIT_CRITICAL(&bleMux);
   }

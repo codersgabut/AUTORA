@@ -221,14 +221,10 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val alreadyInState = when (action) {
         MotorAction.IGNITION_ON, MotorAction.CAR_KONTAK_ON ->
             prevSnapshot.ignitionOn && !prevSnapshot.lockModeAman
-        MotorAction.IGNITION_OFF, MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF ->
-            hasKnownIgnitionState && !prevSnapshot.ignitionOn && !prevSnapshot.warmUpTimer.isRunning
         MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START ->
             !prevSnapshot.lockModeAman && prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
         MotorAction.ENGINE_START ->
             prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
-        MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN ->
-            prevSnapshot.lockModeAman && !prevSnapshot.ignitionOn && prevSnapshot.alarmVibrationAlert == null
         MotorAction.MODE_NORMAL, MotorAction.CAR_MODE_NORMAL ->
             hasKnownLockState && !prevSnapshot.lockModeAman && prevSnapshot.alarmVibrationAlert == null
         MotorAction.AUTO_START_ON, MotorAction.CAR_PROXIMITY_ON ->
@@ -449,8 +445,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         ignitionSeq == startIgnitionSeq
                     }
                     if (isLatestIgnitionSeq) {
-                        if ((action == MotorAction.STARTER_PRESS ||
-                                action == MotorAction.DIRECT_START ||
+                        if ((action == MotorAction.DIRECT_START ||
                                 action == MotorAction.ENGINE_START ||
                                 action == MotorAction.CAR_ENGINE_START) && statusAllowsEngine
                         ) {

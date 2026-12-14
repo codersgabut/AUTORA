@@ -279,6 +279,7 @@ class WifiMotorRepository(
     }
 
     suspend fun ensureDefaultMotorsSeeded() {
+        runCatching { settingsStore.reEncryptPlaintextSerialIfNeeded() }
         val removedPlaceholders = dao.deleteLegacySeededPlaceholders()
         val count = dao.getMotorCount()
         if (count == 0) {

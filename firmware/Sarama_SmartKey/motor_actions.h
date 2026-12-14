@@ -336,6 +336,9 @@ void actionBukaJok() {
   }
   jokActive = true;
   jokStartMs = millis();
+  if (autoRelockArmed) {
+    autoRelockStartedMs = jokStartMs;
+  }
   setRelay(PIN_RELAY_JOK, true);
   queueBeep(1);
   broadcastWsStatus();
@@ -559,6 +562,9 @@ void actionCariMotor() {
     }
     return;
   }
+  if (autoRelockArmed) {
+    autoRelockStartedMs = millis();
+  }
   startFinderBeepSequence();
   if (!sleepModeActive) {
     broadcastWsStatus();
@@ -629,7 +635,10 @@ void actionModeBengkelOff() {
 }
 
 void actionPemanasanStart(unsigned long durationMs = WARMUP_DEFAULT_MS) {
-  if (!isAppWifiControlAllowed() || inSetupApMode) {
+  if (!isAppWifiControlAllowed() || inSetupApMode || physicalKeyOwnsKontak) {
+    if (physicalKeyOwnsKontak) {
+      Serial.println(F("[WARMUP] Ditolak: motor sedang dikendalikan Kunci Kontak Fisik."));
+    }
     broadcastWsStatus();
     return;
   }

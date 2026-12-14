@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -489,7 +490,7 @@ fun PasswordScreen(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("btn_save_pin")
                                     ) {
                                         Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -500,7 +501,7 @@ fun PasswordScreen(
                                         OutlinedButton(
                                             onClick = { showDeleteConfirmDialog = AppLockMethod.PIN },
                                             modifier = Modifier
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("btn_delete_pin")
                                         ) {
                                             Text("Hapus")
@@ -679,7 +680,7 @@ fun PasswordScreen(
                                         enabled = confirmedPattern != null || hasExistingPattern,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("btn_save_pattern")
                                     ) {
                                         Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -690,7 +691,7 @@ fun PasswordScreen(
                                         OutlinedButton(
                                             onClick = { showDeleteConfirmDialog = AppLockMethod.PATTERN },
                                             modifier = Modifier
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("btn_delete_pattern")
                                         ) {
                                             Text("Hapus")
@@ -1035,7 +1036,7 @@ fun SerialScreen(
                                 enabled = serialInput.trim().length >= 6,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("btn_save_serial")
                             ) {
                                 Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))

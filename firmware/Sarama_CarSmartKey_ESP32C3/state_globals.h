@@ -55,7 +55,7 @@ WiFiUDP          udp;
 static NimBLEServer*         carBleServer     = nullptr;
 static NimBLECharacteristic* carBleStatusChar = nullptr;
 static portMUX_TYPE          bleMux           = portMUX_INITIALIZER_UNLOCKED;
-static const uint8_t         CAR_BLE_CMD_QUEUE_SIZE = 4;
+static const uint8_t         CAR_BLE_CMD_QUEUE_SIZE = 8;
 static char                  bleCmdQueue[CAR_BLE_CMD_QUEUE_SIZE][168] = {{0}};
 static uint8_t               bleCmdHead = 0;
 static uint8_t               bleCmdTail = 0;

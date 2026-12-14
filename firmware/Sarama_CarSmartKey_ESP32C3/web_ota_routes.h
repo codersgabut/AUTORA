@@ -517,8 +517,8 @@ static void registerCarSerialCaseOta(const char* serialActive) {
   }
 }
 
-// --- HTTP + HMAC-SHA256 Anti-Replay (Ring-Buffer 4 Nonce + Rolling X-Next-Nonce) ---
-static const uint8_t       CAR_HTTP_NONCE_SLOTS  = 4;
+// --- HTTP + HMAC-SHA256 Anti-Replay (Ring-Buffer 8 Nonce + Rolling X-Next-Nonce) ---
+static const uint8_t       CAR_HTTP_NONCE_SLOTS  = 8;
 static const unsigned long CAR_HTTP_NONCE_TTL_MS = 60000UL;
 struct CarHttpNonceSlot {
   char          nonce[33];
@@ -579,7 +579,6 @@ static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
     }
   }
   if (matchedSlot < 0) {
-    recordAuthFailure(now);
     char freshNonce[33];
     issueCarHttpNonce(freshNonce);
     server.sendHeader("Connection", "close");

@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "2.6.37"
+#define FIRMWARE_VERSION         "2.6.38"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -32,9 +32,9 @@ const char*    SETUP_AP_PREFIX   = "SmartKey_Setup_";
 // Saklar Produksi Massal Setup AP (1 baris untuk semua aturan Setup AP):
 // - false: Mode Praktis / Mandiri (belum cetak stiker Serial unik per boks -> sandi "srmkey1234" & auto-isi Serial)
 // - true : Mode Retail Terkunci (wajib cetak stiker/kartu Serial unik -> sandi = Serial unit & /setup/info tidak kirim plaintext)
-#define        COMMERCIAL_LOCKED_SETUP_AP false
+#define        COMMERCIAL_LOCKED_SETUP_AP true
 #define        SETUP_AP_USE_SERIAL_PASS   COMMERCIAL_LOCKED_SETUP_AP
-#define        HTTP_HMAC_REQUIRED         false // Mode transisi ESP8266: dukung HTTP HMAC /cmd/... sekaligus legacy /<SERIAL>/...
+#define        HTTP_HMAC_REQUIRED         true  // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 const char*    SETUP_AP_PASS     = "srmkey1234"; // Sandi cadangan WPA2 minimal 8 karakter bila COMMERCIAL_LOCKED_SETUP_AP = false
 const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL; // 10 menit tanpa aktivitas di Setup AP -> keluar otomatis demi keamanan
 const uint16_t HTTP_PORT          = 80;

@@ -5,6 +5,10 @@
          Android Network Security Config does not support wildcard/CIDR IP subnets; therefore
          MotorHttpClient, MotorWebSocketClient, and LocalIpScanner strictly enforce
          NetworkValidator.isPrivateLanIp() in code so cleartext traffic never leaves the private LAN. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+    </domain-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
