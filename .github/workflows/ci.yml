@@ -344,11 +344,16 @@ jobs:
                 --repo "${REPO}" --clobber
               GH_TOKEN="$TOKEN" gh release edit "${RELEASE_TAG}" \
                 --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
-            else
+            elif [ "${REPO}" = "${GITHUB_REPOSITORY}" ]; then
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
                 "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" \
                 --repo "${REPO}" --target "${GITHUB_SHA}" \
                 --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes
+            else
+              GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
+                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" \
+                --repo "${REPO}" \
+                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
             fi
           }
 
