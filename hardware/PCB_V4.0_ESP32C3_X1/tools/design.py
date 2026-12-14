@@ -13,10 +13,10 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
   Pin 7  (GPIO20) -> ULN2003ADR IN4/OUT4        -> Relay K5 JOK (C=B+, NO=UNGU, bebas boot-glitch)
   Pin 8  (GPIO21) -> ULN2003ADR IN3/OUT3        -> Relay K6 BEEP (C=B+, NO=TOSKA, Active-HIGH langsung!)
   Pin 9  (GPIO0)  <- J_BTN Tombol starter stang 2x KUNING (M7 + pull-up 10k ke 3V3 + 100nF)
-  Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 100k / R18 15k + C12 100nF dr +12V)
+  Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 220k / R18 33k + C12 100nF dr +12V)
   Pin 11 (GPIO2)  -> NC (cadangan)
   Pin 12 (GPIO3)  <- OK-IN PC817SC (sensor kunci kontak PINK, pull-down 10k + 100nF)
-  Pin 13 (GPIO4)  <- U6 LM393DR Dual Comparator (SW-420 on-board: diam=LOW, getar=HIGH)
+  Pin 13 (GPIO4)  <- U6 LMV358AIDR Dual Op-Amp (SW-420 on-board: diam=LOW, getar=HIGH, push-pull)
   Pin 14 (3V3)    -> +3V3
   Pin 15 (GND)    -> GND
   Pin 16 (5V)     <- +5V (dr LMR14020SDDA 5.30V -> D7 SS34 -> ~4.98V, Iq 40uA)
@@ -27,6 +27,7 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
 # ---------------------------------------------------------------------------
 FP_R0805 = "Resistor_SMD:R_0805_2012Metric"
 FP_C0805 = "Capacitor_SMD:C_0805_2012Metric"
+FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 FP_LED0805 = "LED_SMD:LED_0805_2012Metric"
 FP_SOD123 = "Diode_SMD:D_SOD-123"
 FP_SMA = "Diode_SMD:D_SMA"
@@ -222,11 +223,11 @@ part("F1", "Device:Fuse", "2A 2410", FP_FUSE2410,
      lcsc="C5220732", mpn="JKSEMI 2410 T2A/250V (SMD 2410 / 6125)",
      desc="Sekring SMD 2410 2A khusus jalur logika/koil")
 
-part("D2", "Device:D", "SS34", FP_SMA,
+part("D2", "Device:D", "SS310", FP_SMA,
      {"1": "+12V", "2": "+12V_F"},
      pcb=(52.1, 9.2, 0), sch=(63.50, 43.18), side="bot",
-     lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",
-     desc="Anti aki terbalik tanpa putus sekring")
+     lcsc="C14996", mpn="SS310 (Schottky 3A 100V SMA)",
+     desc="Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS D1)")
 
 part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      {"1": "+12V", "2": "GND"},
@@ -284,11 +285,11 @@ part("R13", "Device:R", "15k", FP_R0805,
      lcsc="C17471", mpn="15k 1% 0805 (JLCPCB Basic)",
      desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 
-part("C2", "Device:C", "10uF/25V", FP_C0805,
+part("C2", "Device:C", "10uF/50V", FP_C1206,
      {"1": "+12V", "2": "GND"},
-     pcb=(39.7, 36.0, 90), sch=(104.14, 53.34), side="bot",
-     lcsc="C15850", mpn="10uF 25V X5R 0805 MLCC (JLCPCB Basic)",
-     desc="Kapasitor keramik input LMR14020SDDA")
+     pcb=(39.7, 35.6, 0), sch=(104.14, 53.34), side="bot",
+     lcsc="C13585", mpn="10uF 50V X7R/X5R 1206 MLCC",
+     desc="Kapasitor keramik input 50V LMR14020SDDA (aman terhadap clamping SMBJ18A ~29V)")
 
 part("C2B", "Device:C", "100nF", FP_C0805,
      {"1": "+12V", "2": "GND"},
@@ -325,43 +326,21 @@ part("C4", "Device:C", "100nF", FP_C0805,
      pcb=(49.2, 43.4, 0), sch=(205.74, 53.34), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)")
 
-part("SJ1", "Jumper:SolderJumper_2_Bridged", "LED_EN", FP_SJ_BRIDGED,
-     {"1": "+5V", "2": "LED_EN"},
-     pcb=(50.5, 41.0, 0), sch=(215.90, 43.18), side="bot", smt=False,
-     mpn="Jumper tembaga bawaan PCB (terhubung default; potong tipis bila ingin LED 0 mA total)",
-     desc="Pemutus opsional LED daya D3")
-
-part("R1", "Device:R", "10k", FP_R0805,
-     {"1": "LED_EN", "2": "LED_PWR"},
-     pcb=(53.8, 43.4, 0), sch=(226.06, 48.26), side="bot",
-     lcsc="C17414", mpn="10k 1% 0805 (JLCPCB Basic)",
-     desc="Resistor LED daya (~0.2 mA)")
-
-part("D3", "Device:LED", "HIJAU PWR", FP_LED0805,
-     {"1": "GND", "2": "LED_PWR"},
-     pcb=(59.8, 43.2, 0), sch=(226.06, 60.96), side="bot",
-     lcsc="C2297", mpn="LED Hijau 0805 (JLCPCB Basic)",
-     desc="LED indikator suplai 5V aktif")
-
-# --- 2c. Sensor Getar On-Board (SW-420 Berbaring + LM393DR SOIC-8 -> GPIO4) ---
-part("U6", "Comparator:LM2903", "LM393DR", FP_SOIC8,
+# --- 2c. Sensor Getar On-Board (SW-420 Berbaring + LMV358AIDR SOIC-8 + Trimpot SMD TC33X 50k -> GPIO4) ---
+# LMV358AIDR: Iq ~140 uA (70 uA/ch), filter EMI internal, -40..125C, output push-pull (tanpa R15).
+# Pinout SOIC-8 identik LM393DR (drop-in juga untuk LMV358IDR). Ch1 -> GPIO4 VIB, Ch2 -> LED D8.
+part("U6", "Amplifier_Operational:LM2904", "LMV358AIDR", FP_SOIC8,
      {"1": "VIB", "2": "VIB_REF", "3": "VIB_SENS", "4": "GND",
       "5": "VIB_REF", "6": "VIB_SENS", "7": "VIB_LED_L", "8": "+3V3"},
      pcb=(12.2, 31.8, 0), sch=(127.00, 215.90), side="bot",
-     lcsc="C7950", mpn="TI/ST LM393DR / LM393D (SOIC-8 Dual Comparator)",
-     desc="Komparator dual LM393DR (Ch1 -> GPIO4 VIB, Ch2 -> LED D8; melimpah di Shopee/Tokopedia)")
+     lcsc="C492434", mpn="TI LMV358AIDR / LMV358A (SOIC-8 Dual Op-Amp, EMI filter, 125C; drop-in LMV358IDR)",
+     desc="Komparator/op-amp hemat daya LMV358AIDR (Iq ~140 uA, push-pull tanpa pull-up; Ch1->GPIO4, Ch2->LED D8)")
 
-part("R15", "Device:R", "10k", FP_R0805,
-     {"1": "+3V3", "2": "VIB"},
-     pcb=(7.6, 36.8, 90), sch=(137.16, 215.90), side="bot",
-     lcsc="C17414", mpn="10k 1% 0805 (Pull-up Open-Collector LM393 OUT1)",
-     desc="Resistor pull-up output Open-Collector LM393DR -> GPIO4")
-
-part("RV1", "Device:R_Potentiometer_Trim", "100k SENS", FP_TRIMPOT,
+part("RV1", "Device:R_Potentiometer_Trim", "50k SENS", FP_TRIMPOT,
      {"1": "+3V3", "2": "VIB_REF", "3": "GND"},
      pcb=(17.2, 36.6, 180), sch=(111.76, 226.06), side="bot",
-     lcsc="C719186", mpn="Trimpot SMD 100k (3314 / TC33X)",
-     desc="Trimpot penyetel sensitivitas getar on-board")
+     lcsc="C115091", mpn="Trimpot SMD 50k (TC33X / 3314 3x3mm, kode 503)",
+     desc="Trimpot SMD 50k penyetel sensitivitas getar on-board")
 
 part("R14", "Device:R", "100k", FP_R0805,
      {"1": "+3V3", "2": "VIB_SENS"},
@@ -379,7 +358,7 @@ part("C11", "Device:C", "100nF", FP_C0805,
      {"1": "+3V3", "2": "GND"},
      pcb=(17.8, 32.6, 90), sch=(127.00, 231.14), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
-     desc="Decoupling +3V3 dekat LM393DR")
+     desc="Decoupling +3V3 dekat LMV358AIDR")
 
 part("R16", "Device:R", "2k2", FP_R0805,
      {"1": "+3V3", "2": "VIB_LED"},
@@ -391,7 +370,7 @@ part("D8", "Device:LED", "HIJAU VIB", FP_LED0805,
      {"1": "VIB_LED_L", "2": "VIB_LED"},
      pcb=(16.8, 39.8, 0), sch=(154.94, 215.90), side="bot",
      lcsc="C2297", mpn="LED Hijau 0805 (JLCPCB Basic)",
-     desc="LED indikator getar (0 mA saat diam, aktif via LM393 Ch2)")
+     desc="LED indikator getar (0 mA saat diam, aktif via LMV358A Ch2)")
 
 # --- 2d. Driver Relay ULN2003ADR (5 jalur langsung dari GPIO5,6,7,20,21 — tanpa OK-BEEP & Q1!) ---
 part("U3", "Transistor_Array:ULN2003", "ULN2003ADR", FP_SOIC16,
@@ -433,18 +412,18 @@ part("C5", "Device:C", "100nF", FP_C0805,
      pcb=(29.6, 5.8, 90), sch=(144.78, 114.30), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)")
 
-# --- 2f. Sensor Voltase Aki 12V Real-Time (GPIO1 ADC1_CH1: 100k / 15k + 100nF) ---
-part("R17", "Device:R", "100k", FP_R0805,
+# --- 2f. Sensor Voltase Aki 12V Real-Time (GPIO1 ADC1_CH1: 220k / 33k + 100nF — rasio 3/23 identik 100k/15k!) ---
+part("R17", "Device:R", "220k", FP_R0805,
      {"1": "+12V", "2": "BATT_ADC"},
      pcb=(24.2, 9.6, 0), sch=(165.10, 147.32), side="bot",
-     lcsc="C149504", mpn="100k 1% 0805 (JLCPCB Basic)",
-     desc="Pembagi atas sensor voltase aki 12V (15V -> 1.96V ke GPIO1)")
+     lcsc="C17519", mpn="220k 1% 0805",
+     desc="Pembagi atas sensor voltase aki 12V (15V -> 1.96V ke GPIO1; hemat 2x arus bocor)")
 
-part("R18", "Device:R", "15k", FP_R0805,
+part("R18", "Device:R", "33k", FP_R0805,
      {"1": "BATT_ADC", "2": "GND"},
      pcb=(29.0, 9.6, 0), sch=(182.88, 154.94), side="bot",
-     lcsc="C17471", mpn="15k 1% 0805 (JLCPCB Basic)",
-     desc="Pembagi bawah sensor voltase aki 12V")
+     lcsc="C17630", mpn="33k 1% 0805",
+     desc="Pembagi bawah sensor voltase aki 12V (rasio 33/253 = 15/115 identik)")
 
 part("C12", "Device:C", "100nF", FP_C0805,
      {"1": "BATT_ADC", "2": "GND"},

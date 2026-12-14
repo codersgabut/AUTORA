@@ -359,7 +359,7 @@ def build_placed_board():
     tb.SetRevision(REVISION)
     tb.SetCompany("codersgabut / Bikora")
     tb.SetDate("2026-12-14")
-    tb.SetComment(0, "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420/LM393DR + ADC Aki 12V")
+    tb.SetComment(0, "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420/LMV358A + ADC Aki 12V")
     tb.SetComment(1, "Firmware: Sarama_SmartKey_ESP32C3 v4.0.0-esp32c3-ble (Drop-in kabel motor V3.1_X1)")
 
     ds = board.GetDesignSettings()
@@ -567,6 +567,10 @@ def import_ses_direct(board, ses_path):
                 vdrl = int(m.group(2)) / 1000.0 if m else 0.30
                 x = float(elem[2]) * scale_mm
                 y = -float(elem[3]) * scale_mm
+                edge_dist = min(x, BOARD_W - x, y, BOARD_H - y)
+                if edge_dist - vdia / 2.0 < 0.255 and vdia > 0.60:
+                    vdia = max(0.60, round((edge_dist - 0.26) * 2.0, 2))
+                    vdrl = min(vdrl, 0.30)
                 via = pcbnew.PCB_VIA(board)
                 via.SetPosition(pt(x, y))
                 via.SetViaType(pcbnew.VIATYPE_THROUGH)

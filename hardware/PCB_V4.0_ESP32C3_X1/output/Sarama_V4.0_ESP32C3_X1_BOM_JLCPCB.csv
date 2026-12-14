@@ -20,7 +20,7 @@ ORANGE (STR2),J_STRT2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.
 HITAM (-SIR),J_BEEP_GND,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (HITAM - ke - Sirine SFM-27 12V),Kabel HITAM (-SIR): kutub negatif (-) Sirine SFM-27
 KUNING (BTN2),J_BTN2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (KUNING 2 - GND Tombol Starter Stang),Kabel KUNING 2 (GND): ke sisi lain tombol starter fisik stang
 2A 2410,F1,Fuse_2410_6125Metric,C5220732,1,JLCPCB SMT (Bottom),JKSEMI 2410 T2A/250V (SMD 2410 / 6125),Sekring SMD 2410 2A khusus jalur logika/koil
-SS34,"D2, D7",D_SMA,C8678,2,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",Anti aki terbalik tanpa putus sekring
+SS310,D2,D_SMA,C14996,1,JLCPCB SMT (Bottom),SS310 (Schottky 3A 100V SMA),Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS D1)
 SMBJ18A,D1,D_SMB,C115342,1,JLCPCB SMT (Bottom),SMBJ18A (TVS Otomotif 600W 18VWM SMB),TVS 18V 600W pelindung lonjakan tegangan otomotif
 LMR14020SDDA,U2,TI_SO-PowerPAD-8,C187824,1,JLCPCB SMT (Bottom),"TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)","Buck converter ultra-hemat 40V-rated Iq 40uA (marking DB2SP, tersedia Shopee & JLCPCB)"
 SS34,D9,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, Catch Diode LMR14020)",Dioda catch Schottky 3A 40V untuk LMR14020SDDA
@@ -29,21 +29,21 @@ SS34,D9,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, Catch Diod
 10nF,C9,C_0805_2012Metric,C1710,1,JLCPCB SMT (Bottom),"10nF 50V X7R 0805 (Samsung CL21B103KBANNNC, JLCPCB Basic)",Kapasitor soft-start LMR14020SDDA (t_SS ~2.5 ms)
 51k,R11,R_0805_2012Metric,C17737,1,JLCPCB SMT (Bottom),51k 1% 0805 (UNI-ROYAL 0805W8F5102T5E),Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)
 91k,R12,R_0805_2012Metric,C17866,1,JLCPCB SMT (Bottom),91k 1% 0805 (UNI-ROYAL 0805W8F9102T5E),Feedback atas LMR14020SDDA (91k/15k -> VOUT 5.30V -> ~4.98V setelah D7)
-15k,"R13, R18",R_0805_2012Metric,C17471,2,JLCPCB SMT (Bottom),15k 1% 0805 (JLCPCB Basic),Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)
-10uF/25V,C2,C_0805_2012Metric,C15850,1,JLCPCB SMT (Bottom),10uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor keramik input LMR14020SDDA
+15k,R13,R_0805_2012Metric,C17471,1,JLCPCB SMT (Bottom),15k 1% 0805 (JLCPCB Basic),Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)
+10uF/50V,C2,C_1206_3216Metric,C13585,1,JLCPCB SMT (Bottom),10uF 50V X7R/X5R 1206 MLCC,Kapasitor keramik input 50V LMR14020SDDA (aman terhadap clamping SMBJ18A ~29V)
 22uF/25V,"C3A, C3B, C3C",C_0805_2012Metric,C45783,3,JLCPCB SMT (Bottom),22uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor output utama LMR14020SDDA
-LED_EN,SJ1,SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm,,1,Jumper Tembaga PCB (Bottom),Jumper tembaga bawaan PCB (terhubung default; potong tipis bila ingin LED 0 mA total),Pemutus opsional LED daya D3
-10k,"R1, R3, R4",R_0805_2012Metric,C17414,3,JLCPCB SMT (Bottom),10k 1% 0805 (JLCPCB Basic),Resistor LED daya (~0.2 mA)
-HIJAU PWR,D3,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),LED Hijau 0805 (JLCPCB Basic),LED indikator suplai 5V aktif
-LM393DR,U6,SOIC-8_3.9x4.9mm_P1.27mm,C7950,1,JLCPCB SMT (Bottom),TI/ST LM393DR / LM393D (SOIC-8 Dual Comparator),"Komparator dual LM393DR (Ch1 -> GPIO4 VIB, Ch2 -> LED D8; melimpah di Shopee/Tokopedia)"
-10k,R15,R_0805_2012Metric,C17414,1,JLCPCB SMT (Bottom),10k 1% 0805 (Pull-up Open-Collector LM393 OUT1),Resistor pull-up output Open-Collector LM393DR -> GPIO4
-100k SENS,RV1,Potentiometer_Bourns_TC33X_Vertical,C719186,1,JLCPCB SMT (Bottom),Trimpot SMD 100k (3314 / TC33X),Trimpot penyetel sensitivitas getar on-board
-100k,"R14, R17",R_0805_2012Metric,C149504,2,JLCPCB SMT (Bottom),100k 1% 0805 (JLCPCB Basic),Pull-up hemat daya SW-420
+SS34,D7,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",Anti arus balik 5V USB-C saat flashing ESP32-C3 (5.30V -> ~4.98V)
+LMV358AIDR,U6,SOIC-8_3.9x4.9mm_P1.27mm,C492434,1,JLCPCB SMT (Bottom),"TI LMV358AIDR / LMV358A (SOIC-8 Dual Op-Amp, EMI filter, 125C; drop-in LMV358IDR)","Komparator/op-amp hemat daya LMV358AIDR (Iq ~140 uA, push-pull tanpa pull-up; Ch1->GPIO4, Ch2->LED D8)"
+50k SENS,RV1,Potentiometer_Bourns_TC33X_Vertical,C115091,1,JLCPCB SMT (Bottom),"Trimpot SMD 50k (TC33X / 3314 3x3mm, kode 503)",Trimpot SMD 50k penyetel sensitivitas getar on-board
+100k,R14,R_0805_2012Metric,C149504,1,JLCPCB SMT (Bottom),100k 1% 0805 (JLCPCB Basic),Pull-up hemat daya SW-420
 2k2,"R16, R5",R_0805_2012Metric,C17520,2,JLCPCB SMT (Bottom),2.2k 1% 0805 (JLCPCB Basic),Resistor LED indikator getar D8
-HIJAU VIB,D8,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),LED Hijau 0805 (JLCPCB Basic),"LED indikator getar (0 mA saat diam, aktif via LM393 Ch2)"
+HIJAU VIB,D8,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),LED Hijau 0805 (JLCPCB Basic),"LED indikator getar (0 mA saat diam, aktif via LMV358A Ch2)"
 ULN2003ADR,U3,SOIC-16_3.9x9.9mm_P1.27mm,C7512,1,JLCPCB SMT (Bottom),"TI ULN2003ADR (SOIC-16, JLCPCB Basic)","Driver 6 relay langsung Active-HIGH dari ESP32-C3 (GPIO5,6,7,20,21)"
 PC817SC (OK-IN),U4,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm),Optocoupler OK-IN sensor kunci kontak fisik (12V -> GPIO3)
 4k7,R2,R_0805_2012Metric,C17673,1,JLCPCB SMT (Bottom),4.7k 1% 0805 (JLCPCB Basic),
 1N4148W,D4,D_SOD-123,C81598,1,JLCPCB SMT (Bottom),"1N4148W (SOD-123, JLCPCB Basic)",
+10k,"R3, R4",R_0805_2012Metric,C17414,2,JLCPCB SMT (Bottom),10k 1% 0805 (JLCPCB Basic),
+220k,R17,R_0805_2012Metric,C17519,1,JLCPCB SMT (Bottom),220k 1% 0805,Pembagi atas sensor voltase aki 12V (15V -> 1.96V ke GPIO1; hemat 2x arus bocor)
+33k,R18,R_0805_2012Metric,C17630,1,JLCPCB SMT (Bottom),33k 1% 0805,Pembagi bawah sensor voltase aki 12V (rasio 33/253 = 15/115 identik)
 3k3,R6,R_0805_2012Metric,C294703,1,JLCPCB SMT (Bottom),3.3k 1% 0805 (UNI-ROYAL),
 M7 (1N4007),D5,D_SMA,C95872,1,JLCPCB SMT (Bottom),"M7 (1N4007 SMD SMA 1A 1000V, JLCPCB Basic)",Isolasi tegangan tinggi input starter stang GPIO0

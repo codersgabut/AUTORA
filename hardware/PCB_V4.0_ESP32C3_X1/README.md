@@ -1,6 +1,6 @@
 # PCB Bikora Smart Key Controller — BIKORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
 
-Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (42 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
+Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (39 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
 
 ---
 
@@ -9,13 +9,13 @@ Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
    - Seluruh 6 kanal output (`K1 KONTAK`, `K2 STARTER`, `K3 REM`, `K4 STANDAR`, `K5 JOK`, `K6 BEEP`) memakai relay mekanis `HKE CMA51H-S-DC12V-C` (15A) → **tahan korsleting beban eksternal** (tidak jebol saat kabel selenoid/sirine/klakson korslet ke bodi, cukup putus sekring luar 15A!).
    - Siap dikembangkan untuk **Multi-Modul (Motor & Mobil)** karena seluruh kanal sudah terisolasi penuh secara mekanis.
 2. **BLE 5.0 + Wi-Fi:** Kontrol keyless harian lewat Bluetooth 5.0 (HP tidak perlu menyalakan Hotspot!), sangat irit aki (~3–10 mA di 12V), sementara Wi-Fi tetap tersedia untuk update OTA & fallback.
-3. **Ringkas & 1-Side Bottom SMT (Hanya 42 Part Bottom PCBA!):**
+3. **Ringkas & 1-Side Bottom SMT (Hanya 39 Part Bottom PCBA!):**
    - Seluruh 5 jalur output (`GPIO5, 6, 7, 20, 21`) berada pada GPIO non-strapping → **bebas klik/glitch saat boot**, sehingga **tidak lagi membutuhkan** rangkaian *boot-safe* `Q1`/`R9`/`C7`/`D6`, optocoupler inverter `OK-BEEP` (`U5`), maupun MOSFET SMD (`Q1`/`Q2`).
    - Slot **`RX500` Direct-Plug** di sisi kiri (berdiri tegak tanpa kabel, tinggi `9 mm`) & **`ESP32-C3 SuperMini`** vertikal dengan port USB-C menghadap ke bawah (`1,54 mm` aman di dalam tepi PCB).
 4. **Pembacaan Voltase Aki 12V Real-Time (`GPIO1` / ADC 12-bit):**
-   - Pembagi tegangan presisi `100 kΩ` (`R17`) / `15 kΩ` (`R18`) + filter `100 nF` (`C12`) langsung di `+12V` setelah `D2` (`SS34`), arus bocor hanya `~0,10 mA`.
+   - Pembagi tegangan presisi `220 kΩ` (`R17`) / `33 kΩ` (`R18`) + filter `100 nF` (`C12`) langsung di `+12V` setelah `D2` (`SS310`), rasio `3/23` identik `100k/15k`, arus bocor hanya `~0,05 mA`.
 5. **Ultra-Hemat Aki & Proteksi Otomotif 40V Penuh:**
-   - Buck *SIMPLE SWITCHER®* **TI `LMR14020SDDA` / `LMR14020SDDAR`** (marking **`DB2SP`**, HSOIC-8 PowerPAD, `4–40 V`, `2 A`, **`Iq = 40 µA`**, `fSW ≈ 490 kHz` via `R11 51 kΩ`, output `5,30 V` via `R12 91 kΩ / R13 15 kΩ` → `D7 SS34` → `~4,98 V`), induktor `L1 10 µH 3A`, sekring SMD `2410` `2 A` (`F1`), anti aki terbalik `SS34` (`D2`), TVS otomotif **`SMBJ18A`** (`D1`, 600W), dan sensor getar *on-board* `SW-420` berbaring + komparator dual **`LM393DR`** (`U6`).
+   - Buck *SIMPLE SWITCHER®* **TI `LMR14020SDDA` / `LMR14020SDDAR`** (marking **`DB2SP`**, HSOIC-8 PowerPAD, `4–40 V`, `2 A`, **`Iq = 40 µA`**, `fSW ≈ 490 kHz` via `R11 51 kΩ`, output `5,30 V` via `R12 91 kΩ / R13 15 kΩ` → `D7 SS34` → `~4,98 V`), induktor `L1 10 µH 3A`, sekring SMD `2410` `2 A` (`F1`), anti aki terbalik 100V `SS310` (`D2`), kapasitor input `C2 10 µF / 50 V` (1206), TVS otomotif **`SMBJ18A`** (`D1`, 600W), dan sensor getar *on-board* `SW-420` berbaring + **`LMV358AIDR`** (`U6`, Iq ~140 µA, filter EMI, 125°C, push-pull tanpa `R15`) + trimpot SMD `TC33X 50k` (`RV1`). LED daya `D3/R1/SJ1` dihapus (indikator daya langsung dari LED `PW` ESP32-C3).
 
 ---
 
@@ -29,9 +29,9 @@ Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 | **`GPIO20`** | **`K5 JOK`** | `ULN2003ADR` IN4/OUT4 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`) |
 | **`GPIO21`** | **`K6 BEEP`** | `ULN2003ADR` IN3/OUT3 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`) |
 | **`GPIO0`** *(ADC1_CH0)* | **Tombol Starter Stang** | `D5` `M7` + `R4` `10k` pull-up `+3V3` + `C6` `100nF` | 12-bit: Diam >3200, Ditekan <1400 |
-| **`GPIO1`** *(ADC1_CH1)* | **Sensor Voltase Aki 12V** | `R17` `100k` / `R18` `15k` + `C12` `100nF` | 12-bit calibrated (`battV` + kiprok `>14.8V`) |
+| **`GPIO1`** *(ADC1_CH1)* | **Sensor Voltase Aki 12V** | `R17` `220k` / `R18` `33k` + `C12` `100nF` | 12-bit calibrated (`battV` + kiprok `>14.8V`) |
 | **`GPIO3`** | **Kunci Kontak Fisik (`IGN`)** | `U4` `PC817SC` (`OK-IN`) + `R3` `10k` pull-down | OFF=`LOW`, ON=`HIGH` |
-| **`GPIO4`** | **Sensor Getar On-Board (`VIB`)** | `SW2` `SW-420` + `U6` `LM393DR` + `R15 10k` + `RV1 100k` | Diam=`LOW`, Getar=`HIGH` *(IRQ + Wake)* |
+| **`GPIO4`** | **Sensor Getar On-Board (`VIB`)** | `SW2` `SW-420` + `U6` `LMV358AIDR` (push-pull, tanpa `R15`) + `RV1` `TC33X 50k` SMD | Diam=`LOW`, Getar=`HIGH` *(IRQ + Wake)* |
 | **`GPIO10`** | **Receiver RF 433 MHz (`JP1` Direct-Plug)** | Slot tancap langsung **RX500** (`1=GND, 2=DO, 3=DO, 4=+5V`) + pembagi `R5 2k2 / R6 3k3` | Hardware Interrupt *(tanpa kabel!)* |
 | `GPIO2, 8, 9` | *Strapping / LED / BOOT* | Dibiarkan bebas (NC) | 100% aman saat boot/flash |
 
@@ -39,7 +39,7 @@ Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 
 ## Cara Pesan PCBA di JLCPCB (1-Side Bottom SMT, SMD `0805`) & Perakitan
 1. Upload [`output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip`](output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **70 × 45 mm**).
-2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**42 komponen SMD `0805`** — 0 MOSFET!).
+2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**39 komponen SMD (`0805` + `C2 1206`)** — 0 MOSFET!).
 3. Solder manual di sisi Top:
    - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 JOK`, `K6 BEEP`).
    - **2×8 Female Header 2.54 mm** (untuk `ESP32-C3 SuperMini` di tengah-bawah, USB-C menghadap ke bawah).
