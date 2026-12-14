@@ -274,14 +274,25 @@ fun PasswordScreen(
 
                 if (selectedTab == AppLockMethod.PIN) {
                     item(key = "pin_setup_card") {
+                        val hasCustomBg = com.sarama.motor.ui.components.LocalHasCustomBackground.current
                         Surface(
                             shape = RoundedCornerShape(24.dp),
-                            color = if (isDarkScreen) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            tonalElevation = if (isDarkScreen) 1.dp else 0.dp,
+                            color = when {
+                                hasCustomBg && isDarkScreen -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
+                                hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
+                                isDarkScreen -> MaterialTheme.colorScheme.surfaceContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainerLowest
+                            },
+                            tonalElevation = if (hasCustomBg) 0.dp else if (isDarkScreen) 1.dp else 0.dp,
                             shadowElevation = 0.dp,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkScreen) 0.34f else 0.52f)
+                                color = when {
+                                    hasCustomBg && isDarkScreen -> Color.White.copy(alpha = 0.16f)
+                                    hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                    isDarkScreen -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
+                                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
+                                }
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {

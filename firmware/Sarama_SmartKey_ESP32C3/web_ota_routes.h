@@ -641,47 +641,17 @@ void handleSetupResetWifi() {
   server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}"));
 }
 
-void registerSerialCaseVariants(const char* serialActive, const char* suffix, HTTPMethod method, void (*fn)()) {
-  if (strlen(serialActive) == 0) return;
-  String exactPath = String("/") + serialActive + suffix;
-  server.on(exactPath.c_str(), method, fn);
-
-  String serialUpper = String(serialActive);
-  serialUpper.toUpperCase();
-  String upperPath = String("/") + serialUpper + suffix;
-  if (!upperPath.equals(exactPath)) {
-    server.on(upperPath.c_str(), method, fn);
-  }
-
-  String serialLower = String(serialActive);
-  serialLower.toLowerCase();
-  String lowerPath = String("/") + serialLower + suffix;
-  if (!lowerPath.equals(exactPath) && !lowerPath.equals(upperPath)) {
-    server.on(lowerPath.c_str(), method, fn);
-  }
-  if (serialLower.length() > 0) {
-    String serialTitle = serialLower;
-    if (serialTitle[0] >= 'a' && serialTitle[0] <= 'z') {
-      serialTitle.setCharAt(0, (char)(serialTitle[0] - 32));
-    }
-    String titlePath = String("/") + serialTitle + suffix;
-    if (!titlePath.equals(exactPath) && !titlePath.equals(upperPath) && !titlePath.equals(lowerPath)) {
-      server.on(titlePath.c_str(), method, fn);
-    }
-  }
-}
-
-void registerOtaSerialCaseVariants(const char* serialActive) {
+// Registrasi upload multipart OTA (WebServer hanya memanggil callback upload pada route POST eksplisit;
+// GET /<SERIAL>ota & seluruh route GET/POST serial lain ditangani case-insensitive oleh server.onNotFound untuk hemat heap)
+void registerOtaPostVariants(const char* serialActive) {
   if (strlen(serialActive) == 0) return;
   String exactPath = String("/") + serialActive + "ota";
-  server.on(exactPath.c_str(), HTTP_GET, handleOtaInfo);
   server.on(exactPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
 
   String serialUpper = String(serialActive);
   serialUpper.toUpperCase();
   String upperPath = String("/") + serialUpper + "ota";
   if (!upperPath.equals(exactPath)) {
-    server.on(upperPath.c_str(), HTTP_GET, handleOtaInfo);
     server.on(upperPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
   }
 
@@ -689,37 +659,14 @@ void registerOtaSerialCaseVariants(const char* serialActive) {
   serialLower.toLowerCase();
   String lowerPath = String("/") + serialLower + "ota";
   if (!lowerPath.equals(exactPath) && !lowerPath.equals(upperPath)) {
-    server.on(lowerPath.c_str(), HTTP_GET, handleOtaInfo);
     server.on(lowerPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-  }
-  if (serialLower.length() > 0) {
-    String serialTitle = serialLower;
-    if (serialTitle[0] >= 'a' && serialTitle[0] <= 'z') {
-      serialTitle.setCharAt(0, (char)(serialTitle[0] - 32));
-    }
-    String titlePath = String("/") + serialTitle + "ota";
-    if (!titlePath.equals(exactPath) && !titlePath.equals(upperPath) && !titlePath.equals(lowerPath)) {
-      server.on(titlePath.c_str(), HTTP_GET, handleOtaInfo);
-      server.on(titlePath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-    }
   }
 }
 
-// --- Registrasi Route HTTP Server ---
+// --- Registrasi Route HTTP Server (hanya dipakai saat REQUIRE_SERIAL_LOCK == false; mode Serial Lock diproses lewat onNotFound) ---
 void registerRoute(const char* cmdPath, void (*fn)()) {
-  const char* serialActive = activeSerialPrefix();
   if (!REQUIRE_SERIAL_LOCK) {
     server.on(String("/") + cmdPath, HTTP_GET, fn);
-  }
-  if (strlen(serialActive) > 0) {
-    String exactPath = String("/") + serialActive + "/" + cmdPath;
-    server.on(exactPath.c_str(), HTTP_GET, fn);
-    String serialUpper = String(serialActive);
-    serialUpper.toUpperCase();
-    String upperPath = String("/") + serialUpper + "/" + cmdPath;
-    if (upperPath != exactPath) {
-      server.on(upperPath.c_str(), HTTP_GET, fn);
-    }
   }
 }
 
@@ -928,22 +875,20 @@ void setupWebRoutes() {
   registerRoute("rfcancel",       handleRfCancelWeb);
   registerRoute("rfclear",        handleRfClearWeb);
   registerRoute("startercal",     handleStarterCal);
-  registerSerialCaseVariants(serialActive, "startercal", HTTP_POST, handleStarterCal);
 
-  // Provisioning WiFi Hotspot (dilindungi Serial Lock, mendukung GET & POST)
+  // Provisioning WiFi Hotspot (dilindungi Serial Lock, mendukung GET & POST lewat onNotFound)
   if (!REQUIRE_SERIAL_LOCK) {
+    server.on("/startercal", HTTP_POST, handleStarterCal);
     server.on("/setup/wifi", HTTP_GET, handleSetupWifiSubmit);
     server.on("/setup/wifi", HTTP_POST, handleSetupWifiSubmit);
   }
-  registerSerialCaseVariants(serialActive, "setup/wifi", HTTP_GET, handleSetupWifiSubmit);
-  registerSerialCaseVariants(serialActive, "setup/wifi", HTTP_POST, handleSetupWifiSubmit);
 
-  // Update Firmware OTA lewat WiFi (dilindungi Serial Lock, mendukung huruf besar/kecil/campuran)
+  // Update Firmware OTA lewat WiFi (dilindungi Serial Lock, POST upload multipart eksplisit)
   if (!REQUIRE_SERIAL_LOCK) {
     server.on("/ota", HTTP_GET, handleOtaInfo);
     server.on("/ota", HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
   }
-  registerOtaSerialCaseVariants(serialActive);
+  registerOtaPostVariants(serialActive);
 
   server.onNotFound([]() {
     String uri = server.uri();

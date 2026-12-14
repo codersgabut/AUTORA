@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OfflineBolt
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsRemote
@@ -108,8 +107,7 @@ private val SettingsPreviewBoxShape = RoundedCornerShape(12.dp)
 private enum class SettingsCategory(val label: String) {
     CONNECTION("Perangkat"),
     SECURITY("Keamanan"),
-    APPEARANCE("Tampilan"),
-    VOICE_INFO("Suara")
+    APPEARANCE("Tampilan")
 }
 
 private enum class ProtectedSettingsAction(
@@ -151,10 +149,6 @@ fun SettingsHubScreen(
     onToggleAlarmNotification: (Boolean) -> Unit,
     onToggleWalkAwayAlert: (Boolean) -> Unit,
     onToggleVibrationSensor: (Boolean) -> Unit = {},
-
-    onToggleSmartOfflineVoice: (Boolean) -> Unit = {},
-    onToggleVoiceShutdownConfirm: (Boolean) -> Unit = {},
-    onSaveVoiceSettings: (String, String, String, String) -> Unit,
     onToggleHaptic: (Boolean) -> Unit,
     onToggleDarkTheme: (Boolean) -> Unit = {},
     onSelectThemeMode: (AppThemeMode) -> Unit = { mode -> onToggleDarkTheme(mode == AppThemeMode.DARK) },
@@ -190,7 +184,6 @@ fun SettingsHubScreen(
     val settings = uiState.settings
     var bioCaps by remember { mutableStateOf(BiometricAuthHelper.getCapabilities(context)) }
     val biometricAvailability = bioCaps.availability
-    var showVoiceDialog by remember { mutableStateOf(false) }
     var showOtaDialog by remember { mutableStateOf(false) }
     var pendingAuthAction by remember { mutableStateOf<ProtectedSettingsAction?>(null) }
     var showRfPairingDialog by remember { mutableStateOf(false) }
@@ -288,7 +281,6 @@ fun SettingsHubScreen(
     val warningTint = if (isDark) StatusWarning else StatusWarningLight
     val securityTint = onlineTint
     val appearanceTint = MaterialTheme.colorScheme.primary
-    val voiceTint = onlineTint
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -766,7 +758,13 @@ fun SettingsHubScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Uji Sirine", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            text = "Uji Sirine",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -788,7 +786,13 @@ fun SettingsHubScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Uji Pengingat", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            text = "Uji Pengingat",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
@@ -897,7 +901,13 @@ fun SettingsHubScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Pilih dari Galeri", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            text = "Pilih dari Galeri",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                     if (settings.customBackgroundPath.isNotBlank()) {
                                         OutlinedButton(
@@ -913,7 +923,13 @@ fun SettingsHubScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Bawaan", style = MaterialTheme.typography.labelMedium)
+                                            Text(
+                                                text = "Bawaan",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 }
@@ -1117,63 +1133,10 @@ fun SettingsHubScreen(
                         }
                     }
                 }
-
-                SettingsCategory.VOICE_INFO -> {
-                    item(key = "cat_voice_info") {
-                        GroupedSettingsPanel {
-                            SettingsSwitchRow(
-                                title = "Asisten Suara",
-                                subtitle = if (settings.smartOfflineVoiceEnabled) {
-                                    "Aktif • Memahami kalimat santai tanpa internet"
-                                } else {
-                                    "Nonaktif • Hanya kalimat perintah baku"
-                                },
-                                icon = Icons.Filled.OfflineBolt,
-                                iconTint = voiceTint,
-                                checked = settings.smartOfflineVoiceEnabled,
-                                testTag = "switch_smart_offline_voice",
-                                onCheckedChange = onToggleSmartOfflineVoice
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsSwitchRow(
-                                title = "Konfirmasi Suara Matikan Mesin",
-                                subtitle = "Minta konfirmasi sebelum mematikan mesin atau mengaktifkan Mode Aman lewat perintah suara saat kontak menyala",
-                                icon = Icons.Filled.Security,
-                                iconTint = warningTint,
-                                checked = settings.voiceShutdownConfirmEnabled,
-                                testTag = "switch_voice_shutdown_confirm",
-                                onCheckedChange = onToggleVoiceShutdownConfirm
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsNavRow(
-                                title = "Kata Kunci & Balasan Suara",
-                                subtitle = "\"${settings.voiceStartCommand}\" / \"${settings.voiceStopCommand}\"",
-                                icon = Icons.Filled.RecordVoiceOver,
-                                iconTint = appearanceTint,
-                                testTag = "tile_voice_settings",
-                                onClick = { showVoiceDialog = true }
-                            )
-                        }
-                    }
-                }
             }
 
             item { Spacer(modifier = Modifier.height(12.dp)) }
         }
-    }
-
-    if (showVoiceDialog) {
-        VoiceSettingsDialog(
-            initialStartCmd = settings.voiceStartCommand,
-            initialStartReply = settings.voiceStartReply,
-            initialStopCmd = settings.voiceStopCommand,
-            initialStopReply = settings.voiceStopReply,
-            onDismiss = { showVoiceDialog = false },
-            onSave = { startCmd, stopCmd, startReply, stopReply ->
-                onSaveVoiceSettings(startCmd, stopCmd, startReply, stopReply)
-                showVoiceDialog = false
-            }
-        )
     }
 
     if (showOtaDialog) {

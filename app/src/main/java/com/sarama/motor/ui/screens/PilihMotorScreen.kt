@@ -401,15 +401,20 @@ private fun MotorProfileCard(
 ) {
     val effectiveSerial = motor.serialNumber.ifBlank { fallbackGlobalSerial }
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = com.sarama.motor.ui.components.LocalHasCustomBackground.current
     val isCarProfile = remember(motor.category) { SaramaDesignTokens.isCarCategory(motor.category) }
     val primaryColor = MaterialTheme.colorScheme.primary
     val cardContainerColor = when {
-        motor.isSelected && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f)
+        motor.isSelected && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.42f else 0.38f)
+        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
+        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
         isDark -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
     val cardBorderColor = when {
         motor.isSelected -> primaryColor.copy(alpha = if (isDark) 0.55f else 0.65f)
+        hasCustomBg && isDark -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
+        hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
     }
@@ -417,7 +422,7 @@ private fun MotorProfileCard(
     Surface(
         shape = MotorCardShape,
         color = cardContainerColor,
-        tonalElevation = if (isDark) (if (motor.isSelected) 2.dp else 1.dp) else 0.dp,
+        tonalElevation = if (hasCustomBg) 0.dp else if (isDark) (if (motor.isSelected) 2.dp else 1.dp) else 0.dp,
         shadowElevation = 0.dp,
         border = BorderStroke(if (motor.isSelected && !isDark) 1.5.dp else 1.dp, cardBorderColor),
         modifier = Modifier

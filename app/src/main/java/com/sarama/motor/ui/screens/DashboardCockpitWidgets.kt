@@ -168,7 +168,7 @@ internal fun VibrationAlertBanner(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = alertAccent,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -178,7 +178,9 @@ internal fun VibrationAlertBanner(
                 ) {
                     Text(
                         text = "Kunci Aman",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
                 TextButton(
@@ -277,7 +279,9 @@ internal fun ActiveWarmUpCard(
             // Header row: pulsing status badge + title + optional circular minimize button
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = if (onMinimize != null) 36.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -313,7 +317,9 @@ internal fun ActiveWarmUpCard(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.7.sp,
-                            color = inkPrimary
+                            color = inkPrimary,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -389,7 +395,7 @@ internal fun ActiveWarmUpCard(
                 FilledTonalButton(
                     onClick = onExtendWarmUp,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(0.85f)
                         .height(46.dp)
@@ -397,7 +403,10 @@ internal fun ActiveWarmUpCard(
                 ) {
                     Text(
                         text = "+1 Mnt",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
                 Button(
@@ -407,7 +416,7 @@ internal fun ActiveWarmUpCard(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1.15f)
                         .height(46.dp)
@@ -417,7 +426,10 @@ internal fun ActiveWarmUpCard(
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = "Matikan Mesin",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
             }
@@ -435,7 +447,10 @@ internal fun ActiveWarmUpCard(
                 Text(
                     text = "Batal Timer (Biarkan Menyala)",
                     fontWeight = FontWeight.SemiBold,
-                    color = inkPrimary
+                    color = inkPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         }

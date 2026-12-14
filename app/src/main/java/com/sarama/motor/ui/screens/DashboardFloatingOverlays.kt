@@ -26,11 +26,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
@@ -135,10 +138,15 @@ internal fun CockpitFloatingOverlayStack(
     var lastUpdateVersion by remember { mutableStateOf("") }
     if (availableUpdate != null) lastUpdateVersion = availableUpdate.normalizedVersion
 
+    val hasAnyOverlayVisible = showAlarmVibration || showWarmUp || showHardwareMismatch ||
+        showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showMissingSerial
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 520.dp)
+            .heightIn(max = 420.dp)
+            .verticalScroll(rememberScrollState(), enabled = hasAnyOverlayVisible)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -324,7 +332,7 @@ internal fun HardwareMismatchOverlayBanner(
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onError
                 )
             }
         }

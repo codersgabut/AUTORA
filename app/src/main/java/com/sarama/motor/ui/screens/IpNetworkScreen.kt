@@ -356,7 +356,13 @@ fun IpNetworkScreen(
                         ) {
                             Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Buka Hotspot", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = "Buka Hotspot",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         FilledTonalButton(
                             onClick = onQuickReconnect,
@@ -374,7 +380,13 @@ fun IpNetworkScreen(
                                 Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Sambung Cepat", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = "Sambung Cepat",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

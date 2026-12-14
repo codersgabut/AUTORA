@@ -4,8 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +42,7 @@ import com.sarama.motor.ui.theme.isCockpitDarkTheme
  * Kartu Ringkasan Status Cepat + tombol 1-ketuk Panduan & Tentang
  * di bagian atas layar Setelan.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsQuickStatusBanner(
     isModuleConnected: Boolean,
@@ -50,9 +52,19 @@ fun SettingsQuickStatusBanner(
     onOpenGuide: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = LocalHasCustomBackground.current
     val onlineColor = if (isDark) StatusOnline else StatusOnlineLight
     val warnColor = if (isDark) StatusWarning else StatusWarningLight
-    val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.92f else 0.96f)
+    val bgColor = if (hasCustomBg) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.56f else 0.72f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.92f else 0.96f)
+    }
+    val borderColor = if (hasCustomBg) {
+        if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    }
 
     Surface(
         color = bgColor,
@@ -61,7 +73,7 @@ fun SettingsQuickStatusBanner(
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                color = borderColor,
                 shape = RoundedCornerShape(20.dp)
             )
             .testTag("card_settings_quick_status")
@@ -73,22 +85,27 @@ fun SettingsQuickStatusBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatusChipPill(
-                icon = Icons.Filled.Radar,
-                text = if (isModuleConnected) "Terhubung" else "Terputus",
-                tint = if (isModuleConnected) onlineColor else warnColor
-            )
-            StatusChipPill(
-                icon = Icons.Filled.Shield,
-                text = if (hasSecurityLock) "Kunci ON" else "Tanpa Kunci",
-                tint = if (hasSecurityLock) onlineColor else warnColor
-            )
-            StatusChipPill(
-                icon = Icons.Filled.Speed,
-                text = if (isSerialConfigured) "Kode Aktif" else "Kode Kosong",
-                tint = if (isSerialConfigured) onlineColor else warnColor
-            )
-            Spacer(modifier = Modifier.weight(1f))
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StatusChipPill(
+                    icon = Icons.Filled.Radar,
+                    text = if (isModuleConnected) "Terhubung" else "Terputus",
+                    tint = if (isModuleConnected) onlineColor else warnColor
+                )
+                StatusChipPill(
+                    icon = Icons.Filled.Shield,
+                    text = if (hasSecurityLock) "Kunci ON" else "Tanpa Kunci",
+                    tint = if (hasSecurityLock) onlineColor else warnColor
+                )
+                StatusChipPill(
+                    icon = Icons.Filled.Speed,
+                    text = if (isSerialConfigured) "Kode Aktif" else "Kode Kosong",
+                    tint = if (isSerialConfigured) onlineColor else warnColor
+                )
+            }
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
@@ -109,7 +126,9 @@ fun SettingsQuickStatusBanner(
                     text = "Panduan",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -141,7 +160,8 @@ private fun StatusChipPill(
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
             fontWeight = FontWeight.SemiBold,
             color = tint,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

@@ -246,10 +246,11 @@ internal fun SmartCockpitHudCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Modern Compact Telemetry Strip: Clock, Compass, Vehicle Aki (V), Phone Battery (%)
-            Row(
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 HudMiniMetric(
                     icon = Icons.Filled.Schedule,
@@ -350,6 +351,7 @@ private fun HudMiniMetric(
     tint: Color
 ) {
     Row(
+        modifier = Modifier.padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -364,7 +366,9 @@ private fun HudMiniMetric(
             fontFamily = JetBrainsMonoFamily,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = tint
+            color = tint,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

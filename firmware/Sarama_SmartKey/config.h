@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "2.6.36"
+#define FIRMWARE_VERSION         "2.6.37"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";

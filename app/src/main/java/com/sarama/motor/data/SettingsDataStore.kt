@@ -93,12 +93,6 @@ data class AppSettings(
     val alarmNotificationEnabled: Boolean = true,
     val walkAwayAlertEnabled: Boolean = true,
     val firstRunSetupCompleted: Boolean = false,
-    val voiceStartCommand: String = "hidupkan motor",
-    val voiceStopCommand: String = "matikan motor",
-    val voiceStartReply: String = "ok, motor akan dihidupkan",
-    val voiceStopReply: String = "motor dimatikan",
-    val smartOfflineVoiceEnabled: Boolean = true,
-    val voiceShutdownConfirmEnabled: Boolean = true,
     val autoStartEnabled: Boolean = false,
     val silenceMode: Boolean = false,
     val vibrationSensorEnabled: Boolean = true,
@@ -186,12 +180,6 @@ class SettingsDataStore(private val context: Context) {
         val ALARM_NOTIFICATION = booleanPreferencesKey("alarm_notification")
         val WALK_AWAY_ALERT = booleanPreferencesKey("walk_away_alert")
         val FIRST_RUN_SETUP_COMPLETED = booleanPreferencesKey("first_run_setup_completed")
-        val VOICE_START_CMD = stringPreferencesKey("voice_start_cmd")
-        val VOICE_STOP_CMD = stringPreferencesKey("voice_stop_cmd")
-        val VOICE_START_REPLY = stringPreferencesKey("voice_start_reply")
-        val VOICE_STOP_REPLY = stringPreferencesKey("voice_stop_reply")
-        val SMART_OFFLINE_VOICE_ENABLED = booleanPreferencesKey("smart_offline_voice_enabled")
-        val VOICE_SHUTDOWN_CONFIRM = booleanPreferencesKey("voice_shutdown_confirm")
         val AUTO_START_ENABLED = booleanPreferencesKey("auto_start_enabled")
         val SILENCE_MODE = booleanPreferencesKey("silence_mode")
         val VIBRATION_SENSOR_ENABLED = booleanPreferencesKey("vibration_sensor_enabled")
@@ -297,12 +285,6 @@ class SettingsDataStore(private val context: Context) {
             walkAwayAlertEnabled = prefs[Keys.WALK_AWAY_ALERT] ?: true,
             firstRunSetupCompleted = prefs[Keys.FIRST_RUN_SETUP_COMPLETED]
                 ?: (storedSerial.length >= 6 || hasPinCredential || hasPatternCredential || fingerprintEnabled),
-            voiceStartCommand = prefs[Keys.VOICE_START_CMD] ?: "hidupkan motor",
-            voiceStopCommand = prefs[Keys.VOICE_STOP_CMD] ?: "matikan motor",
-            voiceStartReply = prefs[Keys.VOICE_START_REPLY] ?: "ok, motor akan dihidupkan",
-            voiceStopReply = prefs[Keys.VOICE_STOP_REPLY] ?: "motor dimatikan",
-            smartOfflineVoiceEnabled = prefs[Keys.SMART_OFFLINE_VOICE_ENABLED] ?: true,
-            voiceShutdownConfirmEnabled = prefs[Keys.VOICE_SHUTDOWN_CONFIRM] ?: true,
             autoStartEnabled = prefs[Keys.AUTO_START_ENABLED] ?: false,
             silenceMode = prefs[Keys.SILENCE_MODE] ?: false,
             vibrationSensorEnabled = prefs[Keys.VIBRATION_SENSOR_ENABLED] ?: true,
@@ -481,32 +463,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateFirstRunSetupCompleted(completed: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FIRST_RUN_SETUP_COMPLETED] = completed
-        }
-    }
-
-    suspend fun updateVoiceSettings(
-        startCmd: String,
-        stopCmd: String,
-        startReply: String,
-        stopReply: String
-    ) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.VOICE_START_CMD] = startCmd.trim().lowercase().ifEmpty { "hidupkan motor" }
-            prefs[Keys.VOICE_STOP_CMD] = stopCmd.trim().lowercase().ifEmpty { "matikan motor" }
-            prefs[Keys.VOICE_START_REPLY] = startReply.trim().ifEmpty { "ok, motor akan dihidupkan" }
-            prefs[Keys.VOICE_STOP_REPLY] = stopReply.trim().ifEmpty { "motor dimatikan" }
-        }
-    }
-
-    suspend fun updateSmartOfflineVoiceEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.SMART_OFFLINE_VOICE_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateVoiceShutdownConfirmEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.VOICE_SHUTDOWN_CONFIRM] = enabled
         }
     }
 

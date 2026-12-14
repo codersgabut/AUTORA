@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -253,9 +254,9 @@ internal fun MetallicCenterStartDial(
 ) {
     val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
-    val amberGlow = Color(0xFFFF9800)
-    val cyanGlow = Color(0xFF00E5FF)
-    val redGlow = Color(0xFFF43F5E)
+    val useDarkFace = isDark || darkCenterOnLightMode
+    val amberGlow = if (useDarkFace) Color(0xFFFF9800) else palette.neonAmber
+    val cyanGlow = if (useDarkFace) Color(0xFF00E5FF) else palette.neonCyan
 
     val ringPrimary by animateColorAsState(
         targetValue = when {
@@ -275,7 +276,6 @@ internal fun MetallicCenterStartDial(
         animationSpec = tween(160),
         label = "dial_ring_secondary"
     )
-    val useDarkFace = isDark || darkCenterOnLightMode
     val latestPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
     val latestRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
     DisposableEffect(Unit) {
@@ -372,7 +372,7 @@ internal fun MetallicCenterStartDial(
                         color = tickColor,
                         start = p1,
                         end = p2,
-                        strokeWidth = if (isMajor) 2.2f else 1.2f,
+                        strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.7.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
@@ -410,7 +410,7 @@ internal fun MetallicCenterStartDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 11f, cap = StrokeCap.Round)
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
             )
             // Primary amber/red arc
             drawArc(
@@ -420,7 +420,7 @@ internal fun MetallicCenterStartDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 4.5f, cap = StrokeCap.Round)
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
             )
             // Counter cyan arc at bottom
             drawArc(
@@ -430,7 +430,7 @@ internal fun MetallicCenterStartDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 3.8f, cap = StrokeCap.Round)
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
             )
         }
 
@@ -612,12 +612,12 @@ internal fun MotorIgnitionSwitchBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .heightIn(min = 40.dp)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (ignitionOn) 1.5.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -684,7 +684,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = { actions.callbacks.onFindMotor() },
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
                 title = "REMOTE FISIK",
@@ -697,7 +697,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleRemoteRf,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
                 title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}d" else "PANASKAN",
@@ -710,7 +710,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onOpenWarmUpSheet,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
         }
 
@@ -730,7 +730,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleVibrationSensor,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
                 title = "MODE SENYAP",
@@ -743,7 +743,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleSilence,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
                 title = "BUKA JOK",
@@ -756,7 +756,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = { actions.callbacks.onOpenSeat() },
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
                     .alpha(if (actions.state.hasSeatActuator) 1f else 0.55f)
             )
         }
@@ -777,7 +777,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
                     .alpha(if (autoStartEditable) 1f else 0.45f)
             )
             ReferencePanelTile(
@@ -791,7 +791,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onRequestPowerSave,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
                     .alpha(if (powerSaveAllowed) 1f else 0.45f)
             )
             ReferencePanelTile(
@@ -805,7 +805,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleValetMode,
                 modifier = Modifier
                     .weight(1f)
-                    .height(39.dp)
+                    .heightIn(min = 42.dp)
             )
         }
     }

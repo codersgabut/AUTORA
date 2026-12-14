@@ -282,15 +282,14 @@ class LocalIpScanner(private val context: Context) {
         excludeIps: Set<String> = emptySet(),
         priorityIps: List<String> = emptyList(),
         lastConnectedIp: String = "",
-        timeoutMs: Int = 240
+        timeoutMs: Int = 360
     ): Flow<IpScanProgress> = flow {
         val cleanPrefix = subnetPrefix.trim().trimEnd('.')
-        val total = 254
         if (!NetworkValidator.isValidPort(port) || !NetworkValidator.isPrivateLanIp("$cleanPrefix.1")) {
             emit(
                 IpScanProgress(
                     scannedCount = 0,
-                    totalCount = total,
+                    totalCount = 0,
                     discoveredHosts = emptyList(),
                     isFinished = true,
                     subnetLabel = cleanPrefix
@@ -298,94 +297,57 @@ class LocalIpScanner(private val context: Context) {
             )
             return@flow
         }
-        val found = mutableListOf<DiscoveredHost>()
-        val alreadyProbed = ConcurrentHashMap.newKeySet<String>()
-        var scanned = 0
-        val semaphore = Semaphore(64)
 
+        // Targeted fast probe only (ARP clients, last connected IP, active IP, gateway .1, AP 192.168.4.1).
+        // Brute-force /24 HTTP sweeping is intentionally retired in favor of UDP broadcast, mDNS, and BLE.
+        val targets = buildList {
+            addAll(priorityIps)
+            if (lastConnectedIp.isNotBlank()) add(lastConnectedIp)
+            add("$cleanPrefix.1")
+            add("192.168.4.1")
+        }
+            .map { it.trim() }
+            .filter { NetworkValidator.isPrivateLanIp(it) && !excludeIps.contains(it) }
+            .distinct()
+
+        val total = targets.size.coerceAtLeast(1)
         emit(
             IpScanProgress(
                 scannedCount = 0,
                 totalCount = total,
                 discoveredHosts = emptyList(),
                 isFinished = false,
-                subnetLabel = "$cleanPrefix.1–254"
+                subnetLabel = "$cleanPrefix.*"
             )
         )
 
-        // Phase 1: Instant priority probe (ARP clients, last connected IP, active IP)
-        val validPriority = priorityIps
-            .map { it.trim() }
-            .filter { NetworkValidator.isPrivateLanIp(it) && !excludeIps.contains(it) }
-            .distinct()
-
-        if (validPriority.isNotEmpty()) {
-            alreadyProbed.addAll(validPriority)
-            val priorityHits = coroutineScope {
-                validPriority.map { ip ->
-                    async(Dispatchers.IO) {
+        val semaphore = Semaphore(16)
+        val probeTimeout = timeoutMs.coerceIn(220, 600)
+        val hits = coroutineScope {
+            targets.map { ip ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
                         probeHost(
                             ip = ip,
                             port = port,
-                            timeoutMs = 360,
+                            timeoutMs = probeTimeout,
                             isGateway = ip.endsWith(".1"),
                             isLastConnected = ip == lastConnectedIp
                         )
                     }
-                }.awaitAll().filterNotNull()
-            }
-            if (priorityHits.isNotEmpty()) {
-                found.addAll(priorityHits)
-                found.sortWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
-                emit(
-                    IpScanProgress(
-                        scannedCount = validPriority.size.coerceAtMost(total),
-                        totalCount = total,
-                        discoveredHosts = found.toList(),
-                        isFinished = false,
-                        subnetLabel = "$cleanPrefix.1–254"
-                    )
-                )
-            }
-        }
+                }
+            }.awaitAll().filterNotNull()
+        }.sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
 
-        // Phase 2: Fast full /24 sweep skipping own IPs and already probed priority hosts
-        val chunks = (1..total).chunked(48)
-        for (chunk in chunks) {
-            val chunkHits = coroutineScope {
-                chunk.map { hostOctet ->
-                    async(Dispatchers.IO) {
-                        val candidateIp = "$cleanPrefix.$hostOctet"
-                        if (excludeIps.contains(candidateIp) || alreadyProbed.contains(candidateIp)) {
-                            return@async null
-                        }
-                        semaphore.withPermit {
-                            probeHost(
-                                ip = candidateIp,
-                                port = port,
-                                timeoutMs = timeoutMs,
-                                isGateway = hostOctet == 1,
-                                isLastConnected = candidateIp == lastConnectedIp
-                            )
-                        }
-                    }
-                }.awaitAll().filterNotNull()
-            }
-            scanned += chunk.size
-            if (chunkHits.isNotEmpty()) {
-                found.addAll(chunkHits)
-                found.sortWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
-            }
-            emit(
-                IpScanProgress(
-                    scannedCount = scanned,
-                    totalCount = total,
-                    discoveredHosts = found.toList(),
-                    isFinished = scanned >= total,
-                    subnetLabel = "$cleanPrefix.1–254"
-                )
+        emit(
+            IpScanProgress(
+                scannedCount = total,
+                totalCount = total,
+                discoveredHosts = hits,
+                isFinished = true,
+                subnetLabel = "$cleanPrefix.*"
             )
-        }
+        )
     }.flowOn(Dispatchers.IO)
 
     private fun probeHost(

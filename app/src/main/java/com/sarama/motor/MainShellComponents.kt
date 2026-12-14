@@ -421,7 +421,7 @@ internal fun CockpitFloatingNavBar(
                             } else {
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.35f)
                             },
-                            shape = RoundedCornerShape(28.dp)
+                            shape = RoundedCornerShape(24.dp)
                         )
                 ) {
                     Row(
@@ -504,10 +504,15 @@ internal fun CockpitFloatingNavBar(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    color = if (isDark) Color(0xEE0D121B) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.96f),
+                    color = when {
+                        hasCustomBg && isDark -> Color(0x7A09101A)
+                        hasCustomBg -> Color(0xA6FFFFFF)
+                        isDark -> Color(0xEE0D121B)
+                        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.96f)
+                    },
                     shape = RoundedCornerShape(18.dp),
-                    tonalElevation = 4.dp,
-                    shadowElevation = 4.dp,
+                    tonalElevation = if (hasCustomBg) 0.dp else 4.dp,
+                    shadowElevation = if (hasCustomBg) 0.dp else 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 540.dp)
@@ -600,15 +605,23 @@ internal fun CockpitFloatingNavBar(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.94f else 0.97f),
+                    color = when {
+                        hasCustomBg && isDark -> Color(0x7A09101A)
+                        hasCustomBg -> Color(0xA6FFFFFF)
+                        else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.94f else 0.97f)
+                    },
                     shape = CircleShape,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 6.dp,
+                    tonalElevation = if (hasCustomBg) 0.dp else 6.dp,
+                    shadowElevation = if (hasCustomBg) 0.dp else 6.dp,
                     modifier = Modifier
                         .widthIn(max = 460.dp)
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            color = if (hasCustomBg) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            },
                             shape = CircleShape
                         )
                 ) {
@@ -650,12 +663,12 @@ internal fun CockpitFloatingNavBar(
                                         onNavigate(dest.route)
                                     }
                                     .padding(
-                                        horizontal = if (selected) 16.dp else 12.dp,
+                                        horizontal = if (selected) 14.dp else 10.dp,
                                         vertical = 10.dp
                                     )
                                     .testTag(dest.testTag),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 NavIconWithStatusDot(
                                     route = dest.route,
@@ -674,7 +687,8 @@ internal fun CockpitFloatingNavBar(
                                         fontWeight = FontWeight.Bold,
                                         color = contentTint,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }

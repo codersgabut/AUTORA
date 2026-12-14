@@ -438,7 +438,15 @@ internal fun MotorEditorDialog(
                         leadingIcon = if (!isManualTransmission) {
                             { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
-                        label = { Text("Matic / Otomatis", style = MaterialTheme.typography.labelMedium) },
+                        label = {
+                            Text(
+                                text = "Matic / Otomatis",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
                         modifier = Modifier.weight(1f).testTag("chip_trans_matic")
                     )
                     FilterChip(
@@ -447,7 +455,15 @@ internal fun MotorEditorDialog(
                         leadingIcon = if (isManualTransmission) {
                             { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
-                        label = { Text("Manual (Gigi)", style = MaterialTheme.typography.labelMedium) },
+                        label = {
+                            Text(
+                                text = "Manual (Gigi)",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
                         modifier = Modifier.weight(1f).testTag("chip_trans_manual")
                     )
                 }

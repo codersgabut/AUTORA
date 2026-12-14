@@ -234,7 +234,10 @@ fun FirstRunSecuritySetupDialog(
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
+                                        },
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -670,7 +673,12 @@ fun FirstRunSecuritySetupDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Kembali")
+                            Text(
+                                text = "Kembali",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
 
@@ -690,7 +698,7 @@ fun FirstRunSecuritySetupDialog(
                                 .height(48.dp)
                                 .testTag("btn_first_run_next")
                         ) {
-                            Text("Lanjut")
+                            Text("Lanjut", maxLines = 1, softWrap = false)
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -725,7 +733,12 @@ fun FirstRunSecuritySetupDialog(
                                 .height(48.dp)
                                 .testTag("btn_first_run_save")
                         ) {
-                            Text("Simpan & Amankan")
+                            Text(
+                                text = "Simpan & Amankan",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

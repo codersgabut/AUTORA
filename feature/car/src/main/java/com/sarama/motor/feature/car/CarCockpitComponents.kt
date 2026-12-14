@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -219,9 +222,9 @@ internal fun CarMetallicStarterDial(
 ) {
     val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
-    val goldAmber = Color(0xFFFF9800)
-    val cyanGlow = Color(0xFF00E5FF)
-    val redGlow = Color(0xFFF43F5E)
+    val useDarkFace = isDark || darkCenterOnLightMode
+    val goldAmber = if (useDarkFace) Color(0xFFFF9800) else palette.neonAmber
+    val cyanGlow = if (useDarkFace) Color(0xFF00E5FF) else palette.neonCyan
 
     val ringPrimary by animateColorAsState(
         targetValue = when {
@@ -241,7 +244,6 @@ internal fun CarMetallicStarterDial(
         animationSpec = tween(160),
         label = "car_dial_secondary"
     )
-    val useDarkFace = isDark || darkCenterOnLightMode
     val latestPressDown by rememberUpdatedState(callbacks.onStarterPressDown)
     val latestRelease by rememberUpdatedState(callbacks.onStarterRelease)
     DisposableEffect(Unit) {
@@ -343,7 +345,7 @@ internal fun CarMetallicStarterDial(
                         color = tickColor,
                         start = p1,
                         end = p2,
-                        strokeWidth = if (isMajor) 2.2f else 1.2f,
+                        strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.7.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
@@ -378,7 +380,7 @@ internal fun CarMetallicStarterDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 11f, cap = StrokeCap.Round)
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
                 color = ringPrimary,
@@ -387,7 +389,7 @@ internal fun CarMetallicStarterDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 4.5f, cap = StrokeCap.Round)
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
                 color = ringSecondary,
@@ -396,7 +398,7 @@ internal fun CarMetallicStarterDial(
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 3.8f, cap = StrokeCap.Round)
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
             )
         }
 
@@ -731,6 +733,7 @@ internal fun CarHiddenMenuDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 460.dp)
                 .padding(horizontal = 18.dp),
             shape = RoundedCornerShape(22.dp),
             color = dialogBg,
@@ -740,6 +743,7 @@ internal fun CarHiddenMenuDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(1.dp, borderCol, RoundedCornerShape(22.dp))
+                    .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {

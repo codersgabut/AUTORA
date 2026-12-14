@@ -21,7 +21,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.WindowManager
@@ -98,7 +97,6 @@ import com.sarama.motor.ui.screens.PilihMotorScreen
 import com.sarama.motor.ui.screens.SerialScreen
 import com.sarama.motor.ui.screens.SettingsHubScreen
 import com.sarama.motor.viewmodel.WifiMotorViewModel
-import com.sarama.motor.voice.VoiceAppAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -116,7 +114,6 @@ internal fun WifiMotorAppRoot(
         mutableStateOf(ParkingLocationHelper.hasLocationPermission(context))
     }
     var isTtsSpeaking by remember { mutableStateOf(false) }
-    var isManualVoiceDialogOpen by remember { mutableStateOf(false) }
     var pendingParkingCapture by remember { mutableStateOf(false) }
     var passwordInitialTab by remember { mutableStateOf(AppLockMethod.PIN) }
     var suppressNextBackgroundLock by remember { mutableStateOf(false) }
@@ -335,46 +332,6 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    // Voice Command launcher (RecognizerIntent)
-    val voiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        isManualVoiceDialogOpen = false
-        if (result.resultCode == Activity.RESULT_OK) {
-            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spoken = matches?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                viewModel.submitVoiceInput(spoken)
-            }
-        }
-    }
-
-    fun launchVoiceCommand() {
-        val vehicleWord = if (uiState.isCarMode) "mobil" else "motor"
-        val promptLabel = if (uiState.settings.smartOfflineVoiceEnabled) {
-            "Ucapkan perintah $vehicleWord"
-        } else {
-            "Ucapkan Perintah"
-        }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, promptLabel)
-        }
-        try {
-            isManualVoiceDialogOpen = true
-            suppressNextBackgroundLock = true
-            voiceLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            isManualVoiceDialogOpen = false
-            suppressNextBackgroundLock = false
-            viewModel.emitCommandFeedback(
-                message = "Layanan pengenalan suara belum tersedia di perangkat ini.",
-                isError = true
-            )
-        }
-    }
-
     val startFloatingServiceNow = {
         FloatingControlService.start(context)
         // Close/minimize the main app window so it is replaced cleanly by the floating icon
@@ -565,27 +522,6 @@ internal fun WifiMotorAppRoot(
         viewModel.consumeTtsAnnouncement()
     }
 
-    LaunchedEffect(uiState.pendingVoiceAppActions) {
-        val appAction = uiState.pendingVoiceAppActions.firstOrNull() ?: return@LaunchedEffect
-        when (appAction) {
-            VoiceAppAction.FLOATING_ON -> {
-                if (!FloatingControlService.isRunning) {
-                    handleToggleFloatingControl()
-                }
-            }
-            VoiceAppAction.FLOATING_OFF -> {
-                if (FloatingControlService.isRunning) {
-                    handleToggleFloatingControl()
-                }
-            }
-            VoiceAppAction.CAPTURE_PARKING -> handleCaptureParkingSpot()
-            VoiceAppAction.WALK_AWAY_ON -> handleToggleWalkAwayAlert(true)
-            VoiceAppAction.ALARM_NOTIF_ON -> handleToggleAlarmNotification(true)
-            else -> Unit
-        }
-        viewModel.consumePendingVoiceAppAction()
-    }
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: WifiMotorRoutes.ROUTE_DASHBOARD
     val hideNavForGlove = currentRoute == WifiMotorRoutes.ROUTE_DASHBOARD && uiState.gloveModeActive
@@ -772,8 +708,6 @@ internal fun WifiMotorAppRoot(
     }
     val currentCaptureParkingSpot by rememberUpdatedState(::handleCaptureParkingSpot)
     val onCaptureParkingSpotStable = remember { { currentCaptureParkingSpot() } }
-    val currentLaunchVoiceCommand by rememberUpdatedState(::launchVoiceCommand)
-    val onLaunchVoiceCommandStable = remember { { currentLaunchVoiceCommand() } }
     val currentToggleFloating by rememberUpdatedState(::handleToggleFloatingControl)
     val onToggleFloatingStable = remember { { currentToggleFloating() } }
     val currentToggleAlarmNotif by rememberUpdatedState(::handleToggleAlarmNotification)
@@ -969,7 +903,6 @@ internal fun WifiMotorAppRoot(
                                 onToggleRemoteFisik = viewModel::toggleRemoteFisik,
                                 onToggleVibrationSensor = viewModel::toggleVibrationSensor,
                                 onPromptOffline = viewModel::promptConnectDevice,
-                                onLaunchVoiceCommand = onLaunchVoiceCommandStable,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
                                 onToggleFloating = onToggleFloatingStable,
                                 onToggleGloveMode = viewModel::toggleGloveMode,
@@ -981,10 +914,6 @@ internal fun WifiMotorAppRoot(
                                 onPreviewDynamicSlider = viewModel::previewDynamicSlider,
                                 onCommitDynamicSlider = viewModel::commitDynamicSlider,
                                 onAutoScanAndSave = onAutoScanDefault,
-                                onConfirmVoiceSleep = viewModel::confirmPendingVoiceSleep,
-                                onDismissVoiceSleep = viewModel::dismissPendingVoiceSleep,
-                                onConfirmVoiceShutdown = viewModel::confirmPendingVoiceShutdown,
-                                onDismissVoiceShutdown = viewModel::dismissPendingVoiceShutdown,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onSaveCarAuxConfig = viewModel::saveCarAuxConfig,
                                 onToggleValetMode = viewModel::toggleValetMode,
@@ -1048,9 +977,6 @@ internal fun WifiMotorAppRoot(
                                 onToggleAlarmNotification = onToggleAlarmNotifStable,
                                 onToggleWalkAwayAlert = onToggleWalkAwayStable,
                                 onToggleVibrationSensor = viewModel::setVibrationSensorEnabled,
-                                onToggleSmartOfflineVoice = viewModel::toggleSmartOfflineVoice,
-                                onToggleVoiceShutdownConfirm = viewModel::toggleVoiceShutdownConfirm,
-                                onSaveVoiceSettings = viewModel::saveVoiceSettings,
                                 onToggleHaptic = viewModel::toggleHaptic,
                                 onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onSelectThemeMode = viewModel::setThemeMode,
@@ -1122,8 +1048,13 @@ internal fun WifiMotorAppRoot(
             }
         }
 
+        val hasTopNavBar = showTopLevelNav && navMenuPosition == com.sarama.motor.data.NavMenuPosition.TOP
         val topToastOffset by animateDpAsState(
-            targetValue = if (showAutoReconnectBar) 58.dp else 8.dp,
+            targetValue = when {
+                hasTopNavBar -> 74.dp
+                showAutoReconnectBar -> 58.dp
+                else -> 8.dp
+            },
             animationSpec = tween(220, easing = FastOutSlowInEasing),
             label = "top_toast_offset"
         )

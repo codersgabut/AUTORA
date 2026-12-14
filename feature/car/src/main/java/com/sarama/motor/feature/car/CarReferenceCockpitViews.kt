@@ -503,17 +503,20 @@ private fun CarArcHudCockpit(
                 val cy = size.height / 2f
                 val cx = size.width / 2f
                 val finColor = palette.neonAmber.copy(alpha = if (isDark) 0.55f else 0.40f)
+                val edgePad = 8.dp.toPx()
+                val dialClearance = 56.dp.toPx()
+                val rayStroke = 1.5.dp.toPx()
                 drawLine(
                     brush = Brush.horizontalGradient(listOf(Color.Transparent, finColor)),
-                    start = Offset(12f, cy),
-                    end = Offset(cx - 100f, cy),
-                    strokeWidth = 3f
+                    start = Offset(edgePad, cy),
+                    end = Offset((cx - dialClearance).coerceAtLeast(edgePad), cy),
+                    strokeWidth = rayStroke
                 )
                 drawLine(
                     brush = Brush.horizontalGradient(listOf(finColor, Color.Transparent)),
-                    start = Offset(cx + 100f, cy),
-                    end = Offset(size.width - 12f, cy),
-                    strokeWidth = 3f
+                    start = Offset((cx + dialClearance).coerceAtMost(size.width - edgePad), cy),
+                    end = Offset(size.width - edgePad, cy),
+                    strokeWidth = rayStroke
                 )
             }
             CarMetallicStarterDial(

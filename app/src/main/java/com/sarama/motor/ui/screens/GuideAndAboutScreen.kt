@@ -193,10 +193,21 @@ fun GuideAndAboutScreen(
         }
     }
 
-    val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+    val hasCustomBg = com.sarama.motor.ui.components.LocalHasCustomBackground.current
+    val cardBg = when {
+        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
+        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
+        isDark -> MaterialTheme.colorScheme.surfaceContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLowest
+    }
     val cardBorder = androidx.compose.foundation.BorderStroke(
         width = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+        color = when {
+            hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
+            hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
+            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
+        }
     )
     val creatorName = "Ahmad Nurdin (SaramaByteCraft)"
     val creatorEmail = "codersgabut@gmail.com"
@@ -263,7 +274,7 @@ fun GuideAndAboutScreen(
                             Surface(
                                 shape = GuideHeroShape,
                                 color = cardBg,
-                                tonalElevation = if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -275,9 +286,10 @@ fun GuideAndAboutScreen(
                                         .padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                    androidx.compose.foundation.layout.FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Surface(
                                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -288,6 +300,8 @@ fun GuideAndAboutScreen(
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                maxLines = 1,
+                                                softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                             )
                                         }
@@ -301,6 +315,8 @@ fun GuideAndAboutScreen(
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                                                 fontWeight = FontWeight.Bold,
                                                 color = hotspotBadgeTint,
+                                                maxLines = 1,
+                                                softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                             )
                                         }

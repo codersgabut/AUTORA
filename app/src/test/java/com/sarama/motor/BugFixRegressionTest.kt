@@ -13,9 +13,6 @@ import com.sarama.motor.network.MotorWebSocketClient
 import com.sarama.motor.network.UdpDiscoveryHelper
 import com.sarama.motor.network.WsModuleEvent
 import com.sarama.motor.service.MotorDiscoveryService
-import com.sarama.motor.voice.OfflineMotorVoiceContext
-import com.sarama.motor.voice.SmartOfflineVoiceEngine
-import com.sarama.motor.voice.VoiceAppAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,34 +36,6 @@ import org.junit.Test
 
 class BugFixRegressionTest {
 
-    private fun baseVoiceContext(
-        autoStartEnabled: Boolean = false,
-        silenceMode: Boolean = false,
-        gloveModeActive: Boolean = false,
-        hapticEnabled: Boolean = true,
-        alarmNotificationEnabled: Boolean = true,
-        vibrationSensorEnabled: Boolean = true
-    ) = OfflineMotorVoiceContext(
-        motorName = "Vario 160",
-        isModuleConnected = true,
-        ignitionOn = false,
-        lockModeAman = false,
-        autoStartEnabled = autoStartEnabled,
-        silenceMode = silenceMode,
-        remoteFisikOn = true,
-        customStartPhrase = "hidupkan motor",
-        customStopPhrase = "matikan motor",
-        customStartReply = "Motor dihidupkan",
-        customStopReply = "Motor dimatikan",
-        gloveModeActive = gloveModeActive,
-        hapticEnabled = hapticEnabled,
-        alarmNotificationEnabled = alarmNotificationEnabled,
-        vibrationSensorEnabled = vibrationSensorEnabled,
-        isHotspotReady = true,
-        isWebSocketConnected = true,
-        isSerialConfigured = true
-    )
-
     @Test
     fun `detectAndParseJson rejects plain text and router HTML while accepting genuine SmartKey JSON`() {
         assertNull(EspHandshakeParser.detectAndParseJson("OK"))
@@ -85,120 +54,6 @@ class BugFixRegressionTest {
         assertNotNull(parsed)
         assertEquals("5.5.1-sarama-ota", parsed!!.firmwareVersion)
         assertEquals(81, parsed.wsPort)
-    }
-
-    @Test
-    fun `SmartOfflineVoiceEngine handles nonaktifkan and matikan auto start without inverting to ON`() {
-        val silenceOff = SmartOfflineVoiceEngine.interpret(
-            "nonaktifkan mode senyap",
-            baseVoiceContext(silenceMode = true)
-        )
-        assertTrue(silenceOff.understood)
-        assertEquals(listOf(MotorAction.SOUND), silenceOff.actions)
-
-        val gloveOff = SmartOfflineVoiceEngine.interpret(
-            "nonaktifkan mode stang",
-            baseVoiceContext(gloveModeActive = true)
-        )
-        assertTrue(gloveOff.understood)
-        assertEquals(listOf(VoiceAppAction.GLOVE_MODE_OFF), gloveOff.appActions)
-
-        // Bug #8: "matikan auto start" / "auto start off" when autoStartEnabled=false must NOT invert to AUTO_START_ON!
-        val autoStartAlreadyOff1 = SmartOfflineVoiceEngine.interpret(
-            "matikan auto start",
-            baseVoiceContext(autoStartEnabled = false)
-        )
-        assertTrue(autoStartAlreadyOff1.understood)
-        assertTrue(autoStartAlreadyOff1.actions.isEmpty())
-        assertTrue(autoStartAlreadyOff1.reply.contains("sudah mati", ignoreCase = true))
-
-        val autoStartAlreadyOff2 = SmartOfflineVoiceEngine.interpret(
-            "auto start off",
-            baseVoiceContext(autoStartEnabled = false)
-        )
-        assertTrue(autoStartAlreadyOff2.understood)
-        assertTrue(autoStartAlreadyOff2.actions.isEmpty())
-        assertTrue(autoStartAlreadyOff2.reply.contains("sudah mati", ignoreCase = true))
-
-        val autoStartOffActive = SmartOfflineVoiceEngine.interpret(
-            "matikan auto start",
-            baseVoiceContext(autoStartEnabled = true)
-        )
-        assertTrue(autoStartOffActive.understood)
-        assertEquals(listOf(MotorAction.AUTO_START_OFF), autoStartOffActive.actions)
-
-        val autoStartOff3 = SmartOfflineVoiceEngine.interpret(
-            "nonaktifkan auto start",
-            baseVoiceContext(autoStartEnabled = true)
-        )
-        assertTrue(autoStartOff3.understood)
-        assertEquals(listOf(MotorAction.AUTO_START_OFF), autoStartOff3.actions)
-
-        val autoStartOn = SmartOfflineVoiceEngine.interpret(
-            "aktifkan auto start",
-            baseVoiceContext(autoStartEnabled = false)
-        )
-        assertTrue(autoStartOn.understood)
-        assertEquals(listOf(MotorAction.AUTO_START_ON), autoStartOn.actions)
-    }
-
-    @Test
-    fun `SmartOfflineVoiceEngine distinguishes sensor getar, alarm getar, and getar tombol`() {
-        val vibOff = SmartOfflineVoiceEngine.interpret(
-            "matikan sensor getar",
-            baseVoiceContext(vibrationSensorEnabled = true)
-        )
-        assertTrue(vibOff.understood)
-        assertEquals(listOf(MotorAction.VIBRATION_SENSOR_OFF), vibOff.actions)
-        assertTrue(vibOff.appActions.isEmpty())
-
-        val vibOffFormal = SmartOfflineVoiceEngine.interpret(
-            "nonaktifkan sensor getar",
-            baseVoiceContext(vibrationSensorEnabled = true)
-        )
-        assertTrue(vibOffFormal.understood)
-        assertEquals(listOf(MotorAction.VIBRATION_SENSOR_OFF), vibOffFormal.actions)
-
-        val vibOn = SmartOfflineVoiceEngine.interpret(
-            "aktifkan sensor getar",
-            baseVoiceContext(vibrationSensorEnabled = false)
-        )
-        assertTrue(vibOn.understood)
-        assertEquals(listOf(MotorAction.VIBRATION_SENSOR_ON), vibOn.actions)
-
-        val alarmGetarOff = SmartOfflineVoiceEngine.interpret(
-            "matikan alarm getar",
-            baseVoiceContext(alarmNotificationEnabled = true)
-        )
-        assertTrue(alarmGetarOff.understood)
-        assertEquals(listOf(VoiceAppAction.ALARM_NOTIF_OFF), alarmGetarOff.appActions)
-
-        val hapticOff = SmartOfflineVoiceEngine.interpret(
-            "matikan getar tombol",
-            baseVoiceContext(hapticEnabled = true)
-        )
-        assertTrue(hapticOff.understood)
-        assertEquals(listOf(VoiceAppAction.HAPTIC_OFF), hapticOff.appActions)
-
-        val classicVibOff = SmartOfflineVoiceEngine.interpretClassic(
-            spokenRaw = "matikan sensor getar",
-            customStartPhrase = "hidupkan motor",
-            customStopPhrase = "matikan motor",
-            customStartReply = "ok",
-            customStopReply = "ok"
-        )
-        assertNotNull(classicVibOff)
-        assertEquals(MotorAction.VIBRATION_SENSOR_OFF, classicVibOff!!.first)
-
-        val classicVibOn = SmartOfflineVoiceEngine.interpretClassic(
-            spokenRaw = "aktifkan sensor getar",
-            customStartPhrase = "hidupkan motor",
-            customStopPhrase = "matikan motor",
-            customStartReply = "ok",
-            customStopReply = "ok"
-        )
-        assertNotNull(classicVibOn)
-        assertEquals(MotorAction.VIBRATION_SENSOR_ON, classicVibOn!!.first)
     }
 
     @Test
@@ -371,87 +226,8 @@ class BugFixRegressionTest {
     }
 
     @Test
-    fun `SmartOfflineVoiceEngine Car mode interpretClassic and dynamic switch word boundaries behave safely`() {
-        val carStart = SmartOfflineVoiceEngine.interpretClassic(
-            spokenRaw = "hidupkan mobil",
-            customStartPhrase = "hidupkan motor",
-            customStopPhrase = "matikan motor",
-            customStartReply = "",
-            customStopReply = "",
-            isCarMode = true
-        )
-        assertEquals(MotorAction.CAR_ENGINE_START, carStart?.first)
-
-        val carLock = SmartOfflineVoiceEngine.interpretClassic(
-            spokenRaw = "kunci pintu",
-            customStartPhrase = "",
-            customStopPhrase = "",
-            customStartReply = "",
-            customStopReply = "",
-            isCarMode = true
-        )
-        assertEquals(MotorAction.CAR_LOCK, carLock?.first)
-
-        val carRejectedSeat = SmartOfflineVoiceEngine.interpretClassic(
-            spokenRaw = "buka jok",
-            customStartPhrase = "",
-            customStopPhrase = "",
-            customStartReply = "",
-            customStopReply = "",
-            isCarMode = true
-        )
-        assertNull(carRejectedSeat)
-
-        val ledSwitch = com.sarama.motor.network.DynamicFeatureItem(
-            id = "led",
-            label = "Lampu LED",
-            type = com.sarama.motor.network.DynamicControlType.SWITCH,
-            commandPath = "led/on",
-            offCommandPath = "led/off"
-        )
-        val falseMatchCtx = baseVoiceContext().copy(customDynamicSwitches = listOf(ledSwitch))
-        val nonMatch = SmartOfflineVoiceEngine.interpret("bed cover", falseMatchCtx)
-        assertTrue(nonMatch.dynamicSwitchCommands.isEmpty())
-
-        val realMatch = SmartOfflineVoiceEngine.interpret("nyalakan lampu led", falseMatchCtx)
-        assertEquals(1, realMatch.dynamicSwitchCommands.size)
-        assertTrue(realMatch.dynamicSwitchCommands.first().targetState)
-    }
-
-    @Test
-    fun `VoiceStatusReporter alarm report covers both vibration sensor and physical key and WS fallback delay is safe`() {
-        val alarmReport = SmartOfflineVoiceEngine.buildSmartLiveStatusReport(
-            baseVoiceContext().copy(alarmVibrationAlert = "ALARM"),
-            "cek status"
-        )
-        assertTrue(alarmReport.contains("sensor getar", ignoreCase = true))
-        assertTrue(alarmReport.contains("kunci kontak fisik", ignoreCase = true))
+    fun `MotorWebSocketClient legacy auth fallback delay is safe`() {
         assertTrue(MotorWebSocketClient.LEGACY_AUTH_FALLBACK_DELAY_MS >= 500L)
-    }
-
-    @Test
-    fun `SmartOfflineVoiceEngine Rule N ignores generic words like tutup keluar stop pakai mulai and accepts explicit power verbs`() {
-        val ctxRunning = baseVoiceContext().copy(ignitionOn = true, engineStartedInCycle = true)
-        val ctxStopped = baseVoiceContext().copy(ignitionOn = false, engineStartedInCycle = false)
-
-        // Ambient/UI words must NEVER kill or start the motorcycle!
-        for (unsafePhrase in listOf("tutup", "keluar", "stop", "berhenti", "lepas", "cabut")) {
-            val res = SmartOfflineVoiceEngine.interpret(unsafePhrase, ctxRunning)
-            assertFalse("Phrase '$unsafePhrase' must not kill engine", res.actions.contains(MotorAction.IGNITION_OFF))
-        }
-        for (unsafeStart in listOf("mulai", "pakai", "pasang", "pakai helm", "pasang jaket")) {
-            val res = SmartOfflineVoiceEngine.interpret(unsafeStart, ctxStopped)
-            assertFalse("Phrase '$unsafeStart' must not crank starter", res.actions.contains(MotorAction.DIRECT_START))
-        }
-
-        // Explicit short power verbs must still work cleanly
-        val turnOff = SmartOfflineVoiceEngine.interpret("matikan", ctxRunning)
-        assertTrue(turnOff.understood)
-        assertEquals(listOf(MotorAction.IGNITION_OFF), turnOff.actions)
-
-        val turnOn = SmartOfflineVoiceEngine.interpret("hidupkan", ctxStopped)
-        assertTrue(turnOn.understood)
-        assertEquals(listOf(MotorAction.DIRECT_START), turnOn.actions)
     }
 
     @Test

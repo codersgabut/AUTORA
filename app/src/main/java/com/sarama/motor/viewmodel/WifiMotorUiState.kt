@@ -10,7 +10,6 @@ import com.sarama.motor.network.LocalNetworkSnapshot
 import com.sarama.motor.network.ProvisioningApInfo
 import com.sarama.motor.network.RfRemoteStateSnapshot
 import com.sarama.motor.service.DiscoveryServiceState
-import com.sarama.motor.voice.VoiceAppAction
 
 @Immutable
 sealed class ConnectionBannerState {
@@ -67,8 +66,8 @@ internal fun resolveConnectionToastTransition(
 data class ScanUiState(
     val isScanning: Boolean = false,
     val scannedCount: Int = 0,
-    val totalCount: Int = 254,
-    val subnetLabel: String = "192.168.43.1–254",
+    val totalCount: Int = 1,
+    val subnetLabel: String = "192.168.43.*",
     val discoveredHosts: List<DiscoveredHost> = emptyList(),
     val statusNote: String? = null,
     val autoSavedIp: String? = null
@@ -91,14 +90,6 @@ data class WarmUpTimerState(
             return "%02d:%02d".format(mins, secs)
         }
 }
-
-@Immutable
-data class PendingVoiceShutdownConfirmation(
-    val spokenText: String,
-    val actions: List<MotorAction>,
-    val cancelWarmUp: Boolean = false,
-    val label: String
-)
 
 @Immutable
 data class OtaUpdateUiState(
@@ -182,8 +173,6 @@ data class WifiMotorUiState(
     val autoReconnectAttempt: Int = 0,
     val isWebSocketReconnecting: Boolean = false,
     val wsReconnectAttempt: Int = 0,
-    val pendingVoiceSleepConfirmation: Boolean = false,
-    val pendingVoiceShutdownConfirmation: PendingVoiceShutdownConfirmation? = null,
     val otaState: OtaUpdateUiState = OtaUpdateUiState(),
     val rfPairingState: RfPairingUiState = RfPairingUiState(),
     val starterCalibrationState: StarterCalibrationUiState = StarterCalibrationUiState(),
@@ -199,7 +188,6 @@ data class WifiMotorUiState(
     val espHandshakeConfig: EspHandshakeConfig? = null,
     val isSyncingHandshake: Boolean = false,
     val handshakeStatusNote: String? = null,
-    val pendingVoiceAppActions: List<VoiceAppAction> = emptyList(),
     val commandFeedback: CommandFeedbackToast? = null,
     val connectionToast: ConnectionStatusToast? = null,
     val backgroundDiscoveryState: DiscoveryServiceState = DiscoveryServiceState(),
@@ -216,8 +204,6 @@ data class WifiMotorUiState(
     val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
     val appUpdateBannerDismissed: Boolean = false
 ) {
-    val pendingVoiceAppAction: VoiceAppAction?
-        get() = pendingVoiceAppActions.firstOrNull()
 
     val effectiveVehicleMode: com.sarama.motor.data.VehicleMode
         get() = com.sarama.motor.data.VehicleMode.resolveEffective(
@@ -347,8 +333,6 @@ internal data class TransientState(
     val autoReconnectAttempt: Int = 0,
     val isWebSocketReconnecting: Boolean = false,
     val wsReconnectAttempt: Int = 0,
-    val pendingVoiceSleepConfirmation: Boolean = false,
-    val pendingVoiceShutdownConfirmation: PendingVoiceShutdownConfirmation? = null,
     val otaState: OtaUpdateUiState = OtaUpdateUiState(),
     val rfPairingState: RfPairingUiState = RfPairingUiState(),
     val starterCalibrationState: StarterCalibrationUiState = StarterCalibrationUiState(),
@@ -368,7 +352,6 @@ internal data class TransientState(
     val optimisticSilenceMode: Boolean? = null,
     val optimisticVibrationSensor: Boolean? = null,
     val lastCommandLatencyMs: Long? = null,
-    val pendingVoiceAppActions: List<VoiceAppAction> = emptyList(),
     val commandFeedback: CommandFeedbackToast? = null,
     val connectionToast: ConnectionStatusToast? = null,
     val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,

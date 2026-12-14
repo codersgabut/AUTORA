@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,7 +57,6 @@ fun ThemedCockpitUtilityDock(
     @Suppress("UNUSED_PARAMETER") onRequestSleepMode: () -> Unit,
     onToggleFloating: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onExecuteAction: (MotorAction) -> Unit,
-    onLaunchVoiceCommand: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onToggleValetMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -158,7 +156,7 @@ fun ThemedCockpitUtilityDock(
                             .fillMaxHeight()
                     )
 
-                    // Sisi Kanan 44%: Teks mulai dari atas dengan line spacing ideal, tombol Navigasi dikunci di paling bawah mendekati card
+                    // Sisi Kanan 44%: Info waktu & koordinat ringkas + tombol Navigasi nyaman disentuh
                     Column(
                         modifier = Modifier
                             .weight(0.44f)
@@ -167,47 +165,38 @@ fun ThemedCockpitUtilityDock(
                             .padding(start = 3.dp, end = 2.dp, top = 2.dp, bottom = 0.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = fullDayDateLabel,
                                 fontFamily = ChakraPetchFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.inkPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Pukul $timeOnlyLabel",
-                                fontSize = 9.5.sp,
-                                lineHeight = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.neonCyan,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
                                 text = String.format(
                                     java.util.Locale.US,
-                                    "Lat %.4f • Lon %.4f",
+                                    "$timeOnlyLabel • %.4f, %.4f",
                                     savedSpot.latitude,
                                     savedSpot.longitude
                                 ),
                                 fontSize = 9.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = palette.inkPrimary.copy(alpha = 0.85f),
+                                color = palette.neonCyan,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        val navShape = RoundedCornerShape(9.dp)
+                        val navShape = RoundedCornerShape(10.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(28.dp)
+                                .height(34.dp)
                                 .clip(navShape)
                                 .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.22f else 0.14f))
                                 .border(1.dp, palette.neonCyan.copy(alpha = 0.65f), navShape)
@@ -229,16 +218,18 @@ fun ThemedCockpitUtilityDock(
                                 ),
                                 contentDescription = "Arahkan ke Google Maps",
                                 tint = palette.neonCyan,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Navigasi",
                                 fontFamily = ChakraPetchFamily,
-                                fontSize = 9.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.neonCyan,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -262,44 +253,6 @@ fun ThemedCockpitUtilityDock(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-            }
-
-            // Baris 2 (Paling bawah): Bar Suara penuh yang rapi (Tombol Melayang sudah pindah menjadi ikon di header atas)
-            val voiceShape = RoundedCornerShape(14.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp)
-                    .clip(voiceShape)
-                    .background(
-                        when {
-                            hasCustomBg && palette.isDark -> Color(0x7A0B121C)
-                            hasCustomBg -> Color(0x9EFFFFFF)
-                            else -> palette.themeAccent.copy(alpha = if (palette.isDark) 0.14f else 0.10f)
-                        }
-                    )
-                    .border(1.dp, palette.themeAccent.copy(alpha = if (hasCustomBg) 0.65f else 0.55f), voiceShape)
-                    .clickable(onClick = onLaunchVoiceCommand)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Mic,
-                    contentDescription = "Suara",
-                    tint = palette.themeAccent,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Suara",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }

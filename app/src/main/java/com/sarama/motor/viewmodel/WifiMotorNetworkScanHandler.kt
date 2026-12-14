@@ -91,8 +91,8 @@ internal fun WifiMotorViewModel.performStartSubnetScan(
                 scanState = ScanUiState(
                     isScanning = true,
                     scannedCount = 0,
-                    totalCount = 254,
-                    subnetLabel = "$targetPrefix.1–254",
+                    totalCount = priorityIps.size.coerceAtLeast(1),
+                    subnetLabel = "$targetPrefix.*",
                     discoveredHosts = verifiedHosts.values.toList(),
                     statusNote = "Mencari perangkat motor di jaringan sekitar..."
                 )
@@ -273,8 +273,8 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
                 scanState = ScanUiState(
                     isScanning = true,
                     scannedCount = 0,
-                    totalCount = 254,
-                    subnetLabel = "$primaryPrefix.1–254",
+                    totalCount = priorityIps.size.coerceAtLeast(1),
+                    subnetLabel = "$primaryPrefix.*",
                     discoveredHosts = emptyList(),
                     statusNote = "Memeriksa perangkat di Hotspot HP...",
                     autoSavedIp = null
@@ -350,13 +350,13 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
         }
         if (foundAndSaved) return@launch
 
-        // Phase 4: Sapuan paralel /24 penuh pada setiap subnet Hotspot lokal (mis. 10.x.y.1..254 atau 192.168.x.1..254)
+        // Phase 4: Probe terarah pada setiap subnet Hotspot lokal (ARP, IP terakhir, gateway .1 & AP 192.168.4.1)
         for (targetPrefix in subnetsToScan) {
             if (foundAndSaved) break
             transientState.update {
                 it.copy(
                     scanState = it.scanState.copy(
-                        subnetLabel = "$targetPrefix.1–254",
+                        subnetLabel = "$targetPrefix.*",
                         statusNote = "Mencari perangkat motor di Hotspot HP..."
                     )
                 )

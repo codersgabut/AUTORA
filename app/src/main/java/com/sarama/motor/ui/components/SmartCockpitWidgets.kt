@@ -532,7 +532,8 @@ fun SmartParkingCard(
                         tint = infoTint
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Detail Parkir Motor", textAlign = TextAlign.Center)
+                    val vehicleLabel = if (com.sarama.motor.ui.theme.LocalCockpitDesignTokens.current.isCarMode) "Mobil" else "Motor"
+                    Text("Detail Parkir $vehicleLabel", textAlign = TextAlign.Center)
                 }
             },
             text = {

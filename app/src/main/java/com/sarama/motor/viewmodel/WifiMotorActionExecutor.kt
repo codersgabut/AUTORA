@@ -396,7 +396,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
             rssiThresholdDbm = if (touchesJarak) nextThresholdDbm else current.rssiThresholdDbm,
             ignitionOn = if (touchesIgnition) targetIgnitionOn else current.ignitionOn,
             engineStartedInCycle = if (touchesIgnition && !targetIgnitionOn) false else current.engineStartedInCycle,
-            pendingVoiceShutdownConfirmation = if (touchesIgnition && !targetIgnitionOn) null else current.pendingVoiceShutdownConfirmation,
             lockModeAman = if (touchesLock) targetLockModeAman else current.lockModeAman,
             remoteFisikOn = if (touchesRemote) targetRemoteOn else current.remoteFisikOn,
             optimisticAutoStart = if (touchesAutoStart) {
@@ -846,7 +845,6 @@ internal fun WifiMotorViewModel.applyParsedStatus(
                     lockModeAman = if (parsed.vehicleType == "car") parsed.lockModeAman else true,
                     engineStartedInCycle = if (parsed.vehicleType == "car") parsed.engineRunning else false,
                     warmUpTimer = WarmUpTimerState(),
-                    pendingVoiceShutdownConfirmation = null,
                     alarmVibrationAlert = if (parsed.vehicleType == "car") {
                         "Peringatan Alarm Mobil: Terdeteksi pintu dibuka paksa, getaran, atau pedal rem diinjak!"
                     } else {
@@ -874,7 +872,6 @@ internal fun WifiMotorViewModel.applyParsedStatus(
                         current.engineStartedInCycle
                     },
                     warmUpTimer = if (!nextIgn) WarmUpTimerState() else current.warmUpTimer,
-                    pendingVoiceShutdownConfirmation = if (!nextIgn) null else current.pendingVoiceShutdownConfirmation,
                     lockModeAman = if (inFlightLockSeq == 0L) parsed.lockModeAman else current.lockModeAman,
                     hasExtendedRemote = parsed.hasExtendedRemote,
                     remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) {

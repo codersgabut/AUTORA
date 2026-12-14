@@ -72,15 +72,25 @@ internal fun SettingsIconBadge(
 @Composable
 internal fun GroupedSettingsPanel(content: @Composable () -> Unit) {
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = com.sarama.motor.ui.components.LocalHasCustomBackground.current
+    val containerColor = when {
+        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
+        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
+        isDark -> MaterialTheme.colorScheme.surfaceContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    val borderColor = when {
+        hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
+        hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
+    }
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        tonalElevation = if (isDark) 1.dp else 0.dp,
+        color = containerColor,
+        tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
         shadowElevation = 0.dp,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
-        ),
+        border = BorderStroke(width = 1.dp, color = borderColor),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -226,120 +236,5 @@ internal fun SettingsSwitchRow(
                 .testTag(testTag)
         )
     }
-}
-
-@Composable
-internal fun VoiceSettingsDialog(
-    initialStartCmd: String,
-    initialStartReply: String,
-    initialStopCmd: String,
-    initialStopReply: String,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String, String) -> Unit
-) {
-    var voiceStartCmd by remember { mutableStateOf(initialStartCmd) }
-    var voiceStartReply by remember { mutableStateOf(initialStartReply) }
-    var voiceStopCmd by remember { mutableStateOf(initialStopCmd) }
-    var voiceStopReply by remember { mutableStateOf(initialStopReply) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    val cleanStartCmd = voiceStartCmd.trim()
-    val cleanStopCmd = voiceStopCmd.trim()
-    val canSave = cleanStartCmd.isNotEmpty() && cleanStopCmd.isNotEmpty()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Perintah & Balasan Suara") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = voiceStartCmd,
-                    onValueChange = {
-                        voiceStartCmd = it
-                        validationError = null
-                    },
-                    label = { Text("Perintah Hidupkan Motor") },
-                    placeholder = { Text("Contoh: hidupkan motor") },
-                    isError = validationError != null && cleanStartCmd.isEmpty(),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_voice_start_cmd")
-                )
-                OutlinedTextField(
-                    value = voiceStartReply,
-                    onValueChange = { voiceStartReply = it },
-                    label = { Text("Balasan Saat Hidup") },
-                    placeholder = { Text("Contoh: Siap, mesin dinyalakan") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = voiceStopCmd,
-                    onValueChange = {
-                        voiceStopCmd = it
-                        validationError = null
-                    },
-                    label = { Text("Perintah Matikan Motor") },
-                    placeholder = { Text("Contoh: matikan motor") },
-                    isError = validationError != null && cleanStopCmd.isEmpty(),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_voice_stop_cmd")
-                )
-                OutlinedTextField(
-                    value = voiceStopReply,
-                    onValueChange = { voiceStopReply = it },
-                    label = { Text("Balasan Saat Mati") },
-                    placeholder = { Text("Contoh: Mesin dimatikan") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (!validationError.isNullOrBlank()) {
-                    Text(
-                        text = validationError.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (!canSave) {
-                        validationError = "Perintah hidupkan dan matikan motor tidak boleh kosong."
-                        return@Button
-                    }
-                    onSave(
-                        cleanStartCmd,
-                        cleanStopCmd,
-                        voiceStartReply.trim().ifBlank { initialStartReply },
-                        voiceStopReply.trim().ifBlank { initialStopReply }
-                    )
-                },
-                enabled = canSave,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("btn_save_voice_settings")
-            ) {
-                Text("Simpan")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.minimumInteractiveComponentSize()
-            ) {
-                Text("Batal")
-            }
-        }
-    )
 }
 

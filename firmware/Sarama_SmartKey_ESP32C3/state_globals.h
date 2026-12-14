@@ -231,9 +231,7 @@ inline int roundRssiFloat(float v) {
 }
 
 // --- Serial Monitor Command Buffer ---
-char   serialCmdBuf[128];
-size_t serialCmdLen      = 0;
-bool   serialCmdOverflow = false;
+// Buffer Serial CLI dipindahkan ke serial_cli.h di dalam #if SARAMA_ENABLE_SERIAL_CLI (hemat 132B RAM produksi)
 
 // --- Deklarasi Maju (Forward Declarations) Lintas Tab .h ---
 const char* activeWifiSsid();

@@ -9,8 +9,6 @@ import com.sarama.motor.network.MotorCommandResult
 import com.sarama.motor.network.MotorHttpClient
 import com.sarama.motor.network.NetworkValidator
 import com.sarama.motor.network.SimpleJsonParser
-import com.sarama.motor.voice.OfflineMotorVoiceContext
-import com.sarama.motor.voice.SmartOfflineVoiceEngine
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,25 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SaramaCoreProtocolTest {
-
-    private fun sampleVoiceContext(
-        ignitionOn: Boolean = false,
-        lockModeAman: Boolean = false,
-        engineStartedInCycle: Boolean = false
-    ) = OfflineMotorVoiceContext(
-        motorName = "Motor 1",
-        isModuleConnected = true,
-        ignitionOn = ignitionOn,
-        lockModeAman = lockModeAman,
-        autoStartEnabled = false,
-        silenceMode = false,
-        remoteFisikOn = true,
-        customStartPhrase = "",
-        customStopPhrase = "",
-        customStartReply = "",
-        customStopReply = "",
-        engineStartedInCycle = engineStartedInCycle
-    )
 
     @Test
     fun `MotorHttpClient parses 5-bit status response accurately`() {
@@ -151,31 +130,6 @@ class SaramaCoreProtocolTest {
         assertEquals("b\nc", items[1])
         val meta = parsed["meta"] as Map<*, *>
         assertEquals(-62.5, (meta["rssi"] as Number).toDouble(), 0.001)
-    }
-
-    @Test
-    fun `SmartOfflineVoiceEngine interprets casual Indonesian commands negations and multi-step sequences`() {
-        val ctx = sampleVoiceContext()
-
-        val startDecision = SmartOfflineVoiceEngine.interpret("tolong nyalakan mesin motor sekarang", ctx)
-        assertTrue(startDecision.understood)
-        assertTrue(startDecision.actions.contains(MotorAction.DIRECT_START))
-
-        val negated = SmartOfflineVoiceEngine.interpret("jangan matikan motor dulu", ctx)
-        assertTrue(negated.understood)
-        assertTrue(negated.actions.isEmpty())
-
-        val multiStep = SmartOfflineVoiceEngine.interpret("mode normal lalu panaskan motor 7 menit", ctx)
-        assertTrue(multiStep.understood)
-        assertEquals(7, multiStep.warmUpMinutes)
-
-        val question = SmartOfflineVoiceEngine.interpret("apakah kontak motor lagi nyala?", ctx.copy(ignitionOn = true))
-        assertTrue(question.understood)
-        assertTrue(question.actions.contains(MotorAction.STATUS))
-        assertTrue(question.reply.contains("hidup", ignoreCase = true) || question.reply.contains("nyala", ignoreCase = true))
-
-        assertEquals(true, SmartOfflineVoiceEngine.parseVoiceConfirmationResponse("iya lanjutkan"))
-        assertEquals(false, SmartOfflineVoiceEngine.parseVoiceConfirmationResponse("tidak batal"))
     }
 
     @Test

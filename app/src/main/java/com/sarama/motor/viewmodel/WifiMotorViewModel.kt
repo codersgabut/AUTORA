@@ -45,7 +45,6 @@ class WifiMotorViewModel(
     internal var warmUpJob: Job? = null
     internal var autoReconnectJob: Job? = null
     internal var parkingCaptureJob: Job? = null
-    internal var voiceActionJob: Job? = null
     internal var refreshNetworkJob: Job? = null
     internal var disconnectVerifyJob: Job? = null
     internal var concurrentWifiVerifyJob: Job? = null
@@ -83,7 +82,6 @@ class WifiMotorViewModel(
     internal val committedDynamicValues = java.util.concurrent.ConcurrentHashMap<String, Float>()
     internal var consecutivePollFailures = 0
     internal var hadActiveConnection = false
-    internal var voiceErrorCount = 0
     private data class HandshakeCacheEntry(
         val rawJson: String,
         val parsed: EspHandshakeConfig?
@@ -210,8 +208,6 @@ class WifiMotorViewModel(
             autoReconnectAttempt = local.autoReconnectAttempt,
             isWebSocketReconnecting = local.isWebSocketReconnecting,
             wsReconnectAttempt = local.wsReconnectAttempt,
-            pendingVoiceSleepConfirmation = local.pendingVoiceSleepConfirmation,
-            pendingVoiceShutdownConfirmation = local.pendingVoiceShutdownConfirmation,
             otaState = local.otaState,
             rfPairingState = local.rfPairingState,
             starterCalibrationState = local.starterCalibrationState,
@@ -233,7 +229,6 @@ class WifiMotorViewModel(
             isBleActive = local.isModuleConnected && local.isBleActive,
             isSyncingHandshake = local.isSyncingHandshake,
             handshakeStatusNote = local.handshakeStatusNote,
-            pendingVoiceAppActions = local.pendingVoiceAppActions,
             commandFeedback = local.commandFeedback,
             connectionToast = local.connectionToast,
             backgroundDiscoveryState = discoveryState,
@@ -852,44 +847,6 @@ class WifiMotorViewModel(
     fun resetModuleWifiToSetupAp() = performResetModuleWifiToSetupAp()
     fun clearHotspotProvisionMessage() = performClearHotspotProvisionMessage()
 
-    // --- Perintah Suara Offline ---
-    fun submitVoiceInput(spokenRaw: String) = performSubmitVoiceInput(spokenRaw)
-
-    fun toggleSmartOfflineVoice(enabled: Boolean) {
-        if (uiState.value.settings.smartOfflineVoiceEnabled == enabled) return
-        viewModelScope.launch { repository.updateSmartOfflineVoiceEnabled(enabled) }
-    }
-
-    fun consumePendingVoiceAppAction() {
-        transientState.update { current ->
-            if (current.pendingVoiceAppActions.isEmpty()) current
-            else current.copy(pendingVoiceAppActions = current.pendingVoiceAppActions.drop(1))
-        }
-    }
-
-    fun confirmPendingVoiceSleep() {
-        if (!transientState.value.pendingVoiceSleepConfirmation) return
-        transientState.update { it.copy(pendingVoiceSleepConfirmation = false) }
-        executeAction(MotorAction.SLEEP)
-    }
-
-    fun dismissPendingVoiceSleep() {
-        if (!transientState.value.pendingVoiceSleepConfirmation) return
-        transientState.update { it.copy(pendingVoiceSleepConfirmation = false) }
-    }
-
-    fun toggleVoiceShutdownConfirm(enabled: Boolean) {
-        if (uiState.value.settings.voiceShutdownConfirmEnabled == enabled) return
-        viewModelScope.launch { repository.updateVoiceShutdownConfirmEnabled(enabled) }
-    }
-
-    fun confirmPendingVoiceShutdown() = performConfirmPendingVoiceShutdown()
-
-    fun dismissPendingVoiceShutdown() {
-        if (transientState.value.pendingVoiceShutdownConfirmation == null) return
-        transientState.update { it.copy(pendingVoiceShutdownConfirmation = null) }
-    }
-
     // --- Feedback Toast & Alert ---
     fun dismissWalkAwayAlert() {
         transientState.update { it.copy(walkAwayAlertMessage = null) }
@@ -942,8 +899,6 @@ class WifiMotorViewModel(
         stopAutoReconnectLoop()
         scanJob?.cancel()
         scanJob = null
-        voiceActionJob?.cancel()
-        voiceActionJob = null
         refreshNetworkJob?.cancel()
         refreshNetworkJob = null
         rfRefreshJob?.cancel()
@@ -1001,9 +956,6 @@ class WifiMotorViewModel(
                 optimisticAutoStart = null,
                 optimisticSilenceMode = null,
                 optimisticVibrationSensor = null,
-                pendingVoiceSleepConfirmation = false,
-                pendingVoiceShutdownConfirmation = null,
-                pendingVoiceAppActions = emptyList(),
                 connectionState = ConnectionBannerState.Idle,
                 scanState = it.scanState.copy(isScanning = false, statusNote = null),
                 rfPairingState = RfPairingUiState(),
@@ -1294,17 +1246,6 @@ class WifiMotorViewModel(
             if (!enabled) {
                 transientState.update { it.copy(walkAwayAlertMessage = null) }
             }
-        }
-    }
-
-    fun saveVoiceSettings(
-        startCmd: String,
-        stopCmd: String,
-        startReply: String,
-        stopReply: String
-    ) {
-        viewModelScope.launch {
-            repository.updateVoiceSettings(startCmd, stopCmd, startReply, stopReply)
         }
     }
 

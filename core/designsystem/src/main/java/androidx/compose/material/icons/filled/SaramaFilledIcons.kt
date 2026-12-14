@@ -1007,38 +1007,6 @@ val Icons.Filled.Memory: ImageVector
         return built
     }
 
-private var _mic: ImageVector? = null
-
-val Icons.Filled.Mic: ImageVector
-    get() {
-        _mic?.let { return it }
-        val built = materialIcon(name = "Filled.Mic") {
-            materialPath {
-                moveTo(12.0f, 14.0f)
-                curveToRelative(1.66f, 0.0f, 2.99f, -1.34f, 2.99f, -3.0f)
-                lineTo(15.0f, 5.0f)
-                curveToRelative(0.0f, -1.66f, -1.34f, -3.0f, -3.0f, -3.0f)
-                reflectiveCurveTo(9.0f, 3.34f, 9.0f, 5.0f)
-                verticalLineToRelative(6.0f)
-                curveToRelative(0.0f, 1.66f, 1.34f, 3.0f, 3.0f, 3.0f)
-                close()
-                moveTo(17.3f, 11.0f)
-                curveToRelative(0.0f, 3.0f, -2.54f, 5.1f, -5.3f, 5.1f)
-                reflectiveCurveTo(6.7f, 14.0f, 6.7f, 11.0f)
-                lineTo(5.0f, 11.0f)
-                curveToRelative(0.0f, 3.41f, 2.72f, 6.23f, 6.0f, 6.72f)
-                lineTo(11.0f, 21.0f)
-                horizontalLineToRelative(2.0f)
-                verticalLineToRelative(-3.28f)
-                curveToRelative(3.28f, -0.48f, 6.0f, -3.3f, 6.0f, -6.72f)
-                horizontalLineToRelative(-1.7f)
-                close()
-            }
-        }
-        _mic = built
-        return built
-    }
-
 private var _myLocation: ImageVector? = null
 
 val Icons.Filled.MyLocation: ImageVector
@@ -1483,44 +1451,6 @@ val Icons.Filled.RadioButtonUnchecked: ImageVector
             }
         }
         _radioButtonUnchecked = built
-        return built
-    }
-
-private var _recordVoiceOver: ImageVector? = null
-
-val Icons.Filled.RecordVoiceOver: ImageVector
-    get() {
-        _recordVoiceOver?.let { return it }
-        val built = materialIcon(name = "Filled.RecordVoiceOver") {
-            materialPath {
-                moveTo(9.0f, 9.0f)
-                moveToRelative(-4.0f, 0.0f)
-                arcToRelative(4.0f, 4.0f, 0.0f, true, true, 8.0f, 0.0f)
-                arcToRelative(4.0f, 4.0f, 0.0f, true, true, -8.0f, 0.0f)
-            }
-            materialPath {
-                moveTo(9.0f, 15.0f)
-                curveToRelative(-2.67f, 0.0f, -8.0f, 1.34f, -8.0f, 4.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(16.0f)
-                verticalLineToRelative(-2.0f)
-                curveToRelative(0.0f, -2.66f, -5.33f, -4.0f, -8.0f, -4.0f)
-                close()
-                moveTo(16.76f, 5.36f)
-                lineToRelative(-1.68f, 1.69f)
-                curveToRelative(0.84f, 1.18f, 0.84f, 2.71f, 0.0f, 3.89f)
-                lineToRelative(1.68f, 1.69f)
-                curveToRelative(2.02f, -2.02f, 2.02f, -5.07f, 0.0f, -7.27f)
-                close()
-                moveTo(20.07f, 2.0f)
-                lineToRelative(-1.63f, 1.63f)
-                curveToRelative(2.77f, 3.02f, 2.77f, 7.56f, 0.0f, 10.74f)
-                lineTo(20.07f, 16.0f)
-                curveToRelative(3.9f, -3.89f, 3.91f, -9.95f, 0.0f, -14.0f)
-                close()
-            }
-        }
-        _recordVoiceOver = built
         return built
     }
 

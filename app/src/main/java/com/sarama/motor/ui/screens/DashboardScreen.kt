@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
@@ -39,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -90,7 +92,6 @@ fun DashboardScreen(
     onToggleRemoteFisik: () -> Unit,
     onToggleVibrationSensor: () -> Unit = {},
     onPromptOffline: () -> Unit = {},
-    onLaunchVoiceCommand: () -> Unit,
     onRefreshNetwork: () -> Unit,
     onToggleFloating: () -> Unit,
     onToggleGloveMode: () -> Unit,
@@ -102,10 +103,6 @@ fun DashboardScreen(
     onPreviewDynamicSlider: (String, Float) -> Unit,
     onCommitDynamicSlider: (DynamicFeatureItem, Float) -> Unit,
     onAutoScanAndSave: () -> Unit = {},
-    onConfirmVoiceSleep: () -> Unit = {},
-    onDismissVoiceSleep: () -> Unit = {},
-    onConfirmVoiceShutdown: () -> Unit = {},
-    onDismissVoiceShutdown: () -> Unit = {},
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (com.sarama.motor.data.VehicleMode) -> Unit = {},
     onCycleThemeStyle: () -> Unit = {},
@@ -227,7 +224,6 @@ fun DashboardScreen(
                     onRefreshNetwork()
                     onExecuteAction(MotorAction.STATUS)
                 },
-                onLaunchVoiceCommand = onLaunchVoiceCommand,
                 onExitGloveMode = onExitGloveMode,
                 modifier = Modifier.fillMaxSize()
             )
@@ -284,14 +280,17 @@ fun DashboardScreen(
     // Debounce per-tombol ditangani di WifiMotorActionExecutor agar ketukan berurutan antar tombol berbeda selalu 0 ms.
     fun acceptDockUiTap(): Boolean = true
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val viewportHeight = maxHeight
         AutoFitCockpitLayout(
+            viewportHeight = viewportHeight,
             modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 680.dp),
+                .fillMaxWidth()
+                .widthIn(max = 680.dp)
+                .verticalScroll(rememberScrollState()),
             topContent = {
                 Column(
                     modifier = Modifier
@@ -404,7 +403,6 @@ fun DashboardScreen(
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         onExecuteAction(act)
                     },
-                    onLaunchVoiceCommand = onLaunchVoiceCommand,
                     onToggleValetMode = {
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         onToggleValetMode()
@@ -544,11 +542,10 @@ fun DashboardScreen(
         )
     }
 
-    if (showSleepDialog || uiState.pendingVoiceSleepConfirmation) {
+    if (showSleepDialog) {
         AlertDialog(
             onDismissRequest = {
                 showSleepDialog = false
-                onDismissVoiceSleep()
             },
             icon = {
                 Icon(
@@ -570,20 +567,16 @@ fun DashboardScreen(
                         "• Tekan biasa Tombol 1 (Kunci), Tombol 2 (Buka), Tombol 3 (Cari Motor), Tombol 4 (Hidup/Mati Mesin), dan kunci kontak fisik tetap berfungsi normal.\n" +
                         "• Untuk menyalakan koneksi HP kembali: tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 1x bunyi panjang.",
                     textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val confirmFromVoice = uiState.pendingVoiceSleepConfirmation && !showSleepDialog
                         showSleepDialog = false
-                        if (confirmFromVoice) {
-                            onConfirmVoiceSleep()
-                        } else {
-                            onDismissVoiceSleep()
-                            onExecuteAction(MotorAction.SLEEP)
-                        }
+                        onExecuteAction(MotorAction.SLEEP)
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
@@ -600,62 +593,8 @@ fun DashboardScreen(
                 TextButton(
                     onClick = {
                         showSleepDialog = false
-                        onDismissVoiceSleep()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Text("Batal")
-                }
-            }
-        )
-    }
-
-    val pendingShutdown = uiState.pendingVoiceShutdownConfirmation
-    if (pendingShutdown != null) {
-        val warningTint = if (isCockpitDarkTheme()) StatusWarning else StatusWarningLight
-        AlertDialog(
-            onDismissRequest = onDismissVoiceShutdown,
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.WarningAmber,
-                    contentDescription = "Peringatan matikan mesin lewat suara",
-                    tint = warningTint
-                )
-            },
-            title = {
-                Text(
-                    text = "Konfirmasi Matikan Mesin",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            text = {
-                Text(
-                    text = "Kontak motor masih menyala.\n\nPerintah suara: \"${pendingShutdown.spokenText}\"\nAksi: ${pendingShutdown.label}\n\nYakin ingin mematikan mesin sekarang? Ketuk tombol atau ucapkan \"Ya\" / \"Batal\".",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = onConfirmVoiceShutdown,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_confirm_voice_shutdown")
-                ) {
-                    Text("Ya, Matikan")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = onDismissVoiceShutdown,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_cancel_voice_shutdown")
                 ) {
                     Text("Batal")
                 }
@@ -712,10 +651,12 @@ private fun CleanUtilityChip(
 /**
  * Mengisi kokpit dari atas dulu (card luar stabil tidak melompat saat pindah tema),
  * dan area bawah (Peta Parkir + Suara) otomatis menyesuaikan mengisi sisa tinggi layar
- * tanpa scroll. Bila layar sangat pendek, kedua slot mengecil proporsional dari puncak layar.
+ * tanpa scroll di layar normal. Bila layar sangat pendek/landscape atau font besar,
+ * dial & teks tetap proporsional 1:1 (tanpa gepeng) dan dapat digulir mulus ke bawah.
  */
 @Composable
 private fun AutoFitCockpitLayout(
+    viewportHeight: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     topContent: @Composable () -> Unit,
     bottomDock: @Composable () -> Unit
@@ -728,14 +669,14 @@ private fun AutoFitCockpitLayout(
         modifier = modifier
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth
-        val maxH = constraints.maxHeight
-        val minDockPx = 134.dp.roundToPx()
+        val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
+        val minDockPx = 138.dp.roundToPx()
 
         val topPlaceable = measurables[0].measure(
             constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         )
-        val remainingH = if (maxH != Constraints.Infinity) {
-            maxH - topPlaceable.height
+        val remainingH = if (viewportPx > 0) {
+            viewportPx - topPlaceable.height
         } else {
             minDockPx
         }
@@ -746,30 +687,11 @@ private fun AutoFitCockpitLayout(
         )
 
         val totalH = topPlaceable.height + bottomPlaceable.height
-        val scaleYFactor = if (maxH != Constraints.Infinity && totalH > maxH && totalH > 0) {
-            (maxH.toFloat() / totalH.toFloat()).coerceIn(0.80f, 1f)
-        } else {
-            1f
-        }
-        val layoutH = if (maxH != Constraints.Infinity) maxH else totalH
+        val layoutH = maxOf(viewportPx, totalH)
 
         layout(maxW, layoutH) {
-            if (scaleYFactor < 0.999f) {
-                topPlaceable.placeWithLayer(0, 0) {
-                    scaleX = 1f
-                    scaleY = scaleYFactor
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                }
-                val scaledTopY = (topPlaceable.height * scaleYFactor).toInt()
-                bottomPlaceable.placeWithLayer(0, scaledTopY) {
-                    scaleX = 1f
-                    scaleY = scaleYFactor
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                }
-            } else {
-                topPlaceable.placeRelative(0, 0)
-                bottomPlaceable.placeRelative(0, topPlaceable.height)
-            }
+            topPlaceable.placeRelative(0, 0)
+            bottomPlaceable.placeRelative(0, topPlaceable.height)
         }
     }
 }

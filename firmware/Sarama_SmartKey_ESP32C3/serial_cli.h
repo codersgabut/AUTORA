@@ -3,7 +3,18 @@
 // ============================================================================
 // SERIAL MONITOR CLI PRODUKSI (PAIRING RF, KALIBRASI STARTER, WIFI & SERIAL)
 // Dipisahkan dari inputs_rf_serial.h agar pembacaan sensor/RF lebih fokus.
+// Default NONAKTIF pada build produksi (hemat Flash/RAM & keamanan port USB).
+// Aktifkan saat bench-debugging dengan: #define SARAMA_ENABLE_SERIAL_CLI 1
 // ============================================================================
+#ifndef SARAMA_ENABLE_SERIAL_CLI
+#define SARAMA_ENABLE_SERIAL_CLI 0
+#endif
+
+#if SARAMA_ENABLE_SERIAL_CLI
+
+static char   serialCmdBuf[128];
+static size_t serialCmdLen      = 0;
+static bool   serialCmdOverflow = false;
 
 void printRfList() {
   Serial.println(F("=== Kode Remote RF 433MHz ==="));
@@ -210,3 +221,9 @@ void processSerialCommand() {
     }
   }
 }
+
+#else
+
+static inline void processSerialCommand() {}
+
+#endif

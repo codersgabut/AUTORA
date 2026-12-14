@@ -18,8 +18,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -538,13 +540,13 @@ internal fun CockpitHeroStageCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Motor-only 1-tap Mode Stang (Glove Cockpit) icon button
                 if (!isCar) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.14f else 0.10f))
                             .border(1.dp, palette.neonCyan.copy(alpha = 0.55f), CircleShape)
@@ -556,7 +558,7 @@ internal fun CockpitHeroStageCard(
                             painter = painterResource(id = com.sarama.motor.core.designsystem.R.drawable.ic_quick_handlebar),
                             contentDescription = "Mode Stang",
                             tint = palette.neonCyan,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -564,7 +566,7 @@ internal fun CockpitHeroStageCard(
                 // Floating widget icon button (dekat Mode Stang di Motor, dekat ikon Mobil di Mobil)
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(
                             if (floatingRunning) {
@@ -590,7 +592,7 @@ internal fun CockpitHeroStageCard(
                         painter = painterResource(id = com.sarama.motor.core.designsystem.R.drawable.ic_btn_floating_widget),
                         contentDescription = "Tombol Melayang",
                         tint = if (floatingRunning) palette.neonGreen else palette.inkPrimary,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
@@ -598,7 +600,7 @@ internal fun CockpitHeroStageCard(
                 val nextMode = if (isCar) VehicleMode.MOTOR else VehicleMode.CAR
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(palette.cardBg)
                         .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), CircleShape)
@@ -615,14 +617,14 @@ internal fun CockpitHeroStageCard(
                         ),
                         contentDescription = if (isCar) "Mode Mobil" else "Mode Motor",
                         tint = palette.themeAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
 
                 // 6-Theme quick cycle icon button
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(palette.themeAccent.copy(alpha = if (palette.isDark) 0.16f else 0.12f))
                         .border(1.dp, palette.themeAccent.copy(alpha = 0.65f), CircleShape)
@@ -634,7 +636,7 @@ internal fun CockpitHeroStageCard(
                         imageVector = Icons.Filled.Palette,
                         contentDescription = "Ganti Tema",
                         tint = palette.themeAccent,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -766,10 +768,11 @@ internal fun CockpitHeroStageCard(
                     .fillMaxWidth()
                     .padding(start = 8.dp, end = 8.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Box(
                     modifier = Modifier
+                        .padding(end = 6.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(pillSurface)
                         .border(1.dp, connColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
@@ -793,6 +796,7 @@ internal fun CockpitHeroStageCard(
                             fontWeight = FontWeight.Bold,
                             color = connColor,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
                         Icon(
@@ -804,110 +808,126 @@ internal fun CockpitHeroStageCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (isCar && isOnline) {
+                        val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
+                        val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = hbLabel,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = hbColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
 
-                if (isCar && isOnline) {
-                    val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
-                    val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pillSurface)
-                            .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
-                    ) {
-                        Text(
-                            text = hbLabel,
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = hbColor
-                        )
+                    val crankMin = uiState.moduleCrankMinVolts
+                    if (crankMin != null && crankMin in 4.0f..10.19f) {
+                        val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, crankColor.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "DROP %.1fV", crankMin),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = crankColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
-                }
 
-                val crankMin = uiState.moduleCrankMinVolts
-                if (crankMin != null && crankMin in 4.0f..10.19f) {
-                    val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pillSurface)
-                            .border(1.dp, crankColor.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
-                    ) {
-                        Text(
-                            text = String.format(Locale.US, "DROP %.1fV", crankMin),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = crankColor
-                        )
+                    val tempC = uiState.moduleTempC
+                    if (isOnline && tempC != null) {
+                        val tempColor = when {
+                            tempC >= 75f -> palette.neonRed
+                            tempC >= 60f -> palette.neonAmber
+                            else -> palette.neonCyan
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, tempColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "%.0f°C", tempC),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tempColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
-                }
 
-                val tempC = uiState.moduleTempC
-                if (isOnline && tempC != null) {
-                    val tempColor = when {
-                        tempC >= 75f -> palette.neonRed
-                        tempC >= 60f -> palette.neonAmber
-                        else -> palette.neonCyan
+                    if (uiState.selectedMotor?.isManualTransmission == true) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, palette.neonAmber.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = "MANUAL",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.neonAmber,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pillSurface)
-                            .border(1.dp, tempColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
-                    ) {
-                        Text(
-                            text = String.format(Locale.US, "%.0f°C", tempC),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tempColor
-                        )
-                    }
-                }
 
-                if (uiState.selectedMotor?.isManualTransmission == true) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pillSurface)
-                            .border(1.dp, palette.neonAmber.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
-                    ) {
-                        Text(
-                            text = "MANUAL",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.neonAmber
-                        )
-                    }
-                }
-
-                if (battVolts != null && battVolts > 0f) {
-                    val battColor = when {
-                        battVolts >= 12.2f -> palette.neonGreen
-                        battVolts >= 11.6f -> palette.neonAmber
-                        else -> palette.neonRed
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pillSurface)
-                            .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                    ) {
-                        Text(
-                            text = String.format(Locale.US, "AKI %.1fV", battVolts),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = battColor
-                        )
+                    if (battVolts != null && battVolts > 0f) {
+                        val battColor = when {
+                            battVolts >= 12.2f -> palette.neonGreen
+                            battVolts >= 11.6f -> palette.neonAmber
+                            else -> palette.neonRed
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "AKI %.1fV", battVolts),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = battColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }

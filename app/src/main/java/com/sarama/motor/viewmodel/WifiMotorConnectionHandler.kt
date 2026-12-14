@@ -66,7 +66,6 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
                 ignitionOn = nextIgn,
                 engineStartedInCycle = nextEng,
                 warmUpTimer = if (!nextIgn) WarmUpTimerState() else current.warmUpTimer,
-                pendingVoiceShutdownConfirmation = if (!nextIgn) null else current.pendingVoiceShutdownConfirmation,
                 lockModeAman = if (inFlightLockSeq == 0L) parsed.lockModeAman else current.lockModeAman,
                 hasExtendedRemote = parsed.hasExtendedRemote,
                 remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) {
@@ -106,7 +105,6 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
                 ignitionOn = nextIgn,
                 engineStartedInCycle = if (!nextIgn) false else engineStartedInCycle,
                 warmUpTimer = if (!nextIgn) WarmUpTimerState() else current.warmUpTimer,
-                pendingVoiceShutdownConfirmation = if (!nextIgn) null else current.pendingVoiceShutdownConfirmation,
                 lockModeAman = when (action) {
                     MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> true
                     MotorAction.MODE_NORMAL, MotorAction.IGNITION_ON,
@@ -306,7 +304,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         lockModeAman = if (parsed.vehicleType == "car") parsed.lockModeAman else true,
                         engineStartedInCycle = if (parsed.vehicleType == "car") parsed.engineRunning else false,
                         warmUpTimer = WarmUpTimerState(),
-                        pendingVoiceShutdownConfirmation = null,
                         alarmVibrationAlert = if (parsed.vehicleType == "car") {
                             "Peringatan Alarm Mobil: Terdeteksi pintu dibuka paksa, getaran, atau pedal rem diinjak!"
                         } else {
@@ -330,7 +327,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 syncedEngineOnOverride ?: base.engineStartedInCycle
                             },
                             warmUpTimer = if (!nextIgn) WarmUpTimerState() else base.warmUpTimer,
-                            pendingVoiceShutdownConfirmation = if (!nextIgn) null else base.pendingVoiceShutdownConfirmation,
                             lockModeAman = if (inFlightLockSeq == 0L) parsed.lockModeAman else base.lockModeAman,
                             hasExtendedRemote = parsed.hasExtendedRemote,
                             remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) {

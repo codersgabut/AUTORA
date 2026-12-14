@@ -42,11 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sarama.motor.ui.components.LocalHasCustomBackground
 import com.sarama.motor.ui.theme.JetBrainsMonoFamily
 import com.sarama.motor.ui.theme.isCockpitDarkTheme
 
@@ -63,8 +65,12 @@ internal fun PremiumGuideStepCard(
     onActionClick: (() -> Unit)? = null
 ) {
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = LocalHasCustomBackground.current
     val cardColor by animateColorAsState(
         targetValue = when {
+            hasCustomBg && isDark && isExpanded -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.64f)
+            hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.54f)
+            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isExpanded) 0.78f else 0.68f)
             isDark && isExpanded -> MaterialTheme.colorScheme.surfaceContainerHigh
             isDark -> MaterialTheme.colorScheme.surfaceContainer
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
@@ -83,14 +89,15 @@ internal fun PremiumGuideStepCard(
     Surface(
         shape = GuideStepShape,
         color = cardColor,
-        tonalElevation = if (isDark) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
+        tonalElevation = if (isDark && !hasCustomBg) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
         shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             width = if (isExpanded) 1.5.dp else 1.dp,
-            color = if (isExpanded) {
-                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.45f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+            color = when {
+                isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.45f)
+                hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
+                hasCustomBg -> Color.White.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
             }
         ),
         modifier = Modifier

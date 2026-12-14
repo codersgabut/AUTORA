@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TouchApp
@@ -103,7 +102,6 @@ fun GloveCockpitView(
     onExecuteAction: (MotorAction) -> Unit,
     onQuickReconnect: () -> Unit,
     onRefreshStatus: () -> Unit,
-    onLaunchVoiceCommand: () -> Unit,
     onExitGloveMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -187,8 +185,7 @@ fun GloveCockpitView(
                         onQuickReconnect = onQuickReconnect,
                         onFindVehicle = {
                             onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
-                        },
-                        onLaunchVoiceCommand = onLaunchVoiceCommand
+                        }
                     )
                 }
 
@@ -277,8 +274,7 @@ fun GloveCockpitView(
                     onQuickReconnect = onQuickReconnect,
                     onFindVehicle = {
                         onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
-                    },
-                    onLaunchVoiceCommand = onLaunchVoiceCommand
+                    }
                 )
             }
         }
@@ -444,17 +440,16 @@ private fun GloveHeaderBar(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    val modeTitle = if (uiState.isCarMode) "Mode Berkendara" else "Mode Stang"
                     val vehicleLower = if (uiState.isCarMode) "mobil" else "motor"
                     Text(
                         text = when {
-                            isTouchLocked -> "Layar Terkunci • Aman dari sentuhan tak sengaja"
-                            isScanningDevices -> "Mencari perangkat $vehicleLower..."
-                            uiState.isModuleConnected -> "$modeTitle • Terhubung • Layar Aktif"
+                            isTouchLocked -> "Layar Terkunci"
+                            isScanningDevices -> "Mencari $vehicleLower..."
+                            uiState.isModuleConnected -> "Terhubung • Aktif"
                             uiState.isAutoReconnecting && uiState.autoReconnectAttempt > 0 ->
-                                "Menyambung ulang (#${uiState.autoReconnectAttempt})..."
-                            uiState.isAutoReconnecting -> "Menyambung ulang otomatis..."
-                            else -> "$modeTitle • Menunggu Perangkat"
+                                "Menyambung (#${uiState.autoReconnectAttempt})..."
+                            uiState.isAutoReconnecting -> "Menyambung ulang..."
+                            else -> "Menunggu Perangkat"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = when {
@@ -482,7 +477,7 @@ private fun GloveHeaderBar(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Keluar", style = MaterialTheme.typography.labelLarge)
+                    Text("Keluar", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 }
             }
             if (isConnectingOrScanning) {
@@ -521,7 +516,11 @@ private fun GloveActionTilesSection(
     val isModuleConnected = uiState.isModuleConnected
     val safeHold = uiState.settings.safeHoldButtonsEnabled
     val isSmartActive = uiState.smartClickCount > 0 || uiState.isSmartProcessing
-    val smartAccentColor = if (!ignitionOn) Color(0xFF00E5FF) else Color(0xFFFF9100)
+    val smartAccentColor = if (!ignitionOn) {
+        if (isDarkGlove) Color(0xFF00E5FF) else StatusInfoLight
+    } else {
+        if (isDarkGlove) Color(0xFFFF9100) else StatusWarningLight
+    }
     val isStarterLocked = !isModuleConnected || (uiState.lockModeAman && !uiState.isStarterPressed && !isSmartActive)
     val starterAccent by animateColorAsState(
         targetValue = when {
@@ -1329,12 +1328,16 @@ private fun GloveActionTilesSection(
                                         text = "MODE AMAN",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isModuleConnected && isLocked) lockInk else MaterialTheme.colorScheme.onSurface
+                                        color = if (isModuleConnected && isLocked) lockInk else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (!isModuleConnected) "Perangkat terputus" else if (isLocked) "Aktif • Kunci fisik mati" else "Kunci fisik & motor",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isModuleConnected && isLocked) lockInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isModuleConnected && isLocked) lockInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1377,12 +1380,16 @@ private fun GloveActionTilesSection(
                                         text = "MODE NORMAL",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isModuleConnected && !isLocked) normalInk else MaterialTheme.colorScheme.onSurface
+                                        color = if (isModuleConnected && !isLocked) normalInk else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (!isModuleConnected) "Perangkat terputus" else if (!isLocked) "Aktif • Fungsi pabrik" else "Kembalikan ke normal",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isModuleConnected && !isLocked) normalInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isModuleConnected && !isLocked) normalInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1470,8 +1477,7 @@ private fun GloveBottomUtilityRow(
     uiState: WifiMotorUiState,
     onRefreshStatus: () -> Unit,
     onQuickReconnect: () -> Unit,
-    onFindVehicle: () -> Unit,
-    onLaunchVoiceCommand: () -> Unit
+    onFindVehicle: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1505,7 +1511,10 @@ private fun GloveBottomUtilityRow(
             Text(
                 text = if (uiState.isModuleConnected) "Cek Status" else "Sambung",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -1514,6 +1523,7 @@ private fun GloveBottomUtilityRow(
             shape = RoundedCornerShape(18.dp),
             contentPadding = PaddingValues(horizontal = 14.dp),
             modifier = Modifier
+                .weight(1f)
                 .height(56.dp)
                 .testTag("glove_btn_find")
         ) {
@@ -1526,21 +1536,10 @@ private fun GloveBottomUtilityRow(
             Text(
                 text = "Klakson",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        FilledTonalIconButton(
-            onClick = onLaunchVoiceCommand,
-            shape = CircleShape,
-            modifier = Modifier
-                .size(56.dp)
-                .testTag("glove_btn_voice")
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Mic,
-                contentDescription = "Perintah Suara",
-                modifier = Modifier.size(24.dp)
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -87,6 +87,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sarama.motor.network.DiscoveredHost
+import com.sarama.motor.ui.components.LocalHasCustomBackground
 import com.sarama.motor.ui.theme.StatusDanger
 import com.sarama.motor.ui.theme.StatusDangerLight
 import com.sarama.motor.ui.theme.StatusInfo
@@ -105,20 +106,24 @@ internal fun DiscoveredHostRow(
     onUseHost: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = LocalHasCustomBackground.current
     val vehicleLabel = if (isCarMode) "Perangkat Mobil" else "Perangkat Motor"
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
+            hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.54f)
+            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.68f)
             isDark -> MaterialTheme.colorScheme.surfaceContainer
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
         },
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
+                hasCustomBg -> Color.White.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
             }
         ),
         modifier = Modifier.fillMaxWidth()
@@ -149,7 +154,9 @@ internal fun DiscoveredHostRow(
             }
             IconButton(
                 onClick = onCopyIp,
-                modifier = Modifier.testTag("btn_copy_host_${host.ip}")
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("btn_copy_host_${host.ip}")
             ) {
                 Icon(
                     imageVector = Icons.Filled.ContentCopy,
@@ -165,9 +172,9 @@ internal fun DiscoveredHostRow(
                 if (isSelected) {
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Aktif")
+                    Text("Aktif", maxLines = 1, softWrap = false)
                 } else {
-                    Text("Pakai")
+                    Text("Pakai", maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -285,15 +292,25 @@ internal fun WifiProvisioningEntryCard(
     onOpenProvisionDialog: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
+    val hasCustomBg = LocalHasCustomBackground.current
     val vehicleLower = if (isCarMode) "mobil" else "motor"
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        tonalElevation = if (isDark) 1.dp else 0.dp,
+        color = when {
+            hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.54f)
+            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.68f)
+            isDark -> MaterialTheme.colorScheme.surfaceContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerLowest
+        },
+        tonalElevation = if (isDark && !hasCustomBg) 1.dp else 0.dp,
         shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+            color = when {
+                hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
+                hasCustomBg -> Color.White.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+            }
         ),
         modifier = Modifier
             .fillMaxWidth()

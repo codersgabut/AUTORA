@@ -564,35 +564,6 @@ class WifiMotorRepository(
         settingsStore.updateFirstRunSetupCompleted(completed)
     }
 
-    suspend fun updateVoiceSettings(
-        startCmd: String,
-        stopCmd: String,
-        startReply: String,
-        stopReply: String
-    ) {
-        val normalizedStartCmd = startCmd.trim().ifEmpty { "hidupkan motor" }
-        val normalizedStopCmd = stopCmd.trim().ifEmpty { "matikan motor" }
-        val normalizedStartReply = startReply.trim().ifEmpty { "ok, motor akan dihidupkan" }
-        val normalizedStopReply = stopReply.trim().ifEmpty { "motor dimatikan" }
-        cachedSettings = cachedSettings?.copy(
-            voiceStartCommand = normalizedStartCmd,
-            voiceStopCommand = normalizedStopCmd,
-            voiceStartReply = normalizedStartReply,
-            voiceStopReply = normalizedStopReply
-        )
-        settingsStore.updateVoiceSettings(startCmd, stopCmd, startReply, stopReply)
-    }
-
-    suspend fun updateSmartOfflineVoiceEnabled(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(smartOfflineVoiceEnabled = enabled)
-        settingsStore.updateSmartOfflineVoiceEnabled(enabled)
-    }
-
-    suspend fun updateVoiceShutdownConfirmEnabled(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(voiceShutdownConfirmEnabled = enabled)
-        settingsStore.updateVoiceShutdownConfirmEnabled(enabled)
-    }
-
     suspend fun updateAutoStart(enabled: Boolean) {
         if (cachedSettings?.autoStartEnabled == enabled) return
         cachedSettings = cachedSettings?.copy(autoStartEnabled = enabled)
