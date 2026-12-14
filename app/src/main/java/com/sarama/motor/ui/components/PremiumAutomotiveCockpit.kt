@@ -214,9 +214,13 @@ fun PremiumAutomotiveCockpit(
                             handbrakeOn = uiState.carHandbrakeOn,
                             autoLockRemOn = uiState.carAutoLockRemOn,
                             alarmBrakeOn = uiState.carAlarmBrake,
-                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrake || manualSirenActive,
+                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrake || uiState.carIgnTamperActive || uiState.carHijackStage >= 2 || manualSirenActive,
                             aux1On = uiState.carAux1On,
                             aux2On = uiState.carAux2On,
+                            antiBegalOn = uiState.carAntiBegalOn,
+                            hijackStage = uiState.carHijackStage,
+                            immoCutActive = uiState.carImmoCutActive,
+                            ignTamperActive = uiState.carIgnTamperActive,
                             aux1Config = uiState.settings.aux1Config,
                             aux2Config = uiState.settings.aux2Config,
                             batteryVolts = uiState.moduleBatteryVolts,
@@ -245,7 +249,6 @@ fun PremiumAutomotiveCockpit(
                         callbacks = com.sarama.motor.feature.car.CarCockpitCallbacks(
                             onLockDoors = { onExecuteAction(MotorAction.CAR_LOCK) },
                             onUnlockDoors = { onExecuteAction(MotorAction.CAR_UNLOCK) },
-                            onOpenTrunk = { onExecuteAction(MotorAction.CAR_TRUNK_OPEN) },
                             onToggleAcc = {
                                 onExecuteAction(if (uiState.carAcOn) MotorAction.CAR_AC_OFF else MotorAction.CAR_AC_ON)
                             },
@@ -269,8 +272,9 @@ fun PremiumAutomotiveCockpit(
                             onToggleModeAman = {
                                 onExecuteAction(if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN)
                             },
-                            onTriggerAux1 = { onExecuteAction(MotorAction.CAR_AUX1_TRIGGER) },
-                            onTriggerAux2 = { onExecuteAction(MotorAction.CAR_AUX2_TRIGGER) },
+                            onToggleAntiBegal = {
+                                onExecuteAction(if (uiState.carAntiBegalOn) MotorAction.CAR_ANTI_BEGAL_OFF else MotorAction.CAR_ANTI_BEGAL_ON)
+                            },
                             onOpenWarmUp = onOpenWarmUpSheet,
                             onToggleSilence = onToggleSilence,
                             onToggleAlarmBrake = {

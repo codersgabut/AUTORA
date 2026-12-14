@@ -37,6 +37,10 @@ data class ModuleStatusBits(
     val autoLockRemOn: Boolean = false,
     val aux1On: Boolean = false,
     val aux2On: Boolean = false,
+    val antiBegalOn: Boolean = true,
+    val hijackStage: Int = 0,
+    val immoCutActive: Boolean = false,
+    val ignTamperActive: Boolean = false,
     val batteryVolts: Float = 0f
 )
 
@@ -1135,6 +1139,10 @@ class MotorHttpClient(
                         val alarmDoor = optBool("alarm_pintu", false)
                         val alarmBrakeArmed = optBool("alarm_rem", false)
                         val alarmBrakeTriggered = optBool("alarm_rem_bunyi", false)
+                        val ignTamper = optBool("ign_tamper", false)
+                        val hijackStage = (map["hijack_stage"] as? Number)?.toInt()
+                            ?: (map["hijack_stage"] as? String)?.toIntOrNull()
+                            ?: 0
                         val motorAlert = optBool("alert", false)
                         return ModuleStatusBits(
                             rawTitle = "json",
@@ -1143,7 +1151,7 @@ class MotorHttpClient(
                             hasExtendedRemote = true,
                             remoteOn = optBoolOr("rf_aktif", "remot", "remoteOn", default = true),
                             autoStartOn = optBoolOr("proximity", "autoStart", default = false),
-                            triggerAlertVibration = alarmDoor || alarmBrakeTriggered || motorAlert,
+                            triggerAlertVibration = alarmDoor || alarmBrakeTriggered || ignTamper || hijackStage > 0 || motorAlert,
                             vehicleType = if (isCar) "car" else "motor",
                             acOn = optBool("ac", false),
                             doorsLocked = optBool("terkunci", false),
@@ -1155,6 +1163,10 @@ class MotorHttpClient(
                             autoLockRemOn = optBool("auto_lock_rem", false),
                             aux1On = optBool("aux1On", false),
                             aux2On = optBool("aux2On", false),
+                            antiBegalOn = optBool("anti_begal", true),
+                            hijackStage = hijackStage,
+                            immoCutActive = optBool("immo_cut", false),
+                            ignTamperActive = ignTamper,
                             batteryVolts = optFloat("battV", 0f)
                         )
                     }

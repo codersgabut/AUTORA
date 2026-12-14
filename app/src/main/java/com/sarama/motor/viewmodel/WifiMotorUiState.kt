@@ -200,6 +200,10 @@ data class WifiMotorUiState(
     val carAutoLockRemOn: Boolean = false,
     val carAux1On: Boolean = false,
     val carAux2On: Boolean = false,
+    val carAntiBegalOn: Boolean = true,
+    val carHijackStage: Int = 0,
+    val carImmoCutActive: Boolean = false,
+    val carIgnTamperActive: Boolean = false,
     val detectedVehicleType: String = "",
     val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
     val appUpdateBannerDismissed: Boolean = false

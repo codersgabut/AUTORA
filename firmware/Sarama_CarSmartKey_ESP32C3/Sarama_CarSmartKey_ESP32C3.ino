@@ -50,10 +50,10 @@ void setup() {
   relayShiftState = 0x00;
   flushRelayShiftRegister(); // Pastikan K1..K8 OFF semua segera setelah boot
 
-  digitalWrite(PIN_AUX1, LOW);     pinMode(PIN_AUX1, OUTPUT);
-  digitalWrite(PIN_AUX2, LOW);     pinMode(PIN_AUX2, OUTPUT);
+  digitalWrite(PIN_IMMO_CUT, LOW); pinMode(PIN_IMMO_CUT, OUTPUT);
+  pinMode(PIN_IGN_SENSE, INPUT);   // Optocoupler U8 Active-LOW (pull-up eksternal 10k di PCB V4.3)
 
-  // Pull-up eksternal 10k sudah terpasang di PCB V4.3 (R17/R26/R29) -> pakai INPUT
+  // Pull-up eksternal 10k sudah terpasang di PCB V4.3 (R17/R26/R29/R38) -> pakai INPUT
   // agar tidak memperberat arus saturasi optocoupler U7 (HBK) saat suhu panas.
   pinMode(PIN_REM, INPUT);         // Optocoupler U4 Active-LOW
   pinMode(PIN_SENSOR, INPUT);      // Optocoupler U5 Active-LOW
@@ -65,8 +65,8 @@ void setup() {
   analogSetAttenuation(ADC_11db);
 
 #if ARDUINO_USB_CDC_ON_BOOT
-  // Pada PCB V4.3, GPIO20/21 adalah AUX1/AUX2 — hanya buka Serial jika USB-CDC aktif
-  // agar UART0 tidak membajak pin AUX1/AUX2 saat compile manual tanpa CDCOnBoot=cdc.
+  // Pada PCB V4.3, GPIO20/21 adalah IMMO_CUT & IGN_SENSE — hanya buka Serial jika USB-CDC aktif
+  // agar UART0 tidak membajak pin tersebut saat compile manual tanpa CDCOnBoot=cdc.
   Serial.begin(115200);
 #endif
   delay(50);
@@ -151,8 +151,7 @@ void loop() {
     relayShiftState = 0x00;
     portEXIT_CRITICAL(&srMux);
     flushRelayShiftRegister();
-    digitalWrite(PIN_AUX1, LOW);
-    digitalWrite(PIN_AUX2, LOW);
+    digitalWrite(PIN_IMMO_CUT, LOW);
     delay(30);
     ESP.restart();
   }
@@ -337,7 +336,6 @@ void loop() {
   updateBuzzer();
   updateSein();
   updatePulsaPintu();
-  updateAuxOutputs();
   updateStartMesin();
 
   prosesProximityWiFi();

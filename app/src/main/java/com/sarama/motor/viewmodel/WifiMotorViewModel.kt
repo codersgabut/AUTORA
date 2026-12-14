@@ -241,6 +241,10 @@ class WifiMotorViewModel(
             carAutoLockRemOn = liveSnap.autoLockRemOn,
             carAux1On = liveSnap.aux1On,
             carAux2On = liveSnap.aux2On,
+            carAntiBegalOn = liveSnap.antiBegalOn,
+            carHijackStage = liveSnap.hijackStage,
+            carImmoCutActive = liveSnap.immoCutActive,
+            carIgnTamperActive = liveSnap.ignTamperActive,
             detectedVehicleType = liveSnap.detectedVehicleType,
             availableAppUpdate = local.availableAppUpdate,
             appUpdateBannerDismissed = local.appUpdateBannerDismissed

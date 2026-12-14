@@ -58,9 +58,9 @@ static const uint8_t PIN_BUZZER    = 5;   // QF -> K6 SIRINE   (Kabel Pink)
 static const uint8_t PIN_SEIN      = 6;   // QG -> K7 SEIN     (Kabel Coklat)
 static const uint8_t PIN_IG2       = 7;   // QH -> K8 IG2 / AC (Kabel Hijau)
 
-// 2x Output Power Window N-MOSFET AO3400A (Open-Drain GND, 500mA+ dengan flyback diode)
-static const uint8_t PIN_AUX1      = 20;  // GPIO20 -> AUX1 TUTUP KACA / Power Window UP (-)
-static const uint8_t PIN_AUX2      = 21;  // GPIO21 -> AUX2 BUKA KACA / Power Window DOWN (-)
+// Opsi 1 True Immobilizer: Dedicated Gembok 2 (IMMO_CUT -) & Deteksi Jumper Paksa (IGN_SENSE)
+static const uint8_t PIN_IMMO_CUT  = 20;  // GPIO20 -> Q1 AO3400A + PTC1 500mA -> Relay Eksternal NO Fuel Pump/ECU (0-glitch saat boot)
+static const uint8_t PIN_IGN_SENSE = 21;  // GPIO21 <- Optocoupler U8 PC817SC Deteksi Jumper +12V IG1 (Active-LOW)
 
 // Input & Sensor Mobil (Semua Pin Mandiri — 0 Shared ADC!)
 static const uint8_t PIN_BATTERY_ADC = 0; // GPIO0 (ADC1_CH0) <- Pembagi aki 100k/22k + 100nF (0.1mA)
@@ -81,9 +81,6 @@ static const float BATTERY_DIODE_DROP_V        = 0.30f;
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
 static const float BATTERY_LOW_WARN_V          = 11.60f;
 static const float BATTERY_OVERCHARGE_V        = 14.80f;
-static const unsigned long AUX_WINDOW_PULSE_MS = 1500UL; // Standar pulsa trigger modul Auto Window Closer
-static const unsigned long AUX1_TRUNK_PULSE_MS = AUX_WINDOW_PULSE_MS;
-static const unsigned long AUX2_WINDOW_PULSE_MS= AUX_WINDOW_PULSE_MS;
 
 static const unsigned long DURASI_STARTER_MAX  = 2500UL;
 static const unsigned long SMART_CRANK_MIN_MS  = 400UL;
@@ -99,10 +96,18 @@ static const unsigned long RF_PACKET_GAP_MS    = 450UL;
 static const unsigned long RF_LEARN_TIMEOUT_MS = 15000UL;
 static const unsigned long AUTH_LOCKOUT_MS      = 20000UL;
 static const uint8_t       AUTH_MAX_FAILS       = 6;
-static const unsigned long SIRINE_MANUAL_MAX_MS = 20000UL; // Pengaman auto-off sirine manual 20 dtk agar aki aman
-static const unsigned long REMOTE_START_CUTOFF_MS = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover
-static const unsigned long REMOTE_START_MIN_MS    = 60000UL;  // Minimum 1 menit
-static const unsigned long REMOTE_START_MAX_MS    = 900000UL; // Maksimum 15 menit
+#define REQUIRE_HANDBRAKE_REMOTE_START true  // Keselamatan OEM: Remote Start wajib Rem Tangan/Netral (PIN_HBK) aktif
+static const unsigned long SIRINE_MANUAL_MAX_MS      = 20000UL;  // Pengaman auto-off sirine manual 20 dtk agar aki aman
+static const unsigned long ALARM_MAX_DURATION_MS     = 35000UL;  // Standar OEM: alarm pintu/getar auto-stop 35 dtk (tetap re-armed) agar aki tidak tekor
+static const uint8_t       ALARM_VIB_MAX_CYCLES      = 3;        // Batas maks 3 siklus pemicu sensor getar per sesi kunci (pintu paksa tetap selalu bunyi)
+static const unsigned long PUSH_EMERGENCY_STOP_HOLD_MS = 2000UL; // Saat rem tangan turun (melaju), matikan mesin via tombol wajib tahan 2 dtk
+static const unsigned long HIJACK_WARN_MS            = 30000UL;  // Anti-Begal Tahap 1: 0..30 dtk beep peringatan di kabin
+static const unsigned long HIJACK_SIREN_MS           = 60000UL;  // Anti-Begal Tahap 2: 30..60 dtk sirine + hazard penuh
+static const unsigned long HIJACK_FORCE_CUTOFF_MS    = 90000UL;  // Anti-Begal Tahap 3: >60 dtk tunggu rem diinjak, maks 90 dtk paksa cut-off
+static const unsigned long HIJACK_OVERRIDE_WINDOW_MS = 4000UL;   // Batas waktu 3x klik tombol + rem untuk pembatalan darurat oleh pemilik
+static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover
+static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
+static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
 
 static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;

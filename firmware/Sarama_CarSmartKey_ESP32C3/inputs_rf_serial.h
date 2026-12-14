@@ -31,9 +31,10 @@ void prosesInputFisikMobil(unsigned long now) {
     resetBtnHoldStart = 0;
   }
 
-  // 1. Debounce Pedal Rem (U4 PC817C) & Rem Tangan/Netral HBK (U7 PC817C) — PCB V4.3 Box X3
+  // 1. Debounce Pedal Rem (U4 PC817C), Rem Tangan/Netral HBK (U7 PC817C), & Deteksi Jumper IG1 (U8 PC817C)
   bool rawRem       = (digitalRead(PIN_REM) == LOW);
   bool rawHandbrake = (digitalRead(PIN_HBK) == LOW);
+  bool rawIgnSense  = (digitalRead(PIN_IGN_SENSE) == LOW);
   if (rawHandbrake != handbrakeLastRaw) {
     handbrakeLastRaw = rawHandbrake;
     handbrakeChangedMs = now;
@@ -41,6 +42,27 @@ void prosesInputFisikMobil(unsigned long now) {
   if (elapsedSince(now, handbrakeChangedMs) >= DEBOUNCE_INPUT_MS && rawHandbrake != handbrakeStable) {
     handbrakeStable = rawHandbrake;
     broadcastStatusAll();
+  }
+
+  if (rawIgnSense != ignSenseLastRaw) {
+    ignSenseLastRaw = rawIgnSense;
+    ignSenseChangedMs = now;
+  }
+  if (elapsedSince(now, ignSenseChangedMs) >= DEBOUNCE_INPUT_MS && rawIgnSense != ignSenseStable) {
+    ignSenseStable = rawIgnSense;
+    if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
+      // Deteksi Jumper Paksa (+12V masuk ke jalur IG1 padahal modul tidak menyalakan kontak!)
+      ignTamperActive = true;
+      Serial.println(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
+      setModeAman(true);
+      flushConfigNow();
+      triggerAlarmPintu(now, false);
+    } else if (!ignSenseStable && ignTamperActive) {
+      ignTamperActive = false;
+      broadcastStatusAll();
+    } else {
+      broadcastStatusAll();
+    }
   }
 
   if (rawRem != remLastRaw) {
@@ -89,6 +111,10 @@ void prosesInputFisikMobil(unsigned long now) {
   }
 
   // 2. Debounce Tombol Push Start/Stop (GPIO1 ADC1_CH1, Active-LOW ke GND)
+  //    Keselamatan OEM:
+  //    - Mesin mati + rem diinjak -> 1x klik start mesin
+  //    - Mesin hidup + rem kaki & rem tangan (parkir) -> 1x klik matikan mesin & buka pintu
+  //    - Mesin hidup + rem tangan turun (melaju) -> 1x klik diabaikan (anti tersenggol), wajib tahan 2 dtk untuk Emergency Stop
   if (!cfg.modeAman) {
     int adcTombol = analogRead(PIN_TOMBOL);
     bool rawTombol = tombolLastRaw ? (adcTombol < 2400) : (adcTombol < 1400);
@@ -99,11 +125,32 @@ void prosesInputFisikMobil(unsigned long now) {
     if (elapsedSince(now, tombolChangedMs) >= DEBOUNCE_INPUT_MS && rawTombol != tombolStable) {
       tombolStable = rawTombol;
       if (tombolStable) {
+        tombolHoldStartMs        = now;
+        tombolEmergencyStopFired = false;
         if (remStable) {
-          if (!mesinHidup && startState == START_IDLE) {
+          // Emergency Override Pemilik saat HP habis baterai di jalan:
+          // Saat Anti-Begal tahap peringatan/sirine, injak rem + tekan tombol Push Start 3x dalam 4 dtk untuk membatalkan
+          if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN) {
+            if (hijackOverrideClicks == 0 || elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
+              hijackOverrideClicks  = 1;
+              hijackOverrideFirstMs = now;
+            } else {
+              hijackOverrideClicks++;
+            }
+            if (hijackOverrideClicks >= 3) {
+              hijackDismissedThisTrip = true;
+              resetAntiBegalState(true);
+              bip(2, 80, 80, true);
+              Serial.println(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem + 3x Push Start)."));
+              broadcastStatusAll();
+            }
+          } else if (!mesinHidup && startState == START_IDLE) {
             aksiStartMesin(false);
-          } else {
+          } else if (handbrakeStable) {
+            tombolEmergencyStopFired = true;
             aksiMatikanMesin(true);
+          } else {
+            Serial.println(F("[SAFETY] Klik 1x diabaikan saat rem tangan turun -> tahan tombol 2 dtk untuk Emergency Stop."));
           }
         } else {
           if (!mesinHidup && startState == START_IDLE) {
@@ -117,13 +164,28 @@ void prosesInputFisikMobil(unsigned long now) {
             }
           }
         }
+      } else {
+        tombolHoldStartMs        = 0;
+        tombolEmergencyStopFired = false;
       }
     }
+    // Emergency Engine Stop saat melaju (rem tangan turun): tahan tombol Push Start >= 2 detik
+    if (tombolStable && !tombolEmergencyStopFired && (mesinHidup || startState != START_IDLE) &&
+        tombolHoldStartMs != 0 && elapsedSince(now, tombolHoldStartMs) >= PUSH_EMERGENCY_STOP_HOLD_MS) {
+      tombolEmergencyStopFired = true;
+      Serial.println(F("[SAFETY] Tombol Push Start ditahan 2 dtk -> Emergency Engine Stop!"));
+      aksiMatikanMesin(false);
+    }
+  } else {
+    tombolHoldStartMs        = 0;
+    tombolEmergencyStopFired = false;
   }
 
   // 3. Sensor Pintu (U5 PC817C, GPIO4 Active-LOW) & Sensor Getar SW-420 (GPIO6 HIGH)
   static unsigned long vibStartMs = 0;
   static unsigned long doorStartMs = 0;
+  static unsigned long remoteDoorStartMs = 0;
+  static unsigned long driveDoorStartMs = 0;
   bool pintuBuka  = (digitalRead(PIN_SENSOR) == LOW);
   bool getarAktif = (digitalRead(PIN_VIB) == HIGH);
 
@@ -142,24 +204,103 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
+  // Anti-Hijack OEM: Pintu dibuka paksa saat Remote Start (mesin hidup, pintu masih terkunci)
+  if (pintuTerkunci && remoteStartActive && !bengkelModeActive) {
+    if (pintuBuka) {
+      if (remoteDoorStartMs == 0) remoteDoorStartMs = now;
+      else if (elapsedSince(now, remoteDoorStartMs) >= DEBOUNCE_INPUT_MS) {
+        remoteDoorStartMs = 0;
+        Serial.println(F("[ANTI-HIJACK] Pintu dibuka paksa saat Remote Start -> matikan mesin & bunyikan alarm!"));
+        aksiMatikanMesin(false);
+        triggerAlarmPintu(now, false);
+        return;
+      }
+    } else {
+      remoteDoorStartMs = 0;
+    }
+  } else {
+    remoteDoorStartMs = 0;
+  }
+
+  // 4. Anti-Begal (Anti-Carjacking) Bertahap OEM:
+  //    Hanya terpicu jika: mesin hidup + pintu dibuka-tutup + BLE/WS pemilik menghilang (bukan Mode Bengkel)
+  if (antiBegalAktif && mesinHidup && !remoteStartActive && !bengkelModeActive && !cfg.modeAman && !hijackDismissedThisTrip) {
+    const bool ownerPresent = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
+    if (pintuBuka) {
+      if (driveDoorStartMs == 0) driveDoorStartMs = now;
+      else if (elapsedSince(now, driveDoorStartMs) >= DEBOUNCE_INPUT_MS) {
+        hijackDoorOpenedDuringDrive = true;
+      }
+    } else {
+      driveDoorStartMs = 0;
+    }
+
+    if (ownerPresent) {
+      if (hijackStage != HIJACK_IDLE || hijackDoorOpenedDuringDrive) {
+        if (hijackStage != HIJACK_IDLE) {
+          Serial.println(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
+        }
+        resetAntiBegalState(true);
+        broadcastStatusAll();
+      }
+    } else if (hijackDoorOpenedDuringDrive) {
+      if (hijackStage == HIJACK_IDLE && !pintuBuka) {
+        hijackStage          = HIJACK_WARN;
+        hijackStartedMs      = now;
+        hijackLastWarnBeepMs = now;
+        bip(2, 100, 100, true);
+        Serial.println(F("[ANTI-BEGAL] Tahap 1 (0-30 dtk): Pintu buka-tutup tanpa HP pemilik -> peringatan kabin!"));
+        broadcastStatusAll();
+      } else if (hijackStage == HIJACK_WARN) {
+        if (elapsedSince(now, hijackLastWarnBeepMs) >= 5000UL) {
+          hijackLastWarnBeepMs = now;
+          bip(1, 90, 0, true);
+        }
+        if (elapsedSince(now, hijackStartedMs) >= HIJACK_WARN_MS) {
+          hijackStage = HIJACK_SIREN;
+          buzTimer    = now;
+          seinTimer   = now;
+          Serial.println(F("[ANTI-BEGAL] Tahap 2 (30-60 dtk): Sirine & Hazard penuh aktif!"));
+          broadcastStatusAll();
+        }
+      } else if (hijackStage == HIJACK_SIREN) {
+        if (elapsedSince(now, hijackStartedMs) >= HIJACK_SIREN_MS) {
+          hijackStage = HIJACK_WAIT_BRAKE;
+          Serial.println(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu pedal rem diinjak untuk cut-off aman!"));
+          broadcastStatusAll();
+        }
+      } else if (hijackStage == HIJACK_WAIT_BRAKE) {
+        if (remStable || elapsedSince(now, hijackStartedMs) >= HIJACK_FORCE_CUTOFF_MS) {
+          Serial.println(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
+          aksiMatikanMesin(false);
+          setModeAman(true);
+          flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
+          triggerAlarmPintu(now, false);
+          return;
+        }
+      }
+    }
+  } else {
+    driveDoorStartMs = 0;
+    if (hijackStage != HIJACK_IDLE) {
+      resetAntiBegalState(true);
+    }
+  }
+
   if (pintuTerkunci && !mesinHidup && !alarmPintuAktif && !bengkelModeActive) {
     if (pintuBuka) {
       vibStartMs = 0;
       if (doorStartMs == 0) doorStartMs = now;
       else if (elapsedSince(now, doorStartMs) >= DEBOUNCE_INPUT_MS) {
         doorStartMs = 0;
-        alarmPintuAktif = true;
-        setModeAman(true);
-        broadcastStatusAll();
+        triggerAlarmPintu(now, false);
       }
-    } else if (getarAktif) {
+    } else if (getarAktif && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
       doorStartMs = 0;
       if (vibStartMs == 0) vibStartMs = now;
       else if (elapsedSince(now, vibStartMs) >= 60UL) {
         vibStartMs = 0;
-        alarmPintuAktif = true;
-        setModeAman(true);
-        broadcastStatusAll();
+        triggerAlarmPintu(now, true);
       }
     } else {
       doorStartMs = 0;

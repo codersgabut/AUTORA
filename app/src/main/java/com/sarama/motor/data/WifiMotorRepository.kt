@@ -234,6 +234,10 @@ class WifiMotorRepository(
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
         val nextAux1On = carPayload?.aux1On ?: prev.aux1On
         val nextAux2On = carPayload?.aux2On ?: prev.aux2On
+        val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
+        val nextHijackStage = carPayload?.hijackStage ?: prev.hijackStage
+        val nextImmoCutActive = carPayload?.immoCutActive ?: prev.immoCutActive
+        val nextIgnTamperActive = carPayload?.ignTamperActive ?: prev.ignTamperActive
         val nextDetectedType = parsedStatus?.vehicleType?.takeIf { it.isNotBlank() } ?: prev.detectedVehicleType
         val nextBatteryVolts = parsedStatus?.batteryVolts?.takeIf { it > 0f } ?: prev.batteryVolts
 
@@ -252,6 +256,10 @@ class WifiMotorRepository(
             prev.autoLockRemOn == nextAutoLockRemOn &&
             prev.aux1On == nextAux1On &&
             prev.aux2On == nextAux2On &&
+            prev.antiBegalOn == nextAntiBegalOn &&
+            prev.hijackStage == nextHijackStage &&
+            prev.immoCutActive == nextImmoCutActive &&
+            prev.ignTamperActive == nextIgnTamperActive &&
             prev.detectedVehicleType == nextDetectedType &&
             prev.batteryVolts == nextBatteryVolts
         ) {
@@ -271,6 +279,10 @@ class WifiMotorRepository(
             autoLockRemOn = nextAutoLockRemOn,
             aux1On = nextAux1On,
             aux2On = nextAux2On,
+            antiBegalOn = nextAntiBegalOn,
+            hijackStage = nextHijackStage,
+            immoCutActive = nextImmoCutActive,
+            ignTamperActive = nextIgnTamperActive,
             detectedVehicleType = nextDetectedType,
             batteryVolts = nextBatteryVolts,
             lastAction = lastAction,

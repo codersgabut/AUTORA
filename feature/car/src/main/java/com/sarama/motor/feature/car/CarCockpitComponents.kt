@@ -608,33 +608,47 @@ internal fun CarDailyActionGrid(
             )
         }
 
-        // Baris 2 (Power Window Berdampingan & Pemanasan): TUTUP KACA | BUKA KACA | PANASKAN
+        // Baris 2 (True Immobilizer Opsi 1 & Pemanasan): ANTI-BEGAL | IMMO CUT | PANASKAN
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            val hijackActive = state.hijackStage > 0
             CarPanelTile(
-                title = "TUTUP KACA",
+                title = when {
+                    hijackActive -> "BEGAL T${state.hijackStage}!"
+                    state.antiBegalOn -> "ANTI-BEGAL"
+                    else -> "BEGAL OFF"
+                },
                 subtitle = "",
-                iconRes = R.drawable.ic_car_window_up,
-                accent = palette.neonCyan,
-                isActive = state.aux1On,
+                iconRes = R.drawable.ic_car_shield,
+                accent = if (hijackActive) palette.neonRed else palette.neonCyan,
+                isActive = state.antiBegalOn || hijackActive,
                 palette = palette,
                 shape = tileShape,
-                onClick = callbacks.onTriggerAux1,
+                onClick = callbacks.onToggleAntiBegal,
                 modifier = Modifier
                     .weight(1f)
                     .height(42.dp)
             )
+            val immoLocked = !state.immoCutActive || state.lockModeAman
             CarPanelTile(
-                title = "BUKA KACA",
+                title = when {
+                    state.ignTamperActive -> "JUMPER!"
+                    state.immoCutActive -> "IMMO BUKA"
+                    else -> "IMMO KUNCI"
+                },
                 subtitle = "",
-                iconRes = R.drawable.ic_car_window_down,
-                accent = palette.neonGold,
-                isActive = state.aux2On,
+                iconRes = R.drawable.ic_car_lock,
+                accent = when {
+                    state.ignTamperActive -> palette.neonRed
+                    immoLocked -> palette.neonGold
+                    else -> palette.neonGreen
+                },
+                isActive = state.ignTamperActive || state.immoCutActive,
                 palette = palette,
                 shape = tileShape,
-                onClick = callbacks.onTriggerAux2,
+                onClick = callbacks.onToggleModeAman,
                 modifier = Modifier
                     .weight(1f)
                     .height(42.dp)

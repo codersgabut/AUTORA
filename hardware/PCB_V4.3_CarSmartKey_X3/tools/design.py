@@ -43,7 +43,7 @@ FP_SOIC16     = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
 FP_SOIC18W    = "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm"
 FP_IND_7X6    = "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm"
 FP_OPTO_SMD   = "Package_DIP:SMDIP-4_W9.53mm"
-FP_SJ_BRIDGED = "Jumper:SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm"
+FP_PTC1206    = "Fuse:Fuse_1206_3216Metric"
 
 # Board Geometry — Box Hitam X3 (100 x 75 x 35 mm) with 4 round concave corner cutouts R=7.5mm
 BOARD_W = 94.0
@@ -78,7 +78,7 @@ part("K1", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
 part("K8", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_IG2_L", "3": "B_PLUS", "4": "IG2_OUT", "5": "NC"},
      pcb=(45.9, 10.5, 90), sch=(274.32, 111.76), side="top", smt=False,
-     mpn="HKE CMA51H-S-DC12V-C (12V SPDT 15A)", desc="Relay IG2 / AC (Programmable IG2/Trunk/Immo)")
+     mpn="HKE CMA51H-S-DC12V-C (12V SPDT 15A)", desc="Relay IG2 / AC (mati saat cranking OEM)")
 
 part("K3", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_STARTER_L", "3": "B_PLUS", "4": "STARTER_OUT", "5": "NC"},
@@ -116,8 +116,8 @@ part("U1", "Sarama:ESP32-C3-SuperMini", "ESP32-C3 SuperMini", FP_ESP32C3,
          "4":  "SR_CLK",        # GPIO8  (74HC595 SHCP Clock — strapping HIGH via 10k pull-up)
          "5":  "RESET_BTN",     # GPIO9  (SW1 SMD RESET button)
          "6":  "RF_DATA",       # GPIO10 (RX500 433MHz Data)
-         "7":  "AUX1_DRV",      # GPIO20 (Q1 AO3400A -> AUX1 TRUNK -)
-         "8":  "AUX2_DRV",      # GPIO21 (Q2 AO3400A -> AUX2 WINDOW/WELCOME -)
+         "7":  "IMMO_DRV",      # GPIO20 (Q1 AO3400A + PTC1 500mA -> IMMO_CUT - Gembok 2 Fuel Pump/ECU)
+         "8":  "IGN_SENS",      # GPIO21 (Optocoupler U8 PC817SC -> Deteksi Jumper +12V IG1)
          # Right column (bottom->top counter-clockwise per DIP footprint: GPIO0..4, 3V3, GND, 5V)
          "9":  "VBAT_ADC",      # GPIO0  (ADC1_CH0 Sensor Voltase Aki 100k/22k)
          "10": "BTN_SENS",      # GPIO1  (Tombol Push Start-Stop)
@@ -130,7 +130,7 @@ part("U1", "Sarama:ESP32-C3-SuperMini", "ESP32-C3 SuperMini", FP_ESP32C3,
      },
      pcb=(80.5, 20.5, 0), sch=(142.24, 152.40), side="top", smt=False,
      mpn="ESP32-C3 SuperMini (2x8 2.54mm Female Header, BLE 5.0 + Wi-Fi)",
-     desc="Mikrokontroler Utama Car Smart Key V4.3 (USB-C menghadap sisi atas)")
+     desc="Mikrokontroler Utama Car Smart Key V4.3 True Immobilizer (USB-C menghadap sisi atas)")
 
 # --- Direct-Plug RF 433MHz RX500 (Left Edge), C1 Elko, SW-420 ---
 part("JP1", "Connector_Generic:Conn_01x04", "RX500 (433MHz)", FP_RX500_HDR,
@@ -158,7 +158,7 @@ part("J_PWR", "Connector_Generic:Conn_01x07", "VH3.96-7P PWR", FP_VH7_RA,
          "2": "GND",          # HITAM  (Ground / Massa Body)
          "3": "ACC_OUT",      # BIRU   (ACC / Audio / Spion)
          "4": "KONTAK_OUT",   # PUTIH  (ON / IG1 ECU)
-         "5": "IG2_OUT",      # HIJAU  (IG2 / AC Blower / Programmable)
+         "5": "IG2_OUT",      # HIJAU  (IG2 / AC Blower)
          "6": "STARTER_OUT",  # KUNING (START Dinamo)
          "7": "SEIN_OUT",     # COKLAT (SEIN / HAZARD +12V)
      },
@@ -181,16 +181,16 @@ part("J_CL", "Connector_Generic:Conn_01x06", "XH2.54-6P CL", FP_XH6_RA,
 
 part("J_SENS", "Connector_Generic:Conn_01x06", "XH2.54-6P SENS", FP_XH6_RA,
      {
-         "1": "REM_IN",       # ORANYE      (Switch Rem Kaki +12V)
-         "2": "DOOR_IN",      # BIRU        (Switch Pintu GND)
-         "3": "HBK_IN_EXT",   # UNGU        (Switch Rem Tangan / Netral GND)
-         "4": "BUZZER_OUT",   # PINK        (+12V Sirine / Buzzer)
-         "5": "AUX1_OUT",     # ABU-ABU     (AUX1: Buka Bagasi - 500mA)
-         "6": "AUX2_OUT",     # HIJAU/PUTIH (AUX2: Auto-Up Kaca / Welcome Light - 500mA)
+         "1": "REM_IN",        # ORANYE      (Switch Rem Kaki +12V)
+         "2": "DOOR_IN",       # BIRU        (Switch Pintu GND / Kap Mesin via Dioda)
+         "3": "HBK_IN_EXT",    # UNGU        (Switch Rem Tangan / Netral GND)
+         "4": "BUZZER_OUT",    # PINK        (+12V Sirine / Buzzer)
+         "5": "IMMO_CUT_OUT",  # ABU-ABU     (IMMO_CUT -: Driver Relay Eksternal NO Fuel Pump/ECU)
+         "6": "IGN_SENSE_IN",  # HIJAU/PUTIH (IGN_SENSE +12V: Deteksi Jumper Paksa IG1)
      },
      pcb=(59.2, 58.6, 0), sch=(30.48, 101.60), side="top", smt=False,
-     mpn="Wafer Header JST-XH 2.54mm 6P Siku 90° (REM, PNT, HBK, +BZ, AUX1, AUX2)",
-     desc="Soket Sensor Rem, Pintu, Rem Tangan, Sirine & 2x AUX")
+     mpn="Wafer Header JST-XH 2.54mm 6P Siku 90° (REM, PNT, HBK, +BZ, IMMO_CUT, IGN_SENSE)",
+     desc="Soket Sensor Rem, Pintu, Rem Tangan, Sirine, Gembok 2 IMMO_CUT & IGN_SENSE")
 
 part("J_BTN", "Connector_Generic:Conn_01x03", "XH2.54-3P BTN", FP_XH3_RA,
      {
@@ -244,10 +244,7 @@ part("L1", "Device:L", "47uH 2A", FP_IND_7X6,
      mpn="CD75 / 7x7mm 47uH 2A SMD Shielded Inductor")
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
-     pcb=(53.5, 7.7, 0), sch=(162.56, 45.72), side="bot", lcsc="C45783")
-part("C3B", "Device:C", "22uF/25V", FP_C0805,
-     {"1": "+5V_BUCK", "2": "GND"},
-     pcb=(53.5, 10.3, 0), sch=(170.18, 45.72), side="bot", lcsc="C45783")
+     pcb=(53.5, 9.0, 0), sch=(162.56, 45.72), side="bot", lcsc="C45783")
 part("D7", "Device:D", "SS34", FP_SMA,
      {"1": "+5V", "2": "+5V_BUCK"},
      pcb=(60.0, 9.0, 0), sch=(185.42, 43.18), side="bot", lcsc="C8678")
@@ -259,11 +256,8 @@ part("C4", "Device:C", "100nF", FP_C0805,
      pcb=(66.5, 10.3, 0), sch=(205.74, 53.34), side="bot", lcsc="C49678")
 
 # --- Power LED (Visible immediately when opening Box X3 lid!) ---
-part("SJ1", "Jumper:SolderJumper_2_Bridged", "LED_EN", FP_SJ_BRIDGED,
-     {"1": "+5V", "2": "LED_EN"},
-     pcb=(69.5, 29.5, 90), sch=(215.90, 43.18), side="bot", smt=False)
 part("R1", "Device:R", "10k", FP_R0805,
-     {"1": "LED_EN", "2": "LED_PWR"},
+     {"1": "+5V", "2": "LED_PWR"},
      pcb=(69.5, 34.0, 0), sch=(226.06, 48.26), side="bot", lcsc="C17414")
 part("D3", "Device:LED", "HIJAU PWR", FP_LED0805,
      {"1": "GND", "2": "LED_PWR"},
@@ -327,30 +321,45 @@ part("R32", "Device:R", "10k", FP_R0805,
      pcb=(80.5, 22.0, 0), sch=(180.34, 149.86), side="bot", lcsc="C17414",
      desc="Pull-down GPIO7 (STCP latch stable at boot)")
 
-# --- 2x AUX Output N-MOSFET Drivers (AO3400A SOT-23 + 10k pull-down + M7 flyback to +12V) ---
+# --- Gembok 2 IMMO_CUT (-) Driver (Q1 AO3400A + R33 10k + PTC1 500mA + D11 M7 Flyback) ---
 part("Q1", "Device:Q_NMOS_GSD", "AO3400A", FP_SOT23,
-     {"1": "AUX1_DRV", "2": "GND", "3": "AUX1_OUT"},
+     {"1": "IMMO_DRV", "2": "GND", "3": "IMMO_DRAIN"},
      pcb=(68.5, 43.5, 0), sch=(215.90, 213.36), side="bot", lcsc="C20917",
-     mpn="AO3400A (SOT-23 N-MOSFET 30V 5.7A)", desc="Driver AUX1 (Buka Bagasi / TRUNK -)")
+     mpn="AO3400A (SOT-23 N-MOSFET 30V 5.7A)", desc="Driver Gembok 2 IMMO_CUT (-) Relay Eksternal NO Fuel Pump/ECU")
 part("R33", "Device:R", "10k", FP_R0805,
-     {"1": "AUX1_DRV", "2": "GND"},
-     pcb=(68.5, 47.5, 0), sch=(203.20, 213.36), side="bot", lcsc="C17414")
+     {"1": "IMMO_DRV", "2": "GND"},
+     pcb=(68.5, 47.5, 0), sch=(203.20, 213.36), side="bot", lcsc="C17414",
+     desc="Pull-down Gate Q1 (0-glitch OFF saat boot)")
+part("PTC1", "Device:Polyfuse", "500mA 1206", FP_PTC1206,
+     {"1": "IMMO_DRAIN", "2": "IMMO_CUT_OUT"},
+     pcb=(64.0, 49.2, 0), sch=(222.25, 213.36), side="bot", lcsc="C70040",
+     mpn="PTC Resettable Fuse 500mA 24V (1206)", desc="Proteksi arus lebih / korslet +12V pada jalur IMMO_CUT")
 part("D11", "Device:D", "M7", FP_SMA,
-     {"1": "+12V", "2": "AUX1_OUT"},
-     pcb=(64.0, 52.0, 0), sch=(228.60, 213.36), side="bot", lcsc="C95872",
-     desc="Flyback diode proteksi solenoid AUX1")
+     {"1": "+12V", "2": "IMMO_CUT_OUT"},
+     pcb=(64.0, 52.5, 0), sch=(228.60, 213.36), side="bot", lcsc="C95872",
+     desc="Flyback diode proteksi koil Relay Eksternal NO IMMO_CUT")
 
-part("Q2", "Device:Q_NMOS_GSD", "AO3400A", FP_SOT23,
-     {"1": "AUX2_DRV", "2": "GND", "3": "AUX2_OUT"},
-     pcb=(73.5, 43.5, 0), sch=(215.90, 238.76), side="bot", lcsc="C20917",
-     mpn="AO3400A (SOT-23 N-MOSFET 30V 5.7A)", desc="Driver AUX2 (Auto-Up Kaca / Welcome Light -)")
-part("R34", "Device:R", "10k", FP_R0805,
-     {"1": "AUX2_DRV", "2": "GND"},
-     pcb=(73.5, 47.5, 0), sch=(203.20, 238.76), side="bot", lcsc="C17414")
-part("D12", "Device:D", "M7", FP_SMA,
-     {"1": "+12V", "2": "AUX2_OUT"},
-     pcb=(72.0, 52.0, 0), sch=(228.60, 238.76), side="bot", lcsc="C95872",
-     desc="Flyback diode proteksi beban induktif AUX2")
+# --- Deteksi Jumper Paksa IGN_SENSE (+12V -> U8 PC817SC -> GPIO21 Active-LOW) ---
+part("U8", "Isolator:PC817", "PC817SC (IGN_SENSE)", FP_OPTO_SMD,
+     {"1": "IGN_LED_A", "2": "GND", "3": "GND", "4": "IGN_SENS"},
+     pcb=(73.5, 49.5, 0), sch=(215.90, 241.30), side="bot", lcsc="C20612450",
+     mpn="Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler)", desc="Isolasi Optocoupler Deteksi Jumper +12V IG1")
+part("D13", "Device:D", "M7", FP_SMA,
+     {"1": "IGN_PROT", "2": "IGN_SENSE_IN"},
+     pcb=(73.5, 43.0, 0), sch=(195.58, 238.76), side="bot", lcsc="C95872",
+     desc="Dioda anti-reverse seri input IGN_SENSE (+12V)")
+part("R37", "Device:R", "2k2", FP_R0805,
+     {"1": "IGN_PROT", "2": "IGN_LED_A"},
+     pcb=(73.5, 46.0, 0), sch=(205.74, 238.76), side="bot", lcsc="C17520",
+     desc="Resistor pembatas arus LED optocoupler IGN_SENSE (~4.6mA @12V)")
+part("R38", "Device:R", "10k", FP_R0805,
+     {"1": "+3V3", "2": "IGN_SENS"},
+     pcb=(80.5, 33.0, 0), sch=(228.60, 238.76), side="bot", lcsc="C17414",
+     desc="Pull-up +3V3 output optocoupler IGN_SENSE (GPIO21)")
+part("C17", "Device:C", "100nF", FP_C0805,
+     {"1": "IGN_SENS", "2": "GND"},
+     pcb=(80.5, 35.6, 0), sch=(236.22, 246.38), side="bot", lcsc="C49678",
+     desc="Filter noise optocoupler IGN_SENSE")
 
 # --- Sensor Voltase Aki VBAT (100k / 22k + 100nF -> GPIO0 ADC1_CH0, only 0.1mA standby!) ---
 part("R35", "Device:R", "100k", FP_R0805,
@@ -464,6 +473,6 @@ NETCLASSES = [
     ("POWER_MED",  1.00, 0.25, [
         "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "SEIN_OUT", "BUZZER_OUT",
         "CL_UL_NC", "CL_UL_COM", "CL_UL_NO", "CL_LK_NC", "CL_LK_COM", "CL_LK_NO",
-        "AUX1_OUT", "AUX2_OUT",
+        "IMMO_CUT_OUT", "IMMO_DRAIN",
     ]),
 ]

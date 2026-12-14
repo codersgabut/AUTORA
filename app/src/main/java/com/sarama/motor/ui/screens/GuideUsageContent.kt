@@ -127,11 +127,11 @@ internal val carUsageGuideSteps = listOf(
         id = "control",
         number = "04",
         title = "Kendali Harian Mobil",
-        summary = "Kunci Sentral, ACC, Kontak ON, Starter Tekan & Tahan, Power Window & Menu Lainnya",
+        summary = "Kunci Sentral, ACC, Kontak ON, Starter Tekan & Tahan, Anti-Begal & True Immobilizer",
         icon = Icons.Filled.PowerSettingsNew,
         points = listOf(
-            "Kunci Sentral & Power Window: gunakan Kunci Pintu/Buka Pintu untuk sentral lock. Kaca otomatis menutup saat pintu dikunci, serta tombol TUTUP KACA & BUKA KACA tersedia berdampingan langsung di kokpit utama.",
-            "ACC, Kontak ON & Starter Tekan & Tahan: nyalakan kelistrikan kabin (ACC) atau KONTAK ON secara terpisah, lalu tekan & tahan tombol bulat STARTER hingga mesin menyala. Matikan mesin kapan saja lewat tombol KONTAK ON/OFF.",
+            "True Immobilizer & Anti-Begal: Gembok 2 (IMMO CUT) otomatis memutus jalur Fuel Pump/ECU saat Mode Aman atau power dicabut, sensor IGN_SENSE mendeteksi jumper paksa IG1, dan tombol ANTI-BEGAL melindungi mobil secara bertahap bila dirampas saat mesin menyala.",
+            "ACC, Kontak ON & Starter Tekan & Tahan: nyalakan kelistrikan kabin (ACC) atau KONTAK ON secara terpisah, lalu tekan & tahan tombol bulat STARTER hingga mesin menyala. Remote Start wajib rem tangan/netral (HBK) aktif dan pintu tertutup.",
             "Menu LAINNYA: fitur Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel tersusun rapi di popup LAINNYA agar kokpit tetap lega 1 layar.",
             "Peta Parkir Mobil & Navigasi: lokasi parkir mobil tercatat terpisah dari motor, lengkap dengan koordinat dan pintasan langsung ke Google Maps."
         )

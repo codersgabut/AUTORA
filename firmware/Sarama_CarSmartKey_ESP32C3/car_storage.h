@@ -5,11 +5,16 @@
 #include "crypto_auth.h"
 #include "state_globals.h"
 
+static const int EEPROM_ANTIBEGAL_OFFSET = 256;
+static const uint8_t EEPROM_ANTIBEGAL_MAGIC = 0xAB;
+
 void flushConfigNow() {
   if (!eepromDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
   EEPROM.put(0, cfg);
+  EEPROM.write(EEPROM_ANTIBEGAL_OFFSET, EEPROM_ANTIBEGAL_MAGIC);
+  EEPROM.write(EEPROM_ANTIBEGAL_OFFSET + 1, antiBegalAktif ? 1 : 0);
   EEPROM.commit();
   eepromDirty = false;
 }
@@ -56,8 +61,15 @@ void loadConfig() {
     cfg.aux2Mode       = 2;     // Permanen OEM: Pulsa 1.5 dtk (Buka Kaca / Window DOWN)
     cfg.aux2Trigger    = 0;     // Permanen OEM: Manual saja (aman saat hujan)
     cfg.aux2BlockIgnOn = true;  // Aman OEM: blokir saat kontak ON & Mode Aman
-    eepromDirty       = true;
+    antiBegalAktif     = true;
+    eepromDirty        = true;
     flushConfigNow();
+  } else {
+    if (EEPROM.read(EEPROM_ANTIBEGAL_OFFSET) == EEPROM_ANTIBEGAL_MAGIC) {
+      antiBegalAktif = (EEPROM.read(EEPROM_ANTIBEGAL_OFFSET + 1) != 0);
+    } else {
+      antiBegalAktif = true;
+    }
   }
 }
 

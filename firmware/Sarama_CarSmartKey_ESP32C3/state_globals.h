@@ -97,10 +97,21 @@ bool     siapBukaProximity       = false;
 bool     siapKunciProximity      = false;
 bool     autoLockedByAway        = false;
 bool     alarmPintuAktif         = false;
+unsigned long alarmPintuStartedMs = 0;
+uint8_t  alarmVibCycleCount      = 0;
 bool     alarmRemAktif           = false;
 bool     alarmRemBunyi           = false;
 bool     siapAlarmRem            = true;
 bool     bengkelModeActive       = false;
+bool     antiBegalAktif          = true;   // Disimpan terpisah di EEPROM offset 256 agar tidak merusak struct lama saat OTA
+enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3 };
+HijackStage   hijackStage                = HIJACK_IDLE;
+bool          hijackDoorOpenedDuringDrive = false;
+bool          hijackDismissedThisTrip    = false;
+unsigned long hijackStartedMs            = 0;
+unsigned long hijackLastWarnBeepMs       = 0;
+uint8_t       hijackOverrideClicks       = 0;
+unsigned long hijackOverrideFirstMs      = 0;
 bool     remoteStartActive       = false;
 unsigned long remoteStartEndAtMs = 0;
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
@@ -145,16 +156,23 @@ bool          seinSedangNyala = false;
 unsigned long seinTimer       = 0;
 
 // Debounce Input Fisik Mobil
-bool          remLastRaw        = false;
-bool          remStable         = false;
-unsigned long remChangedMs      = 0;
-bool          handbrakeLastRaw  = false;
-bool          handbrakeStable   = false;
-unsigned long handbrakeChangedMs = 0;
-bool          tombolLastRaw     = false;
-bool          tombolStable      = false;
-unsigned long tombolChangedMs   = 0;
-unsigned long resetBtnHoldStart = 0;
+bool          remLastRaw               = false;
+bool          remStable                = false;
+unsigned long remChangedMs             = 0;
+bool          handbrakeLastRaw         = false;
+bool          handbrakeStable          = false;
+unsigned long handbrakeChangedMs       = 0;
+bool          ignSenseLastRaw          = false;
+bool          ignSenseStable           = false;
+unsigned long ignSenseChangedMs        = 0;
+bool          ignTamperActive          = false;
+bool          immoCutActive            = false;
+bool          tombolLastRaw            = false;
+bool          tombolStable             = false;
+unsigned long tombolChangedMs          = 0;
+unsigned long tombolHoldStartMs        = 0;
+bool          tombolEmergencyStopFired = false;
+unsigned long resetBtnHoldStart        = 0;
 int           countPushRem      = 0;
 int           countPushNonRem   = 0;
 int           countInjakRem     = 0;
@@ -170,13 +188,9 @@ bool          rfMesinFired      = false;
 unsigned long lastRfCode        = 0;
 unsigned long lastRfMs          = 0;
 
-// 74HC595 8-Relay Shift Register & AUX1/AUX2 Timers (PCB V4.3 Box X3)
+// 74HC595 8-Relay Shift Register (PCB V4.3 Box X3)
 static volatile uint8_t relayShiftState = 0x00;
 static portMUX_TYPE     srMux           = portMUX_INITIALIZER_UNLOCKED;
-unsigned long           aux1OffAtMs     = 0;
-unsigned long           aux2OffAtMs     = 0;
-bool                    aux1Latched     = false;
-bool                    aux2Latched     = false;
 
 inline void flushRelayShiftRegister() {
   portENTER_CRITICAL(&srMux);
@@ -218,9 +232,5 @@ void aksiKontakOn();
 void aksiAcOn();
 void aksiAcOff();
 void aksiCrankSaja();
-void aksiPulseAux1(unsigned long durasiMs = AUX2_WINDOW_PULSE_MS);
-void aksiBukaBagasi();
-void aksiPulseAux2(unsigned long durasiMs = AUX2_WINDOW_PULSE_MS);
-void updateAuxOutputs();
 bool startCarRfLearnSlot(RfLearnSlot slot);
 void eksekusiPerintah(String cmd);

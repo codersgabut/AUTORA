@@ -1,12 +1,12 @@
 Comment,Designator,Footprint,LCSC Part #,Qty,Assembly,MPN / Spesifikasi,Keterangan
 CMA51H-S-DC12V-C,"K2, K1, K8, K3, K4, K5, K6, K7",RELAY-TH_CMA51H-S-DCXX-C,,8,Manual (Top THT/Modul),HKE CMA51H-S-DC12V-C (12V SPDT 15A),"Relay 12V SPDT 15A (ON/IG1, ACC, IG2/AC, START, UNLOCK, LOCK, SIRINE, SEIN)"
-ESP32-C3 SuperMini,U1,ESP32C3_SuperMini_2x8,,1,Manual (Top THT/Modul),"ESP32-C3 SuperMini (2x8 2.54mm Female Header, BLE 5.0 + Wi-Fi)",Mikrokontroler Utama Car Smart Key V4.3 (USB-C menghadap sisi atas)
+ESP32-C3 SuperMini,U1,ESP32C3_SuperMini_2x8,,1,Manual (Top THT/Modul),"ESP32-C3 SuperMini (2x8 2.54mm Female Header, BLE 5.0 + Wi-Fi)",Mikrokontroler Utama Car Smart Key V4.3 True Immobilizer (USB-C menghadap sisi atas)
 RX500 (433MHz),JP1,PinSocket_1x04_P2.54mm_Vertical,,1,Manual (Top THT/Modul),Female Header 1x4 2.54mm (Direct-Plug RX500 433MHz),Soket Tancap Langsung Modul RF 433MHz RX500
 330uF/35V,C1,CP_Radial_D8.0mm_P3.50mm,,1,Manual (Top THT/Modul),Electrolytic 330uF 35V 105C Radial 8x12mm,Elko Filter Input +12V Aki Mobil
 SW-420 (GETAR),J_VIB,PinHeader_1x03_P2.54mm_Vertical,,1,Manual (Top THT/Modul),Pin Header 1x3 2.54mm (Modul Sensor Getar SW-420),Header Modul Sensor Getar / Alarm SW-420
 VH3.96-7P PWR,J_PWR,JST_VH_S7P-VH_1x07_P3.96mm_Horizontal,,1,Manual (Top THT/Modul),"Wafer Header VH 3.96mm 7P Siku 90° (B+, GND, ACC, IG1, IG2, START, SEIN)","Soket Arus Besar Power, Ignition & Sein (Standar Warna OEM)"
 XH2.54-6P CL,J_CL,JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal,,1,Manual (Top THT/Modul),Wafer Header JST-XH 2.54mm 6P Siku 90° (Central Lock Universal 6-Wire),Soket Central Lock Universal 6-Kabel (Support Semua Tipe Mobil)
-XH2.54-6P SENS,J_SENS,JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal,,1,Manual (Top THT/Modul),"Wafer Header JST-XH 2.54mm 6P Siku 90° (REM, PNT, HBK, +BZ, AUX1, AUX2)","Soket Sensor Rem, Pintu, Rem Tangan, Sirine & 2x AUX"
+XH2.54-6P SENS,J_SENS,JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal,,1,Manual (Top THT/Modul),"Wafer Header JST-XH 2.54mm 6P Siku 90° (REM, PNT, HBK, +BZ, IMMO_CUT, IGN_SENSE)","Soket Sensor Rem, Pintu, Rem Tangan, Sirine, Gembok 2 IMMO_CUT & IGN_SENSE"
 XH2.54-3P BTN,J_BTN,JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal,,1,Manual (Top THT/Modul),Wafer Header JST-XH 2.54mm 3P Siku 90° (Tombol Push Start-Stop),Soket Terpisah Tombol Push Start-Stop Engine 3-Pin
 RESET (SMD),SW1,SW_SPST_PTS645,C318884,1,JLCPCB SMT (Bottom),Tactile Switch SMD 6x6mm (PTS645 / TS-1187A),"Tombol Reset Wi-Fi / Setup AP (Sisi SMD, akses langsung saat tutup box dibuka)"
 2A 2410,F1,Fuse_2410_6125Metric,C5220732,1,JLCPCB SMT (Bottom),2A 2410,
@@ -14,20 +14,21 @@ SS34,"D2, D9, D7",D_SMA,C8678,3,JLCPCB SMT (Bottom),SS34,
 SMBJ18A,D1,D_SMB,C115342,1,JLCPCB SMT (Bottom),SMBJ18A,
 XL1509-5.0E1,U2,SOIC-8_3.9x4.9mm_P1.27mm,C61063,1,JLCPCB SMT (Bottom),"XLSEMI XL1509-5.0E1 (SOP-8, 4.5-40V, 5.0V Fixed 2A)",
 10uF/25V,C2,C_0805_2012Metric,C15850,1,JLCPCB SMT (Bottom),10uF/25V,
-100nF,"C2B, C4, C13, C14, C15, C11, C12, C16, C5, C6",C_0805_2012Metric,C49678,10,JLCPCB SMT (Bottom),100nF,
+100nF,"C2B, C4, C13, C14, C17, C15, C11, C12, C16, C5, C6",C_0805_2012Metric,C49678,11,JLCPCB SMT (Bottom),100nF,
 47uH 2A,L1,L_Bourns_SRP7028A_7.3x6.6mm,C167222,1,JLCPCB SMT (Bottom),CD75 / 7x7mm 47uH 2A SMD Shielded Inductor,
-22uF/25V,"C3A, C3B, C3C",C_0805_2012Metric,C45783,3,JLCPCB SMT (Bottom),22uF/25V,
-LED_EN,SJ1,SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm,,1,Jumper Tembaga PCB (Bottom),LED_EN,
-10k,"R1, R31, R23, R24, R32, R33, R34, R17, R26, R29, R4, R15",R_0805_2012Metric,C17414,12,JLCPCB SMT (Bottom),10k,
+22uF/25V,"C3A, C3C",C_0805_2012Metric,C45783,2,JLCPCB SMT (Bottom),22uF/25V,
+10k,"R1, R31, R23, R24, R32, R33, R38, R17, R26, R29, R4, R15",R_0805_2012Metric,C17414,12,JLCPCB SMT (Bottom),10k,
 HIJAU PWR,D3,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),HIJAU PWR,
 74HC595D,U3A,SOIC-16_3.9x9.9mm_P1.27mm,C5947,1,JLCPCB SMT (Bottom),"74HC595D (SOIC-16, 8-Bit Shift Register)",
 ULN2803A,U3B,SOIC-18W_7.5x11.6mm_P1.27mm,C110443,1,JLCPCB SMT (Bottom),"ULN2803AG (SOIC-18W, 8-Ch 500mA Darlington Relay Driver)",
-AO3400A,"Q1, Q2",SOT-23,C20917,2,JLCPCB SMT (Bottom),AO3400A (SOT-23 N-MOSFET 30V 5.7A),Driver AUX1 (Buka Bagasi / TRUNK -)
-M7,"D11, D12, D8, D5",D_SMA,C95872,4,JLCPCB SMT (Bottom),M7,Flyback diode proteksi solenoid AUX1
+AO3400A,Q1,SOT-23,C20917,1,JLCPCB SMT (Bottom),AO3400A (SOT-23 N-MOSFET 30V 5.7A),Driver Gembok 2 IMMO_CUT (-) Relay Eksternal NO Fuel Pump/ECU
+500mA 1206,PTC1,Fuse_1206_3216Metric,C70040,1,JLCPCB SMT (Bottom),PTC Resettable Fuse 500mA 24V (1206),Proteksi arus lebih / korslet +12V pada jalur IMMO_CUT
+M7,"D11, D13, D8, D5",D_SMA,C95872,4,JLCPCB SMT (Bottom),M7,Flyback diode proteksi koil Relay Eksternal NO IMMO_CUT
+PC817SC (IGN_SENSE),U8,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler),Isolasi Optocoupler Deteksi Jumper +12V IG1
+2k2,"R37, R16",R_0805_2012Metric,C17520,2,JLCPCB SMT (Bottom),2k2,Resistor pembatas arus LED optocoupler IGN_SENSE (~4.6mA @12V)
 100k,R35,R_0805_2012Metric,C17407,1,JLCPCB SMT (Bottom),100k,"Pembagi tegangan atas VBAT (100k, hemat daya 0.1mA)"
 22k,R36,R_0805_2012Metric,C17560,1,JLCPCB SMT (Bottom),22k,Pembagi tegangan bawah VBAT (22k -> 15V = 2.70V ADC)
 PC817SC (REM),U4,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler),Isolasi Optocoupler Switch Rem (+12V)
-2k2,R16,R_0805_2012Metric,C17520,1,JLCPCB SMT (Bottom),2k2,Resistor pembatas arus LED optocoupler Rem (~4.6mA @12V)
 1k,"R18, R27, R30, R5, R2",R_0805_2012Metric,C17513,5,JLCPCB SMT (Bottom),1k,
 PC817SC (PINTU),U5,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler),Isolasi Optocoupler Switch Pintu (GND)
 3k3,R25,R_0805_2012Metric,C17630,1,JLCPCB SMT (Bottom),3k3,
