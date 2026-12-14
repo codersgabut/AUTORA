@@ -198,7 +198,8 @@ object GitHubReleaseChecker {
                 val location = response.header("Location").orEmpty()
                 val tagName = extractTagFromReleaseRedirect(location)
                 if (tagName != null) {
-                    RedirectFetchOutcome.Found(buildReleaseInfoFromTag(tagName, releasesBaseUrl))
+                    val fwVersions = fetchFirmwareVersionsManifest(releasesBaseUrl, tagName, currentVersionName)
+                    RedirectFetchOutcome.Found(buildReleaseInfoFromTag(tagName, releasesBaseUrl, fwVersions))
                 } else if (location.trimEnd('/').equals(releasesBaseUrl, ignoreCase = true) || response.code == 404) {
                     RedirectFetchOutcome.NoReleaseYet
                 } else {
@@ -206,6 +207,26 @@ object GitHubReleaseChecker {
                 }
             }
         }.getOrDefault(RedirectFetchOutcome.Unavailable)
+    }
+
+    private fun fetchFirmwareVersionsManifest(
+        releasesBaseUrl: String,
+        tagName: String,
+        currentVersionName: String
+    ): Map<FirmwareHardwareVariant, String> {
+        val url = "$releasesBaseUrl/download/$tagName/firmware-versions.json"
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "Bikora-SmartKey/$currentVersionName")
+            .get()
+            .build()
+        return runCatching {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use emptyMap()
+                val json = response.body?.string().orEmpty()
+                parseFirmwareVersionsManifestJson(json)
+            }
+        }.getOrDefault(emptyMap())
     }
 
     private fun fetchViaGitHubApi(ownerRepo: String, currentVersionName: String): ApiFetchOutcome {
@@ -253,7 +274,8 @@ object GitHubReleaseChecker {
 
     internal fun buildReleaseInfoFromTag(
         tagName: String,
-        releasesBaseUrl: String = RELEASES_BASE_URL
+        releasesBaseUrl: String = RELEASES_BASE_URL,
+        firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap()
     ): GitHubReleaseInfo {
         val apkName = "Bikora-$tagName.apk"
         val downloadBase = "$releasesBaseUrl/download/$tagName"
@@ -272,7 +294,8 @@ object GitHubReleaseChecker {
             firmwareAssetName = defaultFw?.first,
             firmwareDownloadUrl = defaultFw?.second,
             publishedAt = null,
-            firmwareAssets = variantsMap
+            firmwareAssets = variantsMap,
+            firmwareVersions = firmwareVersions
         )
     }
 
@@ -435,14 +458,63 @@ object GitHubReleaseChecker {
         return result
     }
 
+    internal fun parseFirmwareVersionsManifestJson(json: String): Map<FirmwareHardwareVariant, String> {
+        if (json.isBlank()) return emptyMap()
+        val result = mutableMapOf<FirmwareHardwareVariant, String>()
+        extractTopLevelString(json, "esp8266")?.takeIf { it.isNotBlank() }?.let {
+            result[FirmwareHardwareVariant.ESP8266_MOTOR] = normalizeVersion(it)
+        }
+        extractTopLevelString(json, "esp32c3_motor")?.takeIf { it.isNotBlank() }?.let {
+            result[FirmwareHardwareVariant.ESP32C3_MOTOR] = normalizeVersion(it)
+        }
+        extractTopLevelString(json, "esp32c3_car")?.takeIf { it.isNotBlank() }?.let {
+            result[FirmwareHardwareVariant.ESP32C3_CAR] = normalizeVersion(it)
+        }
+        return result
+    }
+
     private fun parseNumericParts(version: String): List<Int> =
         version.split('.')
             .mapNotNull { part -> part.takeWhile { it.isDigit() }.toIntOrNull() }
 
     private fun extractTopLevelString(json: String, key: String): String? {
-        val pattern = Regex(""""$key"\s*:\s*"((?:\\.|[^"\\])*)"""")
-        val match = pattern.find(json) ?: return null
-        return unescapeJsonString(match.groupValues[1])
+        val needle = "\"$key\""
+        var searchFrom = 0
+        while (searchFrom < json.length) {
+            val keyIdx = json.indexOf(needle, searchFrom)
+            if (keyIdx < 0) return null
+            var idx = keyIdx + needle.length
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            if (idx >= json.length || json[idx] != ':') {
+                searchFrom = keyIdx + needle.length
+                continue
+            }
+            idx++
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            if (idx >= json.length || json[idx] != '"') {
+                searchFrom = idx
+                continue
+            }
+            idx++ // skip opening quote
+            val sb = StringBuilder()
+            var escaped = false
+            while (idx < json.length) {
+                val ch = json[idx]
+                if (escaped) {
+                    sb.append('\\').append(ch)
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    return unescapeJsonString(sb.toString())
+                } else {
+                    sb.append(ch)
+                }
+                idx++
+            }
+            return null
+        }
+        return null
     }
 
     private fun unescapeJsonString(value: String): String =

@@ -1,5 +1,6 @@
 package com.sarama.motor
 
+import com.sarama.motor.network.FirmwareHardwareVariant
 import com.sarama.motor.network.GitHubReleaseChecker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -224,5 +225,33 @@ class GitHubReleaseCheckerTest {
             "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk",
             parsed.apkDownloadUrl
         )
+    }
+
+    @Test
+    fun parseLatestReleaseJson_extractsIndependentFirmwareVersionsFromLongBodyAndManifest() {
+        val longPadding = "x".repeat(1200)
+        val json = """
+            {
+              "tag_name": "v2.6.43",
+              "name": "Bikora v2.6.43",
+              "html_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/tag/v2.6.43",
+              "body": "Release APK & firmware OTA.\n\n### Info Build\n- **Firmware WeMos (ESP8266):** `3.0.0`\n- **Firmware ESP32-C3 Motor (Box X1):** `3.0.1`\n- **Firmware ESP32-C3 Mobil (Box X3):** `3.1.0`\n\n### Checksums\n$longPadding",
+              "assets": [
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.43/Bikora-v2.6.43.apk" },
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.43/Sarama_SmartKey-v2.6.43-ota.bin" }
+              ]
+            }
+        """.trimIndent()
+        val parsed = GitHubReleaseChecker.parseLatestReleaseJson(json)!!
+        assertEquals("2.6.43", parsed.normalizedVersion)
+        assertEquals("3.0.0", parsed.firmwareVersionFor(FirmwareHardwareVariant.ESP8266_MOTOR))
+        assertEquals("3.0.1", parsed.firmwareVersionFor(FirmwareHardwareVariant.ESP32C3_MOTOR))
+        assertEquals("3.1.0", parsed.firmwareVersionFor(FirmwareHardwareVariant.ESP32C3_CAR))
+
+        val manifest = """{"app":"2.6.43","esp8266":"3.0.0","esp32c3_motor":"3.0.1","esp32c3_car":"3.1.0"}"""
+        val fromManifest = GitHubReleaseChecker.parseFirmwareVersionsManifestJson(manifest)
+        assertEquals("3.0.0", fromManifest[FirmwareHardwareVariant.ESP8266_MOTOR])
+        assertEquals("3.0.1", fromManifest[FirmwareHardwareVariant.ESP32C3_MOTOR])
+        assertEquals("3.1.0", fromManifest[FirmwareHardwareVariant.ESP32C3_CAR])
     }
 }

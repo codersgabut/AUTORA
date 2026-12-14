@@ -298,11 +298,16 @@ jobs:
           BIN_FILE="release-assets/Sarama_SmartKey-${RELEASE_TAG}-ota.bin"
           BIN_C3_FILE="release-assets/Sarama_SmartKey-ESP32C3-${RELEASE_TAG}-ota.bin"
           BIN_CAR_FILE="release-assets/Sarama_CarSmartKey-ESP32C3-${RELEASE_TAG}-ota.bin"
+          MANIFEST_FILE="release-assets/firmware-versions.json"
 
           mv "$(find release-assets -name 'Bikora-release.apk' | head -n 1)" "$APK_FILE"
           mv "$(find release-assets -name 'Sarama_SmartKey.ino.bin' | head -n 1)" "$BIN_FILE"
           mv "$(find release-assets -name 'Sarama_SmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_C3_FILE"
           mv "$(find release-assets -name 'Sarama_CarSmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_CAR_FILE"
+
+          cat > "$MANIFEST_FILE" <<EOF
+          {"app":"${RELEASE_TAG#v}","esp8266":"${FIRMWARE_VERSION}","esp32c3_motor":"${FIRMWARE_C3_VERSION}","esp32c3_car":"${FIRMWARE_CAR_VERSION}"}
+          EOF
 
           APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
           BIN_SHA256=$(sha256sum "$BIN_FILE" | awk '{print $1}')
@@ -340,18 +345,18 @@ jobs:
             local TOKEN="$2"
             if GH_TOKEN="$TOKEN" gh release view "${RELEASE_TAG}" --repo "${REPO}" >/dev/null 2>&1; then
               GH_TOKEN="$TOKEN" gh release upload "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" \
+                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" --clobber
               GH_TOKEN="$TOKEN" gh release edit "${RELEASE_TAG}" \
                 --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
             elif [ "${REPO}" = "${GITHUB_REPOSITORY}" ]; then
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" \
+                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" --target "${GITHUB_SHA}" \
                 --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes
             else
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" \
+                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" \
                 --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
             fi
