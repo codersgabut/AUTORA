@@ -878,8 +878,8 @@ fun SerialScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.WarningAmber,
-                                contentDescription = "Peringatan keamanan kode perangkat",
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Informasi keamanan kode perangkat",
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                             Text(
@@ -1022,7 +1022,12 @@ fun SerialScreen(
                             InfoKeyValueRow(
                                 label = "Versi Perangkat",
                                 value = firmwareInfoValue,
-                                showDivider = false
+                                showDivider = false,
+                                valueColor = if (uiState.isModuleConnected) {
+                                    MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
 
                             Button(

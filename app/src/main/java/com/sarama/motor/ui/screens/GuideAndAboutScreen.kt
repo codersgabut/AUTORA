@@ -251,6 +251,7 @@ fun GuideAndAboutScreen(
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
                                 selected = selectedTab == index,
                                 onClick = { selectedTab = index },
+                                icon = {},
                                 modifier = Modifier.testTag("tab_guide_about_$index")
                             ) {
                                 Text(label, textAlign = TextAlign.Center)

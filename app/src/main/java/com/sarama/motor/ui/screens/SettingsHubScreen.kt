@@ -300,9 +300,9 @@ fun SettingsHubScreen(
                 SaramaPageHeader(
                     title = "Setelan",
                     subtitle = if (isCar) {
-                        "Perangkat AUTORA PRO, keamanan kunci, tampilan kokpit, dan suara."
+                        "Perangkat AUTORA PRO, keamanan kunci, dan tampilan kokpit."
                     } else {
-                        "Perangkat SmartKey, keamanan kunci, tampilan kokpit, dan suara."
+                        "Perangkat SmartKey, keamanan kunci, dan tampilan kokpit."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
@@ -629,10 +629,10 @@ fun SettingsHubScreen(
                             GroupedSettingsPanel {
                                 val canUseFingerprintForMotor = BiometricAuthHelper.isStrongFingerprintAvailable(context)
                                 SettingsSwitchRow(
-                                    title = "Nyalakan Kendaraan via Sidik Jari",
+                                    title = if (isCar) "Nyalakan Mobil via Sidik Jari" else "Nyalakan Motor via Sidik Jari",
                                     subtitle = when {
                                         canUseFingerprintForMotor ->
-                                            "Hidupkan & matikan kendaraan dengan sidik jari • tombol Kontak ON, Starter, Langsung Hidup, & Pemanas Mesin otomatis disembunyikan saat mesin mati"
+                                            "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} dengan sidik jari • tombol Kontak ON, Starter, Langsung Hidup, & Pemanas Mesin otomatis disembunyikan saat mesin mati"
                                         settings.fingerprintMotorControlEnabled ->
                                             "Sensor sidik jari HP nonaktif — matikan saklar ini atau daftarkan ulang sidik jari di Pengaturan HP"
                                         else ->
@@ -869,16 +869,8 @@ fun SettingsHubScreen(
                                                                 MaterialTheme.colorScheme.surfaceContainerHigh
                                                             )
                                                         )
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Wallpaper,
-                                                    contentDescription = "Pratinjau latar belakang bawaan",
-                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
+                                                    )
+                                            )
                                         }
                                     }
                                 }

@@ -700,7 +700,8 @@ fun SaramaPageHeader(
 fun InfoKeyValueRow(
     label: String,
     value: String,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    valueColor: Color = MaterialTheme.colorScheme.secondary
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -721,7 +722,7 @@ fun InfoKeyValueRow(
                 text = value,
                 fontFamily = JetBrainsMonoFamily,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary
+                color = valueColor
             )
         }
         if (showDivider) {
