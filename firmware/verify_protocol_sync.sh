@@ -60,12 +60,31 @@ check_eq "UDP_DISCOVERY_PORT (Car == Motor C3)" "$(extract_const_num "$CAR_CFG" 
 check_eq "Motor ESP8266 REQUIRE_SERIAL_LOCK" "$(extract_define "$ESP8266_CFG" "REQUIRE_SERIAL_LOCK")" "true"
 check_eq "Motor ESP32-C3 REQUIRE_SERIAL_LOCK" "$(extract_define "$MOTOR_CFG" "REQUIRE_SERIAL_LOCK")" "true"
 check_eq "Car ESP32-C3 REQUIRE_SERIAL_LOCK" "$(extract_define "$CAR_CFG" "REQUIRE_SERIAL_LOCK")" "true"
+check_eq "Motor ESP8266 COMMERCIAL_LOCKED_SETUP_AP" "$(extract_define "$ESP8266_CFG" "COMMERCIAL_LOCKED_SETUP_AP")" "true"
 check_eq "Motor ESP32-C3 COMMERCIAL_LOCKED_SETUP_AP" "$(extract_define "$MOTOR_CFG" "COMMERCIAL_LOCKED_SETUP_AP")" "true"
 check_eq "Car ESP32-C3 COMMERCIAL_LOCKED_SETUP_AP" "$(extract_define "$CAR_CFG" "COMMERCIAL_LOCKED_SETUP_AP")" "true"
+check_eq "Motor ESP8266 HTTP_HMAC_REQUIRED" "$(extract_define "$ESP8266_CFG" "HTTP_HMAC_REQUIRED")" "true"
+check_eq "Motor ESP32-C3 HTTP_HMAC_REQUIRED" "$(extract_define "$MOTOR_CFG" "HTTP_HMAC_REQUIRED")" "true"
+check_eq "Car ESP32-C3 HTTP_HMAC_REQUIRED" "$(extract_define "$CAR_CFG" "HTTP_HMAC_REQUIRED")" "true"
 check_eq "Car ESP32-C3 PCB_V43_X3" "$(extract_define "$CAR_CFG" "PCB_V43_X3")" "1"
 check_eq "Car ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$CAR_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 
-# 4. Sinkronisasi versi App & seluruh firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
+# 4. Paritas ring-buffer nonce HTTP, antrean BLE, & Warn-Away antar-firmware (cegah drift)
+ESP8266_OTA="${ROOT_DIR}/firmware/Sarama_SmartKey/web_ota_routes.h"
+MOTOR_OTA="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h"
+CAR_OTA="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/web_ota_routes.h"
+MOTOR_BLE="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h"
+CAR_STATE="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h"
+check_eq "Motor ESP8266 HTTP_NONCE_SLOTS" "$(extract_const_num "$ESP8266_OTA" "HTTP_NONCE_SLOTS")" "8"
+check_eq "Motor ESP32-C3 HTTP_NONCE_SLOTS" "$(extract_const_num "$MOTOR_OTA" "HTTP_NONCE_SLOTS")" "8"
+check_eq "Car ESP32-C3 CAR_HTTP_NONCE_SLOTS" "$(extract_const_num "$CAR_OTA" "CAR_HTTP_NONCE_SLOTS")" "8"
+check_eq "Motor ESP32-C3 BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$MOTOR_BLE" "BLE_CMD_QUEUE_SIZE")" "8"
+check_eq "Car ESP32-C3 CAR_BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$CAR_STATE" "CAR_BLE_CMD_QUEUE_SIZE")" "8"
+check_eq "Motor VIBRATION_WARNAWAY_WINDOW_MS (ESP8266 == C3)" \
+  "$(extract_const_num "$ESP8266_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")" \
+  "$(extract_const_num "$MOTOR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")"
+
+# 5. Sinkronisasi versi App & seluruh firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
 APP_VER=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' "$APP_GRADLE" | head -n 1)
 ESP8266_VER=$(extract_define "$ESP8266_CFG" "FIRMWARE_VERSION")
 MOTOR_VER=$(extract_define "$MOTOR_CFG" "FIRMWARE_VERSION")

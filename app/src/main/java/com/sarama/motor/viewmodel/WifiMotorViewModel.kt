@@ -239,8 +239,6 @@ class WifiMotorViewModel(
             carAlarmBrake = liveSnap.alarmBrake,
             carHandbrakeOn = liveSnap.handbrakeOn,
             carAutoLockRemOn = liveSnap.autoLockRemOn,
-            carAux1On = liveSnap.aux1On,
-            carAux2On = liveSnap.aux2On,
             carAntiBegalOn = liveSnap.antiBegalOn,
             carHijackStage = liveSnap.hijackStage,
             carImmoCutActive = liveSnap.immoCutActive,
@@ -993,7 +991,7 @@ class WifiMotorViewModel(
 
     fun saveMotor(motor: MotorEntity, makeActive: Boolean = true) {
         if (motor.name.isBlank()) return
-        if (!NetworkValidator.isValidIpv4(motor.ipAddress) || !NetworkValidator.isPrivateLanIp(motor.ipAddress)) return
+        if (!NetworkValidator.isPrivateLanIp(motor.ipAddress)) return
         if (!NetworkValidator.isValidPort(motor.port)) return
         val cleanSerial = motor.serialNumber.trim()
         if (cleanSerial.isNotEmpty() && cleanSerial.length < 6) return

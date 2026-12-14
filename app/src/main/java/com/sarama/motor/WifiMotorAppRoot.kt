@@ -915,7 +915,6 @@ internal fun WifiMotorAppRoot(
                                 onCommitDynamicSlider = viewModel::commitDynamicSlider,
                                 onAutoScanAndSave = onAutoScanDefault,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
-                                onSaveCarAuxConfig = viewModel::saveCarAuxConfig,
                                 onToggleValetMode = viewModel::toggleValetMode,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner

@@ -22,12 +22,16 @@ KUNING (BTN2),J_BTN2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6
 2A 2410,F1,Fuse_2410_6125Metric,C5220732,1,JLCPCB SMT (Bottom),JKSEMI 2410 T2A/250V (SMD 2410 / 6125),Sekring SMD 2410 2A khusus jalur logika/koil
 SS34,"D2, D7",D_SMA,C8678,2,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",Anti aki terbalik tanpa putus sekring
 SMBJ18A,D1,D_SMB,C115342,1,JLCPCB SMT (Bottom),SMBJ18A (TVS Otomotif 600W 18VWM SMB),TVS 18V 600W pelindung lonjakan tegangan otomotif
-XL1509-5.0E1,U2,SOIC-8_3.9x4.9mm_P1.27mm,C61063,1,JLCPCB SMT (Bottom),"XLSEMI XL1509-5.0E1 (SOP-8, 4.5-40V, 5.0V Fixed 2A)",Buck converter fixed 5V 40V-rated (mudah dicari di Shopee/Tokopedia)
-SS34,D9,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, Catch Diode XL1509)",Dioda catch Schottky 3A 40V untuk XL1509-5.0E1
-47uH 2A,L1,L_Bourns_SRP7028A_7.3x6.6mm,C167222,1,JLCPCB SMT (Bottom),CD75 / 7x7mm 47uH 2A SMD Shielded Inductor,Induktor daya 47uH 2A SMD 7x7mm (melimpah di Shopee/Tokopedia)
-10uF/25V,C2,C_0805_2012Metric,C15850,1,JLCPCB SMT (Bottom),10uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor keramik input XL1509
-100nF,"C2B, C4, C10, C11, C5, C12, C6",C_0805_2012Metric,C49678,7,JLCPCB SMT (Bottom),100nF 50V X7R 0805 (JLCPCB Basic),Decoupling frekuensi tinggi input VIN XL1509
-22uF/25V,"C3A, C3B, C3C",C_0805_2012Metric,C45783,3,JLCPCB SMT (Bottom),22uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor output utama XL1509
+LMR14020SDDA,U2,TI_SO-PowerPAD-8,C187824,1,JLCPCB SMT (Bottom),"TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)","Buck converter ultra-hemat 40V-rated Iq 40uA (marking DB2SP, tersedia Shopee & JLCPCB)"
+SS34,D9,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, Catch Diode LMR14020)",Dioda catch Schottky 3A 40V untuk LMR14020SDDA
+10uH 3A,L1,L_Bourns_SRP7028A_7.3x6.6mm,C436542,1,JLCPCB SMT (Bottom),10uH 3A SMD Shielded Inductor 7.3x6.6mm (SRP7028A / CD75),"Induktor daya 10uH 3A SMD 7x7mm (optimal 490 kHz, phase margin 45 deg)"
+100nF,"C8, C2B, C4, C10, C11, C5, C12, C6",C_0805_2012Metric,C49678,8,JLCPCB SMT (Bottom),100nF 50V X7R 0805 (JLCPCB Basic),Kapasitor bootstrap LMR14020SDDA (pin BOOT-SW)
+10nF,C9,C_0805_2012Metric,C1710,1,JLCPCB SMT (Bottom),"10nF 50V X7R 0805 (Samsung CL21B103KBANNNC, JLCPCB Basic)",Kapasitor soft-start LMR14020SDDA (t_SS ~2.5 ms)
+51k,R11,R_0805_2012Metric,C17737,1,JLCPCB SMT (Bottom),51k 1% 0805 (UNI-ROYAL 0805W8F5102T5E),Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)
+91k,R12,R_0805_2012Metric,C17866,1,JLCPCB SMT (Bottom),91k 1% 0805 (UNI-ROYAL 0805W8F9102T5E),Feedback atas LMR14020SDDA (91k/15k -> VOUT 5.30V -> ~4.98V setelah D7)
+15k,"R13, R18",R_0805_2012Metric,C17471,2,JLCPCB SMT (Bottom),15k 1% 0805 (JLCPCB Basic),Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)
+10uF/25V,C2,C_0805_2012Metric,C15850,1,JLCPCB SMT (Bottom),10uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor keramik input LMR14020SDDA
+22uF/25V,"C3A, C3B, C3C",C_0805_2012Metric,C45783,3,JLCPCB SMT (Bottom),22uF 25V X5R 0805 MLCC (JLCPCB Basic),Kapasitor output utama LMR14020SDDA
 LED_EN,SJ1,SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm,,1,Jumper Tembaga PCB (Bottom),Jumper tembaga bawaan PCB (terhubung default; potong tipis bila ingin LED 0 mA total),Pemutus opsional LED daya D3
 10k,"R1, R3, R4",R_0805_2012Metric,C17414,3,JLCPCB SMT (Bottom),10k 1% 0805 (JLCPCB Basic),Resistor LED daya (~0.2 mA)
 HIJAU PWR,D3,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),LED Hijau 0805 (JLCPCB Basic),LED indikator suplai 5V aktif
@@ -41,6 +45,5 @@ ULN2003ADR,U3,SOIC-16_3.9x9.9mm_P1.27mm,C7512,1,JLCPCB SMT (Bottom),"TI ULN2003A
 PC817SC (OK-IN),U4,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm),Optocoupler OK-IN sensor kunci kontak fisik (12V -> GPIO3)
 4k7,R2,R_0805_2012Metric,C17673,1,JLCPCB SMT (Bottom),4.7k 1% 0805 (JLCPCB Basic),
 1N4148W,D4,D_SOD-123,C81598,1,JLCPCB SMT (Bottom),"1N4148W (SOD-123, JLCPCB Basic)",
-15k,R18,R_0805_2012Metric,C17471,1,JLCPCB SMT (Bottom),15k 1% 0805 (JLCPCB Basic),Pembagi bawah sensor voltase aki 12V
 3k3,R6,R_0805_2012Metric,C294703,1,JLCPCB SMT (Bottom),3.3k 1% 0805 (UNI-ROYAL),
 M7 (1N4007),D5,D_SMA,C95872,1,JLCPCB SMT (Bottom),"M7 (1N4007 SMD SMA 1A 1000V, JLCPCB Basic)",Isolasi tegangan tinggi input starter stang GPIO0

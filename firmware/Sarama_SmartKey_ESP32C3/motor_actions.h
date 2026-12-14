@@ -9,16 +9,23 @@ inline bool isAppWifiControlAllowed() {
   return !cfg.modeAman || (WiFi.status() == WL_CONNECTED) || bleClientAuthed || rfAuthorizedStart;
 }
 
+static inline bool clearActiveAlarmIfAny() {
+  bool wasAlarmActive = alarmTriggered;
+  alarmTriggered = false;
+  alarmHornPulse = false;
+  bool wasWarnActive = bleAntiBegalWarnActive;
+  bleAntiBegalWarnActive = false;
+  if (wasAlarmActive || wasWarnActive) {
+    setRelay(PIN_RELAY_BEEP, false);
+  }
+  return wasAlarmActive;
+}
+
 void actionKontakOnPhysicalFactory(bool withBeep = true) {
   // Mode Normal via Kunci Kontak Fisik (D2): 100% standar pabrik Yamaha NMAX 155
   // D6 Kontak ON; D7 Bypass Standar dibiarkan OFF agar switch standar samping asli tetap aktif (naik=nyala, turun=mati)
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   rfAuthorizedStart = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
@@ -43,12 +50,7 @@ void actionKontakOn() {
     return;
   }
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();
@@ -154,12 +156,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   recordStarterCrankAttempt(nowMs);
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();
@@ -208,10 +205,7 @@ void applyModeAman(bool withBeep) {
     broadcastWsStatus();
     return;
   }
-  bool wasAlarmActive = alarmTriggered;
   cfg.modeAman = true;
-  alarmTriggered = false;
-  alarmHornPulse = false;
   dsPhase = DS_IDLE;
   starterOn = false;
   starterPreDelayActive = false;
@@ -229,9 +223,7 @@ void applyModeAman(bool withBeep) {
   setRelay(PIN_RELAY_STARTER, false);
   setRelay(PIN_RELAY_STANDAR, false);
   setRelay(PIN_RELAY_KONTAK, false);
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   if (withBeep) {
     queueBeep(1); // 1x beep pendek (115 ms) khusus Mode Aman (LOCK)
   }
@@ -251,15 +243,10 @@ void actionModeNormal() {
     broadcastWsStatus();
     return;
   }
-  bool wasAlarmActive = alarmTriggered;
   cfg.modeAman = false;
   smartKeyStarterActive = false;
   autoStartLockedAway = false;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   // Jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal, langsung nyalakan Kontak (standar samping tetap fungsi pabrik)
   if ((physicalKeyStable || readPhysicalKontakOn()) && !kontakOn) {
     physicalKeyLastRaw = true;
@@ -278,12 +265,7 @@ void actionModeNormal() {
 
 void actionKontakOnFromSmartStarter() {
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();
@@ -315,7 +297,6 @@ void wakeFromPowerSaveSleep() {
     return;
   }
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
   bool canDisarmModeAman = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
   sleepModeActive = false;
   if (canDisarmModeAman) {
@@ -327,11 +308,7 @@ void wakeFromPowerSaveSleep() {
   smartKeyStarterActive = false;
   physicalKeyOwnsKontak = false;
   starterOwnerWsClient = -1;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   saveConfig();
   startWifiServices();
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN);
@@ -406,12 +383,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     return;
   }
   stopFinderSequenceCompletely();
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();
@@ -624,12 +596,7 @@ void actionModeBengkelOn() {
   bengkelModeActive = true;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
-  bool wasAlarmActive = alarmTriggered;
-  alarmTriggered = false;
-  alarmHornPulse = false;
-  if (wasAlarmActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
+  clearActiveAlarmIfAny();
   autoStartReady = false;
   autoStartLockedAway = false;
   if (cfg.modeAman) {

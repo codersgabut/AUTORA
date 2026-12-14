@@ -33,8 +33,6 @@ data class LiveMotorButtonSnapshot(
     val alarmBrake: Boolean = false,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
-    val aux1On: Boolean = false,
-    val aux2On: Boolean = false,
     val antiBegalOn: Boolean = true,
     val hijackStage: Int = 0,
     val immoCutActive: Boolean = false,
@@ -80,13 +78,6 @@ enum class MotorAction(
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
     CAR_LOCK("Kunci Pintu", "pintu/kunci"),
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
-    CAR_TRUNK_OPEN("Tutup Kaca", "aux/1"),
-    CAR_WINDOW_UP("Tutup Kaca", "aux/window_up"),
-    CAR_WINDOW_DOWN("Buka Kaca", "aux/window_down"),
-    CAR_AUX_WINDOW("Buka Kaca", "aux/window"),
-    CAR_AUX_WELCOME("Buka Kaca", "aux/2"),
-    CAR_AUX1_TRIGGER("Tutup Kaca", "aux/1"),
-    CAR_AUX2_TRIGGER("Buka Kaca", "aux/2"),
     CAR_ANTI_BEGAL_ON("Anti-Begal ON", "fitur/anti_begal/on"),
     CAR_ANTI_BEGAL_OFF("Anti-Begal OFF", "fitur/anti_begal/off"),
     CAR_ENGINE_START("Nyalakan Mesin Mobil", "mesin/start"),
@@ -111,6 +102,9 @@ enum class MotorAction(
     CAR_VALET_ON("Mode Bengkel Mobil ON", "fitur/bengkel/on"),
     CAR_VALET_OFF("Mode Bengkel Mobil OFF", "fitur/bengkel/off"),
     CAR_WARMUP_CANCEL("Batal Pemanasan Mobil", "mesin/pemanasan/batal");
+
+    val isEngineStartAction: Boolean
+        get() = this == DIRECT_START || this == ENGINE_START || this == CAR_ENGINE_START
 
     val isCarOnlyAction: Boolean
         get() = name.startsWith("CAR_")
@@ -156,9 +150,8 @@ internal fun computeUpdatedLiveSnapshot(
     val nextIgnition = when {
         parsed != null && parsed.triggerAlertVibration && parsed.vehicleType != "car" -> false
         parsed != null -> parsed.ignitionOn
-        action == MotorAction.IGNITION_ON || action == MotorAction.DIRECT_START ||
-            action == MotorAction.ENGINE_START || action == MotorAction.CAR_KONTAK_ON ||
-            action == MotorAction.CAR_ENGINE_START -> true
+        action == MotorAction.IGNITION_ON || action == MotorAction.CAR_KONTAK_ON ||
+            action.isEngineStartAction -> true
         action == MotorAction.IGNITION_OFF || action == MotorAction.MODE_AMAN ||
             action == MotorAction.SLEEP || action == MotorAction.CAR_KONTAK_OFF ||
             action == MotorAction.CAR_ENGINE_STOP -> false
@@ -183,10 +176,7 @@ internal fun computeUpdatedLiveSnapshot(
         parsed != null && parsed.vehicleType == "car" -> parsed.engineRunning
         !nextIgnition -> false
         parsed != null && parsed.triggerAlertVibration -> false
-        action == MotorAction.DIRECT_START ||
-            action == MotorAction.ENGINE_START ||
-            action == MotorAction.STARTER_PRESS ||
-            action == MotorAction.CAR_ENGINE_START -> true
+        action.isEngineStartAction || action == MotorAction.STARTER_PRESS -> true
         else -> prev.engineStartedInCycle
     }
     val nextAcOn = when {
@@ -230,8 +220,6 @@ internal fun computeUpdatedLiveSnapshot(
         alarmBrake = nextAlarmBrake,
         handbrakeOn = parsed?.handbrakeOn ?: prev.handbrakeOn,
         autoLockRemOn = nextAutoLockRem,
-        aux1On = parsed?.aux1On ?: prev.aux1On,
-        aux2On = parsed?.aux2On ?: prev.aux2On,
         antiBegalOn = parsed?.antiBegalOn ?: prev.antiBegalOn,
         hijackStage = parsed?.hijackStage ?: prev.hijackStage,
         immoCutActive = parsed?.immoCutActive ?: prev.immoCutActive,
@@ -330,10 +318,7 @@ internal class WifiMotorCommandRunner(
         ) {
             liveSnapshot.value = liveSnapshot.value.copy(engineStartedInCycle = false)
         }
-        if (action == MotorAction.DIRECT_START ||
-            action == MotorAction.ENGINE_START ||
-            action == MotorAction.CAR_ENGINE_START
-        ) {
+        if (action.isEngineStartAction) {
             return executeSafeDirectStart(
                 action = action,
                 triggerHaptic = triggerHaptic,
@@ -426,13 +411,6 @@ internal class WifiMotorCommandRunner(
                 action != MotorAction.JARAK_MIN &&
                 action != MotorAction.STARTER_PRESS &&
                 action != MotorAction.STARTER_RELEASE &&
-                action != MotorAction.CAR_TRUNK_OPEN &&
-                action != MotorAction.CAR_AUX1_TRIGGER &&
-                action != MotorAction.CAR_AUX2_TRIGGER &&
-                action != MotorAction.CAR_WINDOW_UP &&
-                action != MotorAction.CAR_WINDOW_DOWN &&
-                action != MotorAction.CAR_AUX_WINDOW &&
-                action != MotorAction.CAR_AUX_WELCOME &&
                 action != MotorAction.CAR_HAZARD_TOGGLE
 
             val isProtocolOrAuthRejection = result is MotorCommandResult.Failure &&

@@ -71,6 +71,7 @@ bool setupApIdleClosed          = false; // True bila Setup AP ditutup otomatis 
 bool wifiModemSleepActive       = false; // True saat WiFi parked-standby diturunkan ke WIFI_MODEM_SLEEP demi hemat aki
 bool hotspotCountdownWarnActive = false;
 bool hotspotWarnPulse           = false;
+bool bleAntiBegalWarnActive     = false;
 bool failSafeTriggered          = false;
 bool wsServerRunning            = false;
 bool mdnsRunning                = false;

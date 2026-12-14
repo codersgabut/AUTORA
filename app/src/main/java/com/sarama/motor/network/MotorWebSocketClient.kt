@@ -179,7 +179,7 @@ class MotorWebSocketClient(
         serialNumber: String = ""
     ) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) return
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) return
         if (!NetworkValidator.isValidPort(wsPort)) return
 
         val cleanSerial = sanitizeToken(serialNumber)
@@ -580,7 +580,7 @@ class MotorWebSocketClient(
         timeoutMs: Long = DEFAULT_CMD_TIMEOUT_MS
     ): MotorCommandResult? = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext null
         }
         if (!NetworkValidator.isValidPort(wsPort)) {
@@ -839,67 +839,21 @@ class MotorWebSocketClient(
                         supportsAckCorrelation = true
                     }
                 }
-                val codeStr = (jsonObj["code"] as? String)?.trim().orEmpty()
-                val parsed = if (codeStr.isNotEmpty()) {
-                    MotorHttpClient.parseModuleResponse(codeStr)
-                } else {
-                    MotorHttpClient.parseModuleResponse(trimmed)
-                }
-                val rssi = (jsonObj["rssi"] as? Number)?.toInt()
-                val rssiThreshold = (jsonObj["rssiThreshold"] as? Number)?.toInt()
-                val silent = jsonObj["silent"] as? Boolean
-                val vibrationSensor = jsonObj["vibrationSensor"] as? Boolean
-                val autoEvent = (jsonObj["autoEvent"] as? String)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() && it != "none" }
-                val autoEventSeq = (jsonObj["autoEventSeq"] as? Number)?.toLong()
-                val engineOn = (jsonObj["engineOn"] as? Boolean) ?: (jsonObj["mesin"] as? Boolean)
-                val smartClicks = (jsonObj["smartClicks"] as? Number)?.toInt()
-                val smartProcessing = jsonObj["smartProcessing"] as? Boolean
-                val starterCrankMs = (jsonObj["starterCrankMs"] as? Number)?.toInt()
-                val fuelPumpDelayMs = (jsonObj["fuelPumpDelayMs"] as? Number)?.toInt()
-                val batteryVolts = (jsonObj["battV"] as? Number)?.toFloat()?.takeIf { it > 5.0f && it < 25.0f }
-                val crankMinVolts = (jsonObj["crankMinV"] as? Number)?.toFloat()?.takeIf { it > 4.0f && it < 25.0f }
-                val moduleTempC = (jsonObj["tempC"] as? Number)?.toFloat()?.takeIf { it > -30.0f && it < 140.0f && it != 0.0f }
-                val batteryLow = jsonObj["battLow"] as? Boolean
-                val batteryOvercharge = jsonObj["battHigh"] as? Boolean
-                val bleConnected = jsonObj["ble"] as? Boolean
-                val valetMode = jsonObj["bengkel"] as? Boolean
-                val firmwareWarmup = (jsonObj["warmup"] as? Boolean) ?: (jsonObj["remote_start"] as? Boolean)
-
+                val parsedPush = ModuleTelemetryParser.parseStatusPush(
+                    jsonObj = jsonObj,
+                    rawPayload = trimmed,
+                    ip = ip,
+                    wsPort = wsPort
+                )
                 completePending(
                     outcome = WsReplyOutcome.Status(
-                        parsedStatus = parsed,
-                        rssi = rssi,
+                        parsedStatus = parsedPush.statusPush.parsedStatus,
+                        rssi = parsedPush.statusPush.rssi,
                         rawPayload = trimmed
                     ),
                     incomingAckId = ackId
                 )
-                _events.tryEmit(
-                    WsModuleEvent.StatusPush(
-                        ip = ip,
-                        wsPort = wsPort,
-                        parsedStatus = parsed,
-                        rssi = rssi,
-                        silentMode = silent,
-                        rawPayload = trimmed,
-                        rssiThreshold = rssiThreshold,
-                        autoEvent = autoEvent,
-                        autoEventSeq = autoEventSeq,
-                        engineOn = engineOn,
-                        smartClicks = smartClicks,
-                        smartProcessing = smartProcessing,
-                        starterCrankMs = starterCrankMs,
-                        fuelPumpDelayMs = fuelPumpDelayMs,
-                        vibrationSensorOn = vibrationSensor,
-                        batteryVolts = batteryVolts,
-                        crankMinVolts = crankMinVolts,
-                        moduleTempC = moduleTempC,
-                        batteryLow = batteryLow,
-                        batteryOvercharge = batteryOvercharge,
-                        bleConnected = bleConnected,
-                        valetModeOn = valetMode,
-                        firmwareWarmupOn = firmwareWarmup
-                    )
-                )
+                _events.tryEmit(parsedPush.statusPush)
                 return
             }
         }
@@ -993,22 +947,9 @@ class MotorWebSocketClient(
         }
     }
 
-    private fun sanitizeToken(raw: String): String {
-        return raw.trim()
-            .replace("\r", "")
-            .replace("\n", "")
-            .replace("\\", "")
-            .replace("/", "")
-    }
+    private fun sanitizeToken(raw: String): String = ProtocolAuthUtils.sanitizePathToken(raw)
 
-    private fun sanitizeCommandPath(raw: String): String {
-        return raw.trim()
-            .replace("\r", "")
-            .replace("\n", "")
-            .replace("\\", "")
-            .trim('/')
-            .replace(Regex("/+"), "/")
-    }
+    private fun sanitizeCommandPath(raw: String): String = ProtocolAuthUtils.sanitizeCommandPath(raw)
 
     companion object {
         const val DEFAULT_WS_PORT = 81
@@ -1023,17 +964,8 @@ class MotorWebSocketClient(
          * Computes RFC 2104 HMAC-SHA256 hex digest using the uppercase Serial Number as key,
          * matching firmware `computeHmacSha256HexUpperKey()` in `crypto_auth.h`.
          */
-        fun computeHmacSha256Hex(rawKey: String, message: String): String {
-            val upperKeyBytes = rawKey.trim().uppercase(java.util.Locale.US).toByteArray(Charsets.UTF_8)
-            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
-            mac.init(javax.crypto.spec.SecretKeySpec(upperKeyBytes, "HmacSHA256"))
-            val digest = mac.doFinal(message.toByteArray(Charsets.UTF_8))
-            val sb = StringBuilder(digest.size * 2)
-            for (b in digest) {
-                sb.append(String.format(java.util.Locale.US, "%02x", b.toInt() and 0xFF))
-            }
-            return sb.toString()
-        }
+        fun computeHmacSha256Hex(rawKey: String, message: String): String =
+            ProtocolAuthUtils.computeHmacSha256HexUpperKey(rawKey, message)
 
         fun computeReconnectDelayMs(
             attempt: Int,

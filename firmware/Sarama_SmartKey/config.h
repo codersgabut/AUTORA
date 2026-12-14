@@ -99,8 +99,9 @@ const unsigned long VIBRATION_IDLE_SETTLE_MS   = 350UL;       // Pin D0 wajib st
 const unsigned long VIBRATION_MIN_PULSE_MS     = 15UL;        // Abaikan noise/glitch EMI WiFi singkat (<15ms)
 const unsigned long VIBRATION_SUSTAINED_MS     = 120UL;       // Getaran terus-menerus >=120ms langsung dianggap benturan nyata
 const unsigned long VIBRATION_PULSE_WINDOW_MS  = 900UL;       // Jendela hitung 2x pulsa getar nyata dalam 900ms
-const uint8_t       VIBRATION_REQUIRED_PULSES  = 2;           // Minimal 2 pulsa getar nyata sebelum membunyikan sirine (anti angin/senggolan halus)
-const unsigned long VIBRATION_ALARM_COOLDOWN_MS = 3000UL;     // Jeda aman 3 dtk setelah siklus alarm 10 dtk selesai sebelum siap deteksi ulang
+const uint8_t       VIBRATION_REQUIRED_PULSES   = 2;           // Minimal 2 pulsa getar nyata sebelum membunyikan sirine (anti angin/senggolan halus)
+const unsigned long VIBRATION_WARNAWAY_WINDOW_MS = 10000UL;    // Jendela 10 dtk: senggolan ke-2 memicu Full Alarm 10 dtk
+const unsigned long VIBRATION_ALARM_COOLDOWN_MS = 3000UL;      // Jeda aman 3 dtk setelah siklus alarm 10 dtk selesai sebelum siap deteksi ulang
 const unsigned long PHYSICAL_STARTER_POLL_MS   = 35UL;        // Interval baca A0 responsif untuk multi-klik tombol starter
 const int           STARTER_A0_PRESS_MAX       = 350;         // Ambang tekan tombol starter A0
 const int           STARTER_A0_RELEASE_MIN     = 650;         // Ambang lepas tombol starter A0

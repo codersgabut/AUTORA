@@ -57,7 +57,7 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_KONTAK_FISIK         3    // GPIO3  <- OK-IN PC817SC + pull-down 10k (OFF=LOW, ON=HIGH)
 #define ENABLE_KONTAK_FISIK_D2   true
 #define KONTAK_FISIK_ACTIVE_LOW  false
-#define PIN_VIBRATION_SENSOR     4    // GPIO4  <- U6 TLV7031DBVR (SW-420 on-board: diam=LOW, getar=HIGH)
+#define PIN_VIBRATION_SENSOR     4    // GPIO4  <- U6 LM393DR + R15 10k pull-up (SW-420 on-board: diam=LOW, getar=HIGH)
 #define ENABLE_VIBRATION_SENSOR_D0  true
 #define VIBRATION_SENSOR_ACTIVE_LOW false
 
@@ -112,7 +112,8 @@ const unsigned long VIBRATION_IDLE_SETTLE_MS   = 350UL;
 const unsigned long VIBRATION_MIN_PULSE_MS     = 15UL;
 const unsigned long VIBRATION_SUSTAINED_MS     = 120UL;
 const unsigned long VIBRATION_PULSE_WINDOW_MS  = 900UL;
-const uint8_t       VIBRATION_REQUIRED_PULSES  = 2;
+const uint8_t       VIBRATION_REQUIRED_PULSES   = 2;
+const unsigned long VIBRATION_WARNAWAY_WINDOW_MS = 10000UL;   // Jendela 10 dtk: senggolan ke-2 memicu Full Alarm 10 dtk
 const unsigned long VIBRATION_ALARM_COOLDOWN_MS = 3000UL;
 const unsigned long PHYSICAL_STARTER_POLL_MS   = 35UL;
 const int           STARTER_A0_PRESS_MAX       = 1400;        // ADC 12-bit (0..4095): ditekan <1400
@@ -152,3 +153,6 @@ const int8_t        AUTO_START_RSSI_MIN              = -77;
 const int8_t        AUTO_START_RSSI_MAX              = -47;
 const int8_t        AUTO_START_HYSTERESIS_DBM        = 7;
 const unsigned long AUTO_START_CHECK_MS              = 750UL;
+const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 putus BLE saat kontak ON -> buzzer peringatan cepat
+const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
+const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;

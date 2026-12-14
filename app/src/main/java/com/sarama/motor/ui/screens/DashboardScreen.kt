@@ -106,7 +106,6 @@ fun DashboardScreen(
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (com.sarama.motor.data.VehicleMode) -> Unit = {},
     onCycleThemeStyle: () -> Unit = {},
-    onSaveCarAuxConfig: (com.sarama.motor.data.AuxChannelConfig, com.sarama.motor.data.AuxChannelConfig) -> Unit = { _, _ -> },
     onToggleValetMode: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
     onDismissAppUpdateBanner: () -> Unit = {},
@@ -123,6 +122,7 @@ fun DashboardScreen(
     var showSleepDialog by remember { mutableStateOf(false) }
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showManualAutoStartDialog by remember { mutableStateOf(false) }
 
     val fingerprintStartRequired = uiState.settings.fingerprintMotorControlEnabled
     val isLiveConnected = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -170,22 +170,12 @@ fun DashboardScreen(
             // Langsung teruskan ke executor agar pesan blokir tampil tanpa memunculkan dialog sidik jari/gigi netral
             onExecuteAction(action)
         } else {
-            val requiresFingerprintStart = when (action) {
-                MotorAction.IGNITION_ON,
-                MotorAction.DIRECT_START,
-                MotorAction.ENGINE_START,
-                MotorAction.STARTER_PRESS,
-                MotorAction.CAR_KONTAK_ON,
-                MotorAction.CAR_ENGINE_START -> true
-                else -> false
-            }
-            val requiresManualNeutralCheck = when (action) {
-                MotorAction.DIRECT_START,
-                MotorAction.ENGINE_START,
-                MotorAction.STARTER_PRESS,
-                MotorAction.CAR_ENGINE_START -> true
-                else -> false
-            }
+            val requiresFingerprintStart = action.isEngineStartAction ||
+                action == MotorAction.IGNITION_ON ||
+                action == MotorAction.STARTER_PRESS ||
+                action == MotorAction.CAR_KONTAK_ON
+            val requiresManualNeutralCheck = action.isEngineStartAction ||
+                action == MotorAction.STARTER_PRESS
             val executeFinal = {
                 if (requiresFingerprintStart) {
                     runWithFingerprintIfNeeded(action.label) { onExecuteAction(action) }
@@ -307,7 +297,15 @@ fun DashboardScreen(
                         onToggleIgnition = guardedToggleIgnition,
                         onStarterPressDown = onStarterPressDown,
                         onStarterRelease = onStarterRelease,
-                        onToggleAutoStart = onToggleAutoStart,
+                        onToggleAutoStart = {
+                            if (uiState.isVehicleModeHardwareMismatch) {
+                                onToggleAutoStart()
+                            } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled) {
+                                showManualAutoStartDialog = true
+                            } else {
+                                onToggleAutoStart()
+                            }
+                        },
                         onToggleSilence = onToggleSilence,
                         onToggleVibrationSensor = onToggleVibrationSensor,
                         onToggleGloveMode = {
@@ -361,7 +359,6 @@ fun DashboardScreen(
                                 onQuickReconnect()
                             }
                         },
-                        onSaveCarAuxConfig = onSaveCarAuxConfig,
                         onOpenMotorsScreen = onOpenMotorsScreen,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
@@ -534,6 +531,55 @@ fun DashboardScreen(
                         pendingManualStartAction = null
                         pendingManualStartLabel = null
                     },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (showManualAutoStartDialog) {
+        val warningTint = if (isCockpitDarkTheme()) StatusWarning else StatusWarningLight
+        AlertDialog(
+            onDismissRequest = { showManualAutoStartDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.WarningAmber,
+                    contentDescription = "Pengaman Auto-Start Transmisi Manual",
+                    tint = warningTint
+                )
+            },
+            title = {
+                Text(
+                    text = "Pengaman Transmisi Manual",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            text = {
+                Text(
+                    text = "Auto-Start Proximity akan menyalakan kontak & starter otomatis saat HP mendekat ke motor.\n\nHanya aktifkan jika jalur relay starter sudah dipasang seri dengan saklar Gigi Netral (N) agar motor tidak loncat saat gigi masuk.",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showManualAutoStartDialog = false
+                        onToggleAutoStart()
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("btn_confirm_manual_auto_start")
+                ) {
+                    Text("Tetap Aktifkan")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showManualAutoStartDialog = false },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Text("Batal")

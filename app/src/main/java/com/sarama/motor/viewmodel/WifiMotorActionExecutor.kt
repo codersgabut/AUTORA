@@ -330,15 +330,13 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val prevAutoStart = prevSnapshot.optimisticAutoStart
     val prevSilence = prevSnapshot.optimisticSilenceMode
 
-    val touchesIgnition = action == MotorAction.IGNITION_ON ||
+    val touchesIgnition = action.isEngineStartAction ||
+        action == MotorAction.IGNITION_ON ||
         action == MotorAction.IGNITION_OFF ||
-        action == MotorAction.DIRECT_START ||
-        action == MotorAction.ENGINE_START ||
         action == MotorAction.MODE_AMAN ||
         action == MotorAction.SLEEP ||
         action == MotorAction.CAR_KONTAK_ON ||
         action == MotorAction.CAR_KONTAK_OFF ||
-        action == MotorAction.CAR_ENGINE_START ||
         action == MotorAction.CAR_ENGINE_STOP ||
         action == MotorAction.CAR_MODE_AMAN
     val touchesLock = action == MotorAction.MODE_AMAN ||
@@ -359,11 +357,9 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_SILENT_OFF
     val touchesVibrationSensor = action == MotorAction.VIBRATION_SENSOR_ON || action == MotorAction.VIBRATION_SENSOR_OFF
 
-    val targetIgnitionOn = action == MotorAction.IGNITION_ON ||
-        action == MotorAction.DIRECT_START ||
-        action == MotorAction.ENGINE_START ||
-        action == MotorAction.CAR_KONTAK_ON ||
-        action == MotorAction.CAR_ENGINE_START
+    val targetIgnitionOn = action.isEngineStartAction ||
+        action == MotorAction.IGNITION_ON ||
+        action == MotorAction.CAR_KONTAK_ON
     val targetLockModeAman = action == MotorAction.MODE_AMAN || action == MotorAction.CAR_MODE_AMAN
     val targetRemoteOn = action == MotorAction.REMOTE_ON
 
@@ -424,9 +420,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
 
     val mySessionGen = sessionGeneration
     val startIgnitionSeq = ignitionSeq
-    val tracksStartFlight = action == MotorAction.DIRECT_START ||
-        action == MotorAction.ENGINE_START ||
-        action == MotorAction.CAR_ENGINE_START
+    val tracksStartFlight = action.isEngineStartAction
     viewModelScope.launch {
         activeCommandCount += 1
         if (tracksStartFlight) directStartInFlight = true
@@ -445,10 +439,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         ignitionSeq == startIgnitionSeq
                     }
                     if (isLatestIgnitionSeq) {
-                        if ((action == MotorAction.DIRECT_START ||
-                                action == MotorAction.ENGINE_START ||
-                                action == MotorAction.CAR_ENGINE_START) && statusAllowsEngine
-                        ) {
+                        if (action.isEngineStartAction && statusAllowsEngine) {
                             engineStartedInCycle = true
                             transientState.update { it.copy(engineStartedInCycle = true) }
                         } else if (action == MotorAction.IGNITION_OFF ||

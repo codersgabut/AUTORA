@@ -133,17 +133,8 @@ class MotorBleClient(private val context: Context) {
             }
         }
 
-        fun computeHmacSha256HexUpperKey(serial: String, nonce: String): String {
-            val mac = Mac.getInstance("HmacSHA256")
-            val keyBytes = serial.trim().uppercase().toByteArray(Charsets.UTF_8)
-            mac.init(SecretKeySpec(keyBytes, "HmacSHA256"))
-            val digest = mac.doFinal(nonce.toByteArray(Charsets.UTF_8))
-            val sb = StringBuilder(digest.size * 2)
-            for (b in digest) {
-                sb.append(String.format("%02x", b))
-            }
-            return sb.toString()
-        }
+        fun computeHmacSha256HexUpperKey(serial: String, nonce: String): String =
+            ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, nonce)
     }
 
     private val _events = MutableSharedFlow<WsModuleEvent>(
@@ -452,30 +443,13 @@ class MotorBleClient(private val context: Context) {
                 _events.tryEmit(WsModuleEvent.Connected(BLE_HOST_LABEL, 0))
             }
 
-            val statusCode = parsed["code"]?.toString().orEmpty()
-            val parsedStatus = if (statusCode.isNotBlank()) {
-                MotorHttpClient.parseModuleResponse(statusCode)
-            } else {
-                MotorHttpClient.parseModuleResponse(text)
-            }
-            val engineOn = (parsed["engineOn"] as? Boolean) ?: (parsed["mesin"] as? Boolean)
-            val silentMode = parsed["silent"] as? Boolean
-            val vibrationSensor = parsed["vibrationSensor"] as? Boolean
-            val rssi = (parsed["rssi"] as? Number)?.toInt()
-            val rssiThreshold = (parsed["rssiThreshold"] as? Number)?.toInt()
-            val autoEvent = (parsed["autoEvent"] as? String)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() && it != "none" }
-            val autoEventSeq = (parsed["autoEventSeq"] as? Number)?.toLong()
-            val smartClicks = (parsed["smartClicks"] as? Number)?.toInt()
-            val smartProcessing = parsed["smartProcessing"] as? Boolean
-            val starterCrankMs = (parsed["starterCrankMs"] as? Number)?.toInt()
-            val fuelPumpDelayMs = (parsed["fuelPumpDelayMs"] as? Number)?.toInt()
-            val batteryVolts = (parsed["battV"] as? Number)?.toFloat()?.takeIf { it > 5.0f && it < 25.0f }
-            val crankMinVolts = (parsed["crankMinV"] as? Number)?.toFloat()?.takeIf { it > 4.0f && it < 25.0f }
-            val moduleTempC = (parsed["tempC"] as? Number)?.toFloat()?.takeIf { it > -30.0f && it < 140.0f && it != 0.0f }
-            val batteryLow = parsed["battLow"] as? Boolean
-            val batteryOvercharge = parsed["battHigh"] as? Boolean
-            val valetMode = parsed["bengkel"] as? Boolean
-            val firmwareWarmup = (parsed["warmup"] as? Boolean) ?: (parsed["remote_start"] as? Boolean)
+            val parsedPush = ModuleTelemetryParser.parseStatusPush(
+                jsonObj = parsed,
+                rawPayload = text,
+                ip = BLE_HOST_LABEL,
+                wsPort = 0,
+                bleConnectedOverride = true
+            )
 
             val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult.Success?>, Long>? =
                 synchronized(lock) {
@@ -491,41 +465,15 @@ class MotorBleClient(private val context: Context) {
                 deferred.complete(
                     MotorCommandResult.Success(
                         statusCode = 200,
-                        body = statusCode.ifBlank { text },
-                        parsedStatus = parsedStatus,
+                        body = parsedPush.statusCode.ifBlank { text },
+                        parsedStatus = parsedPush.statusPush.parsedStatus,
                         latencyMs = latencyMs,
                         url = "ble://$BLE_HOST_LABEL"
                     )
                 )
             }
 
-            _events.tryEmit(
-                WsModuleEvent.StatusPush(
-                    ip = BLE_HOST_LABEL,
-                    wsPort = 0,
-                    parsedStatus = parsedStatus,
-                    rssi = rssi,
-                    silentMode = silentMode,
-                    rawPayload = text,
-                    rssiThreshold = rssiThreshold,
-                    autoEvent = autoEvent,
-                    autoEventSeq = autoEventSeq,
-                    engineOn = engineOn,
-                    smartClicks = smartClicks,
-                    smartProcessing = smartProcessing,
-                    starterCrankMs = starterCrankMs,
-                    fuelPumpDelayMs = fuelPumpDelayMs,
-                    vibrationSensorOn = vibrationSensor,
-                    batteryVolts = batteryVolts,
-                    crankMinVolts = crankMinVolts,
-                    moduleTempC = moduleTempC,
-                    batteryLow = batteryLow,
-                    batteryOvercharge = batteryOvercharge,
-                    bleConnected = true,
-                    valetModeOn = valetMode,
-                    firmwareWarmupOn = firmwareWarmup
-                )
-            )
+            _events.tryEmit(parsedPush.statusPush)
             onStatusJson(text)
         }
         }

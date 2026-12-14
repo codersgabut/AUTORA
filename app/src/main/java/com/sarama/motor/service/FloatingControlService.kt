@@ -709,10 +709,9 @@ class FloatingControlService : Service() {
     ) {
         if (isDismissing) return
         val vName = if (isCarModeActive()) "mobil" else "motor"
-        val isStartOrIgnition = action == MotorAction.DIRECT_START ||
+        val isStartOrIgnition = action.isEngineStartAction ||
             action == MotorAction.STARTER_PRESS ||
             action == MotorAction.IGNITION_ON ||
-            action == MotorAction.CAR_ENGINE_START ||
             action == MotorAction.CAR_KONTAK_ON
         val isShutdownAction = action == MotorAction.IGNITION_OFF ||
             action == MotorAction.CAR_ENGINE_STOP ||
@@ -825,9 +824,8 @@ class FloatingControlService : Service() {
         serviceScope.launch {
             try {
                 val motor = repo.getSelectedMotorOnce()
-                val isCrankAction = action == MotorAction.DIRECT_START ||
-                    action == MotorAction.STARTER_PRESS ||
-                    action == MotorAction.CAR_ENGINE_START
+                val isCrankAction = action.isEngineStartAction ||
+                    action == MotorAction.STARTER_PRESS
                 if (isCrankAction && motor?.isManualTransmission == true) {
                     if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                     withContext(Dispatchers.Main) {

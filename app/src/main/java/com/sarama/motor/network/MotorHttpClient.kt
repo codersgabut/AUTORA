@@ -159,19 +159,9 @@ class MotorHttpClient(
     }
 
     private fun computeHttpHmacHex(serial: String, nonce: String, cmdPath: String): String {
-        val upperKey = serial.trim().uppercase(java.util.Locale.US).toByteArray(Charsets.UTF_8)
         val normCmd = cmdPath.trim().removePrefix("/").lowercase(java.util.Locale.US)
-        val message = "${nonce.trim().lowercase(java.util.Locale.US)}:$normCmd".toByteArray(Charsets.UTF_8)
-        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
-        mac.init(javax.crypto.spec.SecretKeySpec(upperKey, "HmacSHA256"))
-        val digest = mac.doFinal(message)
-        val hex = StringBuilder(digest.size * 2)
-        for (b in digest) {
-            val v = b.toInt() and 0xFF
-            hex.append("0123456789abcdef"[v ushr 4])
-            hex.append("0123456789abcdef"[v and 0x0F])
-        }
-        return hex.toString()
+        val message = "${nonce.trim().lowercase(java.util.Locale.US)}:$normCmd"
+        return ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, message)
     }
 
     private sealed interface NonceFetchResult {
@@ -484,7 +474,7 @@ class MotorHttpClient(
         timeoutMs: Int = 1400
     ): EspHandshakeFetchResult = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext EspHandshakeFetchResult.NotSupportedOrOffline("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -573,7 +563,7 @@ class MotorHttpClient(
         onProgress: (Float) -> Unit = {}
     ): OtaUploadResult = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext OtaUploadResult.Failure("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -772,7 +762,7 @@ class MotorHttpClient(
         timeoutMs: Int = 2800
     ): Result<Pair<Int, Int>> = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext Result.failure(IllegalArgumentException("Alamat koneksi perangkat tidak valid."))
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -847,7 +837,7 @@ class MotorHttpClient(
         timeoutMs: Int = 1800
     ): Result<ProvisioningApInfo> = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext Result.failure(IllegalArgumentException("Alamat pemasangan perangkat tidak valid."))
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -912,7 +902,7 @@ class MotorHttpClient(
         val cleanSsid = ssid.trim().replace("\r", "").replace("\n", "")
         val cleanPass = password.replace("\r", "").replace("\n", "")
 
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext ProvisionResult.Failure("Alamat pemasangan perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -974,7 +964,7 @@ class MotorHttpClient(
     ): ProvisionResult = withContext(Dispatchers.IO) {
         val cleanIp = ip.trim()
         val cleanSerial = sanitizePathToken(serialNumber)
-        if (!NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp)) {
+        if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext ProvisionResult.Failure("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -1016,35 +1006,15 @@ class MotorHttpClient(
         }
     }
 
-    private fun sanitizePathToken(raw: String): String {
-        return raw.trim()
-            .replace("\r", "")
-            .replace("\n", "")
-            .replace("\\", "")
-            .replace("/", "")
-    }
+    private fun sanitizePathToken(raw: String): String = ProtocolAuthUtils.sanitizePathToken(raw)
 
-    private fun sanitizeCommandPath(raw: String): String {
-        return raw.trim()
-            .replace("\r", "")
-            .replace("\n", "")
-            .replace("\\", "")
-            .trim('/')
-            .replace(Regex("/+"), "/")
-    }
+    private fun sanitizeCommandPath(raw: String): String = ProtocolAuthUtils.sanitizeCommandPath(raw)
 
     companion object {
         const val DEFAULT_TIMEOUT_MS = 3200
         private const val MAX_RESPONSE_BYTES = 64L * 1024L
 
-        fun computeMd5Hex(bytes: ByteArray): String {
-            val digest = java.security.MessageDigest.getInstance("MD5").digest(bytes)
-            val sb = StringBuilder(digest.size * 2)
-            for (b in digest) {
-                sb.append(String.format(java.util.Locale.US, "%02x", b.toInt() and 0xFF))
-            }
-            return sb.toString()
-        }
+        fun computeMd5Hex(bytes: ByteArray): String = OtaFirmwareValidator.computeMd5Hex(bytes)
 
         fun createDefaultSharedClient(): OkHttpClient = OkHttpClient.Builder()
             .socketFactory(LocalSubnetSocketFactory())

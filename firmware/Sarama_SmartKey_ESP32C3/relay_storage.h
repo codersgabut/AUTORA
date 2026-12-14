@@ -60,7 +60,7 @@ inline void stopFinderSequenceCompletely() {
     beepRemaining = 0;
     beepIsHigh = false;
     activeBeepOnMs = BEEP_ON_MS;
-    if (!alarmTriggered && !hotspotCountdownWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
       setRelay(PIN_RELAY_BEEP, false);
     }
   }
@@ -98,6 +98,7 @@ void allRelaysOffSafe() {
   cancelFinderSequence();
   hotspotCountdownWarnActive = false;
   hotspotWarnPulse           = false;
+  bleAntiBegalWarnActive     = false;
   jokActive                  = false;
   dsPhase                    = DS_IDLE;
 }
@@ -442,7 +443,7 @@ void updateBeepTimer(unsigned long now) {
       beepIsHigh = false;
       activeBeepOnMs = BEEP_ON_MS;
     }
-    if (!alarmTriggered && !hotspotCountdownWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
       // Failsafe keras: pastikan pin buzzer selalu OFF saat idle agar mustahil nyangkut bunyi panjang
       setRelay(PIN_RELAY_BEEP, false);
     }

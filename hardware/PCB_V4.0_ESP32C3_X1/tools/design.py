@@ -16,10 +16,10 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
   Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 100k / R18 15k + C12 100nF dr +12V)
   Pin 11 (GPIO2)  -> NC (cadangan)
   Pin 12 (GPIO3)  <- OK-IN PC817SC (sensor kunci kontak PINK, pull-down 10k + 100nF)
-  Pin 13 (GPIO4)  <- U6 TLV7031DBVR Push-Pull (SW-420 on-board: diam=LOW, getar=HIGH)
+  Pin 13 (GPIO4)  <- U6 LM393DR Dual Comparator (SW-420 on-board: diam=LOW, getar=HIGH)
   Pin 14 (3V3)    -> +3V3
   Pin 15 (GND)    -> GND
-  Pin 16 (5V)     <- +5V (dr TPS54302 -> D7 SS34)
+  Pin 16 (5V)     <- +5V (dr LMR14020SDDA 5.30V -> D7 SS34 -> ~4.98V, Iq 40uA)
 """
 
 # ---------------------------------------------------------------------------
@@ -34,6 +34,7 @@ FP_SMB = "Diode_SMD:D_SMB"
 FP_FUSE2410 = "Sarama:Fuse_2410_6125Metric"
 FP_OPTO_SMD = "Package_DIP:SMDIP-4_W9.53mm"
 FP_SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+FP_SOP8_EP = "Package_SO:TI_SO-PowerPAD-8"
 FP_SOIC16 = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SOT23_5 = "Package_TO_SOT_SMD:SOT-23-5"
@@ -233,55 +234,85 @@ part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      lcsc="C115342", mpn="SMBJ18A (TVS Otomotif 600W 18VWM SMB)",
      desc="TVS 18V 600W pelindung lonjakan tegangan otomotif")
 
-# --- 2b. Buck Converter 12V -> 5.0V (XL1509-5.0E1 SOP-8, 4.5-40V 2A — Melimpah di Shopee/Tokopedia) ---
-part("U2", "Regulator_Switching:XL1509-3.3", "XL1509-5.0E1", FP_SOIC8,
-     {"1": "+12V", "2": "BUCK_SW", "3": "+5V_BUCK", "4": "GND",
-      "5": "GND", "6": "GND", "7": "GND", "8": "GND"},
+# --- 2b. Buck Converter 12V -> 5.30V (TI LMR14020SDDA / DB2SP, 4-40V 2A, Iq 40uA Ultra-Hemat!) ---
+part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
+     {"1": "BUCK_BOOT", "2": "+12V", "3": "+12V", "4": "BUCK_RT",
+      "5": "BUCK_FB", "6": "BUCK_SS", "7": "GND", "8": "BUCK_SW", "9": "GND"},
      pcb=(40.8, 29.2, 90), sch=(127.00, 45.72), side="bot",
-     lcsc="C61063", mpn="XLSEMI XL1509-5.0E1 (SOP-8, 4.5-40V, 5.0V Fixed 2A)",
-     desc="Buck converter fixed 5V 40V-rated (mudah dicari di Shopee/Tokopedia)")
+     lcsc="C187824", mpn="TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)",
+     desc="Buck converter ultra-hemat 40V-rated Iq 40uA (marking DB2SP, tersedia Shopee & JLCPCB)")
 
 part("D9", "Device:D", "SS34", FP_SMA,
      {"1": "BUCK_SW", "2": "GND"},
-     pcb=(39.9, 21.8, 90), sch=(142.24, 53.34), side="bot",
-     lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, Catch Diode XL1509)",
-     desc="Dioda catch Schottky 3A 40V untuk XL1509-5.0E1")
+     pcb=(39.9, 21.4, 90), sch=(142.24, 58.42), side="bot",
+     lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, Catch Diode LMR14020)",
+     desc="Dioda catch Schottky 3A 40V untuk LMR14020SDDA")
 
-part("L1", "Device:L", "47uH 2A", FP_IND_7X6,
+part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
      {"1": "BUCK_SW", "2": "+5V_BUCK"},
      pcb=(51.5, 22.8, 90), sch=(152.40, 45.72), side="bot",
-     lcsc="C167222", mpn="CD75 / 7x7mm 47uH 2A SMD Shielded Inductor",
-     desc="Induktor daya 47uH 2A SMD 7x7mm (melimpah di Shopee/Tokopedia)")
+     lcsc="C436542", mpn="10uH 3A SMD Shielded Inductor 7.3x6.6mm (SRP7028A / CD75)",
+     desc="Induktor daya 10uH 3A SMD 7x7mm (optimal 490 kHz, phase margin 45 deg)")
+
+part("C8", "Device:C", "100nF", FP_C0805,
+     {"1": "BUCK_BOOT", "2": "BUCK_SW"},
+     pcb=(43.8, 20.6, 0), sch=(142.24, 40.64), side="bot",
+     lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
+     desc="Kapasitor bootstrap LMR14020SDDA (pin BOOT-SW)")
+
+part("C9", "Device:C", "10nF", FP_C0805,
+     {"1": "BUCK_SS", "2": "GND"},
+     pcb=(38.6, 43.0, 0), sch=(111.76, 63.50), side="bot",
+     lcsc="C1710", mpn="10nF 50V X7R 0805 (Samsung CL21B103KBANNNC, JLCPCB Basic)",
+     desc="Kapasitor soft-start LMR14020SDDA (t_SS ~2.5 ms)")
+
+part("R11", "Device:R", "51k", FP_R0805,
+     {"1": "BUCK_RT", "2": "GND"},
+     pcb=(42.6, 39.2, 90), sch=(104.14, 63.50), side="bot",
+     lcsc="C17737", mpn="51k 1% 0805 (UNI-ROYAL 0805W8F5102T5E)",
+     desc="Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)")
+
+part("R12", "Device:R", "91k", FP_R0805,
+     {"1": "+5V_BUCK", "2": "BUCK_FB"},
+     pcb=(45.8, 43.2, 0), sch=(162.56, 60.96), side="bot",
+     lcsc="C17866", mpn="91k 1% 0805 (UNI-ROYAL 0805W8F9102T5E)",
+     desc="Feedback atas LMR14020SDDA (91k/15k -> VOUT 5.30V -> ~4.98V setelah D7)")
+
+part("R13", "Device:R", "15k", FP_R0805,
+     {"1": "BUCK_FB", "2": "GND"},
+     pcb=(42.2, 43.0, 0), sch=(172.72, 60.96), side="bot",
+     lcsc="C17471", mpn="15k 1% 0805 (JLCPCB Basic)",
+     desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 
 part("C2", "Device:C", "10uF/25V", FP_C0805,
      {"1": "+12V", "2": "GND"},
-     pcb=(39.7, 36.5, 90), sch=(104.14, 53.34), side="bot",
+     pcb=(39.7, 36.0, 90), sch=(104.14, 53.34), side="bot",
      lcsc="C15850", mpn="10uF 25V X5R 0805 MLCC (JLCPCB Basic)",
-     desc="Kapasitor keramik input XL1509")
+     desc="Kapasitor keramik input LMR14020SDDA")
 
 part("C2B", "Device:C", "100nF", FP_C0805,
      {"1": "+12V", "2": "GND"},
-     pcb=(39.7, 40.5, 90), sch=(111.76, 53.34), side="bot",
+     pcb=(39.7, 39.8, 90), sch=(111.76, 53.34), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
-     desc="Decoupling frekuensi tinggi input VIN XL1509")
+     desc="Decoupling frekuensi tinggi input VIN LMR14020SDDA")
 
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
      pcb=(54.5, 33.2, 0), sch=(162.56, 45.72), side="bot",
      lcsc="C45783", mpn="22uF 25V X5R 0805 MLCC (JLCPCB Basic)",
-     desc="Kapasitor output utama XL1509")
+     desc="Kapasitor output utama LMR14020SDDA")
 
 part("C3B", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
      pcb=(54.5, 35.8, 0), sch=(170.18, 45.72), side="bot",
      lcsc="C45783", mpn="22uF 25V X5R 0805 MLCC (JLCPCB Basic)",
-     desc="Kapasitor output paralel XL1509")
+     desc="Kapasitor output paralel LMR14020SDDA")
 
 part("D7", "Device:D", "SS34", FP_SMA,
      {"1": "+5V", "2": "+5V_BUCK"},
      pcb=(50.6, 35.8, 90), sch=(185.42, 43.18), side="bot",
      lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",
-     desc="Anti arus balik 5V USB-C saat flashing ESP32-C3")
+     desc="Anti arus balik 5V USB-C saat flashing ESP32-C3 (5.30V -> ~4.98V)")
 
 part("C3C", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V", "2": "GND"},

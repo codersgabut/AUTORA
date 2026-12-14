@@ -75,7 +75,6 @@ fun PremiumAutomotiveCockpit(
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
-    onSaveCarAuxConfig: (com.sarama.motor.data.AuxChannelConfig, com.sarama.motor.data.AuxChannelConfig) -> Unit = { _, _ -> },
     onOpenMotorsScreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -215,14 +214,10 @@ fun PremiumAutomotiveCockpit(
                             autoLockRemOn = uiState.carAutoLockRemOn,
                             alarmBrakeOn = uiState.carAlarmBrake,
                             sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrake || uiState.carIgnTamperActive || uiState.carHijackStage >= 2 || manualSirenActive,
-                            aux1On = uiState.carAux1On,
-                            aux2On = uiState.carAux2On,
                             antiBegalOn = uiState.carAntiBegalOn,
                             hijackStage = uiState.carHijackStage,
                             immoCutActive = uiState.carImmoCutActive,
                             ignTamperActive = uiState.carIgnTamperActive,
-                            aux1Config = uiState.settings.aux1Config,
-                            aux2Config = uiState.settings.aux2Config,
                             batteryVolts = uiState.moduleBatteryVolts,
                             crankMinVolts = uiState.moduleCrankMinVolts,
                             tempC = uiState.moduleTempC,

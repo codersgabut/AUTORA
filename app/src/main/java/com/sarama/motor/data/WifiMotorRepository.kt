@@ -232,8 +232,6 @@ class WifiMotorRepository(
         val nextAlarmBrake = carPayload?.alarmBrake ?: prev.alarmBrake
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
-        val nextAux1On = carPayload?.aux1On ?: prev.aux1On
-        val nextAux2On = carPayload?.aux2On ?: prev.aux2On
         val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
         val nextHijackStage = carPayload?.hijackStage ?: prev.hijackStage
         val nextImmoCutActive = carPayload?.immoCutActive ?: prev.immoCutActive
@@ -254,8 +252,6 @@ class WifiMotorRepository(
             prev.alarmBrake == nextAlarmBrake &&
             prev.handbrakeOn == nextHandbrakeOn &&
             prev.autoLockRemOn == nextAutoLockRemOn &&
-            prev.aux1On == nextAux1On &&
-            prev.aux2On == nextAux2On &&
             prev.antiBegalOn == nextAntiBegalOn &&
             prev.hijackStage == nextHijackStage &&
             prev.immoCutActive == nextImmoCutActive &&
@@ -277,8 +273,6 @@ class WifiMotorRepository(
             alarmBrake = nextAlarmBrake,
             handbrakeOn = nextHandbrakeOn,
             autoLockRemOn = nextAutoLockRemOn,
-            aux1On = nextAux1On,
-            aux2On = nextAux2On,
             antiBegalOn = nextAntiBegalOn,
             hijackStage = nextHijackStage,
             immoCutActive = nextImmoCutActive,

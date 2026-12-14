@@ -58,6 +58,7 @@ def export_bom():
 def export_jlcpcb_smt_cpl(raw_pos_csv):
     rot_offsets = {
         "SOIC-8_3.9x4.9mm_P1.27mm": -90,
+        "TI_SO-PowerPAD-8": -90,
         "SOIC-16_3.9x9.9mm_P1.27mm": -90,
         "SMDIP-4_W9.53mm": -90,
         "SOT-23": 0,

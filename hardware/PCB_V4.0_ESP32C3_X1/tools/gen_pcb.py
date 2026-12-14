@@ -358,8 +358,8 @@ def build_placed_board():
     tb.SetTitle(f"{SCH_TITLE} {REVISION}")
     tb.SetRevision(REVISION)
     tb.SetCompany("codersgabut / Bikora")
-    tb.SetDate("2026-12-05")
-    tb.SetComment(0, "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + TPS54302 + SW-420/TLV7031 + ADC Aki 12V")
+    tb.SetDate("2026-12-14")
+    tb.SetComment(0, "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420/LM393DR + ADC Aki 12V")
     tb.SetComment(1, "Firmware: Sarama_SmartKey_ESP32C3 v4.0.0-esp32c3-ble (Drop-in kabel motor V3.1_X1)")
 
     ds = board.GetDesignSettings()
@@ -395,6 +395,8 @@ def build_placed_board():
         fp = load_fp(p["fp"])
         fp.SetReference(ref)
         fp.SetValue(p["value"])
+        if hasattr(fp, "SetLocalClearance"):
+            fp.SetLocalClearance(0)
         x, y, rot = p["pcb"]
         fp.SetPosition(pt(x, y))
         fp.SetOrientationDegrees(rot)
@@ -403,7 +405,7 @@ def build_placed_board():
         fp.Reference().SetTextThickness(mm(0.15))
 
         dense_bot_passives = {
-            "R1", "R2", "R3", "R4", "R5", "R6", "R12", "R13", "R14", "R16", "R17", "R18",
+            "R1", "R2", "R3", "R4", "R5", "R6", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18",
             "R19", "R20", "R21", "R22",
             "C2", "C2B", "C3A", "C3B", "C3C", "C4", "C5", "C6", "C8", "C9", "C10", "C11", "C12",
             "D4", "D3", "D6", "D8", "D9", "SJ1", "Q2",

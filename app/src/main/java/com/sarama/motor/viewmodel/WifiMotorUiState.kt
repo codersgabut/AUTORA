@@ -198,8 +198,6 @@ data class WifiMotorUiState(
     val carAlarmBrake: Boolean = false,
     val carHandbrakeOn: Boolean = false,
     val carAutoLockRemOn: Boolean = false,
-    val carAux1On: Boolean = false,
-    val carAux2On: Boolean = false,
     val carAntiBegalOn: Boolean = true,
     val carHijackStage: Int = 0,
     val carImmoCutActive: Boolean = false,

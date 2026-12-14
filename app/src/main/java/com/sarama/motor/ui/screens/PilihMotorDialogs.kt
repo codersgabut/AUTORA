@@ -493,7 +493,7 @@ internal fun MotorEditorDialog(
                     val cleanSerial = serialNumber.trim()
                     val err = when {
                         cleanName.isEmpty() -> "Nama profil motor wajib diisi."
-                        !NetworkValidator.isValidIpv4(cleanIp) || !NetworkValidator.isPrivateLanIp(cleanIp) ->
+                        !NetworkValidator.isPrivateLanIp(cleanIp) ->
                             "Alamat koneksi tidak valid (contoh: 192.168.43.100)."
                         parsedPort == null || !NetworkValidator.isValidPort(parsedPort) ->
                             "Nomor jalur harus antara 1 hingga 65535."

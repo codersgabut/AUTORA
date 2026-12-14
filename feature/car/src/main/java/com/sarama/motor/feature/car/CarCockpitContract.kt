@@ -2,7 +2,6 @@ package com.sarama.motor.feature.car
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import com.sarama.motor.data.AuxChannelConfig
 
 /**
  * Decoupled immutable state contract for :feature:car cabin cockpit (PCB V4.3 X3).
@@ -25,14 +24,10 @@ data class CarCockpitState(
     val autoLockRemOn: Boolean = false,
     val alarmBrakeOn: Boolean = false,
     val sirenActive: Boolean = false,
-    val aux1On: Boolean = false,
-    val aux2On: Boolean = false,
     val antiBegalOn: Boolean = true,
     val hijackStage: Int = 0,
     val immoCutActive: Boolean = false,
     val ignTamperActive: Boolean = false,
-    val aux1Config: AuxChannelConfig = AuxChannelConfig.defaultAux1(),
-    val aux2Config: AuxChannelConfig = AuxChannelConfig.defaultAux2(),
     val batteryVolts: Float? = null,
     val crankMinVolts: Float? = null,
     val tempC: Float? = null,
@@ -61,7 +56,6 @@ data class CarCockpitPalette(
 data class CarCockpitCallbacks(
     val onLockDoors: () -> Unit,
     val onUnlockDoors: () -> Unit,
-    val onOpenTrunk: () -> Unit = {},
     val onToggleAcc: () -> Unit,
     val onToggleKontakOn: () -> Unit,
     val onKontakOff: () -> Unit,
@@ -72,8 +66,6 @@ data class CarCockpitCallbacks(
     val onSirenOff: () -> Unit = {},
     val onToggleModeAman: () -> Unit,
     val onToggleAntiBegal: () -> Unit = {},
-    val onTriggerAux1: () -> Unit = {},
-    val onTriggerAux2: () -> Unit = {},
     val onOpenWarmUp: () -> Unit,
     val onToggleSilence: () -> Unit,
     val onToggleAlarmBrake: () -> Unit = {},

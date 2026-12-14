@@ -16,6 +16,9 @@ static uint8_t               bleCmdTail                 = 0;
 static uint8_t               bleCmdCount                = 0;
 static bool                  blePendingChallenge        = false;
 static bool                  bleDisconnectAutoLockArmed = false;
+static bool                  bleAntiBegalArmed          = false;
+static bool                  bleAntiBegalWarnPulse      = false;
+static unsigned long         bleAntiBegalWarnLastMs     = 0;
 static bool                  bleDisconnectStopStarter   = false;
 static unsigned long         bleDisconnectedAtMs        = 0;
 static portMUX_TYPE          bleMux                     = portMUX_INITIALIZER_UNLOCKED;
@@ -35,6 +38,7 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleCmdTail = 0;
     bleCmdCount = 0;
     bleDisconnectAutoLockArmed = false;
+    bleAntiBegalArmed = false;
     bleDisconnectStopStarter = false;
     bleDisconnectedAtMs = 0;
     portEXIT_CRITICAL(&bleMux);
@@ -58,6 +62,7 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleCmdCount = 0;
     if (wasAuthed) {
       bleDisconnectAutoLockArmed = true;
+      bleAntiBegalArmed = true;
       bleDisconnectStopStarter = true;
       bleDisconnectedAtMs = millis();
     }
@@ -364,9 +369,11 @@ void updateBleService(unsigned long now) {
 
   // Auto-Lock bila BLE terputus total >= 5 detik saat parkir (jalan cepat/tembok tebal/BT mati)
   bool discArmed = false;
+  bool antiBegalArmed = false;
   unsigned long discAt = 0;
   portENTER_CRITICAL(&bleMux);
   discArmed = bleDisconnectAutoLockArmed;
+  antiBegalArmed = bleAntiBegalArmed;
   discAt = bleDisconnectedAtMs;
   portEXIT_CRITICAL(&bleMux);
   if (discArmed) {
@@ -381,6 +388,56 @@ void updateBleService(unsigned long now) {
       applyModeAman(true);
       autoStartLockedAway = true;
       Serial.println(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
+    }
+  }
+
+  // BLE Anti-Begal Failsafe saat motor menyala via BLE (bukan Kunci Fisik, bukan RF, bukan Mode Bengkel, Wi-Fi tidak terhubung):
+  // - Detik 0..10  : masa tunggu tenang (beri waktu BLE auto-reconnect bila hanya kedip sinyal)
+  // - Detik 10..15 : buzzer peringatan cepat agar pemilik sadar jika HP jatuh/mati
+  // - Detik 15     : matikan kontak/mesin, kunci Mode Aman & simpan segera ke EEPROM
+  const bool bleOwnedIgnition = kontakOn && !physicalKeyOwnsKontak && !rfAuthorizedStart && !bengkelModeActive && (WiFi.status() != WL_CONNECTED);
+  if (antiBegalArmed && !bleClientConnected && bleOwnedIgnition) {
+    unsigned long lostMs = elapsedSince(now, discAt);
+    if (lostMs >= BLE_ANTIBEGAL_TIMEOUT_MS) {
+      portENTER_CRITICAL(&bleMux);
+      bleAntiBegalArmed = false;
+      portEXIT_CRITICAL(&bleMux);
+      bleAntiBegalWarnActive = false;
+      bleAntiBegalWarnPulse  = false;
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive) {
+        setRelay(PIN_RELAY_BEEP, false);
+      }
+      applyModeAman(true);
+      flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
+      autoStartLockedAway = cfg.autoStartOn;
+      Serial.println(F("[BLE ANTI-BEGAL] BLE terputus 15 dtk saat mesin hidup -> matikan motor & kunci Mode Aman!"));
+    } else if (lostMs >= BLE_ANTIBEGAL_WARN_START_MS) {
+      if (!bleAntiBegalWarnActive) {
+        bleAntiBegalWarnActive = true;
+        bleAntiBegalWarnLastMs = now;
+        bleAntiBegalWarnPulse  = true;
+        if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive) {
+          setRelay(PIN_RELAY_BEEP, true);
+        }
+      } else if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive &&
+                 elapsedSince(now, bleAntiBegalWarnLastMs) >= BLE_ANTIBEGAL_WARN_BLINK_MS) {
+        bleAntiBegalWarnLastMs = now;
+        bleAntiBegalWarnPulse  = !bleAntiBegalWarnPulse;
+        setRelay(PIN_RELAY_BEEP, bleAntiBegalWarnPulse);
+      }
+    }
+  } else {
+    if (antiBegalArmed && (bleClientConnected || !kontakOn || physicalKeyOwnsKontak || rfAuthorizedStart || bengkelModeActive || WiFi.status() == WL_CONNECTED)) {
+      portENTER_CRITICAL(&bleMux);
+      bleAntiBegalArmed = false;
+      portEXIT_CRITICAL(&bleMux);
+    }
+    if (bleAntiBegalWarnActive) {
+      bleAntiBegalWarnActive = false;
+      bleAntiBegalWarnPulse  = false;
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive) {
+        setRelay(PIN_RELAY_BEEP, false);
+      }
     }
   }
 

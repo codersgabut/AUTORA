@@ -697,6 +697,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   //      Proteksi Pin Stuck-HIGH (trimpot terlalu sensitif), dan Filter Multi-Pulsa (anti-EMI WiFi)
   static bool          vibModeWasActive      = false;
   static unsigned long vibModeEnteredMs      = 0;
+  static unsigned long vibWarnAwayAtMs       = 0;
   static unsigned long vibLastAudioActiveMs  = 0;
   static unsigned long vibLastAlarmEndedMs   = 0;
   static bool          vibPrevAlarmTriggered = false;
@@ -733,6 +734,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   vibDiagAudioBusy  = audioOrRelayBusy;
   if (!canMonitorVibration) {
     vibModeWasActive      = false;
+    vibWarnAwayAtMs       = 0;
     vibArmingGraceDone    = false;
     vibArmed              = false;
     vibIdleLowSinceMs     = 0;
@@ -753,6 +755,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     if (!vibModeWasActive) {
       vibModeWasActive      = true;
       vibModeEnteredMs      = now;
+      vibWarnAwayAtMs       = 0;
       vibArmingGraceDone    = false;
       vibArmed              = false;
       vibIdleLowSinceMs     = 0;
@@ -838,22 +841,35 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         vibWindowStartMs      = 0;
         vibHighStartMs        = 0;
         vibPulseCountedInHigh = false;
-        vibArmed              = false; // Wajib stabil diam lagi setelah siklus alarm selesai
+        vibArmed              = false; // Wajib stabil diam lagi setelah siklus selesai
         vibIdleLowSinceMs     = 0;
-        Serial.println(F("[VIBRATION] Getaran nyata terdeteksi di Mode Aman -> Picu Sirine Alarm 10 dtk & Tamper Telemetry!"));
-        cancelFinderSequence();
-        disarmBeepHardwareCutoff();
-        hotspotCountdownWarnActive = false;
-        hotspotWarnPulse = false;
-        beepRemaining = 0;
-        beepIsHigh = false;
-        alarmTriggered = true;
-        alarmTriggeredMs = now;
-        alarmLastBlinkMs = now;
-        alarmHornPulse = true;
-        setRelay(PIN_RELAY_BEEP, true);
-        if (!sleepModeActive) {
-          broadcastWsStatus();
+
+        bool inWarnAwayWindow = (vibWarnAwayAtMs != 0 &&
+                                 elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
+        if (!inWarnAwayWindow) {
+          // Tahap 1 (Warn-Away): Senggolan ringan pertama -> 2x beep peringatan (sopan di parkiran)
+          vibWarnAwayAtMs = now;
+          Serial.println(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 2x beep peringatan (siaga Full Alarm 10 dtk)."));
+          cancelFinderSequence();
+          forceBeepCount(2);
+        } else {
+          // Tahap 2 (Full Alarm): Digoyang lagi dalam 10 detik -> Sirine Alarm 10 dtk penuh & Tamper Telemetry
+          vibWarnAwayAtMs = 0;
+          Serial.println(F("[VIBRATION] Tahap 2 (Full Alarm): Getaran berulang -> Picu Sirine Alarm 10 dtk & Tamper Telemetry!"));
+          cancelFinderSequence();
+          disarmBeepHardwareCutoff();
+          hotspotCountdownWarnActive = false;
+          hotspotWarnPulse = false;
+          beepRemaining = 0;
+          beepIsHigh = false;
+          alarmTriggered = true;
+          alarmTriggeredMs = now;
+          alarmLastBlinkMs = now;
+          alarmHornPulse = true;
+          setRelay(PIN_RELAY_BEEP, true);
+          if (!sleepModeActive) {
+            broadcastWsStatus();
+          }
         }
       }
     }
