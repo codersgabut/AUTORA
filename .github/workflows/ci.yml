@@ -360,7 +360,7 @@ jobs:
           publish_to_repo "${GITHUB_REPOSITORY}" "${GH_TOKEN}"
 
           if [ -n "$PUBLIC_RELEASE_TOKEN" ]; then
-            publish_to_repo "codersgabut/Bikora-Releases" "${PUBLIC_RELEASE_TOKEN}"
+            publish_to_repo "codersgabut-smartkey/Bikora-Releases" "${PUBLIC_RELEASE_TOKEN}"
           else
-            echo "::warning::Secret PUBLIC_RELEASE_TOKEN belum diset; mirror rilis publik ke codersgabut/Bikora-Releases dilewati."
+            echo "::warning::Secret PUBLIC_RELEASE_TOKEN belum diset; mirror rilis publik ke codersgabut-smartkey/Bikora-Releases dilewati."
           fi

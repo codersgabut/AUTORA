@@ -22,6 +22,7 @@ sealed interface ApkInstallLaunchResult {
 
 object ApkUpdateInstaller {
     private val TRUSTED_DOWNLOAD_PREFIXES = listOf(
+        "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/",
         "https://github.com/codersgabut-smartkey/motor/releases/download/",
         "https://github.com/codersgabut/Motor/releases/download/",
         "https://github.com/codersgabut/Bikora-Releases/releases/download/"
