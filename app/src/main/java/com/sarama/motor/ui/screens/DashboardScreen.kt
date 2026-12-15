@@ -112,6 +112,7 @@ fun DashboardScreen(
     onDismissAppUpdateBanner: () -> Unit = {},
     onOpenFirmwareUpdate: () -> Unit = {},
     onDismissFirmwareUpdateBanner: () -> Unit = {},
+    onOpenMapsWithFloating: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -249,6 +250,7 @@ fun DashboardScreen(
                     onExecuteAction(MotorAction.STATUS)
                 },
                 onExitGloveMode = onExitGloveMode,
+                onOpenGoogleMaps = onOpenMapsWithFloating,
                 modifier = Modifier.fillMaxSize()
             )
             if (uiState.lowBatteryAlertMessage != null ||

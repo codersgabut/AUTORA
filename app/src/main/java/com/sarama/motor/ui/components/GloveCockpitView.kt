@@ -38,12 +38,14 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -103,6 +105,7 @@ fun GloveCockpitView(
     onQuickReconnect: () -> Unit,
     onRefreshStatus: () -> Unit,
     onExitGloveMode: () -> Unit,
+    onOpenGoogleMaps: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler(enabled = true) {
@@ -181,8 +184,19 @@ fun GloveCockpitView(
                     }
                     GloveBottomUtilityRow(
                         uiState = uiState,
-                        onRefreshStatus = onRefreshStatus,
+                        isTouchLocked = isTouchLocked,
+                        onlineTint = onlineTint,
+                        dangerTint = dangerTint,
+                        onToggleModeAman = {
+                            val action = if (uiState.isCarMode) {
+                                if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN
+                            } else {
+                                if (uiState.lockModeAman) MotorAction.MODE_NORMAL else MotorAction.MODE_AMAN
+                            }
+                            onExecuteAction(action)
+                        },
                         onQuickReconnect = onQuickReconnect,
+                        onOpenGoogleMaps = onOpenGoogleMaps,
                         onFindVehicle = {
                             onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
                         }
@@ -270,8 +284,19 @@ fun GloveCockpitView(
 
                 GloveBottomUtilityRow(
                     uiState = uiState,
-                    onRefreshStatus = onRefreshStatus,
+                    isTouchLocked = isTouchLocked,
+                    onlineTint = onlineTint,
+                    dangerTint = dangerTint,
+                    onToggleModeAman = {
+                        val action = if (uiState.isCarMode) {
+                            if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN
+                        } else {
+                            if (uiState.lockModeAman) MotorAction.MODE_NORMAL else MotorAction.MODE_AMAN
+                        }
+                        onExecuteAction(action)
+                    },
                     onQuickReconnect = onQuickReconnect,
+                    onOpenGoogleMaps = onOpenGoogleMaps,
                     onFindVehicle = {
                         onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
                     }
@@ -617,6 +642,32 @@ private fun GloveActionTilesSection(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        val ignitionChipBg = when {
+                            !isModuleConnected -> MaterialTheme.colorScheme.surfaceContainerHighest
+                            isHolding || showGloveHoldTip -> Color.Black.copy(alpha = 0.25f)
+                            uiState.lockModeAman -> MaterialTheme.colorScheme.error
+                            ignitionOn -> Color.Black.copy(alpha = 0.22f)
+                            else -> onlineTint.copy(alpha = 0.20f)
+                        }
+                        val ignitionChipFg = when {
+                            !isModuleConnected -> MaterialTheme.colorScheme.onSurfaceVariant
+                            isHolding || showGloveHoldTip -> fgColor
+                            uiState.lockModeAman -> null
+                            ignitionOn -> fgColor
+                            else -> onlineTint
+                        }
+                        GloveStateChip(
+                            label = when {
+                                !isModuleConnected -> "TERPUTUS"
+                                isHolding || showGloveHoldTip -> "TAHAN 1 DTK"
+                                uiState.lockModeAman -> "TERKUNCI"
+                                ignitionOn -> "NYALA"
+                                else -> "MATI"
+                            },
+                            containerColor = ignitionChipBg,
+                            contentColor = ignitionChipFg
+                        )
+                        Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
                         AnimatedIgnitionIconBadge(
                             ignitionOn = isModuleConnected && ignitionOn,
                             lockModeAman = isModuleConnected && uiState.lockModeAman,
@@ -627,7 +678,7 @@ private fun GloveActionTilesSection(
                             iconSize = ignitionIconSize,
                             cornerRadius = if (isCompactTiles) 16.dp else 22.dp
                         )
-                        Spacer(modifier = Modifier.height(if (isCompactTiles) 6.dp else 10.dp))
+                        Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
                         Text(
                             text = when {
                                 isHolding -> "MATIKAN..."
@@ -639,6 +690,27 @@ private fun GloveActionTilesSection(
                             color = fgColor,
                             textAlign = TextAlign.Center
                         )
+                        if (!isCompactTiles) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = when {
+                                    !isModuleConnected -> "Menunggu perangkat"
+                                    requireHoldToKill -> "Tahan 1 dtk untuk matikan"
+                                    uiState.lockModeAman -> "Mode Aman aktif"
+                                    ignitionOn -> "Sentuh untuk matikan"
+                                    else -> "Sentuh untuk nyalakan"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (ignitionOn || isHolding || showGloveHoldTip) {
+                                    fgColor.copy(alpha = 0.85f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -767,6 +839,17 @@ private fun GloveActionTilesSection(
                                     fontWeight = FontWeight.Bold,
                                     color = if (isModuleConnected && isSmartActive) smartAccentColor else MaterialTheme.colorScheme.onSurface
                                 )
+                                if (!isCompactTiles && !isSmartActive && !isStarterLocked && !uiState.isStarterPressed) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "Tahan untuk putar",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -1475,42 +1558,157 @@ private fun GloveActionTilesSection(
 @Composable
 private fun GloveBottomUtilityRow(
     uiState: WifiMotorUiState,
-    onRefreshStatus: () -> Unit,
+    isTouchLocked: Boolean,
+    onlineTint: Color,
+    dangerTint: Color,
+    onToggleModeAman: () -> Unit,
     onQuickReconnect: () -> Unit,
+    onOpenGoogleMaps: () -> Unit,
     onFindVehicle: () -> Unit
 ) {
+    val isConnected = uiState.isModuleConnected
+    val isLocked = uiState.lockModeAman
+    val requireHoldForAman = isConnected && !isLocked && uiState.ignitionOn
+    var showAmanHoldTip by remember { mutableStateOf(false) }
+    LaunchedEffect(showAmanHoldTip) {
+        if (showAmanHoldTip) {
+            delay(1500L)
+            showAmanHoldTip = false
+        }
+    }
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (isTouchLocked) 0.42f else 1f),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalButton(
-            onClick = {
-                if (uiState.isModuleConnected) onRefreshStatus() else onQuickReconnect()
-            },
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier
-                .weight(1f)
-                .height(56.dp)
-                .testTag("glove_btn_sync")
-        ) {
-            val isSyncingStatus = uiState.isQuickReconnecting ||
-                uiState.isAutoReconnecting ||
-                (uiState.connectionState as? ConnectionBannerState.Sending)?.label
-                    ?.contains("Status", ignoreCase = true) == true
-            if (isSyncingStatus) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Sinkron atau sambung perangkat",
-                    modifier = Modifier.size(20.dp)
+        // 1. Kiri: Mode Aman (tahan 1 dtk saat kontak ON agar mustahil tertekan saat jalan) / Buka Aman / Sambung
+        if (isConnected) {
+            val amanBg = when {
+                showAmanHoldTip -> dangerTint
+                isLocked -> onlineTint.copy(alpha = 0.16f)
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
+            }
+            val amanBorder = when {
+                showAmanHoldTip -> Color.White.copy(alpha = 0.7f)
+                isLocked -> onlineTint.copy(alpha = 0.55f)
+                else -> dangerTint.copy(alpha = 0.45f)
+            }
+            val amanFg = when {
+                showAmanHoldTip -> if (dangerTint.luminance() > 0.44f) Color(0xFF1A0608) else Color.White
+                isLocked -> onlineTint
+                else -> dangerTint
+            }
+            HoldToConfirmCard(
+                requireHold = requireHoldForAman,
+                onConfirm = { if (!isTouchLocked) onToggleModeAman() },
+                isHardwareReady = !isTouchLocked,
+                onShortTapHint = { if (!isTouchLocked) showAmanHoldTip = true },
+                containerColor = amanBg,
+                borderColor = amanBorder,
+                borderWidth = 1.2.dp,
+                progressColor = dangerTint,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(54.dp)
+                    .testTag("glove_btn_mode_aman")
+            ) { isHolding, _ ->
+                val ink = if (isHolding) {
+                    if (dangerTint.luminance() > 0.44f) Color(0xFF1A0608) else Color.White
+                } else {
+                    amanFg
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (isLocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
+                        contentDescription = if (isLocked) "Buka Mode Aman" else "Aktifkan Mode Aman",
+                        tint = ink,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = when {
+                            isHolding -> "Kunci..."
+                            showAmanHoldTip -> "Tahan 1d"
+                            isLocked -> "Normal"
+                            else -> "Aman"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        } else {
+            FilledTonalButton(
+                onClick = onQuickReconnect,
+                enabled = !isTouchLocked,
+                shape = RoundedCornerShape(18.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(54.dp)
+                    .testTag("glove_btn_sync")
+            ) {
+                val isSyncing = uiState.isQuickReconnecting || uiState.isAutoReconnecting
+                if (isSyncing) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = "Sambung perangkat",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = "Sambung",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        // 2. Tengah: Google Maps + Panel Mengambang Otomatis
+        val mapsInk = if (onlineTint.luminance() > 0.44f) Color(0xFF061B0E) else Color.White
+        FilledTonalButton(
+            onClick = onOpenGoogleMaps,
+            enabled = !isTouchLocked,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = onlineTint,
+                contentColor = mapsInk
+            ),
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            modifier = Modifier
+                .weight(1.15f)
+                .height(54.dp)
+                .testTag("glove_btn_google_maps")
+        ) {
+            Icon(
+                imageVector = Icons.Filled.LocationOn,
+                contentDescription = "Buka Google Maps dengan tombol mengambang",
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = if (uiState.isModuleConnected) "Cek Status" else "Sambung",
-                style = MaterialTheme.typography.titleSmall,
+                text = "Maps",
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
@@ -1518,24 +1716,26 @@ private fun GloveBottomUtilityRow(
             )
         }
 
+        // 3. Kanan: Klakson / Cari Kendaraan
         FilledTonalButton(
             onClick = onFindVehicle,
+            enabled = !isTouchLocked,
             shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(56.dp)
+                .height(54.dp)
                 .testTag("glove_btn_find")
         ) {
             Icon(
                 painter = painterResource(id = com.sarama.motor.core.designsystem.R.drawable.ic_btn_siren_horn),
-                contentDescription = if (uiState.isCarMode) "Sirine / Cari Mobil" else "Cari Motor / Klakson",
-                modifier = Modifier.size(20.dp)
+                contentDescription = if (uiState.isCarMode) "Sirene / Cari Mobil" else "Cari Motor / Klakson",
+                modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = "Klakson",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,

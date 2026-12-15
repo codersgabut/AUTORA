@@ -474,6 +474,47 @@ internal fun WifiMotorAppRoot(
         startFloatingServiceNow()
     }
 
+    fun handleOpenGoogleMapsWithFloating() {
+        viewModel.suppressNextBackgroundLock()
+        val hasNotif = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        if (Settings.canDrawOverlays(context) && hasNotif) {
+            if (!FloatingControlService.isRunning) {
+                FloatingControlService.start(context)
+            }
+        } else {
+            android.widget.Toast.makeText(
+                context,
+                "Tips: Aktifkan izin Tombol Mengambang agar kendali Bikora tampil di atas Google Maps.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+
+        val pm = context.packageManager
+        val mapsIntent = pm.getLaunchIntentForPackage("com.google.android.apps.maps")?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")).apply {
+            setPackage("com.google.android.apps.maps")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launched = runCatching { context.startActivity(mapsIntent) }.isSuccess
+        if (!launched) {
+            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(fallback) }.onFailure {
+                android.widget.Toast.makeText(
+                    context,
+                    "Aplikasi Google Maps tidak ditemukan di perangkat ini.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     val backgroundDiscoveryNotifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
@@ -911,6 +952,7 @@ internal fun WifiMotorAppRoot(
                                 onPromptOffline = viewModel::promptConnectDevice,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
                                 onToggleFloating = onToggleFloatingStable,
+                                onOpenMapsWithFloating = ::handleOpenGoogleMapsWithFloating,
                                 onToggleGloveMode = viewModel::toggleGloveMode,
                                 onExitGloveMode = onExitGloveMode,
                                 onOpenNetworkScreen = openNetworkRoute,
