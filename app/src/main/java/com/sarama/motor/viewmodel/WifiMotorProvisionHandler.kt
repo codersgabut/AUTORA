@@ -226,7 +226,7 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
-                    statusMessage = "Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi $vehicleLower.",
+                    statusMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi $vehicleLower.",
                     isError = true,
                     completedProvision = false
                 )

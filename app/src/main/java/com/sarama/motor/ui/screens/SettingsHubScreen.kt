@@ -771,7 +771,7 @@ fun SettingsHubScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Uji Sirine",
+                                            text = "Uji Sirene",
                                             style = MaterialTheme.typography.labelMedium,
                                             maxLines = 1,
                                             softWrap = false,
