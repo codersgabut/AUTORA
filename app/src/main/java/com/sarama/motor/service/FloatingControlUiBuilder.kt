@@ -93,9 +93,9 @@ internal fun resolveFloatingMaterialPalette(
         )
 
     val frostedCardBg = if (darkTheme) {
-        Color.argb(232, 22, 27, 34)
+        Color.argb(244, 20, 25, 32)
     } else {
-        withAlpha(scheme.surfaceContainer.toArgbInt(), 242)
+        withAlpha(scheme.surfaceContainer.toArgbInt(), 246)
     }
     val cardBorder = if (darkTheme) {
         Color.argb(46, 255, 255, 255)

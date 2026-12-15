@@ -225,7 +225,7 @@ class FloatingControlService : Service() {
                     labelView.text = if (isCar) "PINTU" else "JOK"
                     iconView.setImageResource(
                         if (isCar) com.sarama.motor.core.designsystem.R.drawable.ic_car_trunk
-                        else com.sarama.motor.core.designsystem.R.drawable.ic_motor_seat_open
+                        else com.sarama.motor.core.designsystem.R.drawable.ic_btn_seat_open
                     )
                 }
                 val nextPalette = resolveOverlayPalette(settings)
@@ -730,7 +730,7 @@ class FloatingControlService : Service() {
             iconRes = if (isCarInit) {
                 com.sarama.motor.core.designsystem.R.drawable.ic_car_trunk
             } else {
-                com.sarama.motor.core.designsystem.R.drawable.ic_motor_seat_open
+                com.sarama.motor.core.designsystem.R.drawable.ic_btn_seat_open
             },
             weight = 1f,
             marginEndDp = 0

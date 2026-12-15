@@ -602,7 +602,7 @@ private fun GloveActionTilesSection(
                         showGloveHoldTip -> Color.White.copy(alpha = 0.75f)
                         ignitionOn -> Color.White.copy(alpha = 0.55f)
                         uiState.lockModeAman -> MaterialTheme.colorScheme.error.copy(alpha = 0.75f)
-                        else -> onlineTint.copy(alpha = if (highContrastSunMode) 0.92f else 0.52f)
+                        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (highContrastSunMode) 0.92f else 0.48f)
                     },
                     animationSpec = tween(260),
                     label = "glove_ignition_border"
@@ -731,9 +731,11 @@ private fun GloveActionTilesSection(
                             ignitionOn && !isStarterLocked -> 4.dp
                             else -> 0.dp
                         },
-                        border = if (highContrastSunMode) {
-                            BorderStroke(0.5.dp, starterAccent.copy(alpha = 0.45f))
-                        } else null,
+                        border = BorderStroke(
+                            if (highContrastSunMode) 1.5.dp else 1.dp,
+                            if (highContrastSunMode) starterAccent.copy(alpha = 0.72f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f)
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
@@ -833,17 +835,20 @@ private fun GloveActionTilesSection(
                                     fontWeight = FontWeight.Bold,
                                     color = if (isModuleConnected && isSmartActive) smartAccentColor else MaterialTheme.colorScheme.onSurface
                                 )
-                                if (!isCompactTiles && !isSmartActive && !isStarterLocked && !uiState.isStarterPressed) {
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Tahan untuk putar",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                            }
+
+                            if (!isCompactTiles && !isSmartActive && !isStarterLocked && !uiState.isStarterPressed) {
+                                Text(
+                                    text = "Tahan untuk putar",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(horizontal = 10.dp, vertical = 14.dp)
+                                )
                             }
                         }
                     }
@@ -894,9 +899,11 @@ private fun GloveActionTilesSection(
                         shape = MaterialTheme.shapes.extraLarge,
                         color = directBg,
                         shadowElevation = if (directActive) 5.dp else 0.dp,
-                        border = if (highContrastSunMode) {
-                            BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                        } else null,
+                        border = BorderStroke(
+                            if (highContrastSunMode) 1.5.dp else 1.dp,
+                            if (highContrastSunMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f)
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
@@ -1255,7 +1262,7 @@ private fun GloveActionTilesSection(
                     val seatBorderColor by animateColorAsState(
                         targetValue = when {
                             seatFlashing -> MaterialTheme.colorScheme.secondary
-                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (highContrastSunMode) 0.95f else 0.65f)
+                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (highContrastSunMode) 0.92f else 0.48f)
                         },
                         animationSpec = tween(220),
                         label = "glove_seat_border"
@@ -1265,7 +1272,7 @@ private fun GloveActionTilesSection(
                         onConfirm = { onExecuteAction(MotorAction.SEAT) },
                         containerColor = seatContainerColor,
                         borderColor = seatBorderColor,
-                        borderWidth = (if (seatFlashing) 2.4.dp else 1.2.dp) + sunStrokeBoost,
+                        borderWidth = (if (seatFlashing) 2.4.dp else 1.dp) + sunStrokeBoost,
                         shadowElevation = if (seatFlashing) 5.dp else 0.dp,
                         progressColor = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier
