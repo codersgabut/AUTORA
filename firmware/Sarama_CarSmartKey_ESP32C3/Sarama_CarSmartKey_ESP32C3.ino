@@ -173,9 +173,37 @@ void loop() {
     }
   }
 
-  // Manajemen daya WiFi STA adaptif (modem-sleep saat parkir & tidak ada klien WS aktif; full power saat kontak ON, OTA, alarm, starter, Mode Bengkel, atau WS aktif)
+  // Optimasi OEM: turunkan CPU ke 80 MHz saat parkir diam (tetap mendukung penuh WiFi, BLE 5.0 & RF433) dan naik ke 160 MHz saat aktif
+  {
+    bool needFullCpu = kontakHidup || mesinHidup || (startState != START_IDLE) ||
+                       alarmPintuAktif || alarmRemAktif || sirineManualAktif ||
+                       inSetupApMode || otaUpdateAuth || otaUploadSeen ||
+                       (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0);
+    uint8_t targetMhz = needFullCpu ? 160 : 80;
+    if (currentCpuMhz != targetMhz) {
+      setCpuFrequencyMhz(targetMhz);
+      currentCpuMhz = targetMhz;
+    }
+  }
+
+  bool wifiTerhubung = (!wifiCutoffByLowBatt && WiFi.status() == WL_CONNECTED);
+  if (!inSetupApMode) {
+    if (!wifiTerhubung && wifiTerhubungPrev) {
+      wifiConnectedSinceMs = 0;
+      bip(1, 350, 0);
+    } else if (wifiTerhubung && !wifiTerhubungPrev) {
+      wifiConnectedSinceMs = now;
+      startCarMdnsService();
+      bip(2, 80, 80);
+    }
+    wifiTerhubungPrev = wifiTerhubung;
+  }
+
+  // Manajemen daya WiFi STA adaptif (jaga WiFi.setSleep(false) saat handshake & 30 dtk pertama setelah tersambung agar UDP discovery/mDNS lancar)
   if (!inSetupApMode && !wifiCutoffByLowBatt) {
-    bool shouldModemSleep = !kontakHidup &&
+    bool graceElapsed = wifiTerhubung && (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= 30000UL);
+    bool shouldModemSleep = graceElapsed &&
+      !kontakHidup &&
       !mesinHidup &&
       startState == START_IDLE &&
       !alarmPintuAktif &&
@@ -198,34 +226,14 @@ void loop() {
   if (wifiCutoffByLowBatt && !inSetupApMode && (kontakHidup || cachedBatteryVolts >= 12.00f)) {
     wifiCutoffByLowBatt = false;
     battLowSinceMs = 0;
+    wifiConnectedSinceMs = 0;
     WiFi.mode(WIFI_STA);
     WiFi.setTxPower(WIFI_POWER_17dBm);
-    bool shouldSleepNow = !kontakHidup &&
-      !mesinHidup &&
-      startState == START_IDLE &&
-      !alarmPintuAktif &&
-      !alarmRemAktif &&
-      !sirineManualAktif &&
-      !bengkelModeActive &&
-      !otaUpdateAuth &&
-      !otaUploadSeen &&
-      (webSocket.connectedClients() == 0);
-    WiFi.setSleep(shouldSleepNow);
-    wifiModemSleepActive = shouldSleepNow;
+    WiFi.setSleep(false);
+    wifiModemSleepActive = false;
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.ssid, cfg.pass);
     Serial.println(F("[POWER] Aki pulih / kontak ON -> WiFi STA diaktifkan kembali."));
-  }
-
-  bool wifiTerhubung = (!wifiCutoffByLowBatt && WiFi.status() == WL_CONNECTED);
-  if (!inSetupApMode) {
-    if (!wifiTerhubung && wifiTerhubungPrev) {
-      bip(1, 350, 0);
-    } else if (wifiTerhubung && !wifiTerhubungPrev) {
-      startCarMdnsService();
-      bip(2, 80, 80);
-    }
-    wifiTerhubungPrev = wifiTerhubung;
   }
 
   static unsigned long lastBattMs = 0;

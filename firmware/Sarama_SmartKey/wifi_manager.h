@@ -75,6 +75,22 @@ void startSetupApService() {
   Serial.println(F(" | IP: 192.168.4.1"));
 }
 
+void clearCachedWifiBssid() {
+  hasCachedWifiBssid = false;
+  cachedWifiChannel = 0;
+  fastReconnectTried = false;
+  memset(cachedWifiBssid, 0, sizeof(cachedWifiBssid));
+}
+
+void beginWifiFastOrFull() {
+  if (hasCachedWifiBssid && cachedWifiChannel > 0 && !fastReconnectTried) {
+    fastReconnectTried = true;
+    WiFi.begin(activeWifiSsid(), activeWifiPass(), cachedWifiChannel, cachedWifiBssid, true);
+  } else {
+    WiFi.begin(activeWifiSsid(), activeWifiPass());
+  }
+}
+
 void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
   if (cfg.modeAman || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     return;
@@ -82,6 +98,7 @@ void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
   sleepModeActive = false;
   stopFinderSequenceCompletely();
   if (clearCredentials) {
+    clearCachedWifiBssid();
     cfg.wifiProvisioned = false;
     cfg.wifiSsid[0] = '\0';
     cfg.wifiPass[0] = '\0';
@@ -95,6 +112,7 @@ void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
 }
 
 void applyProvisionedWifiCredentials(const String& ssid, const String& pass) {
+  clearCachedWifiBssid();
   copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), ssid.c_str());
   copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), pass.c_str());
   cfg.wifiProvisioned = true;
@@ -122,8 +140,9 @@ void startWifiServices() {
   unsigned long now = millis();
   psCycleMs = now;
   wifiConnectedSinceMs = 0;
+  fastReconnectTried = false;
   WiFi.forceSleepWake();
-  delay(10);
+  delay(20);
   WiFi.persistent(false);
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
@@ -133,7 +152,7 @@ void startWifiServices() {
   WiFi.setSleepMode(WIFI_NONE_SLEEP);
   WiFi.hostname(buildDeviceHostname());
   WiFi.setAutoReconnect(true);
-  WiFi.begin(activeWifiSsid(), activeWifiPass());
+  beginWifiFastOrFull();
 
   lastWifiAttemptMs       = now;
   lastConnectedActivityMs = now;
@@ -273,6 +292,14 @@ void updateWifiStation(unsigned long now) {
       wifiWasConnected     = true;
       hotspotEverConnected = true;
       wifiConnectedSinceMs = now;
+      fastReconnectTried   = false;
+      const uint8_t* bssidPtr = WiFi.BSSID();
+      int32_t ch = WiFi.channel();
+      if (bssidPtr != nullptr && ch > 0) {
+        memcpy(cachedWifiBssid, bssidPtr, sizeof(cachedWifiBssid));
+        cachedWifiChannel = ch;
+        hasCachedWifiBssid = true;
+      }
       if (wifiModemSleepActive) {
         WiFi.setSleepMode(WIFI_NONE_SLEEP);
         wifiModemSleepActive = false;
@@ -458,12 +485,18 @@ void updateWifiStation(unsigned long now) {
   }
 
   if (forceReconnectNow || elapsedSince(now, lastWifiAttemptMs) >= reconnectIntervalMs) {
+    if (!forceReconnectNow && WiFi.status() == WL_IDLE_STATUS && elapsedSince(now, lastWifiAttemptMs) < (reconnectIntervalMs + 5000UL)) {
+      return; // Jangan potong paksa handshake WPA2/DHCP yang sedang berlangsung
+    }
+    if (forceReconnectNow) {
+      fastReconnectTried = false; // Baru bangun dari siklus sleep -> coba fast BSSID/channel dulu
+    }
     lastWifiAttemptMs = now;
     WiFi.disconnect(false);
     delay(40);
     applyStableWifiRadioConfig();
     WiFi.hostname(buildDeviceHostname());
-    WiFi.begin(activeWifiSsid(), activeWifiPass());
+    beginWifiFastOrFull();
   }
 }
 

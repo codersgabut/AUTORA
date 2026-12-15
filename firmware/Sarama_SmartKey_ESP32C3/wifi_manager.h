@@ -285,23 +285,6 @@ void updateWifiStation(unsigned long now) {
   bool connected = (WiFi.status() == WL_CONNECTED);
 
   if (connected) {
-    // Saat parkir & tidak ada klien WS aktif, aktifkan Modem-Sleep; saat Kontak ON, OTA, alarm, starter, Mode Bengkel, atau WS aktif matikan sleep agar respons instan (<15ms)
-    bool shouldModemSleep = !kontakOn &&
-      !starterOn &&
-      !starterPreDelayActive &&
-      dsPhase == DS_IDLE &&
-      !alarmTriggered &&
-      !bengkelModeActive &&
-      !otaUpdateAuthorized &&
-      !otaUploadSeen &&
-      (!wsServerRunning || webSocket.connectedClients() == 0);
-    if (shouldModemSleep && !wifiModemSleepActive) {
-      WiFi.setSleep(true);
-      wifiModemSleepActive = true;
-    } else if (!shouldModemSleep && wifiModemSleepActive) {
-      WiFi.setSleep(false);
-      wifiModemSleepActive = false;
-    }
     lastConnectedActivityMs    = now;
     disconnectStartedMs        = 0;
     failSafeTriggered          = false;
@@ -317,6 +300,11 @@ void updateWifiStation(unsigned long now) {
     if (!wifiWasConnected) {
       wifiWasConnected     = true;
       hotspotEverConnected = true;
+      wifiConnectedSinceMs = now;
+      if (wifiModemSleepActive) {
+        WiFi.setSleep(false);
+        wifiModemSleepActive = false;
+      }
       Serial.print(F("[WiFi] Terhubung! IP: "));
       Serial.println(WiFi.localIP());
       startMdnsService();
@@ -333,13 +321,34 @@ void updateWifiStation(unsigned long now) {
         forceBeepCount(2); // 2x beep pendek (abaikan silent mode) konfirmasi Hotspot HP terhubung
       }
       broadcastWsStatus();
+    } else {
+      // Jaga WiFi.setSleep(false) selama 30 detik pertama setelah tersambung agar UDP discovery (4210) & mDNS tidak di-drop DTIM Hotspot Android
+      bool graceElapsed = (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= 30000UL);
+      bool shouldModemSleep = graceElapsed &&
+        !kontakOn &&
+        !starterOn &&
+        !starterPreDelayActive &&
+        dsPhase == DS_IDLE &&
+        !alarmTriggered &&
+        !bengkelModeActive &&
+        !otaUpdateAuthorized &&
+        !otaUploadSeen &&
+        (!wsServerRunning || webSocket.connectedClients() == 0);
+      if (shouldModemSleep && !wifiModemSleepActive) {
+        WiFi.setSleep(true);
+        wifiModemSleepActive = true;
+      } else if (!shouldModemSleep && wifiModemSleepActive) {
+        WiFi.setSleep(false);
+        wifiModemSleepActive = false;
+      }
     }
     return;
   }
 
   if (wifiWasConnected) {
-    wifiWasConnected    = false;
-    disconnectStartedMs = now;
+    wifiWasConnected     = false;
+    wifiConnectedSinceMs = 0;
+    disconnectStartedMs  = now;
     wifiConnectBeepDone = false;
     autoStartReady      = false;
     autoRssiInit        = false;
@@ -443,11 +452,8 @@ void updateWifiStation(unsigned long now) {
     } else if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
     }
-    if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS && !wifiModemSleepActive) {
-      WiFi.setSleep(true);
-      wifiModemSleepActive = true;
-    }
-  } else if (wifiModemSleepActive) {
+  }
+  if (wifiModemSleepActive) {
     WiFi.setSleep(false);
     wifiModemSleepActive = false;
   }

@@ -66,6 +66,8 @@ static bool                  bleDisconnectAutoLockArmed = false;
 static unsigned long         bleDisconnectedAtMs = 0;
 bool                         otaUploadSeen = false;
 bool                         otaUpdateAuth = false;
+unsigned long                wifiConnectedSinceMs = 0;
+uint8_t                      currentCpuMhz = 160;
 
 bool     bleClientConnected    = false;
 bool     bleClientAuthed       = false;

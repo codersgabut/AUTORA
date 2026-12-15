@@ -179,6 +179,18 @@ void loop() {
   updateRf433Receiver(now);
   updateBleService(now);
 
+  // Optimasi OEM: turunkan CPU ke 80 MHz saat parkir diam (tetap mendukung penuh WiFi, BLE 5.0 & RF433) dan naik ke 160 MHz saat aktif
+  {
+    bool needFullCpu = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE) ||
+                       alarmTriggered || inSetupApMode || otaUpdateAuthorized || otaUploadSeen ||
+                       (rfLearnTarget != RF_LEARN_NONE) || (wsServerRunning && webSocket.connectedClients() > 0);
+    uint8_t targetMhz = needFullCpu ? 160 : 80;
+    if (currentCpuMhz != targetMhz) {
+      setCpuFrequencyMhz(targetMhz);
+      currentCpuMhz = targetMhz;
+    }
+  }
+
   // Perbarui pembacaan voltase aki setiap 2 detik + deteksi mesin hidup, kiprok overcharge (>14.8V) & aki lemah (<11.6V)
   static unsigned long lastBattReadMs = 0;
   if (elapsedSince(now, lastBattReadMs) >= 2000UL) {
