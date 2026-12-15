@@ -27,7 +27,8 @@ inline void armCarBuzCutoff(int durasiOn) {
 
 void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false) {
   if (jumlah <= 0 || durasiOn <= 0) return;
-  if ((!force && cfg.modeSilent) || alarmPintuAktif) return;
+  bool hijackAlarmActive = (hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE);
+  if ((!force && cfg.modeSilent) || alarmPintuAktif || hijackAlarmActive) return;
   sirineManualAktif = false;
   disarmCarBuzCutoff();
   buzSisaBip     = jumlah;
@@ -75,6 +76,7 @@ void updateBuzzer() {
         alarmPintuStartedMs != 0 && elapsedSince(now, alarmPintuStartedMs) >= ALARM_MAX_DURATION_MS) {
       alarmPintuAktif     = false;
       alarmPintuStartedMs = 0;
+      sirineManualAktif   = false;
       buzSedangNyala      = false;
       setRelayPin(PIN_BUZZER, false);
       if (!hazardAktif) {
@@ -261,6 +263,7 @@ void resetAntiBegalState(bool stopSirenAndHazard = true) {
   hijackOverrideFirstMs       = 0;
   if (stopSirenAndHazard && wasAlarmStage && !alarmPintuAktif) {
     disarmCarBuzCutoff();
+    buzSisaBip     = 0;
     buzSedangNyala = false;
     setRelayPin(PIN_BUZZER, false);
     if (!hazardAktif) {
@@ -585,7 +588,7 @@ void aksiCrankSaja() {
   broadcastStatusAll();
 }
 
-void aksiMatikanMesin(bool autoUnlockPintu) {
+void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep = false) {
   bool sebelumnyaHidup  = mesinHidup;
   bool sebelumnyaKontak = kontakHidup;
   manualCrankActive     = false;
@@ -608,11 +611,13 @@ void aksiMatikanMesin(bool autoUnlockPintu) {
   setRelayPin(PIN_STARTER, false);
   syncHiddenImmoCutoff();
   (void)sebelumnyaKontak;
-  bip(1, 200, 0);
 
   if (sebelumnyaHidup && autoUnlockPintu) {
     aksiBukaPintu();
   } else {
+    if (!skipBeep) {
+      bip(1, 200, 0);
+    }
     broadcastStatusAll();
   }
 }
@@ -730,7 +735,7 @@ void eksekusiPerintah(String cmd) {
     if (kontakHidup || mesinHidup || acHidup || startState != START_IDLE) {
       int8_t savedClient = wsActiveReplyClient;
       wsActiveReplyClient = -1;
-      aksiMatikanMesin(false);
+      aksiMatikanMesin(false, true);
       wsActiveReplyClient = savedClient;
     }
     aksiKunciPintu();

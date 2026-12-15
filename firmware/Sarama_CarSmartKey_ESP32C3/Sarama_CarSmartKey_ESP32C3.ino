@@ -223,7 +223,7 @@ void loop() {
       bip(1, 350, 0);
     } else if (wifiTerhubung && !wifiTerhubungPrev) {
       startCarMdnsService();
-      bip(3, 120, 120);
+      bip(2, 80, 80);
     }
     wifiTerhubungPrev = wifiTerhubung;
   }

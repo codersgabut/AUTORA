@@ -89,7 +89,7 @@ inline void recordStarterCrankAttempt(unsigned long now) {
   }
 }
 
-void actionKontakOff() {
+void actionKontakOff(bool skipBeep = false) {
   stopFinderSequenceCompletely();
   if (!kontakOn && dsPhase == DS_IDLE && !starterOn && !starterPreDelayActive) {
     // Sudah OFF — perintah ke-2 diblokir/ditolak
@@ -118,7 +118,7 @@ void actionKontakOff() {
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
   setRelay(PIN_RELAY_KONTAK, false);
-  queueBeep(1);
+  if (!skipBeep) queueBeep(1);
   broadcastWsStatus();
 }
 
@@ -299,7 +299,7 @@ void wakeFromPowerSaveSleep() {
     // Cegah timer failsafe 10 detik mengunci ulang sebelum pengguna menyalakan Hotspot HP
     failSafeTriggered = true;
   }
-  forceLongBeepCount(1); // 1x beep panjang paksa (450 ms) tanda WiFi menyala kembali dari Mode Hemat Daya
+  forceBeepCount(2); // 2x beep pendek paksa tanda WiFi menyala kembali dari Mode Hemat Daya
   broadcastWsStatus();
 }
 
@@ -400,7 +400,7 @@ void actionAutoStartOn() {
   autoDeadbandTicks = 0;
   autoRssiInit = false;
   autoStartReady = (!kontakOn && !cfg.modeAman && WiFi.status() == WL_CONNECTED);
-  queueBeep(1);
+  queueBeep(2);
   saveConfig();
   broadcastWsStatus();
 }
@@ -441,7 +441,7 @@ void actionModeSenyap() {
     return;
   }
   cfg.silentMode = true;
-  forceBeepCount(1);
+  // Mode Senyap ON: hening (konsisten OEM & Mobil)
   saveConfig();
   broadcastWsStatus();
 }
@@ -453,7 +453,7 @@ void actionRemotOn() {
     return;
   }
   cfg.remoteFisikOn = true;
-  queueBeep(1);
+  queueBeep(2);
   saveConfig();
   broadcastWsStatus();
 }
@@ -477,7 +477,7 @@ void actionGetarOn() {
     return;
   }
   cfg.vibrationSensorOn = true;
-  queueBeep(1);
+  queueBeep(2);
   saveConfig();
   broadcastWsStatus();
 }

@@ -82,7 +82,7 @@ internal val usageGuideSteps = listOf(
             "Kunci Otomatis 45 Detik: jika motor sudah dibuka ke Mode Normal namun kontak tidak dinyalakan selama 45 detik, sistem otomatis mengunci kembali ke Mode Aman.",
             "Mode Aman mengunci starter serta melindungi kunci kontak fisik dan getaran bodi dengan sirine alarm saat motor ditinggal parkir.",
             "Mode Hemat Daya: aktif lewat tombol Hemat Daya di kokpit, tahan Tombol 1 Remote Fisik 2–3 detik saat kontak mati, atau otomatis setelah 12 jam parkir. Syarat keamanan: minimal 1 tombol Remote Fisik wajib sudah terdaftar agar motor selalu dapat dibangunkan kembali.",
-            "Bangun dari Mode Hemat Daya: tahan Tombol 2 Remote Fisik 2–3 detik hingga terdengar 1x bunyi panjang agar koneksi HP aktif kembali."
+            "Bangun dari Mode Hemat Daya: tahan Tombol 2 Remote Fisik 2–3 detik hingga terdengar 2x bunyi pendek agar koneksi HP aktif kembali."
         )
     )
 )

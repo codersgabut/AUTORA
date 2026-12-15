@@ -349,7 +349,7 @@ void updateTimersAndSafety(unsigned long now) {
     warmupEndAtMs = 0;
     Serial.println(F("[WARMUP] Waktu pemanasan selesai -> mematikan mesin secara otomatis."));
     if (kontakOn && !physicalKeyOwnsKontak) {
-      actionKontakOff();
+      actionKontakOff(true);
       forceBeepCount(2);
     } else {
       broadcastWsStatus();
@@ -547,7 +547,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
                 Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
                 Serial.print(currentRssi);
                 Serial.println(F(" dBm)!"));
-                forceBeepCount(3); // 3x beep peringatan akses ditolak
+                forceFastBeepCount(3, 60UL, 60UL); // 3x beep cepat peringatan akses ditolak
               }
             }
           }
@@ -605,11 +605,11 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           }
           Serial.println(F("[SMARTKEY_STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
           starterClickCount = 0;
-          forceBeepCount(2);
+          forceFastBeepCount(3, 60UL, 60UL);
         } else if (isStarterInCooldown(now)) {
           Serial.println(F("[SMARTKEY_STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
           starterClickCount = 0;
-          forceBeepCount(2);
+          forceFastBeepCount(3, 60UL, 60UL);
         } else {
           Serial.println(engineStartedInCycle
             ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
@@ -833,7 +833,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           vibWarnAwayAtMs = now;
           Serial.println(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 2x beep peringatan (siaga Full Alarm 10 dtk)."));
           cancelFinderSequence();
-          forceBeepCount(2);
+          forceFastBeepCount(3, 70UL, 70UL);
         } else {
           // Tahap 2 (Full Alarm): Digoyang lagi dalam 10 detik -> Sirine Alarm 10 dtk penuh & Tamper Telemetry
           vibWarnAwayAtMs = 0;

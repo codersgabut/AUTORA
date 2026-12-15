@@ -400,7 +400,7 @@ void calibrateStarterA0Baseline() {
   Serial.println(F("ms"));
 }
 
-void triggerBeepPulse(uint8_t count, unsigned long onDurationMs, bool forceSound, bool preserveFinder = false) {
+void triggerBeepPulse(uint8_t count, unsigned long onDurationMs, bool forceSound, bool preserveFinder = false, unsigned long gapDurationMs = BEEP_GAP_MS) {
   if (count == 0 || onDurationMs == 0) return;
   if (!forceSound && cfg.silentMode) return;
   if (!preserveFinder) {
@@ -411,6 +411,7 @@ void triggerBeepPulse(uint8_t count, unsigned long onDurationMs, bool forceSound
   hotspotWarnPulse = false;
   unsigned long now = millis();
   activeBeepOnMs = (onDurationMs > BEEP_LONG_ON_MS) ? BEEP_LONG_ON_MS : onDurationMs;
+  activeBeepGapMs = (gapDurationMs < 40UL) ? 40UL : ((gapDurationMs > BEEP_LONG_ON_MS) ? BEEP_LONG_ON_MS : gapDurationMs);
   if (beepIsHigh) {
     setRelay(PIN_RELAY_BEEP, false);
     beepIsHigh = false;
@@ -428,6 +429,7 @@ void triggerBeepPulse(uint8_t count, unsigned long onDurationMs, bool forceSound
 void queueBeep(uint8_t count)          { triggerBeepPulse(count, BEEP_ON_MS, false, false); }
 void forceBeepCount(uint8_t count)     { triggerBeepPulse(count, BEEP_ON_MS, true, false); }
 void forceLongBeepCount(uint8_t count) { triggerBeepPulse(count, BEEP_LONG_ON_MS, true, false); }
+void forceFastBeepCount(uint8_t count, unsigned long onMs = 70UL, unsigned long gapMs = 70UL) { triggerBeepPulse(count, onMs, true, false, gapMs); }
 
 void startFinderBeepSequence() {
   finderSequenceActive = true;
@@ -442,6 +444,7 @@ void updateBeepTimer(unsigned long now) {
       disarmBeepHardwareCutoff();
       beepIsHigh = false;
       activeBeepOnMs = BEEP_ON_MS;
+      activeBeepGapMs = BEEP_GAP_MS;
     }
     if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
       // Failsafe keras: pastikan pin buzzer selalu OFF saat idle agar mustahil nyangkut bunyi panjang
@@ -473,6 +476,7 @@ void updateBeepTimer(unsigned long now) {
       beepRemaining--;
       if (beepRemaining == 0) {
         activeBeepOnMs = BEEP_ON_MS;
+        activeBeepGapMs = BEEP_GAP_MS;
         if (finderBurstsLeft > 0 && !alarmTriggered) {
           finderWaitingGap = true;
           finderGapStartMs = now;
@@ -481,7 +485,7 @@ void updateBeepTimer(unsigned long now) {
         }
       }
     }
-  } else if (elapsedSince(now, beepTimerMs) >= BEEP_GAP_MS) {
+  } else if (elapsedSince(now, beepTimerMs) >= activeBeepGapMs) {
     beepIsHigh = true;
     beepTimerMs = now;
     setRelay(PIN_RELAY_BEEP, true);
