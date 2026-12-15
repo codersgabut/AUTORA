@@ -644,7 +644,7 @@ fun SettingsHubScreen(
                                     title = if (isCar) "Nyalakan Mobil via Sidik Jari" else "Nyalakan Motor via Sidik Jari",
                                     subtitle = when {
                                         canUseFingerprintForMotor ->
-                                            "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} dengan sidik jari • tombol Kontak ON, Starter, Langsung Hidup, & Pemanas Mesin otomatis disembunyikan saat mesin mati"
+                                            "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol pengapian disembunyikan saat mesin mati"
                                         settings.fingerprintMotorControlEnabled ->
                                             "Sensor sidik jari HP nonaktif — matikan saklar ini atau daftarkan ulang sidik jari di Pengaturan HP"
                                         else ->
@@ -712,7 +712,7 @@ fun SettingsHubScreen(
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 SettingsSwitchRow(
                                     title = "Peringatan Mode Aman",
-                                    subtitle = "Sirine bawaan saat kontak dipaksa ON di Mode Aman",
+                                    subtitle = "Sirene bawaan saat kontak dipaksa ON di Mode Aman",
                                     icon = Icons.Filled.NotificationsActive,
                                     iconTint = warningTint,
                                     checked = settings.alarmNotificationEnabled,

@@ -633,6 +633,8 @@ private fun MotorProfileCard(
                         Text("Sedang Aktif", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
+                    val isCarItem = motor.category.equals("Mobil", ignoreCase = true) ||
+                        com.sarama.motor.data.VehicleMode.isCarSerial(motor.serialNumber)
                     Button(
                         onClick = onSelect,
                         shape = RoundedCornerShape(14.dp),
@@ -642,13 +644,11 @@ private fun MotorProfileCard(
                             .minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.TwoWheeler,
+                            imageVector = if (isCarItem) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        val isCarItem = motor.category.equals("Mobil", ignoreCase = true) ||
-                            com.sarama.motor.data.VehicleMode.isCarSerial(motor.serialNumber)
                         Text(
                             if (isCarItem) "Pakai Mobil" else "Pakai Motor",
                             style = MaterialTheme.typography.labelMedium,

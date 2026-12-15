@@ -471,7 +471,7 @@ internal fun WifiProvisioningDialog(
                     }
                 } else {
                     Text(
-                        text = "1. Sambungkan WiFi HP ke \"$setupSsidLabel\" menggunakan sandi yang tertera pada stiker perangkat, lalu ketuk Cek Perangkat agar Kode Perangkat terisi otomatis. Mode Pengaturan Awal otomatis menutup jika tidak digunakan selama 10 menit.",
+                        text = "1. Sambungkan WiFi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -527,7 +527,7 @@ internal fun WifiProvisioningDialog(
                     }
 
                     Text(
-                        text = "2. Kode Perangkat terisi otomatis setelah dicek (Anda bisa menggantinya sesuai keinginan), lalu isi Hotspot HP Anda:",
+                        text = "2. Periksa Kode Perangkat, lalu isi Hotspot HP (2,4 GHz • WPA2):",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -537,7 +537,7 @@ internal fun WifiProvisioningDialog(
                         onValueChange = { raw ->
                             serialInput = raw.filter { it.isLetterOrDigit() }.uppercase().take(20)
                         },
-                        label = { Text("Kode Perangkat (Otomatis / Bisa Diubah)") },
+                        label = { Text("Kode Perangkat (Serial)") },
                         placeholder = {
                             val hint = provisionState.detectedApInfo?.serialHint.orEmpty()
                             Text(if (hint.isNotBlank()) "Petunjuk: $hint" else "Ketuk Cek Perangkat atau isi 6-20 karakter")
@@ -609,7 +609,7 @@ internal fun WifiProvisioningDialog(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                     Text(
-                        text = "Atur Ulang Koneksi (Ganti HP / Hotspot)",
+                        text = "Ganti HP / Hotspot",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -617,6 +617,14 @@ internal fun WifiProvisioningDialog(
                     OutlinedButton(
                         onClick = { showResetConfirm = true },
                         enabled = canResetWifiFromApp && !busy,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (canResetWifiFromApp && !busy) errTint.copy(alpha = 0.65f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        ),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = errTint
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -624,13 +632,13 @@ internal fun WifiProvisioningDialog(
                             .testTag("btn_reset_wifi_to_setup_ap")
                     ) {
                         if (provisionState.isResettingWifi) {
-                            CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp, color = errTint)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Mengatur Ulang Koneksi...")
+                            Text("Mengatur Ulang...", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         } else {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Atur Ulang ke Mode Pengaturan Awal")
+                            Text("Atur Ulang Koneksi", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                     val resetRequirementHint = when {
@@ -638,7 +646,7 @@ internal fun WifiProvisioningDialog(
                         isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot HP (bukan Bluetooth saja)."
                         isModeAman -> "Buka Mode Normal terlebih dahulu agar tombol Atur Ulang aktif."
                         isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu agar tombol Atur Ulang aktif."
-                        else -> "Menghapus pengaturan Hotspot lama agar perangkat $vehicleLower kembali memancarkan \"$setupSsidLabel\"."
+                        else -> "Menghapus Hotspot lama agar perangkat kembali memancarkan \"$setupSsidLabel\" (otomatis tutup 10 menit)."
                     }
                     Text(
                         text = resetRequirementHint,
@@ -647,9 +655,9 @@ internal fun WifiProvisioningDialog(
                     )
                     Text(
                         text = if (isCarMode) {
-                            "Jika HP lama sudah tidak terhubung, Anda juga dapat mengatur ulang lewat perangkat mobil saat Mode Normal dan kontak mati agar jaringan \"$setupSsidLabel\" aktif kembali."
+                            "Jika HP lama tidak tersedia, atur ulang lewat perangkat mobil saat Mode Normal & kontak mati."
                         } else {
-                            "Jika HP lama tidak tersedia, atur ulang lewat Tombol 4 Remote Fisik: pastikan motor di Mode Normal dan kontak mati, lalu tekan Tombol 4 sebanyak 3x cepat (tanpa bunyi) + tekan dan tahan tombol ke-4 (±2,5 detik) hingga terdengar 4x bunyi pendek. Setelah itu jaringan \"$setupSsidLabel\" akan aktif kembali."
+                            "Tanpa HP lama: pastikan Mode Normal & kontak mati, tekan Tombol 4 Remote 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga 4x bunyi pendek."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

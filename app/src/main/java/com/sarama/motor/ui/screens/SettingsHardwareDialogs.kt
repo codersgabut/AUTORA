@@ -116,18 +116,24 @@ internal fun RfRemotePairingDialog(
                 tint = if (snap.learningSlot in 1..4) warningTint else MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Daftarkan 4 Tombol Remote") },
+        title = {
+            Text(
+                text = "Remote Fisik 4 Tombol",
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
         text = {
             val allPrereqsReady = isModuleConnected && !effectiveModeAman && !effectiveKontakOn && snap.remoteOn
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(bottom = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Rekam 4 tombol remote fisik langsung ke perangkat $vehicleLower (otomatis berhenti dalam 15 detik).",
+                    text = "Rekam 4 tombol remote fisik langsung ke perangkat $vehicleLower (otomatis berhenti 15 detik).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -142,7 +148,7 @@ internal fun RfRemotePairingDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val slotTitle = when (snap.learningSlot) {
@@ -212,8 +218,8 @@ internal fun RfRemotePairingDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         RfLearnSlotRow(
                             slotNumber = 1,
@@ -253,7 +259,7 @@ internal fun RfRemotePairingDialog(
                             subtitle = if (isCarMode) {
                                 "Kunci sentral cepat atau bunyikan penanda mobil"
                             } else {
-                                "Bunyikan sirine penanda posisi motor di parkiran"
+                                "Bunyikan sirene penanda posisi motor di parkiran"
                             },
                             isRecorded = snap.codeFinderBeep > 0L,
                             isLearningThis = snap.learningSlot == 3,
@@ -295,12 +301,16 @@ internal fun RfRemotePairingDialog(
                     if (!confirmClearAll) {
                         OutlinedButton(
                             onClick = { confirmClearAll = true },
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("btn_rf_clear_prompt")
                         ) {
-                            Text("Hapus Semua Kode Remote", color = MaterialTheme.colorScheme.error)
+                            Text("Hapus Semua Kode Remote")
                         }
                     } else {
                         Row(
@@ -470,28 +480,28 @@ private val StarterBrandPresets = listOf(
     StarterBrandPreset(
         id = "yamaha_smg",
         label = "Yamaha SMG",
-        caption = "0,5s • Pompa 3,5s",
+        caption = "0,5 dtk • Pompa 3,5 dtk",
         crankMs = 500,
         pumpDelayMs = 3500
     ),
     StarterBrandPreset(
         id = "honda_acg",
         label = "Honda ACG",
-        caption = "0,7s • Pompa 2,5s",
+        caption = "0,7 dtk • Pompa 2,5 dtk",
         crankMs = 700,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "yamaha",
         label = "Injeksi Umum",
-        caption = "1,0s • Pompa 2,5s",
+        caption = "1,0 dtk • Pompa 2,5 dtk",
         crankMs = 1000,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "karbu",
         label = "Karburator",
-        caption = "1,3s • Tanpa Jeda",
+        caption = "1,3 dtk • Tanpa Jeda",
         crankMs = 1300,
         pumpDelayMs = 0
     )
@@ -501,28 +511,28 @@ private val CarStarterPresets = listOf(
     StarterBrandPreset(
         id = "car_efi_fast",
         label = "Mobil Injeksi",
-        caption = "1,0s • Pompa 2,5s",
+        caption = "1,0 dtk • Pompa 2,5 dtk",
         crankMs = 1000,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "car_mpv_suv",
         label = "MPV / SUV",
-        caption = "1,2s • Pompa 3,0s",
+        caption = "1,2 dtk • Pompa 3,0 dtk",
         crankMs = 1200,
         pumpDelayMs = 3000
     ),
     StarterBrandPreset(
         id = "car_diesel",
         label = "Diesel / Glow",
-        caption = "1,5s • Pompa 4,0s",
+        caption = "1,5 dtk • Pompa 4,0 dtk",
         crankMs = 1500,
         pumpDelayMs = 4000
     ),
     StarterBrandPreset(
         id = "car_direct",
         label = "Starter Langsung",
-        caption = "1,2s • Tanpa Jeda",
+        caption = "1,2 dtk • Tanpa Jeda",
         crankMs = 1200,
         pumpDelayMs = 0
     )

@@ -243,6 +243,7 @@ fun IpNetworkScreen(
             item(key = "network_header") {
                 SaramaSurfaceCard(
                     highlighted = uiState.isModuleConnected,
+                    highlightAccent = if (uiState.isModuleConnected) onlineTint else null,
                     contentPadding = 14.dp,
                     contentSpacing = 10.dp
                 ) {
@@ -285,13 +286,22 @@ fun IpNetworkScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(
-                            onClick = onRefreshNetwork,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("btn_refresh_wifi_info")
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                            shape = CircleShape
                         ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "Segarkan")
+                            IconButton(
+                                onClick = onRefreshNetwork,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("btn_refresh_wifi_info")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = "Segarkan",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
 
@@ -368,6 +378,14 @@ fun IpNetworkScreen(
                         FilledTonalButton(
                             onClick = onQuickReconnect,
                             enabled = !uiState.isQuickReconnecting,
+                            colors = if (uiState.isModuleConnected) {
+                                ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            } else {
+                                ButtonDefaults.filledTonalButtonColors()
+                            },
                             shape = RoundedCornerShape(14.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier
@@ -382,7 +400,7 @@ fun IpNetworkScreen(
                             }
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Sambung Cepat",
+                                text = if (uiState.isModuleConnected) "Sambung Ulang" else "Sambung Cepat",
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 softWrap = false,
@@ -411,7 +429,11 @@ fun IpNetworkScreen(
                     ) {
                         RadarPulseBadge(
                             isScanning = uiState.scanState.isScanning,
-                            accent = MaterialTheme.colorScheme.primary
+                            accent = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
+                                onlineTint
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -421,9 +443,17 @@ fun IpNetworkScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Otomatis menemukan perangkat $vehicleLower di Hotspot HP Anda dan langsung menyimpannya.",
+                                text = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
+                                    "Perangkat $vehicleLower sudah terhubung dan aktif."
+                                } else {
+                                    "Otomatis menemukan perangkat $vehicleLower di Hotspot HP Anda dan langsung menyimpannya."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
+                                    onlineTint
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
                     }
@@ -440,17 +470,19 @@ fun IpNetworkScreen(
                         )
                     }
 
-                    uiState.scanState.statusNote?.let { note ->
+                    val scanNote = uiState.scanState.statusNote
+                    val showScanNote = scanNote != null &&
+                        (!uiState.isModuleConnected || uiState.scanState.isScanning || uiState.scanState.autoSavedIp != null)
+                    if (showScanNote) {
                         Text(
-                            text = note,
-                            fontFamily = JetBrainsMonoFamily,
-                            style = MaterialTheme.typography.labelSmall,
+                            text = scanNote,
+                            style = MaterialTheme.typography.bodySmall,
                             color = if (uiState.scanState.autoSavedIp != null) {
-                                MaterialTheme.colorScheme.primary
+                                onlineTint
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            fontWeight = if (uiState.scanState.autoSavedIp != null) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (uiState.scanState.autoSavedIp != null) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -471,6 +503,22 @@ fun IpNetworkScreen(
                             Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Hentikan Pencarian")
+                        }
+                    } else if (uiState.isModuleConnected) {
+                        OutlinedButton(
+                            onClick = {
+                                val port = portInput.toIntOrNull()?.coerceIn(1, 65535) ?: 80
+                                onAutoScanAndSave("", port)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 46.dp)
+                                .testTag("btn_auto_scan_and_save")
+                        ) {
+                            Icon(Icons.Filled.Radar, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Pindai Ulang $vehicleLabel")
                         }
                     } else {
                         Button(
@@ -588,11 +636,11 @@ fun IpNetworkScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchRow(
-                        title = "Pencarian Otomatis Latar Belakang",
+                        title = "Pindai Latar Belakang",
                         subtitle = if (settings.backgroundDiscoveryEnabled && bgState.isRunning) {
                             bgState.statusText
                         } else {
-                            "Tetap mencari perangkat $vehicleLower secara otomatis saat aplikasi aktif"
+                            "Tetap mencari perangkat $vehicleLower secara otomatis saat Hotspot aktif"
                         },
                         icon = Icons.Filled.Radar,
                         iconTint = if (settings.backgroundDiscoveryEnabled) bgStatusColor else infoTint,

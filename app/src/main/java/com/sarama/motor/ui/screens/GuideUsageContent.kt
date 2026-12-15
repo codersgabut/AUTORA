@@ -78,7 +78,7 @@ internal val usageGuideSteps = listOf(
         summary = "Atur ulang koneksi dari Aplikasi/Remote, kunci otomatis 45 detik & hemat aki",
         icon = Icons.Filled.BatterySaver,
         points = listOf(
-            "Ganti HP / Ganti Hotspot (2 Cara): saat HP lama masih terhubung lewat Hotspot HP (Mode Normal & kontak mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang ke Mode Pengaturan Awal. Jika HP lama tidak tersedia, tekan Tombol 4 Remote Fisik 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga terdengar 4x bunyi pendek agar \"SmartKey_Setup_XXXX\" aktif kembali.",
+            "Ganti HP / Ganti Hotspot (2 Cara): saat HP lama masih terhubung lewat Hotspot HP (Mode Normal & kontak mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi. Jika HP lama tidak tersedia, tekan Tombol 4 Remote Fisik 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga terdengar 4x bunyi pendek agar \"SmartKey_Setup_XXXX\" aktif kembali.",
             "Kunci Otomatis 45 Detik: jika motor sudah dibuka ke Mode Normal namun kontak tidak dinyalakan selama 45 detik, sistem otomatis mengunci kembali ke Mode Aman.",
             "Mode Aman mengunci starter serta melindungi kunci kontak fisik dan getaran bodi dengan sirine alarm saat motor ditinggal parkir.",
             "Mode Hemat Daya: aktif lewat tombol Hemat Daya di kokpit, tahan Tombol 1 Remote Fisik 2–3 detik saat kontak mati, atau otomatis setelah 12 jam parkir. Syarat keamanan: minimal 1 tombol Remote Fisik wajib sudah terdaftar agar motor selalu dapat dibangunkan kembali.",
@@ -143,7 +143,7 @@ internal val carUsageGuideSteps = listOf(
         summary = "Atur ulang koneksi dari aplikasi, proteksi kabin aktif & hemat aki mobil",
         icon = Icons.Filled.BatterySaver,
         points = listOf(
-            "Ganti HP / Ganti Hotspot: saat mobil terhubung lewat Hotspot HP (Mode Normal & mesin mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang ke Mode Pengaturan Awal agar jaringan \"CarSmartKey_Setup_XXXX\" aktif kembali.",
+            "Ganti HP / Ganti Hotspot: saat mobil terhubung lewat Hotspot HP (Mode Normal & mesin mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi agar jaringan \"CarSmartKey_Setup_XXXX\" aktif kembali.",
             "Mode Aman mengaktifkan alarm terhadap pembukaan pintu paksa, injakan rem, maupun getaran bodi saat mobil ditinggal parkir.",
             "Proteksi Alternator Otomatis memutus starter seketika begitu mesin terdeteksi menyala, serta melindungi dinamo starter dengan jeda pendinginan otomatis.",
             "Mode Hemat Daya menjaga konsumsi arus aki 12V tetap minimal saat mobil diparkir dalam waktu lama."

@@ -865,9 +865,14 @@ fun SerialScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
+                    val bannerTint = MaterialTheme.colorScheme.tertiary
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        color = bannerTint.copy(alpha = if (isDarkSerial) 0.14f else 0.10f),
                         shape = RoundedCornerShape(20.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = 1.dp,
+                            color = bannerTint.copy(alpha = if (isDarkSerial) 0.35f else 0.30f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -880,12 +885,12 @@ fun SerialScreen(
                             Icon(
                                 imageVector = Icons.Filled.Lock,
                                 contentDescription = "Informasi keamanan kode perangkat",
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                                tint = bannerTint
                             )
                             Text(
                                 text = "Kode Perangkat adalah kunci akses $vehicleLower Anda. Pastikan sesuai dengan stiker perangkat agar aplikasi dapat terhubung. Kode tersimpan dikunci agar tidak bisa disalin orang lain.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -942,7 +947,7 @@ fun SerialScreen(
                             OutlinedTextField(
                                 value = serialInput,
                                 onValueChange = { serialInput = it.filter { ch -> ch.isLetterOrDigit() }.uppercase().take(20) },
-                                label = { Text(if (hasSavedSerial) "Ganti Kode Perangkat Baru" else "Kode Perangkat") },
+                                label = { Text(if (hasSavedSerial) "Kode Perangkat Baru" else "Kode Perangkat") },
                                 placeholder = { Text(if (hasSavedSerial) "Ketik kode baru jika ingin mengganti" else "Minimal 6 huruf/angka") },
                                 supportingText = {
                                     val len = serialInput.trim().length

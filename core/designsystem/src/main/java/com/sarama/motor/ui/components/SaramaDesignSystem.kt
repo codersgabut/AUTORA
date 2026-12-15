@@ -193,6 +193,7 @@ fun SaramaSurfaceCard(
     modifier: Modifier = Modifier,
     shape: Shape = SaramaDesignTokens.CardShape,
     highlighted: Boolean = false,
+    highlightAccent: Color? = null,
     transparentInLightMode: Boolean = false,
     contentPadding: Dp = 16.dp,
     contentSpacing: Dp = 12.dp,
@@ -201,8 +202,11 @@ fun SaramaSurfaceCard(
     val isDark = isCockpitDarkTheme()
     val hasCustomBg = LocalHasCustomBackground.current
     val useTransparentLight = !isDark && transparentInLightMode
+    val resolvedAccent = highlightAccent ?: MaterialTheme.colorScheme.primary
     val containerColor = when {
         useTransparentLight -> Color.Transparent
+        highlighted && highlightAccent != null && isDark -> highlightAccent.copy(alpha = if (hasCustomBg) 0.14f else 0.11f)
+        highlighted && highlightAccent != null -> highlightAccent.copy(alpha = 0.08f)
         highlighted && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.42f else 0.36f)
         hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
         hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
@@ -213,7 +217,7 @@ fun SaramaSurfaceCard(
         null
     } else {
         val borderColor = when {
-            highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.60f)
+            highlighted -> resolvedAccent.copy(alpha = if (isDark) 0.50f else 0.55f)
             hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
             hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
@@ -225,6 +229,7 @@ fun SaramaSurfaceCard(
     Surface(
         shape = shape,
         color = containerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
         shadowElevation = 0.dp,
         border = borderStroke,
