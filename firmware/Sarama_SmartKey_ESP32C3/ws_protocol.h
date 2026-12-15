@@ -134,7 +134,7 @@ bool checkHttpNotLocked() {
   unsigned long now = millis();
   if (isAuthLocked(now)) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(429, F("text/plain"), F("Terlalu banyak percobaan Serial salah. Tunggu 20 detik."));
+    server.send(429, F("text/plain"), F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik."));
     return false;
   }
   return true;
@@ -238,7 +238,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   unsigned long now = millis();
   if (isAuthLocked(now)) {
     if (fromWebSocket) {
-      String errPayload = F("{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Terlalu banyak percobaan Serial salah. Tunggu 20 detik.\"}");
+      String errPayload = F("{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}");
       webSocket.sendTXT(wsClientNum, errPayload);
       if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
         wsClientVerified[wsClientNum] = false;
@@ -284,7 +284,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     recordAuthFailure(now);
     wsClientVerified[wsClientNum] = false;
     wsClientSessionAuthed[wsClientNum] = false;
-    String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi tantangan keamanan gagal.\"}");
+    String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
     webSocket.sendTXT(wsClientNum, errPayload);
     webSocket.disconnect(wsClientNum);
     return false;
@@ -309,7 +309,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
           wsClientVerified[wsClientNum] = false;
           wsClientSessionAuthed[wsClientNum] = false;
         }
-        String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Serial Number modul wajib valid.\"}");
+        String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Kode Perangkat tidak valid.\"}");
         webSocket.sendTXT(wsClientNum, errPayload);
         webSocket.disconnect(wsClientNum);
       }
@@ -432,7 +432,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     }
     if (cfg.rfNormal == 0) {
       if (fromWebSocket) {
-        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote RF belum terpasang — Mode Hemat Daya dinonaktifkan.\"}");
+        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
         webSocket.sendTXT(wsClientNum, errPayload);
       }
       return false;
@@ -460,7 +460,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   }
 
   if (fromWebSocket) {
-    String errPayload = F("{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenal\"}");
+    String errPayload = F("{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
     webSocket.sendTXT(wsClientNum, errPayload);
   }
   return false;
@@ -529,7 +529,7 @@ void updatePeriodicWsTelemetry(unsigned long now) {
     if (!wsClientVerified[i] && wsClientConnectedMs[i] > 0 &&
         (elapsedSince(now, wsClientConnectedMs[i]) >= WS_AUTH_TIMEOUT_MS)) {
       wsClientConnectedMs[i] = 0;
-      String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Timeout verifikasi Serial.\"}");
+      String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
       webSocket.sendTXT(i, errPayload);
       webSocket.disconnect(i);
     }

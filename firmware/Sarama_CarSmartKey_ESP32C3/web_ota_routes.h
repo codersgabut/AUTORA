@@ -190,7 +190,7 @@ void handleCarResetWifi() {
   if (!checkCarHttpAllowed(false)) return;
   if (cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) {
     server.sendHeader("Connection", "close");
-    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Buka Mode Normal serta matikan kontak dan mesin mobil terlebih dahulu sebelum mengatur ulang Hotspot.\"}");
+    server.send(409, "application/json", "{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman serta matikan kontak dan mesin mobil terlebih dahulu sebelum mengatur ulang Hotspot.\"}");
     return;
   }
   cfg.ssid[0] = '\0';
@@ -312,7 +312,7 @@ void handleCarRfLearn() {
     default:
       rfLearnSlot = RF_LEARN_NONE;
       server.sendHeader("Connection", "close");
-      server.send(400, "text/plain", "Slot remote harus 1..4.");
+      server.send(400, "text/plain", "Slot remote harus antara 1 hingga 4.");
       return;
   }
   if (!startCarRfLearnSlot(targetSlot)) {
@@ -376,7 +376,7 @@ void handleCarOtaUploadChunk() {
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
+      otaErrorMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (mesinHidup || kontakHidup || startState != START_IDLE) {
@@ -390,7 +390,7 @@ void handleCarOtaUploadChunk() {
     expectedMd5.trim();
     expectedMd5.toLowerCase();
     if (!isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Verifikasi keamanan MD5 file pembaruan wajib valid (32-hex).";
+      otaErrorMessage = "Verifikasi keamanan file pembaruan tidak valid.";
       return;
     }
 

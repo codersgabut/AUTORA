@@ -32,7 +32,7 @@ void handleHandshake() {
 inline bool rejectIfInSetupApMode() {
   if (!inSetupApMode) return false;
   server.sendHeader(F("Connection"), F("close"));
-  server.send(409, F("text/plain"), F("Modul sedang dalam Mode Setup WiFi (192.168.4.1). Atur Hotspot terlebih dahulu."));
+  server.send(409, F("text/plain"), F("Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu."));
   return true;
 }
 
@@ -98,7 +98,7 @@ void handleSleep() {
   }
   if (cfg.rfNormal == 0) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum didaftarkan. Daftarkan tombol Buka Kunci terlebih dahulu agar perangkat dapat dibangunkan dari Mode Hemat Daya.\"}"));
     return;
   }
   if (!cfg.modeAman) {
@@ -235,7 +235,7 @@ void handleOtaUploadChunk() {
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
+      otaErrorMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
@@ -416,7 +416,7 @@ void handleRfLearnWeb() {
   if (cfg.modeAman) {
     setRfLearnMode(RF_LEARN_NONE, now);
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum pairing remote."));
+    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum mendaftarkan remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
@@ -434,7 +434,7 @@ void handleRfLearnWeb() {
     default:
       setRfLearnMode(RF_LEARN_NONE, now);
       server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("text/plain"), F("Slot remote harus 1..4."));
+      server.send(400, F("text/plain"), F("Slot remote harus antara 1 hingga 4."));
       return;
   }
   server.sendHeader(F("Connection"), F("close"));
@@ -452,7 +452,7 @@ void handleRfClearWeb() {
   if (!checkHttpAuthAllowed()) return;
   if (cfg.modeAman) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum menghapus kode remote."));
+    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum menghapus kode remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
@@ -562,12 +562,12 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
 
   if (ssid.length() < 1 || ssid.length() > 32) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Nama WiFi / Hotspot harus 1 hingga 32 karakter.\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Nama Hotspot HP harus 1 hingga 32 karakter.\"}"));
     return;
   }
   if (pass.length() > 0 && (pass.length() < 8 || pass.length() > 63)) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Password Hotspot WPA2 harus 8 hingga 63 karakter (atau kosongkan jika terbuka).\"}"));
+    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Sandi Hotspot harus 8 hingga 63 karakter (atau kosongkan jika tanpa sandi).\"}"));
     return;
   }
 
@@ -576,7 +576,7 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(activeSerialPrefix())) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Serial Number wajib 6 hingga 20 huruf/angka tanpa spasi.\"}"));
+      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 6 hingga 20 huruf/angka tanpa spasi.\"}"));
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
@@ -595,9 +595,9 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   json.reserve(220);
   json += F("{\"ok\":true,\"message\":\"Hotspot '");
   json += jsonEscapeSimple(ssid);
-  json += F("' & Serial '");
+  json += F("' & Kode Perangkat '");
   json += jsonEscapeSimple(String(activeSerialPrefix()));
-  json += F("' tersimpan! Nyalakan Hotspot HP Anda, lalu gunakan Auto Scan di aplikasi.\",\"mode\":\"STA\",\"deviceSerial\":\"");
+  json += F("' tersimpan! Nyalakan Hotspot HP Anda, lalu gunakan Pencarian Otomatis di aplikasi.\",\"mode\":\"STA\",\"deviceSerial\":\"");
   json += jsonEscapeSimple(String(activeSerialPrefix()));
   json += F("\"}");
 
@@ -626,7 +626,7 @@ void handleSetupResetWifi() {
   lastConnectedActivityMs = millis();
   if (cfg.modeAman) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
@@ -962,7 +962,7 @@ void setupWebRoutes() {
     unsigned long now = millis();
     if (isAuthLocked(now)) {
       server.sendHeader(F("Connection"), F("close"));
-      server.send(429, F("text/plain"), F("Terlalu banyak percobaan Serial salah. Tunggu 20 detik."));
+      server.send(429, F("text/plain"), F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik."));
       return;
     }
     recordAuthFailure(now);

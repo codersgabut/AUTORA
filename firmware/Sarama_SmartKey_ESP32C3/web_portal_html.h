@@ -33,7 +33,7 @@ const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
 <body>
   <div class="card">
     <h1>Daftar 4 Tombol Remote Fisik</h1>
-    <p class="sub">Pendaftaran nirkabel tanpa kabel. Ketuk <b>Rekam</b> lalu tekan tombol pada remote fisik Anda.</p>
+    <p class="sub">Pendaftaran remote secara nirkabel. Ketuk <b>Rekam</b>, lalu tekan tombol pada remote fisik Anda.</p>
     <div id="bn" class="banner idle">Memuat data remote...</div>
     <div style="font-size:12px;color:#94a3b8">Kode remote terakhir terbaca: <b id="lastCode" style="color:#34d399;font-family:monospace">-</b></div>
   </div>
@@ -41,7 +41,7 @@ const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
     <div class="row"><div><div class="name">1. Kunci / Mode Aman (Tekan = Kunci &bull; Tahan 2-3 dtk = Hemat Daya)</div><div id="c1" class="code">-</div></div><button onclick="learn(1)">Rekam</button></div>
     <div class="row"><div><div class="name">2. Buka / Mode Normal (Tekan = Buka &bull; Tahan 2-3 dtk = Bangunkan Koneksi HP)</div><div id="c2" class="code">-</div></div><button onclick="learn(2)">Rekam</button></div>
     <div class="row"><div><div class="name">3. Cari Motor (Bunyi Penanda)</div><div id="c3" class="code">-</div></div><button onclick="learn(3)">Rekam</button></div>
-    <div class="row"><div><div class="name">4. Hidup / Mati Mesin (Tahan 2-3 dtk) &bull; Ganti HP (3x Cepat + Tahan Tombol ke-4)</div><div id="c4" class="code">-</div></div><button onclick="learn(4)">Rekam</button></div>
+    <div class="row"><div><div class="name">4. Hidup / Mati Mesin (Tahan 2-3 dtk) &bull; Ganti HP (Tekan 3x Cepat + Tahan Tekanan ke-4)</div><div id="c4" class="code">-</div></div><button onclick="learn(4)">Rekam</button></div>
     <div class="foot">
       <button class="warn" style="flex:1" onclick="callApi('rfcancel')">Batal Rekam</button>
       <button class="err" style="flex:1" onclick="if(confirm('Hapus semua tombol remote tersimpan?'))callApi('rfclear')">Hapus Semua</button>
@@ -68,7 +68,7 @@ async function refresh(){
       bn.textContent = 'MENUNGGU' + sec + ': Tekan tombol "' + labels[d.learning] + '" di remote fisik...';
     } else if(d.modeAman){
       bn.className = 'banner wait';
-      bn.textContent = 'TERKUNCI: Buka Mode Normal terlebih dahulu untuk mendaftarkan remote.';
+      bn.textContent = 'TERKUNCI: Nonaktifkan Mode Aman terlebih dahulu untuk mendaftarkan remote.';
     } else if(d.kontakOn){
       bn.className = 'banner wait';
       bn.textContent = 'KONTAK AKTIF: Matikan kontak & mesin motor terlebih dahulu untuk mendaftarkan remote.';

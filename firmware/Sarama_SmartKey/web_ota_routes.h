@@ -32,7 +32,7 @@ void handleHandshake() {
 inline bool rejectIfInSetupApMode() {
   if (!inSetupApMode) return false;
   server.sendHeader(F("Connection"), F("close"));
-  server.send(409, F("text/plain"), F("Modul sedang dalam Mode Setup WiFi (192.168.4.1). Atur Hotspot terlebih dahulu."));
+  server.send(409, F("text/plain"), F("Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu."));
   return true;
 }
 
@@ -98,7 +98,7 @@ void handleSleep() {
   }
   if (cfg.rfNormal == 0) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum terpasang — Mode Hemat Daya dinonaktifkan agar perangkat tidak terkunci.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Remote fisik belum didaftarkan. Daftarkan tombol Buka Kunci terlebih dahulu agar perangkat dapat dibangunkan dari Mode Hemat Daya.\"}"));
     return;
   }
   if (!cfg.modeAman) {
@@ -292,7 +292,7 @@ void handleOtaUploadChunk() {
       return;
     }
     if (cfg.modeAman) {
-      otaErrorMessage = "Buka Mode Normal terlebih dahulu sebelum memperbarui perangkat.";
+      otaErrorMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
@@ -479,7 +479,7 @@ void handleRfLearnWeb() {
   if (cfg.modeAman) {
     setRfLearnMode(RF_LEARN_NONE, now);
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum pairing remote."));
+    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum mendaftarkan remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
@@ -497,7 +497,7 @@ void handleRfLearnWeb() {
     default:
       setRfLearnMode(RF_LEARN_NONE, now);
       server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("text/plain"), F("Slot remote harus 1..4."));
+      server.send(400, F("text/plain"), F("Slot remote harus antara 1 hingga 4."));
       return;
   }
   server.sendHeader(F("Connection"), F("close"));
@@ -515,7 +515,7 @@ void handleRfClearWeb() {
   if (!checkHttpAuthAllowed()) return;
   if (cfg.modeAman) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan Mode Aman (UNLOCK) terlebih dahulu sebelum menghapus kode remote."));
+    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum menghapus kode remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
@@ -691,7 +691,7 @@ void handleSetupResetWifi() {
   lastConnectedActivityMs = millis();
   if (cfg.modeAman) {
     server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Buka Mode Normal terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
@@ -1011,7 +1011,7 @@ void setupWebRoutes() {
     unsigned long now = millis();
     if (isAuthLocked(now)) {
       server.sendHeader(F("Connection"), F("close"));
-      server.send(429, F("text/plain"), F("Terlalu banyak percobaan Serial salah. Tunggu 20 detik."));
+      server.send(429, F("text/plain"), F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik."));
       return;
     }
     recordAuthFailure(now);
