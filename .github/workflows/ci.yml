@@ -340,6 +340,13 @@ jobs:
           EOF
           )
 
+          PRERELEASE_FLAG=()
+          case "${RELEASE_TAG}" in
+            *-rc*|*-beta*|*-alpha*|*-pre*)
+              PRERELEASE_FLAG=(--prerelease)
+              ;;
+          esac
+
           publish_to_repo() {
             local REPO="$1"
             local TOKEN="$2"
@@ -348,17 +355,20 @@ jobs:
                 "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" --clobber
               GH_TOKEN="$TOKEN" gh release edit "${RELEASE_TAG}" \
-                --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
+                --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
+                "${PRERELEASE_FLAG[@]}"
             elif [ "${REPO}" = "${GITHUB_REPOSITORY}" ]; then
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
                 "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" --target "${GITHUB_SHA}" \
-                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes
+                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes \
+                "${PRERELEASE_FLAG[@]}"
             else
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
                 "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
                 --repo "${REPO}" \
-                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES"
+                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
+                "${PRERELEASE_FLAG[@]}"
             fi
           }
 

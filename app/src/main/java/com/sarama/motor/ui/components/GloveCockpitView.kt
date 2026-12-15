@@ -196,10 +196,7 @@ fun GloveCockpitView(
                             onExecuteAction(action)
                         },
                         onQuickReconnect = onQuickReconnect,
-                        onOpenGoogleMaps = onOpenGoogleMaps,
-                        onFindVehicle = {
-                            onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
-                        }
+                        onOpenGoogleMaps = onOpenGoogleMaps
                     )
                 }
 
@@ -296,10 +293,7 @@ fun GloveCockpitView(
                         onExecuteAction(action)
                     },
                     onQuickReconnect = onQuickReconnect,
-                    onOpenGoogleMaps = onOpenGoogleMaps,
-                    onFindVehicle = {
-                        onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_SIRINE_ON else MotorAction.FIND_MOTOR)
-                    }
+                    onOpenGoogleMaps = onOpenGoogleMaps
                 )
             }
         }
@@ -1563,8 +1557,7 @@ private fun GloveBottomUtilityRow(
     dangerTint: Color,
     onToggleModeAman: () -> Unit,
     onQuickReconnect: () -> Unit,
-    onOpenGoogleMaps: () -> Unit,
-    onFindVehicle: () -> Unit
+    onOpenGoogleMaps: () -> Unit
 ) {
     val isConnected = uiState.isModuleConnected
     val isLocked = uiState.lockModeAman
@@ -1581,10 +1574,10 @@ private fun GloveBottomUtilityRow(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (isTouchLocked) 0.42f else 1f),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. Kiri: Mode Aman (tahan 1 dtk saat kontak ON agar mustahil tertekan saat jalan) / Buka Aman / Sambung
+        // 1. Kiri: Mode Aman (tahan 1 dtk saat kontak ON agar mustahil tertekan saat jalan) / Mode Normal / Sambung
         if (isConnected) {
             val amanBg = when {
                 showAmanHoldTip -> dangerTint
@@ -1613,7 +1606,7 @@ private fun GloveBottomUtilityRow(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .height(56.dp)
                     .testTag("glove_btn_mode_aman")
             ) { isHolding, _ ->
                 val ink = if (isHolding) {
@@ -1624,7 +1617,7 @@ private fun GloveBottomUtilityRow(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1632,17 +1625,17 @@ private fun GloveBottomUtilityRow(
                         imageVector = if (isLocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
                         contentDescription = if (isLocked) "Buka Mode Aman" else "Aktifkan Mode Aman",
                         tint = ink,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = when {
-                            isHolding -> "Kunci..."
-                            showAmanHoldTip -> "Tahan 1d"
-                            isLocked -> "Normal"
-                            else -> "Aman"
+                            isHolding -> "Mengunci..."
+                            showAmanHoldTip -> "Tahan 1 dtk"
+                            isLocked -> "Mode Normal"
+                            else -> "Mode Aman"
                         },
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = ink,
                         maxLines = 1,
@@ -1656,26 +1649,26 @@ private fun GloveBottomUtilityRow(
                 onClick = onQuickReconnect,
                 enabled = !isTouchLocked,
                 shape = RoundedCornerShape(18.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .height(56.dp)
                     .testTag("glove_btn_sync")
             ) {
                 val isSyncing = uiState.isQuickReconnecting || uiState.isAutoReconnecting
                 if (isSyncing) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = "Sambung perangkat",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(5.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Sambung",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
@@ -1684,7 +1677,7 @@ private fun GloveBottomUtilityRow(
             }
         }
 
-        // 2. Tengah: Google Maps + Panel Mengambang Otomatis
+        // 2. Kanan: Google Maps + Panel Mengambang Otomatis
         val mapsInk = if (onlineTint.luminance() > 0.44f) Color(0xFF061B0E) else Color.White
         FilledTonalButton(
             onClick = onOpenGoogleMaps,
@@ -1694,48 +1687,21 @@ private fun GloveBottomUtilityRow(
                 contentColor = mapsInk
             ),
             shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
             modifier = Modifier
-                .weight(1.15f)
-                .height(54.dp)
+                .weight(1f)
+                .height(56.dp)
                 .testTag("glove_btn_google_maps")
         ) {
             Icon(
                 imageVector = Icons.Filled.LocationOn,
                 contentDescription = "Buka Google Maps dengan tombol mengambang",
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Maps",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // 3. Kanan: Klakson / Cari Kendaraan
-        FilledTonalButton(
-            onClick = onFindVehicle,
-            enabled = !isTouchLocked,
-            shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp),
-            modifier = Modifier
-                .weight(1f)
-                .height(54.dp)
-                .testTag("glove_btn_find")
-        ) {
-            Icon(
-                painter = painterResource(id = com.sarama.motor.core.designsystem.R.drawable.ic_btn_siren_horn),
-                contentDescription = if (uiState.isCarMode) "Sirene / Cari Mobil" else "Cari Motor / Klakson",
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = "Klakson",
-                style = MaterialTheme.typography.labelLarge,
+                text = "Google Maps",
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
