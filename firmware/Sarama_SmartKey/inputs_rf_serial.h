@@ -847,9 +847,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         bool inWarnAwayWindow = (vibWarnAwayAtMs != 0 &&
                                  elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
         if (!inWarnAwayWindow) {
-          // Tahap 1 (Warn-Away): Senggolan ringan pertama -> 2x beep peringatan (sopan di parkiran)
+          // Tahap 1 (Warn-Away): Senggolan ringan pertama -> 3x beep cepat peringatan (sopan di parkiran)
           vibWarnAwayAtMs = now;
-          Serial.println(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 2x beep peringatan (siaga Full Alarm 10 dtk)."));
+          Serial.println(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 3x beep cepat peringatan (siaga Full Alarm 10 dtk)."));
           cancelFinderSequence();
           forceFastBeepCount(3, 70UL, 70UL);
         } else {
