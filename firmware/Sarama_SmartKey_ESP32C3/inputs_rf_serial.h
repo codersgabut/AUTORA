@@ -253,11 +253,20 @@ void updateRf433Receiver(unsigned long now) {
       lastRfMs                = now;
       lastConnectedActivityMs = now;
       if (!rfUnlockHoldWakeFired &&
-          sleepModeActive &&
           (elapsedSince(now, rfUnlockHoldStartMs) >= RF_UNLOCK_WAKE_HOLD_MS)) {
         rfUnlockHoldWakeFired = true;
-        Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
-        wakeFromPowerSaveSleep();
+        if (sleepModeActive) {
+          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
+          wakeFromPowerSaveSleep();
+        } else {
+          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
+          if (wifiModemSleepActive) {
+            WiFi.setSleep(false);
+            wifiModemSleepActive = false;
+          }
+          lastWifiAttemptMs = 0; // Paksa updateWifiStation segera reconnect tanpa menunggu interval backoff
+          forceBeepCount(1);     // 1x beep konfirmasi WiFi aktif & siap sambung
+        }
       }
     }
     return;

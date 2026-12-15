@@ -262,7 +262,7 @@ void updateRf433Receiver(unsigned long now) {
 
   // Tombol 2: UNLOCK
   // - Tekan 1x singkat: Buka Mode Normal (2x Beep Pendek 115 ms — WiFi tetap mati bila sedang di Mode Hemat)
-  // - Tahan ~2,4 detik: Buka Mode Normal + Bangunkan WiFi dari Mode Hemat Daya (1x Beep Panjang 450 ms, WiFi ON)
+  // - Tahan ~2,4 detik: Bangunkan WiFi dari Mode Hemat Daya (2x Beep Pendek, WiFi ON) atau paksa sambung ulang WiFi sekarang bila sudah bangun (1x Beep Pendek)
   if (cfg.rfNormal != 0 && code == cfg.rfNormal) {
     bool isNewUnlockPress = (rfUnlockLastPacketMs == 0) || (elapsedSince(now, rfUnlockLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
     if (isNewUnlockPress) {
@@ -286,11 +286,26 @@ void updateRf433Receiver(unsigned long now) {
       lastRfMs                = now;
       lastConnectedActivityMs = now;
       if (!rfUnlockHoldWakeFired &&
-          sleepModeActive &&
           (elapsedSince(now, rfUnlockHoldStartMs) >= RF_UNLOCK_WAKE_HOLD_MS)) {
         rfUnlockHoldWakeFired = true;
-        Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
-        wakeFromPowerSaveSleep();
+        if (sleepModeActive) {
+          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
+          wakeFromPowerSaveSleep();
+        } else {
+          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
+          if (psRadioAsleep) {
+            WiFi.forceSleepWake();
+            delay(5);
+            WiFi.mode(WIFI_STA);
+            applyStableWifiRadioConfig();
+            WiFi.setSleepMode(WIFI_NONE_SLEEP);
+            wifiModemSleepActive = false;
+            psRadioAsleep = false;
+          }
+          psCycleMs = now;
+          lastWifiAttemptMs = 0; // Paksa updateWifiStation segera reconnect tanpa menunggu interval backoff
+          forceBeepCount(1);     // 1x beep konfirmasi WiFi aktif & siap sambung
+        }
       }
     }
     return;

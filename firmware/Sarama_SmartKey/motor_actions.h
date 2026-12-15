@@ -286,8 +286,14 @@ void wakeFromPowerSaveSleep() {
   sleepModeActive = false;
   cfg.modeAman = false;
   autoStartLockedAway = false;
-  autoRelockArmed = false;
-  autoRelockStartedMs = 0;
+  if (!kontakOn && !bengkelModeActive) {
+    // OEM Re-Arm: jika 45 detik setelah bangun WiFi kontak tidak dinyalakan, kunci kembali ke Mode Aman (otomatis batal bila kontak ON)
+    autoRelockArmed = true;
+    autoRelockStartedMs = millis();
+  } else {
+    autoRelockArmed = false;
+    autoRelockStartedMs = 0;
+  }
   smartKeyStarterActive = false;
   physicalKeyOwnsKontak = false;
   starterOwnerWsClient = -1;
