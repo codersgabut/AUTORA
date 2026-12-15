@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
@@ -109,6 +110,8 @@ fun DashboardScreen(
     onToggleValetMode: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
     onDismissAppUpdateBanner: () -> Unit = {},
+    onOpenFirmwareUpdate: () -> Unit = {},
+    onDismissFirmwareUpdateBanner: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -123,6 +126,9 @@ fun DashboardScreen(
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showManualAutoStartDialog by remember { mutableStateOf(false) }
+    var showFirmwareUpdatePrompt by remember { mutableStateOf(false) }
+    var autoShownAppUpdateTag by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var autoShownFwUpdateKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
 
     val fingerprintStartRequired = uiState.settings.fingerprintMotorControlEnabled
     val isLiveConnected = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -449,6 +455,8 @@ fun DashboardScreen(
             onOpenSerialScreen = onOpenSerialScreen,
             onOpenAppUpdateSheet = { showAppUpdateSheet = true },
             onDismissAppUpdateBanner = onDismissAppUpdateBanner,
+            onOpenFirmwareUpdate = onOpenFirmwareUpdate,
+            onDismissFirmwareUpdateBanner = onDismissFirmwareUpdateBanner,
             onDismissLowBatteryAlert = onDismissLowBatteryAlert,
             onDismissWalkAwayAlert = onDismissWalkAwayAlert,
             onDismissAlarmAlert = onDismissAlarmAlert,
@@ -496,11 +504,111 @@ fun DashboardScreen(
     }
 
     val updateReleaseForSheet = uiState.availableAppUpdate
+    val availableFwUpdate = uiState.availableFirmwareUpdate
+
+    // Auto-popup 1: Pembaruan Aplikasi (APK) langsung muncul otomatis saat buka aplikasi (1x per versi/sesi)
+    LaunchedEffect(
+        updateReleaseForSheet?.tagName,
+        uiState.isPinUnlocked,
+        uiState.settings.firstRunSetupCompleted,
+        uiState.gloveModeActive,
+        uiState.alarmVibrationAlert,
+        uiState.appUpdateBannerDismissed
+    ) {
+        val rel = updateReleaseForSheet ?: return@LaunchedEffect
+        if (uiState.isPinUnlocked &&
+            uiState.settings.firstRunSetupCompleted &&
+            !uiState.gloveModeActive &&
+            uiState.alarmVibrationAlert == null &&
+            !uiState.appUpdateBannerDismissed &&
+            autoShownAppUpdateTag != rel.tagName
+        ) {
+            autoShownAppUpdateTag = rel.tagName
+            showAppUpdateSheet = true
+        }
+    }
+
+    // Auto-popup 2: Pembaruan Firmware muncul otomatis saat perangkat terhubung & Kontak OFF (1x per varian+versi/sesi)
+    LaunchedEffect(
+        availableFwUpdate?.let { "${it.variant.name}:${it.targetVersion}" },
+        uiState.isPinUnlocked,
+        uiState.settings.firstRunSetupCompleted,
+        uiState.gloveModeActive,
+        uiState.alarmVibrationAlert,
+        uiState.ignitionOn,
+        showAppUpdateSheet,
+        uiState.firmwareUpdateBannerDismissed
+    ) {
+        val fw = availableFwUpdate ?: return@LaunchedEffect
+        val key = "${fw.variant.name}:${fw.targetVersion}"
+        if (uiState.isPinUnlocked &&
+            uiState.settings.firstRunSetupCompleted &&
+            !uiState.gloveModeActive &&
+            uiState.alarmVibrationAlert == null &&
+            !uiState.ignitionOn &&
+            !showAppUpdateSheet &&
+            !uiState.firmwareUpdateBannerDismissed &&
+            autoShownFwUpdateKey != key
+        ) {
+            autoShownFwUpdateKey = key
+            showFirmwareUpdatePrompt = true
+        }
+    }
+
     if (showAppUpdateSheet && updateReleaseForSheet != null) {
         InAppUpdateSheet(
             release = updateReleaseForSheet,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = { showAppUpdateSheet = false }
+        )
+    }
+
+    if (showFirmwareUpdatePrompt && availableFwUpdate != null) {
+        AlertDialog(
+            onDismissRequest = { showFirmwareUpdatePrompt = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.SystemUpdate,
+                    contentDescription = "Pembaruan Perangkat",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = "Pembaruan Perangkat Tersedia",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            text = {
+                Text(
+                    text = "Tersedia pembaruan untuk ${availableFwUpdate.variant.displayLabel}: v${availableFwUpdate.currentVersion} → v${availableFwUpdate.targetVersion}.\n\nPastikan Kontak tetap OFF dan Hotspot HP tetap aktif sebelum memulai.",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showFirmwareUpdatePrompt = false
+                        onOpenFirmwareUpdate()
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("Perbarui Sekarang")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showFirmwareUpdatePrompt = false
+                        onDismissFirmwareUpdateBanner()
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("Nanti")
+                }
+            }
         )
     }
     }

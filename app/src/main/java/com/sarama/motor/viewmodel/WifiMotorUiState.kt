@@ -204,8 +204,31 @@ data class WifiMotorUiState(
     val carIgnTamperActive: Boolean = false,
     val detectedVehicleType: String = "",
     val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false
+    val appUpdateBannerDismissed: Boolean = false,
+    val latestOnlineRelease: com.sarama.motor.network.GitHubReleaseInfo? = null,
+    val firmwareUpdateBannerDismissed: Boolean = false
 ) {
+    val availableFirmwareUpdate: AvailableFirmwareUpdate?
+        get() {
+            if (!isModuleConnected || isVehicleModeHardwareMismatch) return null
+            val variant = resolvedConnectedOtaVariant ?: return null
+            val release = latestOnlineRelease ?: return null
+            if (release.firmwareFor(variant) == null) return null
+            val currentFw = espHandshakeConfig?.firmwareVersion?.trim()?.removePrefix("v")?.removePrefix("V")
+                ?.takeIf { it.isNotBlank() } ?: return null
+            val targetFw = release.firmwareVersionFor(variant).trim().removePrefix("v").removePrefix("V")
+            if (targetFw.isBlank()) return null
+            return if (com.sarama.motor.network.GitHubReleaseChecker.isNewerVersion(targetFw, currentFw)) {
+                AvailableFirmwareUpdate(
+                    variant = variant,
+                    currentVersion = currentFw,
+                    targetVersion = targetFw,
+                    release = release
+                )
+            } else {
+                null
+            }
+        }
 
     val effectiveVehicleMode: com.sarama.motor.data.VehicleMode
         get() = com.sarama.motor.data.VehicleMode.resolveEffective(
@@ -357,5 +380,15 @@ internal data class TransientState(
     val commandFeedback: CommandFeedbackToast? = null,
     val connectionToast: ConnectionStatusToast? = null,
     val availableAppUpdate: com.sarama.motor.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false
+    val appUpdateBannerDismissed: Boolean = false,
+    val latestOnlineRelease: com.sarama.motor.network.GitHubReleaseInfo? = null,
+    val firmwareUpdateBannerDismissed: Boolean = false
+)
+
+@Immutable
+data class AvailableFirmwareUpdate(
+    val variant: com.sarama.motor.network.FirmwareHardwareVariant,
+    val currentVersion: String,
+    val targetVersion: String,
+    val release: com.sarama.motor.network.GitHubReleaseInfo
 )

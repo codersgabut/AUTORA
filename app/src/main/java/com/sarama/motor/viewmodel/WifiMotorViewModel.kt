@@ -246,7 +246,9 @@ class WifiMotorViewModel(
             carIgnTamperActive = liveSnap.ignTamperActive,
             detectedVehicleType = liveSnap.detectedVehicleType,
             availableAppUpdate = local.availableAppUpdate,
-            appUpdateBannerDismissed = local.appUpdateBannerDismissed
+            appUpdateBannerDismissed = local.appUpdateBannerDismissed,
+            latestOnlineRelease = local.latestOnlineRelease,
+            firmwareUpdateBannerDismissed = local.firmwareUpdateBannerDismissed
         )
     }.distinctUntilChanged()
         .flowOn(Dispatchers.Default)
@@ -1699,24 +1701,50 @@ class WifiMotorViewModel(
         }
     }
 
+    @Volatile
+    private var lastAppUpdateCheckAtMs: Long = 0L
+
     fun dismissAppUpdateBanner() {
         transientState.update { it.copy(appUpdateBannerDismissed = true) }
     }
 
-    fun refreshAppUpdateSilently() {
+    fun dismissFirmwareUpdateBanner() {
+        transientState.update { it.copy(firmwareUpdateBannerDismissed = true) }
+    }
+
+    fun refreshAppUpdateSilently(force: Boolean = false) {
+        val nowMs = System.currentTimeMillis()
+        if (!force && transientState.value.latestOnlineRelease != null && (nowMs - lastAppUpdateCheckAtMs) < 60_000L) {
+            return
+        }
+        lastAppUpdateCheckAtMs = nowMs
         viewModelScope.launch {
             val res = com.sarama.motor.network.GitHubReleaseChecker.checkLatestRelease(
                 com.sarama.motor.BuildConfig.VERSION_NAME
             )
-            if (res is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable &&
-                res.release.apkDownloadUrl?.let { com.sarama.motor.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(it) } == true
-            ) {
-                transientState.update {
-                    it.copy(
-                        availableAppUpdate = res.release,
-                        appUpdateBannerDismissed = false
-                    )
+            when (res) {
+                is com.sarama.motor.network.ReleaseCheckResult.UpdateAvailable -> {
+                    val hasTrustedApk = res.release.apkDownloadUrl?.let {
+                        com.sarama.motor.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(it)
+                    } == true
+                    transientState.update {
+                        val isNewTag = it.availableAppUpdate?.tagName != res.release.tagName
+                        it.copy(
+                            latestOnlineRelease = res.release,
+                            availableAppUpdate = if (hasTrustedApk) res.release else it.availableAppUpdate,
+                            appUpdateBannerDismissed = if (hasTrustedApk && isNewTag) false else it.appUpdateBannerDismissed
+                        )
+                    }
                 }
+                is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> {
+                    transientState.update {
+                        it.copy(
+                            latestOnlineRelease = res.release,
+                            availableAppUpdate = null
+                        )
+                    }
+                }
+                is com.sarama.motor.network.ReleaseCheckResult.Error -> Unit
             }
         }
     }

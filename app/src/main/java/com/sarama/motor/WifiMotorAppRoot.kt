@@ -110,6 +110,8 @@ internal fun WifiMotorAppRoot(
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
     var showOverlayPermissionDialog by remember { mutableStateOf(false) }
+    var showDashboardOtaDialog by remember { mutableStateOf(false) }
+    var showDashboardOtaAuthGate by remember { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(ParkingLocationHelper.hasLocationPermission(context))
     }
@@ -178,6 +180,7 @@ internal fun WifiMotorAppRoot(
                     FloatingControlService.stopIfUserReturnedToFullApp(context)
                     viewModel.onAppForegrounded()
                     viewModel.resumeConnectionOnForeground()
+                    viewModel.refreshAppUpdateSilently()
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     viewModel.ensureStarterReleasedSafety()
@@ -920,7 +923,53 @@ internal fun WifiMotorAppRoot(
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onToggleValetMode = viewModel::toggleValetMode,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
-                                onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner
+                                onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner,
+                                onOpenFirmwareUpdate = {
+                                    val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
+                                    val canUseBio = com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+                                    val allowFp = uiState.settings.fingerprintUnlockEnabled && canUseBio
+                                    when {
+                                        hasPinOrPattern && allowFp -> {
+                                            com.sarama.motor.network.BiometricAuthHelper.authenticate(
+                                                context = context,
+                                                title = "Verifikasi Pemilik",
+                                                subtitle = "Konfirmasi pemilik sebelum memperbarui sistem perangkat kendaraan",
+                                                negativeButtonText = "Pakai Kunci Aplikasi",
+                                                onNegativeButton = { showDashboardOtaAuthGate = true },
+                                                onSuccess = {
+                                                    viewModel.resetOtaState()
+                                                    showDashboardOtaDialog = true
+                                                },
+                                                onError = { showDashboardOtaAuthGate = true }
+                                            )
+                                        }
+                                        hasPinOrPattern -> showDashboardOtaAuthGate = true
+                                        uiState.settings.hasAnyAppLockCredential && canUseBio -> {
+                                            com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
+                                                context = context,
+                                                title = "Verifikasi Pemilik",
+                                                subtitle = "Konfirmasi kunci layar HP sebelum memperbarui perangkat",
+                                                onSuccess = {
+                                                    viewModel.resetOtaState()
+                                                    showDashboardOtaDialog = true
+                                                },
+                                                onError = { msg ->
+                                                    if (msg.isNotBlank()) {
+                                                        viewModel.emitCommandFeedback(message = msg, isError = true)
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        uiState.settings.hasAnyAppLockCredential -> {
+                                            showDashboardOtaAuthGate = true
+                                        }
+                                        else -> {
+                                            viewModel.resetOtaState()
+                                            showDashboardOtaDialog = true
+                                        }
+                                    }
+                                },
+                                onDismissFirmwareUpdateBanner = viewModel::dismissFirmwareUpdateBanner
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {
@@ -1137,6 +1186,50 @@ internal fun WifiMotorAppRoot(
                 viewModel.requestOpenWifiProvisioning()
                 openNetworkRoute()
             }
+        )
+    }
+
+    if (showDashboardOtaDialog) {
+        com.sarama.motor.ui.screens.OtaFirmwareDialog(
+            isModuleConnected = uiState.isModuleConnected,
+            ignitionOn = uiState.ignitionOn,
+            lockModeAman = uiState.lockModeAman,
+            activeIp = uiState.selectedMotor?.ipAddress ?: uiState.settings.activeIp,
+            otaState = uiState.otaState,
+            connectedVariant = uiState.resolvedConnectedOtaVariant,
+            currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
+            onStartOtaUpdate = viewModel::startOtaFirmwareUpdate,
+            onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
+            onDismiss = {
+                if (!uiState.otaState.isUploading) {
+                    viewModel.resetOtaState()
+                    showDashboardOtaDialog = false
+                }
+            }
+        )
+    }
+
+    if (showDashboardOtaAuthGate) {
+        com.sarama.motor.ui.screens.OwnerSecurityAuthGateDialog(
+            featureName = "Pembaruan Perangkat",
+            actionButtonLabel = "Lanjutkan",
+            expectedPin = uiState.settings.appPin,
+            expectedPattern = uiState.settings.appPattern,
+            preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
+            failedAttempts = uiState.lockFailedAttempts,
+            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
+            onVerifyPin = viewModel::verifyOwnerPinAsync,
+            onVerifyPattern = viewModel::verifyOwnerPatternAsync,
+            onVerified = {
+                showDashboardOtaAuthGate = false
+                viewModel.resetOtaState()
+                showDashboardOtaDialog = true
+            },
+            onOpenPinSettings = {
+                showDashboardOtaAuthGate = false
+                openPasswordRoute()
+            },
+            onDismiss = { showDashboardOtaAuthGate = false }
         )
     }
     }

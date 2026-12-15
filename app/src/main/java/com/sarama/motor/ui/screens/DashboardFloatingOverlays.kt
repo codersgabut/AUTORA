@@ -112,6 +112,8 @@ internal fun CockpitFloatingOverlayStack(
     onOpenSerialScreen: () -> Unit,
     onOpenAppUpdateSheet: () -> Unit,
     onDismissAppUpdateBanner: () -> Unit,
+    onOpenFirmwareUpdate: () -> Unit = {},
+    onDismissFirmwareUpdateBanner: () -> Unit = {},
     onDismissLowBatteryAlert: () -> Unit,
     onDismissWalkAwayAlert: () -> Unit,
     onDismissAlarmAlert: () -> Unit,
@@ -120,6 +122,7 @@ internal fun CockpitFloatingOverlayStack(
 ) {
     val activeMotor = uiState.matchingSelectedMotor ?: uiState.selectedMotor
     val availableUpdate = uiState.availableAppUpdate
+    val availableFirmware = uiState.availableFirmwareUpdate
     val showWarmUp = uiState.warmUpTimer.isRunning && !warmUpPopupHidden
     val showHardwareMismatch = uiState.isVehicleModeHardwareMismatch
     val showMissingProfile = !showHardwareMismatch && uiState.hasMissingProfileForActiveMode
@@ -127,6 +130,7 @@ internal fun CockpitFloatingOverlayStack(
     val showWalkAway = uiState.walkAwayAlertMessage != null
     val showAlarmVibration = uiState.alarmVibrationAlert != null
     val showAppUpdate = availableUpdate != null && !uiState.appUpdateBannerDismissed
+    val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.firmwareUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured
 
     var lastAlarmAlert by remember { mutableStateOf("") }
@@ -137,9 +141,13 @@ internal fun CockpitFloatingOverlayStack(
     if (uiState.walkAwayAlertMessage != null) lastWalkAwayAlert = uiState.walkAwayAlertMessage
     var lastUpdateVersion by remember { mutableStateOf("") }
     if (availableUpdate != null) lastUpdateVersion = availableUpdate.normalizedVersion
+    var lastFirmwareVersionLabel by remember { mutableStateOf("") }
+    if (availableFirmware != null) {
+        lastFirmwareVersionLabel = "v${availableFirmware.currentVersion} → v${availableFirmware.targetVersion}"
+    }
 
     val hasAnyOverlayVisible = showAlarmVibration || showWarmUp || showHardwareMismatch ||
-        showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showMissingSerial
+        showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showFirmwareUpdate || showMissingSerial
 
     Column(
         modifier = modifier
@@ -241,6 +249,19 @@ internal fun CockpitFloatingOverlayStack(
                 normalizedVersion = lastUpdateVersion,
                 onOpenSheet = onOpenAppUpdateSheet,
                 onDismiss = onDismissAppUpdateBanner
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showFirmwareUpdate,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_firmware_update"
+        ) {
+            FirmwareUpdateOverlayBanner(
+                versionTransition = lastFirmwareVersionLabel,
+                onOpenOta = onOpenFirmwareUpdate,
+                onDismiss = onDismissFirmwareUpdateBanner
             )
         }
 
@@ -394,6 +415,90 @@ internal fun MissingGarageProfileOverlayBanner(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FirmwareUpdateOverlayBanner(
+    versionTransition: String,
+    onOpenOta: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = isCockpitDarkTheme()
+    val accent = if (isDark) com.sarama.motor.ui.theme.StatusOnline else com.sarama.motor.ui.theme.StatusOnlineLight
+    val bgBrush = if (isDark) {
+        Brush.horizontalGradient(listOf(Color(0xF50B201A), Color(0xF5091814)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAEBFBF4)))
+    }
+    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+
+    Surface(
+        shape = OverlayBannerShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.52f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("banner_firmware_update")
+            .clickable(onClick = onOpenOta)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(bgBrush)
+                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Pembaruan Perangkat Tersedia",
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (versionTransition.isNotBlank()) {
+                    Text(
+                        text = versionTransition,
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(accent)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = "Perbarui",
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(30.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Tutup notifikasi pembaruan perangkat",
+                    tint = inkPrimary.copy(alpha = 0.65f),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
