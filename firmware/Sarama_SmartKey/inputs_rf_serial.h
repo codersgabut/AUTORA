@@ -293,17 +293,13 @@ void updateRf433Receiver(unsigned long now) {
           wakeFromPowerSaveSleep();
         } else {
           Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
-          if (psRadioAsleep) {
-            WiFi.forceSleepWake();
-            delay(5);
-            WiFi.mode(WIFI_STA);
-            applyStableWifiRadioConfig();
-            WiFi.setSleepMode(WIFI_NONE_SLEEP);
-            wifiModemSleepActive = false;
-            psRadioAsleep = false;
+          if (WiFi.status() != WL_CONNECTED) {
+            startWifiServices();
+            if (WiFi.status() != WL_CONNECTED) {
+              failSafeTriggered = true;
+            }
           }
           psCycleMs = now;
-          lastWifiAttemptMs = 0; // Paksa updateWifiStation segera reconnect tanpa menunggu interval backoff
           forceBeepCount(1);     // 1x beep konfirmasi WiFi aktif & siap sambung
         }
       }

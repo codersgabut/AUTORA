@@ -9,8 +9,8 @@ String buildDeviceHostname() {
 }
 
 inline void applyStableWifiRadioConfig() {
-  WiFi.setPhyMode(WIFI_PHY_MODE_11G);
-  WiFi.setOutputPower(14.0f);
+  WiFi.setPhyMode(WIFI_PHY_MODE_11N);
+  WiFi.setOutputPower(17.5f);
 }
 
 void startSetupApService() {
@@ -293,22 +293,10 @@ void updateWifiStation(unsigned long now) {
         forceBeepCount(2); // 2x beep pendek (abaikan silent mode) konfirmasi Hotspot HP terhubung
       }
       broadcastWsStatus();
-    } else {
-      // Adaptive WIFI_MODEM_SLEEP saat motor parkir & terkoneksi tanpa klien WebSocket aktif (~75 mA -> ~20 mA).
-      // Segera kembali ke WIFI_NONE_SLEEP bila kontak/mesin/alarm/OTA aktif atau aplikasi membuka WebSocket.
-      bool hasWsClient = wsServerRunning && (webSocket.connectedClients() > 0);
-      bool activeOrBusy = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE) ||
-                          alarmTriggered || bengkelModeActive || otaUpdateAuthorized || hasWsClient;
-      bool graceElapsed = (wifiConnectedSinceMs != 0) &&
-                          (elapsedSince(now, wifiConnectedSinceMs) >= WIFI_MODEM_SLEEP_GRACE_MS);
-      bool allowModemSleep = !activeOrBusy && graceElapsed;
-      if (allowModemSleep && !wifiModemSleepActive) {
-        WiFi.setSleepMode(WIFI_MODEM_SLEEP);
-        wifiModemSleepActive = true;
-      } else if (!allowModemSleep && wifiModemSleepActive) {
-        WiFi.setSleepMode(WIFI_NONE_SLEEP);
-        wifiModemSleepActive = false;
-      }
+    } else if (wifiModemSleepActive) {
+      // Jaga WIFI_NONE_SLEEP selama tersambung Hotspot HP agar paket UDP Broadcast (4210), mDNS & TCP tidak di-drop DTIM Hotspot Android
+      WiFi.setSleepMode(WIFI_NONE_SLEEP);
+      wifiModemSleepActive = false;
     }
     return;
   }
@@ -407,10 +395,12 @@ void updateWifiStation(unsigned long now) {
     if (busy || idleMs < WIFI_PS_START_AFTER_MS) {
       if (psRadioAsleep) {
         WiFi.forceSleepWake();
-        delay(5);
+        delay(20);
+        WiFi.persistent(false);
         WiFi.mode(WIFI_STA);
         applyStableWifiRadioConfig();
         WiFi.setSleepMode(WIFI_NONE_SLEEP);
+        WiFi.setAutoReconnect(true);
         wifiModemSleepActive = false;
         psRadioAsleep = false;
         forceReconnectNow = true;
@@ -423,10 +413,12 @@ void updateWifiStation(unsigned long now) {
       if (psRadioAsleep) {
         if (elapsedSince(now, psCycleMs) >= sleepMs) {
           WiFi.forceSleepWake();
-          delay(5);
+          delay(20);
+          WiFi.persistent(false);
           WiFi.mode(WIFI_STA);
           applyStableWifiRadioConfig();
           WiFi.setSleepMode(WIFI_NONE_SLEEP);
+          WiFi.setAutoReconnect(true);
           wifiModemSleepActive = false;
           psRadioAsleep = false;
           psCycleMs = now;
@@ -440,6 +432,7 @@ void updateWifiStation(unsigned long now) {
         WiFi.disconnect(false);
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
+        delay(1);
         wifiModemSleepActive = false;
         psRadioAsleep = true;
         psCycleMs = now;
