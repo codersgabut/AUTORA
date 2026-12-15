@@ -201,12 +201,40 @@ fun DashboardScreen(
         }
     }
 
+    var starterHoldAuthorizedUntilMs by remember(activeMotor?.id, uiState.ignitionOn) {
+        mutableStateOf(0L)
+    }
+    val guardedStarterPressDown: () -> Unit = {
+        val isLiveConnected = uiState.isModuleConnected || uiState.isWebSocketConnected
+        val needsHoldGate = isManualVehicle || uiState.settings.fingerprintMotorControlEnabled
+        val nowElapsed = android.os.SystemClock.elapsedRealtime()
+        if (uiState.isVehicleModeHardwareMismatch || !isLiveConnected || !uiState.ignitionOn) {
+            // Biarkan ViewModel menampilkan umpan balik standar tanpa memicu dialog/biometrik
+            onStarterPressDown()
+        } else if (needsHoldGate && nowElapsed > starterHoldAuthorizedUntilMs) {
+            val unlockHoldWindow = {
+                starterHoldAuthorizedUntilMs = android.os.SystemClock.elapsedRealtime() + 20_000L
+                Toast.makeText(
+                    context,
+                    "Terverifikasi • Sekarang tekan & tahan tombol Starter",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            val executeFinal = {
+                runWithFingerprintIfNeeded("Starter $vehicleWord", unlockHoldWindow)
+            }
+            runWithManualSafetyIfNeeded("Starter $vehicleWord", executeFinal)
+        } else {
+            onStarterPressDown()
+        }
+    }
+
     if (uiState.gloveModeActive) {
         Box(modifier = modifier.fillMaxSize()) {
             GloveCockpitView(
                 uiState = uiState,
                 onToggleIgnition = guardedToggleIgnition,
-                onStarterPressDown = onStarterPressDown,
+                onStarterPressDown = guardedStarterPressDown,
                 onStarterRelease = onStarterRelease,
                 onExecuteAction = guardedExecuteAction,
                 onQuickReconnect = onQuickReconnect,
@@ -295,7 +323,7 @@ fun DashboardScreen(
                         onCycleThemeStyle = onCycleThemeStyle,
                         onExecuteAction = guardedExecuteAction,
                         onToggleIgnition = guardedToggleIgnition,
-                        onStarterPressDown = onStarterPressDown,
+                        onStarterPressDown = guardedStarterPressDown,
                         onStarterRelease = onStarterRelease,
                         onToggleAutoStart = {
                             if (uiState.isVehicleModeHardwareMismatch) {
@@ -345,7 +373,7 @@ fun DashboardScreen(
                                 warmUpPopupHidden = false
                                 return@PremiumAutomotiveCockpit
                             }
-                            runWithManualSafetyIfNeeded("Panasin Mesin $vehicleWord") {
+                            runWithManualSafetyIfNeeded("Panaskan Mesin $vehicleWord") {
                                 showWarmUpSheet = true
                             }
                         },
@@ -559,7 +587,7 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Auto-Start Proximity akan menyalakan kontak & starter otomatis saat HP mendekat ke motor.\n\nHanya aktifkan jika jalur relay starter sudah dipasang seri dengan saklar Gigi Netral (N) agar motor tidak loncat saat gigi masuk.",
+                    text = "Auto-Start akan menyalakan kontak & starter otomatis saat HP mendekat ke $vehicleWord.\n\nHanya aktifkan jika pengaman posisi Gigi Netral (N) sudah terpasang agar $vehicleWord tidak melompat saat gigi masuk.",
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -609,8 +637,8 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Perangkat otomatis mengunci Mode Aman, memberi 3x bunyi pendek, lalu mematikan koneksi WiFi untuk menghemat aki (juga aktif otomatis setelah 12 jam parkir atau dengan menahan Tombol 1 Remote Fisik selama 2–3 detik).\n\n" +
-                        "• Tekan biasa Tombol 1 (Kunci), Tombol 2 (Buka), Tombol 3 (Cari Motor), Tombol 4 (Hidup/Mati Mesin), dan kunci kontak fisik tetap berfungsi normal.\n" +
+                    text = "Perangkat akan otomatis mengunci Mode Aman, memberi 3x bunyi pendek, lalu mematikan koneksi WiFi untuk menghemat aki (juga aktif otomatis setelah 12 jam parkir atau dengan menahan Tombol 1 Remote Fisik selama 2–3 detik).\n\n" +
+                        "• Remote Fisik (Tombol 1–4) tetap aktif seperti biasa. Kunci kontak fisik tetap terlindungi alarm selama Mode Aman dan dapat digunakan kembali setelah dibuka ke Mode Normal (Tombol 2).\n" +
                         "• Untuk menyalakan koneksi HP kembali: tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 1x bunyi panjang.",
                     textAlign = TextAlign.Start,
                     modifier = Modifier

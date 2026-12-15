@@ -161,6 +161,12 @@ internal fun OwnerSecurityAuthGateDialog(
 
     fun submitPatternAttempt(drawn: String) {
         if (isLockedOut || isVerifying) return
+        if (drawn.length < 4) {
+            authError = "Hubungkan minimal 4 titik pola."
+            patternFeedback = PatternPadFeedback.ERROR
+            patternResetNonce++
+            return
+        }
         isVerifying = true
         authError = null
         val finish: (Boolean) -> Unit = { valid ->

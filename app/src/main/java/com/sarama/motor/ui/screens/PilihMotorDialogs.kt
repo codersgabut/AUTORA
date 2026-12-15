@@ -128,8 +128,17 @@ internal fun MotorEditorDialog(
     var category by remember(motorKey) {
         mutableStateOf(initialMotor?.category ?: if (tokens.isCarMode) "Mobil" else "Matic")
     }
-    var ipAddress by remember(motorKey) { mutableStateOf(initialMotor?.ipAddress ?: "192.168.43.100") }
-    var port by remember(motorKey) { mutableStateOf((initialMotor?.port ?: 80).toString()) }
+    var ipAddress by remember(motorKey) {
+        mutableStateOf(
+            initialMotor?.ipAddress?.trim()?.takeIf { NetworkValidator.isPrivateLanIp(it) }
+                ?: "192.168.43.100"
+        )
+    }
+    var port by remember(motorKey) {
+        mutableStateOf(
+            (initialMotor?.port?.takeIf { NetworkValidator.isValidPort(it) } ?: 80).toString()
+        )
+    }
     var serialNumber by remember(motorKey) { mutableStateOf("") }
     var showSerial by remember(motorKey) { mutableStateOf(false) }
     var hasSeatActuator by remember(motorKey) { mutableStateOf(initialMotor?.hasSeatActuator ?: false) }
@@ -333,7 +342,7 @@ internal fun MotorEditorDialog(
                         serialNumber = next.filter { ch -> ch.isLetterOrDigit() }.uppercase().take(20)
                     },
                     label = {
-                        Text(if (hasLockedSerial) "Ganti Kode Perangkat (Opsional)" else "Kode Perangkat (Per Motor)")
+                        Text(if (hasLockedSerial) "Ganti Kode Perangkat (Opsional)" else "Kode Perangkat (Per Kendaraan)")
                     },
                     placeholder = {
                         Text(
@@ -469,7 +478,7 @@ internal fun MotorEditorDialog(
                 }
                 if (isManualTransmission) {
                     Text(
-                        text = "Pengaman aktif: konfirmasi gigi Netral sebelum Starter Jarak Jauh / Panasin Mesin.",
+                        text = "Pengaman aktif: konfirmasi gigi Netral sebelum Starter Jarak Jauh / Pemanas Mesin.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -492,7 +501,7 @@ internal fun MotorEditorDialog(
                     val parsedPort = port.trim().toIntOrNull()
                     val cleanSerial = serialNumber.trim()
                     val err = when {
-                        cleanName.isEmpty() -> "Nama profil motor wajib diisi."
+                        cleanName.isEmpty() -> "Nama profil kendaraan wajib diisi."
                         !NetworkValidator.isPrivateLanIp(cleanIp) ->
                             "Alamat koneksi tidak valid (contoh: 192.168.43.100)."
                         parsedPort == null || !NetworkValidator.isValidPort(parsedPort) ->

@@ -298,8 +298,11 @@ internal fun MetallicCenterStartDial(
                     awaitFirstDown(requireUnconsumed = false)
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     latestPressDown()
-                    waitForUpOrCancellation()
-                    latestRelease()
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        latestRelease()
+                    }
                 }
             },
         contentAlignment = Alignment.Center

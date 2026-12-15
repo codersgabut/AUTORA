@@ -80,6 +80,7 @@ class MotorBleClient(private val context: Context) {
                     val objStart = buffer.indexOf("{", scanStart)
                     if (objStart < 0) {
                         buffer.setLength(0)
+                        scanStart = 0
                         break
                     }
                     var depth = 0
@@ -116,13 +117,11 @@ class MotorBleClient(private val context: Context) {
                         complete.add(buffer.substring(objStart, objEnd + 1))
                         scanStart = objEnd + 1
                     } else {
-                        if (objStart > 0) {
-                            buffer.delete(0, objStart)
-                        }
+                        scanStart = objStart
                         break
                     }
                 }
-                if (scanStart > 0 && complete.isNotEmpty()) {
+                if (scanStart > 0) {
                     if (scanStart >= buffer.length) {
                         buffer.setLength(0)
                     } else {

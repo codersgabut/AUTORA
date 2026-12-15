@@ -925,6 +925,7 @@ class MotorWebSocketClient(
             val expected = pendingReplyReqId
             val shouldResolve = when {
                 outcome is WsReplyOutcome.Rejected -> true
+                outcome is WsReplyOutcome.Handshake -> incomingAckId == null || expected == null || incomingAckId == expected
                 expected != null -> incomingAckId == expected
                 else -> true
             }

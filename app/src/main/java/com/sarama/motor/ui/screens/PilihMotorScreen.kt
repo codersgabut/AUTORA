@@ -251,7 +251,7 @@ fun PilihMotorScreen(
                             com.sarama.motor.network.BiometricAuthHelper.authenticate(
                                 context = context,
                                 title = "Verifikasi Ganti Kode Perangkat",
-                                subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat motor.",
+                                subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat kendaraan.",
                                 negativeButtonText = "Pakai Kunci Aplikasi",
                                 onNegativeButton = { showSerialAuthGate = true },
                                 onSuccess = {
@@ -269,7 +269,7 @@ fun PilihMotorScreen(
                             com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
                                 context = context,
                                 title = "Verifikasi Ganti Kode Perangkat",
-                                subtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat motor.",
+                                subtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat kendaraan.",
                                 onSuccess = {
                                     val pending = motorPendingSerialAuth
                                     motorPendingSerialAuth = null
@@ -647,7 +647,13 @@ private fun MotorProfileCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Pakai Motor", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        val isCarItem = motor.category.equals("Mobil", ignoreCase = true) ||
+                            com.sarama.motor.data.VehicleMode.isCarSerial(motor.serialNumber)
+                        Text(
+                            if (isCarItem) "Pakai Mobil" else "Pakai Motor",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
 
@@ -677,7 +683,7 @@ private fun MotorProfileCard(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.DeleteOutline,
-                            contentDescription = "Hapus motor ${motor.name}",
+                            contentDescription = "Hapus profil ${motor.name}",
                             tint = MaterialTheme.colorScheme.error
                         )
                     }

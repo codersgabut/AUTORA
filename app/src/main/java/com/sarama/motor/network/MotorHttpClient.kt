@@ -190,13 +190,11 @@ class MotorHttpClient(
                 if (!resp.isSuccessful) return NonceFetchResult.LegacyUnsupported
                 val headerNonce = resp.header("X-Next-Nonce")?.trim().orEmpty()
                 if (headerNonce.length == 32) {
-                    httpNonceCache["$ip:$port"] = headerNonce
                     return NonceFetchResult.Ok(headerNonce)
                 }
                 val bodyStr = resp.peekBody(1024L).string().trim()
                 val jsonNonce = JSONObject(bodyStr).optString("nonce", "").trim()
                 if (jsonNonce.length == 32) {
-                    httpNonceCache["$ip:$port"] = jsonNonce
                     NonceFetchResult.Ok(jsonNonce)
                 } else {
                     NonceFetchResult.LegacyUnsupported
@@ -632,10 +630,12 @@ class MotorHttpClient(
                     val count = minOf(chunkSize, firmwareBytes.size - offset)
                     sink.write(firmwareBytes, offset, count)
                     offset += count
-                    onProgress((offset.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                    val transferPct = (offset.toFloat() / total.toFloat()).coerceIn(0f, 1f) * 0.90f
+                    onProgress(transferPct)
                 }
                 sink.write(suffixBytes)
                 sink.flush()
+                onProgress(0.95f)
             }
         }
 

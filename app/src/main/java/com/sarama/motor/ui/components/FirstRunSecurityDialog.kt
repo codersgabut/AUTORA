@@ -279,13 +279,13 @@ fun FirstRunSecuritySetupDialog(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Text(
-                                                text = "Kode Perangkat Motor",
+                                                text = "Kode Perangkat Kendaraan",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
                                         Text(
-                                            text = "Tanpa Kode Perangkat yang sesuai, aplikasi tidak dapat mengirim perintah ke motor. Untuk unit baru, kosongkan dulu lalu ketuk \"Simpan & Pasangkan Perangkat\" agar kode terbaca otomatis.",
+                                            text = "Tanpa Kode Perangkat yang sesuai, aplikasi tidak dapat mengirim perintah ke kendaraan. Untuk unit baru, kosongkan dulu lalu ketuk \"Simpan & Pasangkan Perangkat\" agar kode terbaca otomatis.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

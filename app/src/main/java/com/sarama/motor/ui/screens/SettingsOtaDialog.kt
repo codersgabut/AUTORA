@@ -4,7 +4,24 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -46,13 +64,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.sarama.motor.ui.theme.StatusDanger
 import com.sarama.motor.ui.theme.StatusDangerLight
@@ -120,15 +145,18 @@ internal fun OtaFirmwareDialog(
 
     LaunchedEffect(otaState.succeeded) {
         if (otaState.succeeded && variantPrefKey != null) {
-            val tagFromOnline = onlineRelease?.tagName
+            val fwFromValidated = validatedInfo?.detectedVersion?.trim()?.takeIf { it.isNotBlank() }
+                ?.let { if (it.startsWith("v", ignoreCase = true)) it else "v$it" }
+            val fwFromOnline = onlineRelease?.let { rel ->
+                "v${rel.firmwareVersionFor(effectiveVariant)}"
+            }
             val tagFromFile = pickedFileName?.let { name ->
                 Regex("""v\d+\.\d+\.\d+""", RegexOption.IGNORE_CASE).find(name)?.value
             }
-            val resolvedTag = tagFromOnline ?: tagFromFile
+            val resolvedTag = fwFromValidated ?: fwFromOnline ?: tagFromFile
             if (!resolvedTag.isNullOrBlank()) {
                 otaHistoryPrefs.edit().putString(variantPrefKey, resolvedTag).apply()
                 installedReleaseTag = resolvedTag
-                onlineRelease = null
                 onlineStatusNote = "Perangkat sudah versi terbaru ($resolvedTag)."
                 onlineStatusIsError = false
             }
@@ -248,7 +276,23 @@ internal fun OtaFirmwareDialog(
     val targetVersionLabel = validatedInfo?.detectedVersion?.let {
         if (it.startsWith("v", ignoreCase = true)) it else "v$it"
     } ?: onlineRelease?.let { rel ->
-        connectedVariant?.let { "v${rel.firmwareVersionFor(it)}" } ?: rel.tagName
+        effectiveVariant?.let { "v${rel.firmwareVersionFor(it)}" } ?: rel.tagName
+    }
+
+    val isInstallingPhase = otaState.isUploading && otaState.progress >= 0.94f
+    val latestOnDismiss by androidx.compose.runtime.rememberUpdatedState(onDismiss)
+    val autoCloseFraction = remember { Animatable(1f) }
+    LaunchedEffect(otaState.succeeded) {
+        if (otaState.succeeded) {
+            autoCloseFraction.snapTo(1f)
+            autoCloseFraction.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 2600, easing = LinearEasing)
+            )
+            latestOnDismiss()
+        } else {
+            autoCloseFraction.snapTo(1f)
+        }
     }
 
     AlertDialog(
@@ -263,39 +307,31 @@ internal fun OtaFirmwareDialog(
         ),
         shape = RoundedCornerShape(26.dp),
         icon = {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        when {
-                            otaState.succeeded -> onlineTint.copy(alpha = 0.16f)
-                            otaState.isUploading -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                            else -> infoTint.copy(alpha = 0.14f)
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (otaState.succeeded) Icons.Filled.CheckCircle else Icons.Filled.SystemUpdate,
-                    contentDescription = "Pembaruan Perangkat",
-                    tint = when {
-                        otaState.succeeded -> onlineTint
-                        otaState.isUploading -> MaterialTheme.colorScheme.primary
-                        else -> infoTint
-                    },
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            OtaAnimatedHeaderIcon(
+                isUploading = otaState.isUploading,
+                succeeded = otaState.succeeded,
+                isError = otaState.isError && !otaState.isUploading,
+                primaryTint = MaterialTheme.colorScheme.primary,
+                onlineTint = onlineTint,
+                dangerTint = dangerTint,
+                infoTint = infoTint
+            )
         },
         title = {
             Text(
                 text = when {
-                    otaState.succeeded -> "Pembaruan Selesai"
+                    otaState.succeeded -> "Pembaruan Berhasil!"
+                    isInstallingPhase -> "Memasang Pembaruan"
                     otaState.isUploading -> "Memperbarui Perangkat"
+                    otaState.isError -> "Pembaruan Gagal"
                     else -> "Pembaruan Perangkat"
                 },
                 fontWeight = FontWeight.Bold,
+                color = when {
+                    otaState.succeeded -> onlineTint
+                    otaState.isError && !otaState.isUploading -> dangerTint
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
                 textAlign = TextAlign.Center
             )
         },
@@ -306,7 +342,7 @@ internal fun OtaFirmwareDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Compact Device & Readiness Summary Card (always concise, 2 rows max)
+                // Compact Device & Readiness Summary Card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -326,7 +362,7 @@ internal fun OtaFirmwareDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = connectedVariant?.displayLabel ?: "Perangkat $vehicleLabel",
+                                text = effectiveVariant?.displayLabel ?: "Perangkat $vehicleLabel",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -335,6 +371,7 @@ internal fun OtaFirmwareDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             val verBadge = when {
+                                otaState.succeeded && !targetVersionLabel.isNullOrBlank() -> targetVersionLabel
                                 !displayFw.isNullOrBlank() && !targetVersionLabel.isNullOrBlank() && displayFw != targetVersionLabel ->
                                     "$displayFw → $targetVersionLabel"
                                 !displayFw.isNullOrBlank() -> displayFw
@@ -342,15 +379,16 @@ internal fun OtaFirmwareDialog(
                             }
                             if (verBadge != null) {
                                 Spacer(modifier = Modifier.width(6.dp))
+                                val badgeTint = if (otaState.succeeded) onlineTint else infoTint
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = infoTint.copy(alpha = 0.16f)
+                                    color = badgeTint.copy(alpha = 0.16f)
                                 ) {
                                     Text(
                                         text = verBadge,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = infoTint,
+                                        color = badgeTint,
                                         maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
@@ -358,87 +396,56 @@ internal fun OtaFirmwareDialog(
                             }
                         }
 
-                        // 3 compact readiness pills in 1 row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            OtaReadinessChip(
-                                label = if (isModuleConnected) "Terhubung" else "Terputus",
-                                ready = isModuleConnected,
-                                readyTint = onlineTint,
-                                failTint = dangerTint,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OtaReadinessChip(
-                                label = if (!lockModeAman) "Normal" else "Terkunci",
-                                ready = !lockModeAman,
-                                readyTint = onlineTint,
-                                failTint = dangerTint,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OtaReadinessChip(
-                                label = if (!ignitionOn) "Kontak OFF" else "Kontak ON",
-                                ready = !ignitionOn,
-                                readyTint = onlineTint,
-                                failTint = dangerTint,
-                                modifier = Modifier.weight(1f)
-                            )
+                        // Hide pre-flight readiness pills during active upload or after success
+                        // (ESP reboots on success so showing red "Terputus" would be misleading)
+                        if (!otaState.isUploading && !otaState.succeeded) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                OtaReadinessChip(
+                                    label = if (isModuleConnected) "Terhubung" else "Terputus",
+                                    ready = isModuleConnected,
+                                    readyTint = onlineTint,
+                                    failTint = dangerTint,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OtaReadinessChip(
+                                    label = if (!lockModeAman) "Normal" else "Terkunci",
+                                    ready = !lockModeAman,
+                                    readyTint = onlineTint,
+                                    failTint = dangerTint,
+                                    modifier = Modifier.weight(0.85f)
+                                )
+                                OtaReadinessChip(
+                                    label = if (!ignitionOn) "Kontak OFF" else "Kontak ON",
+                                    ready = !ignitionOn,
+                                    readyTint = onlineTint,
+                                    failTint = dangerTint,
+                                    modifier = Modifier.weight(1.05f)
+                                )
+                            }
                         }
                     }
                 }
 
                 // Stage-focused main content:
-                // 1) Uploading -> Prominent progress card (always visible without scrolling!)
-                // 2) Succeeded -> Clean completion card
-                // 3) Setup / Verified -> Auto-update or Verified ready card
+                // 1) Uploading -> Modern animated circular ring + 3-step live stepper
+                // 2) Succeeded -> Spring checkmark celebration + auto-close countdown
+                // 3) Setup / Verified / Error -> Auto-update, Verified ready, or Error recovery
                 when {
                     otaState.isUploading -> {
-                        val pct = (otaState.progress.coerceIn(0f, 1f) * 100f).toInt()
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = "$pct%",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                LinearProgressIndicator(
-                                    progress = { otaState.progress.coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(10.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                )
-                                Text(
-                                    text = otaState.statusMessage ?: "Mengirim pembaruan ke perangkat...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
-                                validatedInfo?.let { info ->
-                                    Text(
-                                        text = "${targetVersionLabel ?: pickedFileName.orEmpty()} • ${info.sizeBytes / 1024} KB",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
+                        OtaModernProgressCard(
+                            progress = otaState.progress.coerceIn(0f, 1f),
+                            isInstallingPhase = isInstallingPhase,
+                            statusMessage = otaState.statusMessage ?: "Mengirim pembaruan ke perangkat...",
+                            metaText = validatedInfo?.let { info ->
+                                "${targetVersionLabel ?: pickedFileName.orEmpty()} • ${info.sizeBytes / 1024} KB"
+                            },
+                            primaryTint = MaterialTheme.colorScheme.primary,
+                            infoTint = infoTint,
+                            onlineTint = onlineTint
+                        )
 
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -458,7 +465,7 @@ internal fun OtaFirmwareDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Jangan matikan kontak, Hotspot HP, atau menutup aplikasi hingga selesai.",
+                                    text = "Pastikan Kontak tetap OFF, Hotspot HP tetap aktif, dan jangan tutup aplikasi hingga selesai.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = warningTint
                                 )
@@ -467,32 +474,59 @@ internal fun OtaFirmwareDialog(
                     }
 
                     otaState.succeeded -> {
+                        val remainingSec = ((autoCloseFraction.value * 2.6f) + 0.4f).toInt().coerceIn(1, 3)
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = onlineTint.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, onlineTint.copy(alpha = 0.35f)),
+                            border = BorderStroke(1.dp, onlineTint.copy(alpha = 0.38f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                OtaStageStepper(
+                                    currentStep = 3,
+                                    primaryTint = MaterialTheme.colorScheme.primary,
+                                    onlineTint = onlineTint
+                                )
                                 Text(
-                                    text = otaState.statusMessage ?: "Perangkat berhasil diperbarui dan sedang memulai ulang.",
+                                    text = otaState.statusMessage
+                                        ?: "Perangkat berhasil diperbarui & sedang restart otomatis.",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = onlineTint,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Aplikasi akan tersambung kembali secara otomatis dalam beberapa detik.",
+                                    text = "Perangkat berbunyi 3x beep lalu tersambung kembali secara otomatis.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { autoCloseFraction.value.coerceIn(0f, 1f) },
+                                        color = onlineTint,
+                                        trackColor = onlineTint.copy(alpha = 0.18f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                    )
+                                    Text(
+                                        text = "Menutup otomatis dalam $remainingSec dtk...",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -501,10 +535,11 @@ internal fun OtaFirmwareDialog(
                         // Verified Firmware Ready Card (replaces redundant download controls once ready)
                         val info = validatedInfo
                         if (info != null) {
+                            val cardTint = if (variantMatched) onlineTint else dangerTint
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = onlineTint.copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, onlineTint.copy(alpha = 0.38f)),
+                                color = cardTint.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, cardTint.copy(alpha = 0.38f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("card_ota_verified_info")
@@ -518,18 +553,31 @@ internal fun OtaFirmwareDialog(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.CheckCircle,
+                                            imageVector = if (variantMatched) Icons.Filled.CheckCircle else Icons.Filled.Warning,
                                             contentDescription = null,
-                                            tint = onlineTint,
+                                            tint = cardTint,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = "Siap Dipasang • Berkas Terverifikasi",
+                                            text = if (variantMatched) {
+                                                "Siap Dipasang • Berkas Terverifikasi"
+                                            } else {
+                                                "Varian Tidak Cocok • Ditolak Demi Keamanan"
+                                            },
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = onlineTint,
+                                            color = cardTint,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (!variantMatched) {
+                                        val expectedLabel = connectedVariant?.displayLabel ?: "perangkat terhubung"
+                                        val fileLabel = info.targetVariant?.displayLabel ?: "varian lain"
+                                        Text(
+                                            text = "Berkas ini untuk $fileLabel, sedangkan perangkat terhubung adalah $expectedLabel. Pilih berkas yang sesuai.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = dangerTint
                                         )
                                     }
                                     Text(
@@ -771,18 +819,42 @@ internal fun OtaFirmwareDialog(
                         val feedbackMsg = localReadError ?: otaState.statusMessage
                         if (!feedbackMsg.isNullOrBlank()) {
                             val isErr = localReadError != null || otaState.isError
+                            val tint = if (isErr) dangerTint else MaterialTheme.colorScheme.primary
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = (if (isErr) dangerTint else MaterialTheme.colorScheme.primary).copy(alpha = 0.10f),
+                                shape = RoundedCornerShape(14.dp),
+                                color = tint.copy(alpha = 0.11f),
+                                border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = feedbackMsg,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isErr) dangerTint else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (isErr) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Warning,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = feedbackMsg,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = tint
+                                        )
+                                        if (isErr && otaState.isError) {
+                                            Text(
+                                                text = "Perangkat tetap aman di versi sebelumnya. Pastikan Hotspot HP aktif lalu coba lagi.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -790,43 +862,49 @@ internal fun OtaFirmwareDialog(
             }
         },
         confirmButton = {
-            if (otaState.succeeded) {
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Text("Tutup")
+            when {
+                otaState.succeeded -> {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Text("Tutup Sekarang")
+                    }
                 }
-            } else {
-                Button(
-                    onClick = {
-                        val bytes = pickedBytes
-                        val name = pickedFileName ?: "firmware.bin"
-                        if (bytes != null) {
-                            onStartOtaUpdate(bytes, name)
-                        }
-                    },
-                    enabled = safeToUpload,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_upload_ota_bin")
-                ) {
-                    Text(
-                        text = if (otaState.isUploading) {
-                            "Mengirim ${(otaState.progress.coerceIn(0f, 1f) * 100f).toInt()}%"
-                        } else {
-                            "Kirim Pembaruan"
+                otaState.isUploading -> {
+                    // Hide redundant action buttons during active upload so focus stays on progress ring
+                }
+                else -> {
+                    Button(
+                        onClick = {
+                            val bytes = pickedBytes
+                            val name = pickedFileName ?: "firmware.bin"
+                            if (bytes != null) {
+                                onStartOtaUpdate(bytes, name)
+                            }
                         },
-                        maxLines = 1
-                    )
+                        enabled = safeToUpload,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_upload_ota_bin")
+                    ) {
+                        Text(
+                            text = if (otaState.isError && pickedBytes != null) {
+                                "Coba Lagi"
+                            } else {
+                                "Kirim Pembaruan"
+                            },
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         },
         dismissButton = {
-            if (!otaState.succeeded) {
+            if (!otaState.succeeded && !otaState.isUploading) {
                 TextButton(
                     onClick = onDismiss,
-                    enabled = !otaState.isUploading && !isDownloadingOnline,
+                    enabled = !isBusy,
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Text("Batal")
@@ -834,6 +912,341 @@ internal fun OtaFirmwareDialog(
             }
         }
     )
+}
+
+@Composable
+private fun OtaAnimatedHeaderIcon(
+    isUploading: Boolean,
+    succeeded: Boolean,
+    isError: Boolean,
+    primaryTint: Color,
+    onlineTint: Color,
+    dangerTint: Color,
+    infoTint: Color
+) {
+    val activeTint = when {
+        succeeded -> onlineTint
+        isError -> dangerTint
+        isUploading -> primaryTint
+        else -> infoTint
+    }
+    val iconScale by animateFloatAsState(
+        targetValue = if (succeeded) 1.08f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "success_icon_scale"
+    )
+
+    Box(
+        modifier = Modifier.size(60.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isUploading) {
+            val infiniteTransition = rememberInfiniteTransition(label = "ota_header_pulse")
+            val pulseScale by infiniteTransition.animateFloat(
+                initialValue = 1.0f,
+                targetValue = 1.48f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "pulse_scale"
+            )
+            val pulseAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.42f,
+                targetValue = 0f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "pulse_alpha"
+            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .scale(pulseScale)
+                    .clip(CircleShape)
+                    .background(primaryTint.copy(alpha = pulseAlpha))
+            )
+        } else if (succeeded) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(onlineTint.copy(alpha = 0.14f))
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .scale(iconScale)
+                .clip(CircleShape)
+                .background(activeTint.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            AnimatedContent(
+                targetState = when {
+                    succeeded -> "done"
+                    isError -> "err"
+                    else -> "update"
+                },
+                transitionSpec = {
+                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.72f)) togetherWith fadeOut(tween(150))
+                },
+                label = "ota_icon_switch"
+            ) { state ->
+                Icon(
+                    imageVector = when (state) {
+                        "done" -> Icons.Filled.CheckCircle
+                        "err" -> Icons.Filled.Warning
+                        else -> Icons.Filled.SystemUpdate
+                    },
+                    contentDescription = "Pembaruan Perangkat",
+                    tint = activeTint,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtaModernProgressCard(
+    progress: Float,
+    isInstallingPhase: Boolean,
+    statusMessage: String,
+    metaText: String?,
+    primaryTint: Color,
+    infoTint: Color,
+    onlineTint: Color
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "ota_ring_progress"
+    )
+    val infiniteTransition = rememberInfiniteTransition(label = "ota_ring_orbit")
+    val orbitAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ota_orbit_angle"
+    )
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.16f,
+        targetValue = 0.34f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ota_glow_alpha"
+    )
+    val pct = (animatedProgress * 100f).toInt().coerceIn(0, 100)
+    val ringTint = if (isInstallingPhase) infoTint else primaryTint
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = ringTint.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, ringTint.copy(alpha = 0.32f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(132.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(132.dp)) {
+                    val strokePx = 10.dp.toPx()
+                    val inset = strokePx / 2f + 4.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                    val topLeft = Offset(inset, inset)
+
+                    // Subtle track ring
+                    drawArc(
+                        color = ringTint.copy(alpha = 0.16f),
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+
+                    // Outer soft breathing glow ring
+                    drawArc(
+                        color = ringTint.copy(alpha = glowAlpha * 0.45f),
+                        startAngle = -90f,
+                        sweepAngle = (animatedProgress * 360f).coerceAtLeast(6f),
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx + 6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+
+                    // Main smooth progress arc
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            colors = listOf(
+                                ringTint.copy(alpha = 0.72f),
+                                ringTint,
+                                onlineTint.copy(alpha = if (isInstallingPhase) 0.95f else 0.78f),
+                                ringTint
+                            )
+                        ),
+                        startAngle = -90f,
+                        sweepAngle = (animatedProgress * 360f).coerceAtLeast(6f),
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+
+                    // Orbiting highlight arc so user always sees active motion (especially during 95% flash verify)
+                    drawArc(
+                        color = Color.White.copy(alpha = if (isInstallingPhase) 0.78f else 0.45f),
+                        startAngle = orbitAngle,
+                        sweepAngle = if (isInstallingPhase) 54f else 28f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx * 0.42f, cap = StrokeCap.Round)
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "$pct%",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = ringTint
+                    )
+                    Text(
+                        text = if (isInstallingPhase) "MEMASANG" else "MENGIRIM",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = ringTint.copy(alpha = 0.85f)
+                    )
+                }
+            }
+
+            OtaStageStepper(
+                currentStep = if (isInstallingPhase) 2 else 1,
+                primaryTint = ringTint,
+                onlineTint = onlineTint
+            )
+
+            Text(
+                text = statusMessage,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            if (!metaText.isNullOrBlank()) {
+                Text(
+                    text = metaText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtaStageStepper(
+    currentStep: Int,
+    primaryTint: Color,
+    onlineTint: Color
+) {
+    val steps = listOf(1 to "Kirim", 2 to "Pasang", 3 to "Selesai")
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        steps.forEachIndexed { idx, (stepNum, label) ->
+            val completed = currentStep > stepNum || (currentStep == 3 && stepNum == 3)
+            val active = currentStep == stepNum && !completed
+            val dotColor = when {
+                completed -> onlineTint
+                active -> primaryTint
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (completed || active) dotColor else dotColor.copy(alpha = 0.25f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (completed) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    } else {
+                        Text(
+                            text = stepNum.toString(),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 11.sp,
+                    fontWeight = if (active || completed) FontWeight.Bold else FontWeight.Medium,
+                    color = when {
+                        completed -> onlineTint
+                        active -> primaryTint
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1
+                )
+            }
+            if (idx < steps.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 6.dp)
+                        .width(18.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (currentStep > stepNum) onlineTint else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -852,20 +1265,21 @@ private fun OtaReadinessChip(
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(5.dp)
                     .clip(CircleShape)
                     .background(tint)
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
                 maxLines = 1,
@@ -874,5 +1288,6 @@ private fun OtaReadinessChip(
         }
     }
 }
+
 
 

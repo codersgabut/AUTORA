@@ -474,18 +474,20 @@ internal fun WifiMotorAppRoot(
     val backgroundDiscoveryNotifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
+        viewModel.toggleBackgroundDiscovery(true)
         if (uiState.settings.hasValidSerial) {
             MotorDiscoveryService.start(context)
         }
     }
 
     fun handleToggleBackgroundDiscovery(enabled: Boolean) {
-        viewModel.toggleBackgroundDiscovery(enabled)
         if (!enabled) {
+            viewModel.toggleBackgroundDiscovery(false)
             MotorDiscoveryService.stop(context)
             return
         }
         if (!uiState.settings.hasValidSerial) {
+            viewModel.toggleBackgroundDiscovery(true)
             viewModel.emitCommandFeedback(
                 message = "Pencarian latar belakang akan aktif otomatis setelah Kode Perangkat diisi."
             )
@@ -501,6 +503,7 @@ internal fun WifiMotorAppRoot(
                 return
             }
         }
+        viewModel.toggleBackgroundDiscovery(true)
         MotorDiscoveryService.start(context)
     }
 
@@ -1039,7 +1042,8 @@ internal fun WifiMotorAppRoot(
                                 onResetOtaState = viewModel::resetOtaState,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync
+                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
+                                onOpenPinSettings = openPasswordRoute
                             )
                         }
                     }
@@ -1090,11 +1094,23 @@ internal fun WifiMotorAppRoot(
             onOpenSettings = {
                 showOverlayPermissionDialog = false
                 suppressNextBackgroundLock = true
-                val intent = Intent(
+                val packageIntent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:${context.packageName}")
                 )
-                overlaySettingsLauncher.launch(intent)
+                try {
+                    overlaySettingsLauncher.launch(packageIntent)
+                } catch (_: ActivityNotFoundException) {
+                    try {
+                        overlaySettingsLauncher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                    } catch (_: ActivityNotFoundException) {
+                        suppressNextBackgroundLock = false
+                        viewModel.emitCommandFeedback(
+                            message = "Perangkat ini tidak mendukung izin tampilan overlay melayang.",
+                            isError = true
+                        )
+                    }
+                }
             },
             onDismiss = { showOverlayPermissionDialog = false }
         )

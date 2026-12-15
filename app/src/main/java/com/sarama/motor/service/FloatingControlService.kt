@@ -79,6 +79,7 @@ class FloatingControlService : Service() {
     private var resetStatusJob: Job? = null
     private var currentPalette: FloatingMaterialPalette? = null
     private var currentSettings: AppSettings = AppSettings()
+    private var currentSelectedMotor: com.sarama.motor.data.MotorEntity? = null
     private var currentFeedbackTag: String = "SIAP"
     private var currentFeedbackDetail: String = "BIKORA • Ketuk kontrol motor"
     private var currentFeedbackKind: FeedbackKind = FeedbackKind.READY
@@ -97,9 +98,7 @@ class FloatingControlService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (rootFrame != null) {
-            val isCar = currentSettings.vehicleMode == com.sarama.motor.data.VehicleMode.CAR ||
-                (currentSettings.vehicleMode == com.sarama.motor.data.VehicleMode.AUTO &&
-                    com.sarama.motor.data.VehicleMode.isCarSerial(currentSettings.deviceSerial))
+            val isCar = isCarModeActive(currentSettings)
             val nextPalette = resolveFloatingMaterialPalette(
                 context = this,
                 darkTheme = currentSettings.resolvedDarkTheme(isSystemNightMode(newConfig)),
@@ -191,8 +190,17 @@ class FloatingControlService : Service() {
         settingsSyncJob?.cancel()
         val repo = (application as WifiMotorApp).repository
         settingsSyncJob = serviceScope.launch {
-            repo.settingsFlow.collect { settings ->
+            kotlinx.coroutines.flow.combine(
+                repo.settingsFlow,
+                repo.selectedMotorFlow,
+                repo.liveSnapshot
+            ) { settings, selectedMotor, _ ->
+                settings to selectedMotor
+            }.collect { (settings, selectedMotor) ->
                 currentSettings = settings
+                currentSelectedMotor = selectedMotor
+                val isCar = isCarModeActive(settings)
+                podRefs[HudPodId.MATI]?.labelView?.text = if (isCar) "MATI" else "MATIKAN"
                 val nextPalette = resolveOverlayPalette(settings)
                 if (nextPalette != currentPalette) {
                     currentPalette = nextPalette
@@ -206,9 +214,7 @@ class FloatingControlService : Service() {
         settings: AppSettings,
         config: Configuration = resources.configuration
     ): FloatingMaterialPalette {
-        val isCar = settings.vehicleMode == com.sarama.motor.data.VehicleMode.CAR ||
-            (settings.vehicleMode == com.sarama.motor.data.VehicleMode.AUTO &&
-                com.sarama.motor.data.VehicleMode.isCarSerial(settings.deviceSerial))
+        val isCar = isCarModeActive(settings)
         return resolveFloatingMaterialPalette(
             context = this,
             darkTheme = settings.resolvedDarkTheme(isSystemNightMode(config)),
@@ -696,10 +702,15 @@ class FloatingControlService : Service() {
         runCatching { startActivity(launch) }
     }
 
-    private fun isCarModeActive(settings: AppSettings = currentSettings): Boolean =
-        settings.vehicleMode == com.sarama.motor.data.VehicleMode.CAR ||
-            (settings.vehicleMode == com.sarama.motor.data.VehicleMode.AUTO &&
-                com.sarama.motor.data.VehicleMode.isCarSerial(settings.deviceSerial))
+    private fun isCarModeActive(settings: AppSettings = currentSettings): Boolean {
+        val repo = (application as WifiMotorApp).repository
+        return com.sarama.motor.data.VehicleMode.resolveEffective(
+            preferred = settings.vehicleMode,
+            motor = currentSelectedMotor,
+            liveVehicleType = repo.liveSnapshot.value.detectedVehicleType,
+            deviceSerialFallback = settings.deviceSerial
+        ) == com.sarama.motor.data.VehicleMode.CAR
+    }
 
     private fun sendFloatingCommand(
         podId: HudPodId,
@@ -722,6 +733,22 @@ class FloatingControlService : Service() {
             updateFeedbackBar(
                 tag = "SIDIK JARI",
                 detail = "Nyalakan $vName lewat Sidik Jari di aplikasi",
+                kind = FeedbackKind.FAILURE,
+                isProcessing = false,
+                autoReturnToReady = true
+            )
+            return
+        }
+        val isCrankAction = action.isEngineStartAction || action == MotorAction.STARTER_PRESS
+        if (isCrankAction && currentSelectedMotor?.isManualTransmission == true) {
+            if (action == MotorAction.STARTER_PRESS) {
+                floatingStarterHeld = false
+                pendingStarterRelease = false
+                pendingStarterReleasePod = null
+            }
+            updateFeedbackBar(
+                tag = "MANUAL",
+                detail = "Transmisi Manual: pastikan Netral lewat kokpit",
                 kind = FeedbackKind.FAILURE,
                 isProcessing = false,
                 autoReturnToReady = true
@@ -765,7 +792,7 @@ class FloatingControlService : Service() {
             )
             return
         }
-        val activeIp = currentSettings.activeIp
+        val activeIp = currentSelectedMotor?.ipAddress?.takeIf { it.isNotBlank() } ?: currentSettings.activeIp
         val isSnapLive = prevSnap.updatedAtMs > 0L && (
             (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
                 (nowMs - prevSnap.updatedAtMs) < 10_000L
@@ -824,10 +851,12 @@ class FloatingControlService : Service() {
         serviceScope.launch {
             try {
                 val motor = repo.getSelectedMotorOnce()
-                val isCrankAction = action.isEngineStartAction ||
-                    action == MotorAction.STARTER_PRESS
                 if (isCrankAction && motor?.isManualTransmission == true) {
-                    if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
+                    if (action == MotorAction.STARTER_PRESS) {
+                        floatingStarterHeld = false
+                        pendingStarterRelease = false
+                        pendingStarterReleasePod = null
+                    }
                     withContext(Dispatchers.Main) {
                         applyPodVisualState(previousPod)
                         updateFeedbackBar(

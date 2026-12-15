@@ -50,6 +50,7 @@ class WifiMotorViewModel(
     internal var concurrentWifiVerifyJob: Job? = null
     internal var rfRefreshJob: Job? = null
     private var starterRestartHoldJob: Job? = null
+    private var starterMaxCrankSafetyJob: Job? = null
     @Volatile internal var rfStateGeneration = 0L
     @Volatile internal var sessionGeneration = 0L
     @Volatile internal var activeCommandCount = 0
@@ -680,11 +681,20 @@ class WifiMotorViewModel(
 
         starterRestartHoldJob?.cancel()
         starterRestartHoldJob = null
+        starterMaxCrankSafetyJob?.cancel()
         transientState.update { it.copy(isStarterPressed = true) }
+        starterMaxCrankSafetyJob = viewModelScope.launch {
+            delay(6_000L)
+            if (transientState.value.isStarterPressed) {
+                onStarterRelease()
+            }
+        }
         performExecuteAction(
             action = MotorAction.STARTER_PRESS,
             onFinished = { ok ->
                 if (!ok) {
+                    starterMaxCrankSafetyJob?.cancel()
+                    starterMaxCrankSafetyJob = null
                     transientState.update { it.copy(isStarterPressed = false) }
                 }
             }
@@ -694,6 +704,8 @@ class WifiMotorViewModel(
     fun onStarterRelease() {
         starterRestartHoldJob?.cancel()
         starterRestartHoldJob = null
+        starterMaxCrankSafetyJob?.cancel()
+        starterMaxCrankSafetyJob = null
         if (!transientState.value.isStarterPressed) return
         transientState.update { it.copy(isStarterPressed = false) }
         executeAction(MotorAction.STARTER_RELEASE)
@@ -913,6 +925,8 @@ class WifiMotorViewModel(
         com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
         starterRestartHoldJob?.cancel()
         starterRestartHoldJob = null
+        starterMaxCrankSafetyJob?.cancel()
+        starterMaxCrankSafetyJob = null
         disconnectVerifyJob?.cancel()
         disconnectVerifyJob = null
         concurrentWifiVerifyJob?.cancel()
@@ -1478,6 +1492,7 @@ class WifiMotorViewModel(
             val nounLower = if (outcome.targetIsCar) "mobil" else "motor"
             when {
                 outcome.switchedProfile != null -> {
+                    resetTransientConnectionAndJobs()
                     emitCommandFeedback(
                         message = "$modeLabel • Otomatis pilih ${outcome.switchedProfile.name}",
                         isError = false

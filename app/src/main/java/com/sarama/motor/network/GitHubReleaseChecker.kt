@@ -152,6 +152,9 @@ object GitHubReleaseChecker {
                         }
                     }
                 }
+                if (contentLength > 0L && totalRead != contentLength) {
+                    error("Unduhan file pembaruan terpotong ($totalRead/$contentLength byte). Silakan coba lagi.")
+                }
                 onProgress(1f)
                 out.toByteArray()
             }

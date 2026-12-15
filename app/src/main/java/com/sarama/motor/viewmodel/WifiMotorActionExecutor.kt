@@ -726,7 +726,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                                 transientState.update { current ->
                                     current.revertTouchedDomains().copy(
                                         connectionState = ConnectionBannerState.Online(
-                                            message = "Respon perangkat terlambat, status dikembalikan",
+                                            message = "Respons perangkat terlambat, status dikembalikan",
                                             latencyMs = result.latencyMs
                                         )
                                     )
@@ -837,7 +837,7 @@ internal fun WifiMotorViewModel.applyParsedStatus(
                         "Peringatan Mode Aman: Terdeteksi getaran atau upaya paksa kunci kontak saat Mode Aman aktif!"
                     },
                     connectionState = ConnectionBannerState.Online(
-                        message = "PERINGATAN MODE AMAN • Kode 2",
+                        message = "PERINGATAN MODE AMAN",
                         latencyMs = nextLatency
                     )
                 )

@@ -130,8 +130,8 @@ internal val carUsageGuideSteps = listOf(
         summary = "Kunci Sentral, ACC, Kontak ON, Starter Tekan & Tahan, Anti-Begal & True Immobilizer",
         icon = Icons.Filled.PowerSettingsNew,
         points = listOf(
-            "True Immobilizer & Anti-Begal: Gembok 2 (IMMO CUT) otomatis memutus jalur Fuel Pump/ECU saat Mode Aman atau power dicabut, sensor IGN_SENSE mendeteksi jumper paksa IG1, dan tombol ANTI-BEGAL melindungi mobil secara bertahap bila dirampas saat mesin menyala.",
-            "ACC, Kontak ON & Starter Tekan & Tahan: nyalakan kelistrikan kabin (ACC) atau KONTAK ON secara terpisah, lalu tekan & tahan tombol bulat STARTER hingga mesin menyala. Remote Start wajib rem tangan/netral (HBK) aktif dan pintu tertutup.",
+            "True Immobilizer & Anti-Begal: sistem otomatis memutus jalur bahan bakar/ECU saat Mode Aman aktif atau daya perangkat dicabut, mendeteksi upaya sambung paksa kunci kontak, serta tombol ANTI-BEGAL melindungi mobil secara bertahap bila dirampas saat mesin menyala.",
+            "ACC, Kontak ON & Starter Tekan & Tahan: nyalakan kelistrikan kabin (ACC) atau KONTAK ON secara terpisah, lalu tekan & tahan tombol bulat STARTER hingga mesin menyala. Starter jarak jauh mewajibkan rem tangan aktif (posisi netral) dan seluruh pintu tertutup.",
             "Menu LAINNYA: fitur Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel tersusun rapi di popup LAINNYA agar kokpit tetap lega 1 layar.",
             "Peta Parkir Mobil & Navigasi: lokasi parkir mobil tercatat terpisah dari motor, lengkap dengan koordinat dan pintasan langsung ke Google Maps."
         )

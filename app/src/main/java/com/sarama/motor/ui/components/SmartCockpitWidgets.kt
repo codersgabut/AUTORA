@@ -348,7 +348,7 @@ fun SmartParkingCard(
                                 hasLocationPermission ->
                                     "Ketuk tombol di bawah untuk simpan titik parkir (<10m)"
                                 else ->
-                                    "Aktifkan izin GPS untuk menyimpan lokasi parkir motor"
+                                    "Aktifkan izin GPS untuk menyimpan lokasi parkir kendaraan"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isWarningStatus || isCapturingParking) {

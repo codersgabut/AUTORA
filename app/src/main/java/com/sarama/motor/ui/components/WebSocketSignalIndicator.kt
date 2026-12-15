@@ -405,9 +405,9 @@ fun WsSignalCompactBadge(
             .clickable(onClick = onClick)
             .semantics {
                 contentDescription = if (signalStatus.isScanning) {
-                    "Sedang mencari perangkat motor"
+                    "Sedang mencari perangkat kendaraan"
                 } else {
-                    "Status sinyal motor: ${signalStatus.detailLabel}"
+                    "Status sinyal perangkat: ${signalStatus.detailLabel}"
                 }
             }
             .testTag("badge_wifi_status")

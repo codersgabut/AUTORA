@@ -416,29 +416,62 @@ fun PinLockOverlay(
                     .padding(top = 12.dp, bottom = if (compactHeight) 4.dp else 12.dp)
             ) {
                 if (!hasLocalCredential) {
-                    Button(
-                        onClick = {
-                            HapticHelper.vibrateTick(context, strong = false)
-                            triggerDeviceAuth()
-                        },
-                        enabled = !isLockedOut && deviceAuthReady,
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("pin_key_biometric")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Fingerprint,
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                    if (!deviceAuthReady) {
                         Text(
-                            text = "Buka dengan Keamanan HP",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            text = "Keamanan layar HP tidak aktif. Aktifkan kembali kunci layar/biometrik di Pengaturan HP untuk membuka aplikasi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp)
                         )
+                        Button(
+                            onClick = {
+                                HapticHelper.vibrateTick(context, strong = false)
+                                BiometricAuthHelper.openBiometricEnrollSettings(context)
+                            },
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .testTag("pin_key_biometric_settings")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Fingerprint,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Buka Pengaturan Keamanan HP",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                HapticHelper.vibrateTick(context, strong = false)
+                                triggerDeviceAuth()
+                            },
+                            enabled = !isLockedOut,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .testTag("pin_key_biometric")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Fingerprint,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Buka dengan Keamanan HP",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 } else {
                 if (hasPin && hasPattern) {

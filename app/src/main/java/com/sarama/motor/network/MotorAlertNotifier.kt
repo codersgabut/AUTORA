@@ -159,7 +159,7 @@ object MotorAlertNotifier {
             .setContentText("Terdeteksi getaran atau upaya paksa kunci kontak saat Mode Aman aktif! Ketuk untuk memeriksa.")
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("Perangkat $motorName mendeteksi getaran atau upaya paksa kunci kontak saat Mode Aman aktif. Segera periksa motor Anda.")
+                    .bigText("Perangkat $motorName mendeteksi getaran atau upaya paksa kunci kontak saat Mode Aman aktif. Segera periksa kendaraan Anda.")
             )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -239,7 +239,7 @@ object MotorAlertNotifier {
             "Peringatan Anti-Lupa",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Nada pengingat bawaan saat koneksi motor terputus namun kontak masih menyala atau Mode Aman belum aktif."
+            description = "Nada pengingat bawaan saat koneksi kendaraan terputus namun kontak masih menyala atau Mode Aman belum aktif."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 300L, 140L, 300L)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -269,7 +269,7 @@ object MotorAlertNotifier {
             .setSmallIcon(com.sarama.motor.core.designsystem.R.drawable.ic_motor_notif)
             .setContentTitle("Peringatan Anti-Lupa: $motorName")
             .setContentText(reason)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$reason Segera periksa motor Anda."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$reason Segera periksa kendaraan Anda."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -405,11 +405,11 @@ object MotorAlertNotifier {
         ensureLowBatteryChannel(context)
         val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = "Baterai HP Kritis ($batteryPct%): Siapkan Kunci / Remote Fisik!"
+        val title = "Baterai HP Kritis ($batteryPct%): Siapkan Remote & Kunci Fisik!"
         val body = if (isIgnitionOn) {
-            "Baterai HP Anda tersisa $batteryPct%! Segera siapkan KUNCI KONTAK FISIK atau REMOTE FISIK untuk keluar dari Mode Aman jika HP padam."
+            "Baterai HP tersisa $batteryPct%! Siapkan Remote Fisik (untuk membuka Mode Aman jika terkunci) dan Kunci Kontak Fisik agar kendaraan tetap dapat dioperasikan bila HP padam."
         } else {
-            "Baterai HP tersisa $batteryPct%! Segera siapkan KUNCI KONTAK FISIK atau REMOTE FISIK untuk keluar dari Mode Aman sebelum HP padam. Kendaraan tetap dapat dikendalikan penuh dengan Remote Fisik & Kunci Kontak Fisik."
+            "Baterai HP tersisa $batteryPct%! Siapkan Remote Fisik untuk membuka Mode Aman dan Kunci Kontak Fisik sebelum HP padam. Kendaraan tetap dapat dikendalikan penuh dengan Remote Fisik & Kunci Kontak Fisik."
         }
 
         val builder = NotificationCompat.Builder(context, LOW_BATTERY_CHANNEL_ID)

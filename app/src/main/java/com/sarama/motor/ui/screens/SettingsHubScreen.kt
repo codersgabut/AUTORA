@@ -129,6 +129,11 @@ private enum class ProtectedSettingsAction(
         featureName = "Kunci Aplikasi",
         promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan kunci saat aplikasi dibuka",
         actionButtonLabel = "Verifikasi & Nonaktifkan"
+    ),
+    DISABLE_DEVICE_AUTH(
+        featureName = "Keamanan Bawaan HP",
+        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan buka kunci via keamanan HP",
+        actionButtonLabel = "Verifikasi & Nonaktifkan"
     )
 }
 
@@ -232,6 +237,9 @@ fun SettingsHubScreen(
             }
             ProtectedSettingsAction.DISABLE_APP_PIN_LOCK -> {
                 onToggleRequirePin(false)
+            }
+            ProtectedSettingsAction.DISABLE_DEVICE_AUTH -> {
+                onToggleFingerprintUnlock(false)
             }
         }
     }
@@ -384,12 +392,12 @@ fun SettingsHubScreen(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             val pumpSummary = if (settings.fuelPumpDelayMs == 0) {
-                                "Karburator (Langsung)"
+                                if (isCar) "Starter Langsung" else "Karburator (Langsung)"
                             } else {
                                 "Jeda Pompa ${formatSecondsShort(settings.fuelPumpDelayMs)}"
                             }
                             SettingsNavRow(
-                                title = "Kalibrasi Panaskan & Pompa",
+                                title = "Setelan Starter & Pompa",
                                 subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
                                 icon = Icons.Filled.Tune,
                                 iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
@@ -540,7 +548,11 @@ fun SettingsHubScreen(
                                                     BiometricAuthHelper.openBiometricEnrollSettings(context)
                                                     return@CompactLockMethodTile
                                                 }
-                                                onToggleFingerprintUnlock(next)
+                                                if (!next && settings.requireAppPin) {
+                                                    requestProtectedAccess(ProtectedSettingsAction.DISABLE_DEVICE_AUTH)
+                                                } else {
+                                                    onToggleFingerprintUnlock(next)
+                                                }
                                             }
                                         )
 
@@ -620,7 +632,7 @@ fun SettingsHubScreen(
                     item(key = "cat_security_motor") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "KEAMANAN MOTOR",
+                                text = if (isCar) "KEAMANAN MOBIL" else "KEAMANAN MOTOR",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1132,13 +1144,6 @@ fun SettingsHubScreen(
     }
 
     if (showOtaDialog) {
-        if (uiState.otaState.succeeded) {
-            androidx.compose.runtime.LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(1500L)
-                onResetOtaState()
-                showOtaDialog = false
-            }
-        }
         OtaFirmwareDialog(
             isModuleConnected = uiState.isModuleConnected,
             ignitionOn = uiState.ignitionOn,

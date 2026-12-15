@@ -114,10 +114,16 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                 onProgress = { pct ->
                     transientState.update { state ->
                         if (state.otaState.isUploading) {
+                            val clamped = pct.coerceIn(0f, 1f)
+                            val phaseMsg = if (clamped >= 0.94f) {
+                                "Memasang & memverifikasi di perangkat..."
+                            } else {
+                                "Mengirim berkas pembaruan (${(clamped * 100).toInt()}%)..."
+                            }
                             state.copy(
                                 otaState = state.otaState.copy(
-                                    progress = pct,
-                                    statusMessage = "Mengirim pembaruan (${(pct * 100).toInt()}%)..."
+                                    progress = clamped,
+                                    statusMessage = phaseMsg
                                 )
                             )
                         } else state
@@ -348,10 +354,11 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
         return
     }
     if (current.ignitionOn || current.rfPairingState.snapshot.kontakOn) {
+        val vehicleLower = if (uiState.value.isCarMode) "mobil" else "motor"
         transientState.update {
             it.copy(
                 rfPairingState = it.rfPairingState.copy(
-                    statusMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum mendaftarkan remote.",
+                    statusMessage = "Matikan kontak dan mesin $vehicleLower terlebih dahulu sebelum mendaftarkan remote.",
                     isError = true
                 )
             )
@@ -368,10 +375,11 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
         if (rfStateGeneration != opGen) return@launch
         res.fold(
             onSuccess = {
+                val isCar = uiState.value.isCarMode
                 val label = when (slot) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> "Tombol 3 (Cari Motor)"
+                    3 -> if (isCar) "Tombol 3 (Kunci Sentral / Cari Mobil)" else "Tombol 3 (Cari Motor)"
                     else -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                 }
                 transientState.update {

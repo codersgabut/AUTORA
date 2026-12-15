@@ -384,6 +384,7 @@ class WifiMotorRepository(
                 webSocketClient.updateSerial(cleanMotor.serialNumber)
                 webSocketClient.disconnect("Motor serial updated", clearTarget = false)
                 bleClient.disconnect()
+                _liveSnapshot.value = LiveMotorButtonSnapshot()
             }
         }
         refreshWidgets()
@@ -756,9 +757,15 @@ class WifiMotorRepository(
         if (result is ParkingCaptureResult.Locked) {
             val captured = result.location
             val currentSettings = settingsStore.getSettingsOnce()
-            val isCarMode = currentSettings.vehicleMode == VehicleMode.CAR
+            val selectedMotor = dao.getSelectedMotorOnce()?.withDecryptedSerial()
+            val isCarMode = VehicleMode.resolveEffective(
+                preferred = currentSettings.vehicleMode,
+                motor = selectedMotor,
+                liveVehicleType = _liveSnapshot.value.detectedVehicleType,
+                deviceSerialFallback = currentSettings.deviceSerial
+            ) == VehicleMode.CAR
             val defaultLabel = if (isCarMode) "Autora" else "Bikora"
-            val vehicleName = dao.getSelectedMotorOnce()?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
+            val vehicleName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
             val existingNote = currentSettings.lastParkingSpot?.note.orEmpty()
             val spot = ParkingSpot(
                 latitude = captured.latitude,

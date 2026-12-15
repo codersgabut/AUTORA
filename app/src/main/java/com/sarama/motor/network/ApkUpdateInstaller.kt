@@ -65,7 +65,10 @@ object ApkUpdateInstaller {
         return runCatching {
             val header = ByteArray(4)
             val read = FileInputStream(file).use { it.read(header) }
-            read == 4 && isValidApkArchiveHeader(header)
+            if (read != 4 || !isValidApkArchiveHeader(header)) return@runCatching false
+            java.util.zip.ZipFile(file).use { zip ->
+                zip.getEntry("AndroidManifest.xml") != null
+            }
         }.getOrDefault(false)
     }
 
@@ -166,6 +169,10 @@ object ApkUpdateInstaller {
                         }
                         output.flush()
                     }
+                }
+                if (totalBytes > 0L && downloaded != totalBytes) {
+                    tempFile.delete()
+                    throw IllegalStateException("Unduhan APK terpotong ($downloaded/$totalBytes byte). Silakan coba lagi.")
                 }
             }
 

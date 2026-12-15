@@ -267,7 +267,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             val vText = event.batteryVolts?.let {
                                 String.format(java.util.Locale.US, " (%.1fV)", it)
                             }.orEmpty()
-                            "PERINGATAN KIPROK OVERCHARGE$vText — Tegangan pengisian terlalu tinggi, segera cek kiprok/regulator!"
+                            "PERINGATAN TEGANGAN BERLEBIH$vText — Tegangan pengisian terlalu tinggi, segera periksa sistem pengisian (regulator/alternator)!"
                         }
                         event.batteryLow == true -> {
                             val vText = event.batteryVolts?.let {
@@ -643,11 +643,8 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
             }
             connected = matched != null
             sawHandshake = matched?.parsedHandshake != null
-        } finally {
-            transientState.update { it.copy(isQuickReconnecting = false) }
-        }
 
-        if (!connected) {
+            if (!connected) {
             var discoveredMatched = false
             if (autoFallbackScan && snapshot.hasLocalLan) {
                 val udpHosts = repository.discoverUdpModules(
@@ -711,6 +708,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                         )
                     )
                 }
+                transientState.update { it.copy(isQuickReconnecting = false) }
                 autoScanAndSaveModuleIp()
             } else if (!discoveredMatched) {
                 val effectiveSerial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial).trim()
@@ -767,6 +765,9 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                 hasSyncedHandshakeThisSession = true
                 forceHandshakeRefreshOnConnect = false
             }
+        }
+        } finally {
+            transientState.update { it.copy(isQuickReconnecting = false) }
         }
     }
 }

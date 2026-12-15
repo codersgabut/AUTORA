@@ -142,10 +142,14 @@ fun PatternLockPad(
     val idleDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.56f else 0.48f)
     val idleRingColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.14f)
 
-    val activeColor: Color = when (feedbackState) {
-        PatternPadFeedback.ERROR -> errorColor
-        PatternPadFeedback.SUCCESS -> successColor
-        PatternPadFeedback.NORMAL -> primaryColor
+    val activeColor: Color = if (isDragging) {
+        primaryColor
+    } else {
+        when (feedbackState) {
+            PatternPadFeedback.ERROR -> errorColor
+            PatternPadFeedback.SUCCESS -> successColor
+            PatternPadFeedback.NORMAL -> primaryColor
+        }
     }
 
     Box(

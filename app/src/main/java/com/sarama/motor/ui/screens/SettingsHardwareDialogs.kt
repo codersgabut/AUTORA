@@ -767,7 +767,11 @@ internal fun StarterCalibrationDialog(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = if (pumpDelayMs == 0) "Langsung (Karburator)" else formatSecondsShort(pumpDelayMs),
+                                text = if (pumpDelayMs == 0) {
+                                    if (isCarMode) "Tanpa Jeda (Langsung)" else "Langsung (Karburator)"
+                                } else {
+                                    formatSecondsShort(pumpDelayMs)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.secondary,

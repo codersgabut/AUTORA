@@ -33,7 +33,7 @@ enum class VehicleMode(
 ) {
     AUTO("Otomatis (Kode Unit)", "Oto", "Deteksi otomatis berdasarkan kode unit modul: mobil atau sepeda motor"),
     MOTOR("Mode Motor", "Motor", "Tampilkan kokpit dan perintah khusus sepeda motor"),
-    CAR("Mode Mobil", "Mobil", "Tampilkan kokpit dan perintah khusus mobil (Kelistrikan, Kontak, Starter, Kunci Sentral, Sein)");
+    CAR("Mode Mobil", "Mobil", "Tampilkan kokpit dan perintah khusus mobil (ACC, Kontak, Starter, Kunci Pintu, Anti-Begal, Immobilizer)");
 
     companion object {
         fun fromStored(value: String?): VehicleMode =
@@ -378,13 +378,14 @@ class SettingsDataStore(private val context: Context) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.APP_PIN] = storedPin
             val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")
+            val hasFingerprint = prefs[Keys.FINGERPRINT_UNLOCK] ?: false
             if (hasPin) {
                 prefs[Keys.REQUIRE_APP_PIN] = requireOnLaunch
                 if (!hasPattern) {
                     prefs[Keys.PREFERRED_LOCK_METHOD] = AppLockMethod.PIN.name
                 }
             } else {
-                prefs[Keys.REQUIRE_APP_PIN] = if (hasPattern) (prefs[Keys.REQUIRE_APP_PIN] ?: false) else false
+                prefs[Keys.REQUIRE_APP_PIN] = if (hasPattern || hasFingerprint) (prefs[Keys.REQUIRE_APP_PIN] ?: false) else false
                 if (hasPattern) {
                     prefs[Keys.PREFERRED_LOCK_METHOD] = AppLockMethod.PATTERN.name
                 }
@@ -398,11 +399,12 @@ class SettingsDataStore(private val context: Context) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.APP_PATTERN] = storedPattern
             val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
+            val hasFingerprint = prefs[Keys.FINGERPRINT_UNLOCK] ?: false
             if (validPattern) {
                 prefs[Keys.REQUIRE_APP_PIN] = requireOnLaunch
                 prefs[Keys.PREFERRED_LOCK_METHOD] = AppLockMethod.PATTERN.name
             } else {
-                prefs[Keys.REQUIRE_APP_PIN] = if (hasPin) (prefs[Keys.REQUIRE_APP_PIN] ?: false) else false
+                prefs[Keys.REQUIRE_APP_PIN] = if (hasPin || hasFingerprint) (prefs[Keys.REQUIRE_APP_PIN] ?: false) else false
                 if (hasPin) {
                     prefs[Keys.PREFERRED_LOCK_METHOD] = AppLockMethod.PIN.name
                 }
@@ -426,6 +428,13 @@ class SettingsDataStore(private val context: Context) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.BIOMETRIC_UNLOCK] = enabled
             prefs[Keys.FINGERPRINT_UNLOCK] = enabled
+            if (!enabled) {
+                val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
+                val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")
+                if (!hasPin && !hasPattern) {
+                    prefs[Keys.REQUIRE_APP_PIN] = false
+                }
+            }
         }
     }
 
@@ -433,6 +442,13 @@ class SettingsDataStore(private val context: Context) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FINGERPRINT_UNLOCK] = enabled
             prefs[Keys.BIOMETRIC_UNLOCK] = enabled
+            if (!enabled) {
+                val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
+                val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")
+                if (!hasPin && !hasPattern) {
+                    prefs[Keys.REQUIRE_APP_PIN] = false
+                }
+            }
         }
     }
 

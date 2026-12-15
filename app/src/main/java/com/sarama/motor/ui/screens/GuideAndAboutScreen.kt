@@ -105,7 +105,8 @@ fun GuideAndAboutScreen(
     onResetOtaState: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null
+    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onOpenPinSettings: () -> Unit = {}
 ) {
     val isCar = uiState?.isCarMode == true
     val activeGuideSteps = remember(isCar) { if (isCar) carUsageGuideSteps else usageGuideSteps }
@@ -1042,13 +1043,6 @@ fun GuideAndAboutScreen(
     }
 
     if (showOtaDialog && uiState != null) {
-        if (uiState.otaState.succeeded) {
-            androidx.compose.runtime.LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(1500L)
-                onResetOtaState()
-                showOtaDialog = false
-            }
-        }
         OtaFirmwareDialog(
             isModuleConnected = uiState.isModuleConnected,
             ignitionOn = uiState.ignitionOn,
@@ -1084,7 +1078,10 @@ fun GuideAndAboutScreen(
                 onResetOtaState()
                 showOtaDialog = true
             },
-            onOpenPinSettings = { showOtaAuthGate = false },
+            onOpenPinSettings = {
+                showOtaAuthGate = false
+                onOpenPinSettings()
+            },
             onDismiss = { showOtaAuthGate = false }
         )
     }
