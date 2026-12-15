@@ -509,8 +509,6 @@ void aksiLepasStarter() {
   broadcastStatusAll();
 }
 
-void aksiMatikanMesin(bool autoUnlockPintu);
-
 void updateStartMesin() {
   unsigned long now = millis();
 
@@ -588,7 +586,7 @@ void aksiCrankSaja() {
   broadcastStatusAll();
 }
 
-void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep = false) {
+void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   bool sebelumnyaHidup  = mesinHidup;
   bool sebelumnyaKontak = kontakHidup;
   manualCrankActive     = false;

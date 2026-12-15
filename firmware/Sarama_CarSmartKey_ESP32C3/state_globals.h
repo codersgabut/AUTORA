@@ -227,7 +227,7 @@ void setModeAman(bool aktif);
 void aksiKunciPintu();
 void aksiBukaPintu();
 void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS);
-void aksiMatikanMesin(bool autoUnlockPintu = false);
+void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
 void aksiKontakOn();
 void aksiAcOn();
 void aksiAcOff();
