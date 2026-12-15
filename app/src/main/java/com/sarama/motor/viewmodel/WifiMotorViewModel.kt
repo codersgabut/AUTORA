@@ -489,7 +489,7 @@ class WifiMotorViewModel(
 
     fun shouldResumeAutoReconnect(): Boolean {
         val local = transientState.value
-        return !local.isModuleConnected && hadActiveConnection && local.localNetwork.hasLocalLan
+        return !local.isModuleConnected && local.localNetwork.hasLocalLan
     }
 
     fun pollStatusSilently() = performPollStatusSilently()

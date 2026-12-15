@@ -484,12 +484,26 @@ void updateWifiStation(unsigned long now) {
     wifiModemSleepActive = false;
   }
 
+  bool fastFallbackDue = fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
+  if (fastFallbackDue) {
+    // Cache BSSID/channel tidak merespons dalam 4 dtk (Hotspot HP pindah channel / acak MAC):
+    // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama.
+    clearCachedWifiBssid();
+    lastWifiAttemptMs = now;
+    WiFi.disconnect(false);
+    delay(40);
+    applyStableWifiRadioConfig();
+    WiFi.hostname(buildDeviceHostname());
+    WiFi.begin(activeWifiSsid(), activeWifiPass());
+    return;
+  }
+
   if (forceReconnectNow || elapsedSince(now, lastWifiAttemptMs) >= reconnectIntervalMs) {
     if (!forceReconnectNow && WiFi.status() == WL_IDLE_STATUS && elapsedSince(now, lastWifiAttemptMs) < (reconnectIntervalMs + 5000UL)) {
       return; // Jangan potong paksa handshake WPA2/DHCP yang sedang berlangsung
     }
     if (forceReconnectNow) {
-      fastReconnectTried = false; // Baru bangun dari siklus sleep -> coba fast BSSID/channel dulu
+      fastReconnectTried = false; // Baru bangun dari siklus sleep -> coba fast BSSID/channel dulu jika cache valid
     }
     lastWifiAttemptMs = now;
     WiFi.disconnect(false);
