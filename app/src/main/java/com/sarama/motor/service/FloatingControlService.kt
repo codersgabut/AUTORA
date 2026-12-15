@@ -60,17 +60,26 @@ class FloatingControlService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var windowManager: WindowManager? = null
+    private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var rootFrame: FrameLayout? = null
     private var hudCard: LinearLayout? = null
     private var feedbackContainer: LinearLayout? = null
+    private var buttonRowContainer: LinearLayout? = null
+    private var minimizeButton: TextView? = null
     private var closeButton: TextView? = null
     private var statusBadge: TextView? = null
+    private var telemetryDivider: View? = null
+    private var batteryBadge: TextView? = null
     private var statusSubtext: TextView? = null
     private var statusDot: View? = null
     private var processSpinner: ProgressBar? = null
     private var podRefs: Map<HudPodId, HudPodRefs> = emptyMap()
     private var activePod: HudPodId? = null
     private var hasStyledPods = false
+    private var isMinimized = false
+    private var isStopHeld = false
+    private var stopHoldJob: Job? = null
+    private var latestSnapshot: LiveMotorButtonSnapshot = LiveMotorButtonSnapshot()
     private var liveSyncJob: Job? = null
     private var settingsSyncJob: Job? = null
     private var isDismissing = false
@@ -81,7 +90,7 @@ class FloatingControlService : Service() {
     private var currentSettings: AppSettings = AppSettings()
     private var currentSelectedMotor: com.sarama.motor.data.MotorEntity? = null
     private var currentFeedbackTag: String = "SIAP"
-    private var currentFeedbackDetail: String = "BIKORA • Ketuk kontrol motor"
+    private var currentFeedbackDetail: String = ""
     private var currentFeedbackKind: FeedbackKind = FeedbackKind.READY
     private var currentFeedbackProcessing: Boolean = false
     private val isCommandInFlight = AtomicBoolean(false)
@@ -181,7 +190,18 @@ class FloatingControlService : Service() {
         val repo = (application as WifiMotorApp).repository
         liveSyncJob = serviceScope.launch {
             repo.liveSnapshot.collect { snapshot ->
-                applyPodVisualState(resolvePodFromSnapshot(snapshot))
+                latestSnapshot = snapshot
+                updateStopPodSubtitle(snapshot.ignitionOn)
+                applyPodVisualState(resolvePodFromSnapshot(snapshot), force = true)
+                if (currentFeedbackKind == FeedbackKind.READY && !currentFeedbackProcessing) {
+                    renderFeedbackPillColors(
+                        tag = resolveIdleStatusTag(snapshot),
+                        detail = "",
+                        kind = FeedbackKind.READY,
+                        isProcessing = false,
+                        palette = activePalette()
+                    )
+                }
             }
         }
     }
@@ -201,6 +221,13 @@ class FloatingControlService : Service() {
                 currentSelectedMotor = selectedMotor
                 val isCar = isCarModeActive(settings)
                 podRefs[HudPodId.MATI]?.labelView?.text = if (isCar) "MATI" else "MATIKAN"
+                podRefs[HudPodId.AUX]?.apply {
+                    labelView.text = if (isCar) "PINTU" else "JOK"
+                    iconView.setImageResource(
+                        if (isCar) com.sarama.motor.core.designsystem.R.drawable.ic_car_trunk
+                        else com.sarama.motor.core.designsystem.R.drawable.ic_motor_seat_open
+                    )
+                }
                 val nextPalette = resolveOverlayPalette(settings)
                 if (nextPalette != currentPalette) {
                     currentPalette = nextPalette
@@ -303,12 +330,74 @@ class FloatingControlService : Service() {
         manager.createNotificationChannel(channel)
     }
 
+    private fun resolveIdleStatusTag(snapshot: LiveMotorButtonSnapshot): String {
+        return when {
+            snapshot.lockModeAman -> "MODE AMAN"
+            snapshot.ignitionOn && snapshot.engineStartedInCycle -> "MESIN HIDUP"
+            snapshot.ignitionOn -> "KONTAK ON"
+            snapshot.updatedAtMs > 0L -> "KONTAK OFF"
+            else -> "SIAP"
+        }
+    }
+
+    private fun updateStopPodSubtitle(ignitionOn: Boolean) {
+        val sub = podRefs[HudPodId.MATI]?.subtitleView ?: return
+        if (ignitionOn) {
+            sub.text = "Tahan 1d"
+            sub.visibility = View.VISIBLE
+        } else {
+            sub.text = ""
+            sub.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun setMinimized(minimized: Boolean) {
+        if (isMinimized == minimized || isDismissing) return
+        isMinimized = minimized
+        val row = buttonRowContainer
+        val params = overlayLayoutParams
+        val root = rootFrame
+        val wm = windowManager
+
+        row?.visibility = if (minimized) View.GONE else View.VISIBLE
+        minimizeButton?.apply {
+            text = if (minimized) "⌄" else "—"
+            contentDescription = if (minimized) "Buka panel kontrol penuh" else "Kecilkan menjadi kapsul ringkas"
+        }
+        (feedbackContainer?.parent as? LinearLayout)?.let { topRow ->
+            (topRow.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = if (minimized) 0 else dp(12)
+        }
+        hudCard?.setPadding(dp(12), dp(10), dp(12), if (minimized) dp(10) else dp(12))
+
+        if (params != null && root != null && wm != null && root.isAttachedToWindow) {
+            val dockWidth = minOf(resources.displayMetrics.widthPixels, dp(520))
+            params.width = if (minimized) WindowManager.LayoutParams.WRAP_CONTENT else dockWidth
+            runCatching { wm.updateViewLayout(root, params) }
+        }
+        hudCard?.let { card ->
+            card.animate().cancel()
+            card.scaleX = 0.96f
+            card.scaleY = 0.96f
+            card.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(150L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+    }
+
     private fun showOverlayControl(palette: FloatingMaterialPalette) {
         currentPalette = palette
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         windowManager = wm
 
-        // Responsive horizontal Material You dock (capped at 520dp for tablets/foldables)
+        val initialSnapshot = (application as WifiMotorApp).repository.liveSnapshot.value
+        latestSnapshot = initialSnapshot
+
+        // Position comfortably in lower-middle area so Google Maps top turn-by-turn banner stays unobstructed
+        val screenH = resources.displayMetrics.heightPixels
+        val defaultY = (screenH * 0.62f).toInt().coerceIn(dp(120), (screenH - dp(215)).coerceAtLeast(dp(120)))
         val dockWidth = minOf(resources.displayMetrics.widthPixels, dp(520))
         val params = WindowManager.LayoutParams(
             dockWidth,
@@ -319,8 +408,9 @@ class FloatingControlService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = dp(48)
+            y = defaultY
         }
+        overlayLayoutParams = params
 
         val root = FrameLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -332,7 +422,7 @@ class FloatingControlService : Service() {
             setPadding(dp(12), dp(6), dp(12), dp(12))
         }
 
-        // Material You Tonal Surface Container Card (28dp radius, tonal elevation)
+        // Frosted Dark Cockpit Card (24dp radius, hairline border, soft elevation)
         val panel = LinearLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -340,7 +430,7 @@ class FloatingControlService : Service() {
             )
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(12))
-            elevation = dpFloat(4f)
+            elevation = dpFloat(10f)
             clipChildren = false
             clipToPadding = false
         }
@@ -350,7 +440,7 @@ class FloatingControlService : Service() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = dp(10)
+                bottomMargin = dp(12)
             }
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -362,13 +452,19 @@ class FloatingControlService : Service() {
             }
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(38)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            minimumHeight = dp(34)
+            setPadding(dp(4), dp(4), dp(8), dp(4))
+            setOnClickListener {
+                if (isMinimized) {
+                    runCatching { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                    setMinimized(false)
+                }
+            }
         }
         feedbackContainer = statusPill
 
         val pulseDot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply {
                 marginEnd = dp(8)
             }
             background = GradientDrawable().apply {
@@ -389,40 +485,82 @@ class FloatingControlService : Service() {
         processSpinner = spinner
 
         val statusTag = TextView(this).apply {
-            text = "SIAP"
+            text = resolveIdleStatusTag(initialSnapshot)
             typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.04f
-            setTextColor(palette.readyAccent)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding(0, 0, dp(7), 0)
+            letterSpacing = 0.03f
+            setTextColor(palette.onSurface)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             maxLines = 1
         }
         statusBadge = statusTag
 
-        val statusDetail = TextView(this).apply {
-            text = "BIKORA • Ketuk kontrol motor"
+        val divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(1).coerceAtLeast(1), dp(14)).apply {
+                marginStart = dp(10)
+                marginEnd = dp(10)
+            }
+            setBackgroundColor(palette.cardBorder)
+            visibility = View.GONE
+        }
+        telemetryDivider = divider
+
+        val battView = TextView(this).apply {
+            text = ""
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.onSurface)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(palette.warningAccent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            maxLines = 1
+            visibility = View.GONE
+        }
+        batteryBadge = battView
+
+        val statusDetail = TextView(this).apply {
+            text = ""
+            setTextColor(palette.onSurfaceVariant)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(8)
+            }
+            visibility = View.GONE
         }
         statusSubtext = statusDetail
 
         statusPill.addView(pulseDot)
         statusPill.addView(spinner)
         statusPill.addView(statusTag)
+        statusPill.addView(divider)
+        statusPill.addView(battView)
         statusPill.addView(statusDetail)
 
-        // Material You Tonal Circular Close Button
+        // Subtle Circular Minimize Button (collapses to compact mini-pill)
+        val minBtn = TextView(this).apply {
+            text = "—"
+            gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.onSurface)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply {
+                marginEnd = dp(8)
+            }
+            contentDescription = "Kecilkan menjadi kapsul ringkas"
+            setOnClickListener { view ->
+                runCatching { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                animateTapPop(view)
+                setMinimized(!isMinimized)
+            }
+        }
+        minimizeButton = minBtn
+
+        // Subtle Circular Close Button (returns directly to Mode Stang / full app)
         val closeBtn = TextView(this).apply {
             text = "✕"
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.onErrorContainer)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
+            setTextColor(palette.onSurface)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
             contentDescription = "Tutup mode melayang dan masuk ke aplikasi penuh"
             setOnClickListener { view ->
                 runCatching { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
@@ -433,27 +571,30 @@ class FloatingControlService : Service() {
         closeButton = closeBtn
 
         topRow.addView(statusPill)
+        topRow.addView(minBtn)
         topRow.addView(closeBtn)
         panel.addView(topRow)
 
-        // Full-Width Material You Tonal Action Pods: HIDUP | MATI | KONTAK
+        // 4 Glove-Friendly Vertical OEM Action Pods: STARTER | MATIKAN | KONTAK | JOK (PINTU)
         val buttonRow = LinearLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             clipChildren = false
             clipToPadding = false
         }
+        buttonRowContainer = buttonRow
 
         val isCarInit = isCarModeActive()
         val hidupPod = createMaterialYouPod(
             id = HudPodId.HIDUP,
             label = "STARTER",
+            subtitle = "Tahan",
             iconRes = com.sarama.motor.core.designsystem.R.drawable.ic_hud_start,
-            weight = 1.05f,
+            weight = 1f,
             marginEndDp = 8
         ) {}
         floatingStarterHeld = false
@@ -461,7 +602,7 @@ class FloatingControlService : Service() {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(70L).start()
-                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     floatingStarterHeld = true
                     sendFloatingCommand(
                         podId = HudPodId.HIDUP,
@@ -491,26 +632,86 @@ class FloatingControlService : Service() {
         val matiPod = createMaterialYouPod(
             id = HudPodId.MATI,
             label = if (isCarInit) "MATI" else "MATIKAN",
+            subtitle = if (initialSnapshot.ignitionOn) "Tahan 1d" else "",
             iconRes = com.sarama.motor.core.designsystem.R.drawable.ic_hud_power_off,
             weight = 1f,
             marginEndDp = 8
-        ) {
-            val isCar = isCarModeActive()
-            val vCap = if (isCar) "Mobil" else "Motor"
-            sendFloatingCommand(
-                podId = HudPodId.MATI,
-                action = if (isCar) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF,
-                sendingDetail = "Mematikan mesin & kontak...",
-                successDetail = "$vCap dimatikan"
-            )
+        ) {}
+        matiPod.container.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(70L).start()
+                    val requiresHold = latestSnapshot.ignitionOn
+                    if (!requiresHold) {
+                        runCatching { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                        val isCar = isCarModeActive()
+                        val vCap = if (isCar) "Mobil" else "Motor"
+                        sendFloatingCommand(
+                            podId = HudPodId.MATI,
+                            action = if (isCar) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF,
+                            sendingDetail = "Mematikan mesin & kontak...",
+                            successDetail = "$vCap dimatikan"
+                        )
+                    } else {
+                        isStopHeld = true
+                        applyPodVisualState(activePod, force = true)
+                        updateFeedbackBar(
+                            tag = "TAHAN 1D",
+                            detail = "Tahan untuk mematikan mesin...",
+                            kind = FeedbackKind.INFO,
+                            isProcessing = false,
+                            autoReturnToReady = false
+                        )
+                        stopHoldJob?.cancel()
+                        stopHoldJob = serviceScope.launch {
+                            delay(STOP_HOLD_DURATION_MS)
+                            if (isStopHeld) {
+                                isStopHeld = false
+                                runCatching { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+                                applyPodVisualState(activePod, force = true)
+                                val isCar = isCarModeActive()
+                                val vCap = if (isCar) "Mobil" else "Motor"
+                                sendFloatingCommand(
+                                    podId = HudPodId.MATI,
+                                    action = if (isCar) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF,
+                                    sendingDetail = "Mematikan mesin & kontak...",
+                                    successDetail = "$vCap dimatikan"
+                                )
+                            }
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+                    if (isStopHeld) {
+                        isStopHeld = false
+                        stopHoldJob?.cancel()
+                        stopHoldJob = null
+                        applyPodVisualState(activePod, force = true)
+                        if (event.actionMasked == MotionEvent.ACTION_UP) {
+                            updateFeedbackBar(
+                                tag = "AMAN",
+                                detail = "Tahan 1 detik untuk mematikan",
+                                kind = FeedbackKind.INFO,
+                                isProcessing = false,
+                                autoReturnToReady = true
+                            )
+                        }
+                    }
+                    true
+                }
+                else -> false
+            }
         }
 
         val kontakPod = createMaterialYouPod(
             id = HudPodId.KONTAK,
             label = "KONTAK",
+            subtitle = "",
             iconRes = com.sarama.motor.core.designsystem.R.drawable.ic_hud_key,
-            weight = 1.05f,
-            marginEndDp = 0
+            weight = 1f,
+            marginEndDp = 8
         ) {
             val isCar = isCarModeActive()
             val vName = if (isCar) "mobil" else "motor"
@@ -522,15 +723,38 @@ class FloatingControlService : Service() {
             )
         }
 
+        val auxPod = createMaterialYouPod(
+            id = HudPodId.AUX,
+            label = if (isCarInit) "PINTU" else "JOK",
+            subtitle = "",
+            iconRes = if (isCarInit) {
+                com.sarama.motor.core.designsystem.R.drawable.ic_car_trunk
+            } else {
+                com.sarama.motor.core.designsystem.R.drawable.ic_motor_seat_open
+            },
+            weight = 1f,
+            marginEndDp = 0
+        ) {
+            val isCar = isCarModeActive()
+            sendFloatingCommand(
+                podId = HudPodId.AUX,
+                action = if (isCar) MotorAction.CAR_UNLOCK else MotorAction.SEAT,
+                sendingDetail = if (isCar) "Membuka kunci pintu..." else "Membuka jok motor...",
+                successDetail = if (isCar) "Pintu dibuka" else "Jok dibuka"
+            )
+        }
+
         podRefs = mapOf(
             HudPodId.HIDUP to hidupPod,
             HudPodId.MATI to matiPod,
-            HudPodId.KONTAK to kontakPod
+            HudPodId.KONTAK to kontakPod,
+            HudPodId.AUX to auxPod
         )
 
         buttonRow.addView(hidupPod.container)
         buttonRow.addView(matiPod.container)
         buttonRow.addView(kontakPod.container)
+        buttonRow.addView(auxPod.container)
 
         panel.addView(buttonRow)
         root.addView(panel)
@@ -538,25 +762,24 @@ class FloatingControlService : Service() {
         hudCard = panel
         rootFrame = root
         isDismissing = false
+        isMinimized = false
+        isStopHeld = false
 
-        currentFeedbackTag = "SIAP"
-        currentFeedbackDetail = "BIKORA • Ketuk kontrol motor"
+        currentFeedbackTag = resolveIdleStatusTag(initialSnapshot)
+        currentFeedbackDetail = ""
         currentFeedbackKind = FeedbackKind.READY
         currentFeedbackProcessing = false
 
         refreshOverlayTheme()
-
-        // Apply initial synced state from repository snapshot immediately
-        val initialSnapshot = (application as WifiMotorApp).repository.liveSnapshot.value
         applyPodVisualState(resolvePodFromSnapshot(initialSnapshot), force = true)
 
-        // Allow smooth vertical-only positioning on the feedback strip while staying locked full-width left-to-right
+        // Allow smooth vertical positioning on the header strip while staying centered
         attachVerticalSlideListener(statusPill, wm, root, params) { isDismissing }
 
         panel.alpha = 0f
         panel.scaleX = 0.96f
-        panel.scaleY = 0.90f
-        panel.translationY = -dp(12).toFloat()
+        panel.scaleY = 0.92f
+        panel.translationY = dp(12).toFloat()
 
         runCatching { wm.addView(root, params) }
             .onSuccess {
@@ -570,17 +793,29 @@ class FloatingControlService : Service() {
 
     private fun refreshOverlayTheme() {
         val palette = activePalette()
+        val hairlinePx = dp(1).coerceAtLeast(1)
         hudCard?.background = buildM3RoundedDrawable(
             fillColor = palette.surfaceContainer,
-            cornerRadiusPx = dpFloat(28f)
+            strokeColor = palette.cardBorder,
+            strokeWidthPx = hairlinePx,
+            cornerRadiusPx = dpFloat(24f)
         )
-        closeButton?.apply {
-            background = GradientDrawable().apply {
+        val circleBtnBg = {
+            GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(palette.errorContainer)
+                setColor(palette.surfaceContainerHigh)
+                setStroke(hairlinePx, palette.cardBorder)
             }
-            setTextColor(palette.onErrorContainer)
         }
+        minimizeButton?.apply {
+            background = circleBtnBg()
+            setTextColor(palette.onSurface)
+        }
+        closeButton?.apply {
+            background = circleBtnBg()
+            setTextColor(palette.onSurface)
+        }
+        telemetryDivider?.setBackgroundColor(palette.cardBorder)
         renderFeedbackPillColors(
             tag = currentFeedbackTag,
             detail = currentFeedbackDetail,
@@ -598,30 +833,49 @@ class FloatingControlService : Service() {
         isProcessing: Boolean,
         palette: FloatingMaterialPalette
     ) {
-        val (pillBg, tagColor, detailColor) = when (kind) {
-            FeedbackKind.READY -> Triple(palette.surfaceContainerHigh, palette.readyAccent, palette.onSurface)
-            FeedbackKind.INFO -> Triple(palette.secondaryContainer, palette.onSecondaryContainer, palette.onSecondaryContainer)
-            FeedbackKind.PROCESS -> Triple(palette.primaryContainer, palette.onPrimaryContainer, palette.onPrimaryContainer)
-            FeedbackKind.SUCCESS -> Triple(palette.activeStartBg, palette.activeStartInk, palette.activeStartInk)
-            FeedbackKind.FAILURE -> Triple(palette.errorContainer, palette.onErrorContainer, palette.onErrorContainer)
+        val isIdleReady = kind == FeedbackKind.READY && !isProcessing
+        val idleDotColor = when {
+            latestSnapshot.lockModeAman -> palette.warningAccent
+            latestSnapshot.ignitionOn -> palette.readyAccent
+            else -> palette.onSurfaceVariant
+        }
+        val (dotColor, tagColor, detailColor) = when (kind) {
+            FeedbackKind.READY -> Triple(idleDotColor, palette.onSurface, palette.onSurfaceVariant)
+            FeedbackKind.INFO -> Triple(palette.warningAccent, palette.warningAccent, palette.onSurface)
+            FeedbackKind.PROCESS -> Triple(palette.infoAccent, palette.infoAccent, palette.onSurface)
+            FeedbackKind.SUCCESS -> Triple(palette.readyAccent, palette.readyAccent, palette.onSurface)
+            FeedbackKind.FAILURE -> Triple(palette.dangerAccent, palette.dangerAccent, palette.onSurface)
         }
 
         statusDot?.visibility = if (isProcessing) View.GONE else View.VISIBLE
-        (statusDot?.background as? GradientDrawable)?.setColor(tagColor)
+        (statusDot?.background as? GradientDrawable)?.setColor(dotColor)
         processSpinner?.visibility = if (isProcessing) View.VISIBLE else View.GONE
-        processSpinner?.indeterminateTintList = ColorStateList.valueOf(tagColor)
+        processSpinner?.indeterminateTintList = ColorStateList.valueOf(dotColor)
 
-        feedbackContainer?.background = buildM3RoundedDrawable(
-            fillColor = pillBg,
-            cornerRadiusPx = dpFloat(999f)
-        )
+        feedbackContainer?.background = null
         statusBadge?.apply {
-            text = tag
+            text = if (isIdleReady) resolveIdleStatusTag(latestSnapshot) else tag
             setTextColor(tagColor)
         }
+
+        val battV = latestSnapshot.batteryVolts
+        val showBattery = isIdleReady && battV > 1.0f
+        telemetryDivider?.visibility = if (showBattery) View.VISIBLE else View.GONE
+        batteryBadge?.apply {
+            if (showBattery) {
+                text = String.format(java.util.Locale.US, "%.1fV", battV)
+                setTextColor(if (battV < 11.8f) palette.dangerAccent else palette.warningAccent)
+                visibility = View.VISIBLE
+            } else {
+                visibility = View.GONE
+            }
+        }
+
         statusSubtext?.apply {
+            val showDetail = !isIdleReady && detail.isNotBlank()
             text = detail
             setTextColor(detailColor)
+            visibility = if (showDetail) View.VISIBLE else View.GONE
         }
     }
 
@@ -629,7 +883,13 @@ class FloatingControlService : Service() {
         if (!force && hasStyledPods && selected == activePod) return
         activePod = selected
         hasStyledPods = true
-        applyPodVisualStateToRefs(podRefs, selected, activePalette())
+        applyPodVisualStateToRefs(
+            podRefs = podRefs,
+            selected = selected,
+            palette = activePalette(),
+            isIgnitionOn = latestSnapshot.ignitionOn,
+            isStopHeld = isStopHeld
+        )
     }
 
     private fun startDotPulse(dot: View) {
@@ -807,6 +1067,7 @@ class FloatingControlService : Service() {
                 HudPodId.KONTAK -> if (prevSnap.ignitionOn && !prevSnap.lockModeAman) {
                     "Kontak $vName sudah ON"
                 } else null
+                HudPodId.AUX -> null
             }
             if (alreadyInStateMsg != null) {
                 if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
@@ -888,7 +1149,12 @@ class FloatingControlService : Service() {
                 withContext(Dispatchers.Main) {
                     when (result) {
                         is MotorCommandResult.Success -> {
-                            applyPodVisualState(podId)
+                            val nextPod = if (podId == HudPodId.AUX) {
+                                resolvePodFromSnapshot(latestSnapshot) ?: previousPod
+                            } else {
+                                podId
+                            }
+                            applyPodVisualState(nextPod, force = true)
                             updateFeedbackBar(
                                 tag = "BERHASIL",
                                 detail = successDetail,
@@ -973,14 +1239,14 @@ class FloatingControlService : Service() {
 
         if (autoReturnToReady) {
             resetStatusJob = serviceScope.launch {
-                delay(3200L)
-                currentFeedbackTag = "SIAP"
-                currentFeedbackDetail = "Terakhir: $detail"
+                delay(2800L)
+                currentFeedbackTag = resolveIdleStatusTag(latestSnapshot)
+                currentFeedbackDetail = ""
                 currentFeedbackKind = FeedbackKind.READY
                 currentFeedbackProcessing = false
                 renderFeedbackPillColors(
                     tag = currentFeedbackTag,
-                    detail = currentFeedbackDetail,
+                    detail = "",
                     kind = FeedbackKind.READY,
                     isProcessing = false,
                     palette = activePalette()
@@ -1020,6 +1286,9 @@ class FloatingControlService : Service() {
 
     private fun removeOverlayViewSafely() {
         unregisterScreenOffReceiver()
+        stopHoldJob?.cancel()
+        stopHoldJob = null
+        isStopHeld = false
         liveSyncJob?.cancel()
         liveSyncJob = null
         settingsSyncJob?.cancel()
@@ -1031,27 +1300,35 @@ class FloatingControlService : Service() {
                 }
             }
         }
+        overlayLayoutParams = null
         rootFrame = null
         hudCard = null
         feedbackContainer = null
+        buttonRowContainer = null
+        minimizeButton = null
         closeButton = null
         statusBadge = null
+        telemetryDivider = null
+        batteryBadge = null
         statusSubtext = null
         statusDot = null
         processSpinner = null
         podRefs = emptyMap()
         activePod = null
         hasStyledPods = false
+        isMinimized = false
     }
 
     override fun onDestroy() {
         releaseHeldStarterIfNeeded()
         unregisterScreenOffReceiver()
+        stopHoldJob?.cancel()
         liveSyncJob?.cancel()
         settingsSyncJob?.cancel()
         resetStatusJob?.cancel()
         pulseAnimator?.cancel()
         activeOverlayAnimator?.cancel()
+        stopHoldJob = null
         liveSyncJob = null
         settingsSyncJob = null
         resetStatusJob = null
@@ -1071,6 +1348,7 @@ class FloatingControlService : Service() {
         private const val ENTER_ANIM_DURATION_MS = 220L
         private const val EXIT_ANIM_DURATION_MS = 170L
         private const val AUTO_STOP_GRACE_MS = 1200L
+        private const val STOP_HOLD_DURATION_MS = 800L
         private val isRunningFlag = AtomicBoolean(false)
         @Volatile private var lastStartedAtMs = 0L
 

@@ -28,7 +28,7 @@ import com.sarama.motor.ui.theme.toMotorCockpitTheme
 import kotlin.math.abs
 
 internal enum class HudPodId {
-    HIDUP, MATI, KONTAK
+    HIDUP, MATI, KONTAK, AUX
 }
 
 internal data class HudPodRefs(
@@ -37,7 +37,8 @@ internal data class HudPodRefs(
     val edgeBar: View,
     val iconCircle: FrameLayout,
     val iconView: ImageView,
-    val labelView: TextView
+    val labelView: TextView,
+    val subtitleView: TextView
 )
 
 internal data class FloatingMaterialPalette(
@@ -45,6 +46,7 @@ internal data class FloatingMaterialPalette(
     val surfaceContainer: Int,
     val surfaceContainerHigh: Int,
     val surfaceContainerHighest: Int,
+    val cardBorder: Int,
     val onSurface: Int,
     val onSurfaceVariant: Int,
     val outlineVariant: Int,
@@ -90,14 +92,29 @@ internal fun resolveFloatingMaterialPalette(
             (blue * 255f).toInt().coerceIn(0, 255)
         )
 
+    val frostedCardBg = if (darkTheme) {
+        Color.argb(232, 22, 27, 34)
+    } else {
+        withAlpha(scheme.surfaceContainer.toArgbInt(), 242)
+    }
+    val cardBorder = if (darkTheme) {
+        Color.argb(46, 255, 255, 255)
+    } else {
+        withAlpha(scheme.outlineVariant.toArgbInt(), 180)
+    }
+    val emeraldGlow = Color.parseColor(if (darkTheme) "#34D399" else "#059669")
+    val emeraldOnGlow = Color.parseColor(if (darkTheme) "#052E1E" else "#FFFFFF")
+    val crimsonAccent = Color.parseColor(if (darkTheme) "#F87171" else "#DC2626")
+
     return FloatingMaterialPalette(
         isDark = darkTheme,
-        surfaceContainer = withAlpha(scheme.surfaceContainer.toArgbInt(), if (darkTheme) 245 else 248),
-        surfaceContainerHigh = scheme.surfaceContainerHigh.toArgbInt(),
-        surfaceContainerHighest = scheme.surfaceContainerHighest.toArgbInt(),
-        onSurface = scheme.onSurface.toArgbInt(),
-        onSurfaceVariant = scheme.onSurfaceVariant.toArgbInt(),
-        outlineVariant = withAlpha(scheme.outlineVariant.toArgbInt(), if (darkTheme) 160 else 185),
+        surfaceContainer = frostedCardBg,
+        surfaceContainerHigh = if (darkTheme) Color.argb(210, 36, 43, 53) else scheme.surfaceContainerHigh.toArgbInt(),
+        surfaceContainerHighest = if (darkTheme) Color.argb(225, 48, 56, 68) else scheme.surfaceContainerHighest.toArgbInt(),
+        cardBorder = cardBorder,
+        onSurface = if (darkTheme) Color.parseColor("#F1F5F9") else scheme.onSurface.toArgbInt(),
+        onSurfaceVariant = if (darkTheme) Color.parseColor("#94A3B8") else scheme.onSurfaceVariant.toArgbInt(),
+        outlineVariant = withAlpha(scheme.outlineVariant.toArgbInt(), if (darkTheme) 140 else 185),
         primary = scheme.primary.toArgbInt(),
         onPrimary = scheme.onPrimary.toArgbInt(),
         primaryContainer = scheme.primaryContainer.toArgbInt(),
@@ -106,16 +123,16 @@ internal fun resolveFloatingMaterialPalette(
         onSecondaryContainer = scheme.onSecondaryContainer.toArgbInt(),
         errorContainer = scheme.errorContainer.toArgbInt(),
         onErrorContainer = scheme.onErrorContainer.toArgbInt(),
-        readyAccent = scheme.tertiary.toArgbInt(),
+        readyAccent = emeraldGlow,
         infoAccent = scheme.primary.toArgbInt(),
-        warningAccent = Color.parseColor(if (darkTheme) "#FFB786" else "#B45309"),
-        dangerAccent = scheme.error.toArgbInt(),
-        activeStartBg = scheme.tertiaryContainer.toArgbInt(),
-        activeStartInk = scheme.onTertiaryContainer.toArgbInt(),
-        activeStopBg = scheme.errorContainer.toArgbInt(),
-        activeStopInk = scheme.onErrorContainer.toArgbInt(),
-        activeKontakBg = scheme.primaryContainer.toArgbInt(),
-        activeKontakInk = scheme.onPrimaryContainer.toArgbInt()
+        warningAccent = Color.parseColor(if (darkTheme) "#FBBF24" else "#B45309"),
+        dangerAccent = crimsonAccent,
+        activeStartBg = emeraldGlow,
+        activeStartInk = emeraldOnGlow,
+        activeStopBg = Color.argb(if (darkTheme) 84 else 42, 239, 68, 68),
+        activeStopInk = if (darkTheme) Color.parseColor("#FCA5A5") else Color.parseColor("#B91C1C"),
+        activeKontakBg = emeraldGlow,
+        activeKontakInk = emeraldOnGlow
     )
 }
 
@@ -150,6 +167,7 @@ internal fun buildM3RoundedDrawable(
 internal fun Context.createMaterialYouPod(
     id: HudPodId,
     label: String,
+    subtitle: String = "",
     iconRes: Int,
     weight: Float,
     marginEndDp: Int,
@@ -161,30 +179,42 @@ internal fun Context.createMaterialYouPod(
 
     val iconView = ImageView(this).apply {
         setImageResource(iconRes)
-        layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)
+        layoutParams = FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
     }
 
+    // Full-pill tactile icon capsule (matches OEM cockpit dock)
     val iconCircle = FrameLayout(this).apply {
-        layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
-            marginEnd = dp(7)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(46)
+        ).apply {
+            bottomMargin = dp(6)
         }
         addView(iconView)
     }
 
     val labelView = TextView(this).apply {
         text = label
-        gravity = Gravity.CENTER_VERTICAL
+        gravity = Gravity.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        letterSpacing = 0.02f
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        letterSpacing = 0.03f
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+
+    val subtitleView = TextView(this).apply {
+        text = subtitle
+        gravity = Gravity.CENTER
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+        maxLines = 1
+        visibility = if (subtitle.isBlank()) View.INVISIBLE else View.VISIBLE
     }
 
     val container = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        minimumHeight = dp(48)
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(2), dp(2), dp(2), dp(2))
         elevation = 0f
         layoutParams = LinearLayout.LayoutParams(
             0,
@@ -196,7 +226,8 @@ internal fun Context.createMaterialYouPod(
         addView(edgeBar)
         addView(iconCircle)
         addView(labelView)
-        contentDescription = label
+        addView(subtitleView)
+        contentDescription = if (subtitle.isBlank()) label else "$label ($subtitle)"
 
         setOnClickListener { pod ->
             runCatching { pod.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
@@ -211,52 +242,123 @@ internal fun Context.createMaterialYouPod(
         edgeBar = edgeBar,
         iconCircle = iconCircle,
         iconView = iconView,
-        labelView = labelView
+        labelView = labelView,
+        subtitleView = subtitleView
     )
 }
 
 /**
- * Material You tonal pod state styling:
- * - Active pod adopts its tonal container fill (e.g., primaryContainer / errorContainer / green container)
- * - Inactive pods sit cleanly on borderless surfaceContainerHigh with tinted icon badges
+ * OEM Frosted Cockpit pill styling:
+ * - Active KONTAK / STARTER lights up with vivid emerald glow pill + dark icon contrast
+ * - MATIKAN carries a subtle crimson safety border (intensifies when held)
+ * - Inactive pods use frosted dark glass with subtle 1dp hairline border
  */
 internal fun Context.applyPodVisualStateToRefs(
     podRefs: Map<HudPodId, HudPodRefs>,
     selected: HudPodId?,
-    palette: FloatingMaterialPalette
+    palette: FloatingMaterialPalette,
+    isIgnitionOn: Boolean = false,
+    isStopHeld: Boolean = false
 ) {
-    val cornerRadius = dpFloat(20f)
-    podRefs.values.forEach { pod ->
-        val isActive = pod.id == selected
-        val (activeBg, activeInk, idleIconTint) = when (pod.id) {
-            HudPodId.HIDUP -> Triple(palette.activeStartBg, palette.activeStartInk, palette.readyAccent)
-            HudPodId.MATI -> Triple(palette.activeStopBg, palette.activeStopInk, palette.dangerAccent)
-            HudPodId.KONTAK -> Triple(palette.activeKontakBg, palette.activeKontakInk, palette.primary)
-        }
+    val pillRadius = dpFloat(23f)
+    val hairlinePx = dp(1).coerceAtLeast(1)
+    val emphasisStrokePx = dp(2).coerceAtLeast(2)
 
-        if (isActive) {
-            pod.container.background = buildM3RoundedDrawable(
-                fillColor = activeBg,
-                cornerRadiusPx = cornerRadius
-            )
-            pod.iconCircle.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(withAlpha(activeInk, 34))
+    podRefs.values.forEach { pod ->
+        pod.container.background = null
+        val isActive = pod.id == selected
+
+        when (pod.id) {
+            HudPodId.HIDUP -> {
+                if (isActive) {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = palette.activeStartBg,
+                        strokeColor = withAlpha(Color.WHITE, 90),
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.activeStartInk)
+                    pod.labelView.setTextColor(palette.readyAccent)
+                } else {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = if (palette.isDark) Color.argb(85, 16, 85, 58) else withAlpha(palette.readyAccent, 28),
+                        strokeColor = withAlpha(palette.readyAccent, if (palette.isDark) 110 else 130),
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.readyAccent)
+                    pod.labelView.setTextColor(palette.onSurface)
+                }
             }
-            pod.iconView.setColorFilter(activeInk)
-            pod.labelView.setTextColor(activeInk)
-        } else {
-            pod.container.background = buildM3RoundedDrawable(
-                fillColor = palette.surfaceContainerHigh,
-                cornerRadiusPx = cornerRadius
-            )
-            pod.iconCircle.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(palette.surfaceContainerHighest)
+
+            HudPodId.MATI -> {
+                val strokeW = if (isStopHeld) emphasisStrokePx else hairlinePx
+                val strokeAlpha = when {
+                    isStopHeld -> 255
+                    isIgnitionOn -> 190
+                    else -> 95
+                }
+                val fillColor = when {
+                    isStopHeld -> withAlpha(palette.dangerAccent, if (palette.isDark) 115 else 65)
+                    isActive -> palette.activeStopBg
+                    else -> if (palette.isDark) Color.argb(72, 127, 29, 29) else withAlpha(palette.dangerAccent, 24)
+                }
+                pod.iconCircle.background = buildM3RoundedDrawable(
+                    fillColor = fillColor,
+                    strokeColor = withAlpha(palette.dangerAccent, strokeAlpha),
+                    strokeWidthPx = strokeW,
+                    cornerRadiusPx = pillRadius
+                )
+                pod.iconView.setColorFilter(if (isStopHeld) Color.WHITE else palette.dangerAccent)
+                pod.labelView.setTextColor(if (isStopHeld) palette.dangerAccent else palette.onSurface)
             }
-            pod.iconView.setColorFilter(idleIconTint)
-            pod.labelView.setTextColor(palette.onSurface)
+
+            HudPodId.KONTAK -> {
+                val kontakLit = isActive || isIgnitionOn
+                if (kontakLit) {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = palette.activeKontakBg,
+                        strokeColor = withAlpha(Color.WHITE, 110),
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.activeKontakInk)
+                    pod.labelView.setTextColor(palette.onSurface)
+                } else {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = palette.surfaceContainerHigh,
+                        strokeColor = palette.cardBorder,
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.onSurface)
+                    pod.labelView.setTextColor(palette.onSurface)
+                }
+            }
+
+            HudPodId.AUX -> {
+                if (isActive) {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = palette.primaryContainer,
+                        strokeColor = withAlpha(palette.primary, 150),
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.onPrimaryContainer)
+                    pod.labelView.setTextColor(palette.onSurface)
+                } else {
+                    pod.iconCircle.background = buildM3RoundedDrawable(
+                        fillColor = palette.surfaceContainerHigh,
+                        strokeColor = palette.cardBorder,
+                        strokeWidthPx = hairlinePx,
+                        cornerRadiusPx = pillRadius
+                    )
+                    pod.iconView.setColorFilter(palette.onSurface)
+                    pod.labelView.setTextColor(palette.onSurface)
+                }
+            }
         }
+        pod.subtitleView.setTextColor(palette.onSurfaceVariant)
     }
 }
 
