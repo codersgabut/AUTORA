@@ -160,8 +160,6 @@ object SaramaDesignTokens {
     val SubCardRadius = 18.dp
     val ChipRadius = 14.dp
     val CardShape: Shape = RoundedCornerShape(CardRadius)
-    val SubCardShape: Shape = RoundedCornerShape(SubCardRadius)
-    val ChipShape: Shape = RoundedCornerShape(ChipRadius)
 
     fun isCarCategory(category: String): Boolean {
         val norm = category.trim().lowercase()
@@ -177,9 +175,6 @@ object SaramaDesignTokens {
 
     fun filledVehicleIcon(isCarMode: Boolean): ImageVector =
         if (isCarMode) SaramaCarFilledIcon else Icons.Filled.TwoWheeler
-
-    fun outlinedVehicleIcon(isCarMode: Boolean): ImageVector =
-        if (isCarMode) SaramaCarOutlinedIcon else Icons.Outlined.TwoWheeler
 }
 
 /**

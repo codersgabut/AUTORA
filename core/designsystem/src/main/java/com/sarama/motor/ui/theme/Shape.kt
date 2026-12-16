@@ -32,5 +32,3 @@ val CarCabinShapes = Shapes(
     large = RoundedCornerShape(26.dp),
     extraLarge = RoundedCornerShape(30.dp)
 )
-
-val WifiMotorShapes: Shapes = MotorSportShapes

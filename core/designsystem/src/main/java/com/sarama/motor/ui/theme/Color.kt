@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.Color
 // ============================================================================
 val EmeraldContainer = Color(0xFF062C20)
 val CrimsonContainer = Color(0xFF380C17)
-val LightBg = Color(0xFFEEF3FA)
-val TextPrimaryLight = Color(0xFF0A1322)
 
 val StatusOnline = Color(0xFF10B981)
 val StatusOnlineBright = Color(0xFF34D399)
@@ -28,15 +26,6 @@ val StatusWarningOnLight = Color(0xFF78350F)
 val StatusDanger = Color(0xFFF43F5E)
 val StatusDangerSoft = Color(0xFFFDA4AF)
 val StatusDangerLight = Color(0xFFDC2626)
-
-val HeroOverlayTextMuted = Color(0xFFCBD5E1)
-val HeroOverlayTextMutedLight = Color(0xFF334155)
-val HeroScrimTop = Color(0x9E06090F)
-val HeroScrimMid = Color(0x4206090F)
-val HeroScrimBottom = Color(0xCC06090F)
-val HeroScrimLightTop = Color(0xDCF4F8FE)
-val HeroScrimLightMid = Color(0xB3E9F1FB)
-val HeroScrimLightBottom = Color(0xECF7FAFF)
 
 // ============================================================================
 // 2. MULTI-VEHICLE 6-THEME ADAPTIVE PALETTE ENUMS (6 MOTOR + 6 CAR)
