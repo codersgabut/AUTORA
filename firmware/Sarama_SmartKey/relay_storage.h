@@ -475,15 +475,16 @@ void updateBeepTimer(unsigned long now) {
 }
 
 inline void stopWebSocketService() {
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+  bool wasRunning = wsServerRunning;
+  wsServerRunning = false;
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     wsClientVerified[i] = false;
     wsClientSessionAuthed[i] = false;
     wsClientNonce[i][0] = '\0';
     wsClientConnectedMs[i] = 0;
+  }
+  if (wasRunning) {
+    webSocket.close();
   }
 }
 
