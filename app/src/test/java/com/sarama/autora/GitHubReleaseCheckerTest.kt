@@ -90,7 +90,7 @@ class GitHubReleaseCheckerTest {
         val info = GitHubReleaseChecker.buildReleaseInfoFromTag("v3.3.15-release")
         assertEquals("3.3.15", info.normalizedVersion)
         assertEquals(
-            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v3.3.15-release/Bikora-v3.3.15-release.apk",
+            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v3.3.15-release/Autora-v3.3.15-release.apk",
             info.apkDownloadUrl
         )
         assertEquals(
@@ -223,6 +223,37 @@ class GitHubReleaseCheckerTest {
         assertEquals("Bikora-v2.6.32.apk", parsed.apkAssetName)
         assertEquals(
             "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk",
+            parsed.apkDownloadUrl
+        )
+    }
+
+    @Test
+    fun parseLatestReleaseJson_prefersNonDebugAutoraApkOverLegacyAndDebug() {
+        val json = """
+            {
+              "tag_name": "v2.6.57",
+              "name": "Autora v2.6.57",
+              "html_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/tag/v2.6.57",
+              "assets": [
+                {
+                  "name": "Autora-debug.apk",
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-debug.apk"
+                },
+                {
+                  "name": "Bikora-v2.6.57.apk",
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Bikora-v2.6.57.apk"
+                },
+                {
+                  "name": "Autora-v2.6.57.apk",
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = GitHubReleaseChecker.parseLatestReleaseJson(json)!!
+        assertEquals("Autora-v2.6.57.apk", parsed.apkAssetName)
+        assertEquals(
+            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk",
             parsed.apkDownloadUrl
         )
     }

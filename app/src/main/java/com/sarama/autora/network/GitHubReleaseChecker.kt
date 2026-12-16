@@ -122,7 +122,7 @@ object GitHubReleaseChecker {
 
             val request = Request.Builder()
                 .url(cleanUrl)
-                .header("User-Agent", "Bikora-SmartKey-OTA")
+                .header("User-Agent", "Autora-SmartKey-OTA")
                 .get()
                 .build()
 
@@ -197,7 +197,7 @@ object GitHubReleaseChecker {
     private fun fetchViaReleaseRedirect(releasesBaseUrl: String, currentVersionName: String): RedirectFetchOutcome {
         val request = Request.Builder()
             .url("$releasesBaseUrl/latest")
-            .header("User-Agent", "Bikora-SmartKey/$currentVersionName")
+            .header("User-Agent", "Autora-SmartKey/$currentVersionName")
             .head()
             .build()
 
@@ -225,7 +225,7 @@ object GitHubReleaseChecker {
         val url = "$releasesBaseUrl/download/$tagName/firmware-versions.json"
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Bikora-SmartKey/$currentVersionName")
+            .header("User-Agent", "Autora-SmartKey/$currentVersionName")
             .get()
             .build()
         return runCatching {
@@ -241,7 +241,7 @@ object GitHubReleaseChecker {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$ownerRepo/releases/latest")
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "Bikora-SmartKey/$currentVersionName")
+            .header("User-Agent", "Autora-SmartKey/$currentVersionName")
             .get()
             .build()
 
@@ -310,7 +310,7 @@ object GitHubReleaseChecker {
         releasesBaseUrl: String = RELEASES_BASE_URL,
         firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap()
     ): GitHubReleaseInfo {
-        val apkName = "Bikora-$tagName.apk"
+        val apkName = "Autora-$tagName.apk"
         val downloadBase = "$releasesBaseUrl/download/$tagName"
         val variantsMap = FirmwareHardwareVariant.entries.associateWith { variant ->
             val assetName = variant.expectedAssetName(tagName)
@@ -320,7 +320,7 @@ object GitHubReleaseChecker {
         return GitHubReleaseInfo(
             tagName = tagName,
             normalizedVersion = normalizeVersion(tagName),
-            title = "Bikora $tagName",
+            title = "Autora $tagName",
             releaseUrl = "$releasesBaseUrl/tag/$tagName",
             apkAssetName = apkName,
             apkDownloadUrl = "$downloadBase/$apkName",
@@ -435,6 +435,9 @@ object GitHubReleaseChecker {
 
         val apkUrls = downloadUrls.filter { it.endsWith(".apk", ignoreCase = true) }
         val apkUrl = apkUrls.firstOrNull { url ->
+            val file = url.substringAfterLast('/')
+            file.startsWith("Autora", ignoreCase = true) && !file.contains("debug", ignoreCase = true)
+        } ?: apkUrls.firstOrNull { url ->
             val file = url.substringAfterLast('/')
             file.startsWith("Bikora", ignoreCase = true) && !file.contains("debug", ignoreCase = true)
         } ?: apkUrls.firstOrNull { !it.substringAfterLast('/').contains("debug", ignoreCase = true) }

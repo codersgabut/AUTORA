@@ -17,6 +17,11 @@ class ApkUpdateInstallerTest {
         )
         assertTrue(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
+                "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk"
+            )
+        )
+        assertTrue(
+            ApkUpdateInstaller.isTrustedApkDownloadUrl(
                 "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.6/Bikora-v2.6.6.apk"
             )
         )
@@ -53,7 +58,7 @@ class ApkUpdateInstallerTest {
             ApkUpdateInstaller.sanitizeApkFileName("../../evil.apk")
         )
         assertEquals(
-            "Bikora-update.apk",
+            "Autora-update.apk",
             ApkUpdateInstaller.sanitizeApkFileName(null)
         )
         assertEquals(

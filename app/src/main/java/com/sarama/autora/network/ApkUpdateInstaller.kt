@@ -22,6 +22,8 @@ sealed interface ApkInstallLaunchResult {
 
 object ApkUpdateInstaller {
     private val TRUSTED_DOWNLOAD_PREFIXES = listOf(
+        "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/",
+        "https://github.com/codersgabut-smartkey/autora/releases/download/",
         "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/",
         "https://github.com/codersgabut-smartkey/motor/releases/download/",
         "https://github.com/codersgabut/Motor/releases/download/",
@@ -85,7 +87,7 @@ object ApkUpdateInstaller {
             ?.substringAfterLast('\\')
             ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
             ?.takeIf { it.isNotBlank() }
-            ?: "Bikora-update.apk"
+            ?: "Autora-update.apk"
         return if (base.endsWith(".apk", ignoreCase = true)) base else "$base.apk"
     }
 
@@ -108,7 +110,9 @@ object ApkUpdateInstaller {
             val tempFile = File(updatesDir, "$safeName.part")
             val finalFile = File(updatesDir, safeName)
 
-            val canReuseCache = !fileName.isNullOrBlank() && safeName != "Bikora-update.apk"
+            val canReuseCache = !fileName.isNullOrBlank() &&
+                safeName != "Autora-update.apk" &&
+                safeName != "Bikora-update.apk"
             if (canReuseCache && isValidCachedApkFile(finalFile)) {
                 onProgress(100)
                 return@runCatching finalFile
@@ -122,7 +126,7 @@ object ApkUpdateInstaller {
 
             val request = Request.Builder()
                 .url(downloadUrl)
-                .header("User-Agent", "Bikora-SmartKey/$userAgentVersion")
+                .header("User-Agent", "Autora-SmartKey/$userAgentVersion")
                 .get()
                 .build()
 

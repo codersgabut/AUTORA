@@ -90,7 +90,7 @@ jobs:
             echo "::add-mask::$RAND_PASS"
             keytool -genkeypair -v -keystore my-upload-key.jks -storepass "$RAND_PASS" \
               -alias upload -keypass "$RAND_PASS" -keyalg RSA -sigalg SHA256withRSA -keysize 2048 \
-              -validity 10000 -dname "CN=Bikora,O=Sarama,C=ID"
+              -validity 10000 -dname "CN=Autora,O=Sarama,C=ID"
             echo "STORE_PASSWORD=$RAND_PASS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$RAND_PASS" >> "$GITHUB_ENV"
           fi
@@ -119,15 +119,15 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out app/build/outputs/apk/release/Bikora-release.apk \
+            --out app/build/outputs/apk/release/Autora-release.apk \
             app/build/outputs/apk/release/app-release-aligned.apk
-          "$BUILD_TOOLS_DIR/apksigner" verify --verbose app/build/outputs/apk/release/Bikora-release.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose app/build/outputs/apk/release/Autora-release.apk
 
-      - name: Upload Bikora Release APK Artifact
+      - name: Upload Autora Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bikora-release-apk
-          path: app/build/outputs/apk/release/Bikora-release.apk
+          name: Autora-release-apk
+          path: app/build/outputs/apk/release/Autora-release.apk
           retention-days: 3
 
   firmware-esp8266-compile:
@@ -285,7 +285,7 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.firmware_only) }}
         uses: actions/download-artifact@v4
         with:
-          name: Bikora-release-apk
+          name: Autora-release-apk
           path: release-assets
 
       - name: Download ESP8266 Firmware Artifact
@@ -310,7 +310,7 @@ jobs:
           FIRMWARE_C3_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.firmware_version }}
           FIRMWARE_CAR_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.car_firmware_version }}
         run: |
-          APK_FILE="release-assets/Bikora-${RELEASE_TAG}.apk"
+          APK_FILE="release-assets/Autora-${RELEASE_TAG}.apk"
           BIN_FILE="release-assets/Sarama_SmartKey-${RELEASE_TAG}-ota.bin"
           BIN_C3_FILE="release-assets/Sarama_SmartKey-ESP32C3-${RELEASE_TAG}-ota.bin"
           BIN_CAR_FILE="release-assets/Sarama_CarSmartKey-ESP32C3-${RELEASE_TAG}-ota.bin"
@@ -328,7 +328,7 @@ jobs:
           if [ "$FIRMWARE_ONLY" = "true" ]; then
             APK_CHECKSUM_LINE="  - *(Tidak berubah — pembaruan Firmware-Only pada rilis ${RELEASE_TAG})*"
           else
-            mv "$(find release-assets -name 'Bikora-release.apk' | head -n 1)" "$APK_FILE"
+            mv "$(find release-assets -name 'Autora-release.apk' | head -n 1)" "$APK_FILE"
             APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
             APK_CHECKSUM_LINE="  - SHA-256: \`${APK_SHA256}\`"
             UPLOAD_FILES=("$APK_FILE" "${UPLOAD_FILES[@]}")
@@ -350,7 +350,7 @@ jobs:
           - **Firmware ESP32-C3 Mobil (Box X3):** \`${FIRMWARE_CAR_VERSION}\`
 
           ### Checksums
-          - \`Bikora-${RELEASE_TAG}.apk\`
+          - \`Autora-${RELEASE_TAG}.apk\`
           ${APK_CHECKSUM_LINE}
           - \`Sarama_SmartKey-${RELEASE_TAG}-ota.bin\` *(WeMos D1 Mini)*
             - SHA-256: \`${BIN_SHA256}\`
@@ -379,7 +379,7 @@ jobs:
                 "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" --clobber
               GH_TOKEN="$TOKEN" gh release edit "${RELEASE_TAG}" \
-                --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
+                --repo "${REPO}" --title "Autora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
                 "${PRERELEASE_FLAG[@]}"
             elif [ "$FIRMWARE_ONLY" = "true" ]; then
               echo "::error::Mode firmware_only memerlukan tag rilis ${RELEASE_TAG} yang sudah ada di ${REPO} (agar APK tetap tersedia)."
@@ -388,13 +388,13 @@ jobs:
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
                 "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" --target "${GITHUB_SHA}" \
-                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes \
+                --title "Autora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes \
                 "${PRERELEASE_FLAG[@]}"
             else
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
                 "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" \
-                --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
+                --title "Autora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
                 "${PRERELEASE_FLAG[@]}"
             fi
           }

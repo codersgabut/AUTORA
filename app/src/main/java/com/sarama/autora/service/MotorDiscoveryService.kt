@@ -926,6 +926,7 @@ class MotorDiscoveryService : Service() {
 
     private fun createNotificationChannel() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.notif_channel_discovery),
@@ -963,7 +964,8 @@ class MotorDiscoveryService : Service() {
     private class ModuleFoundStopScanException : RuntimeException()
 
     companion object {
-        const val CHANNEL_ID = "sarama_motor_discovery_channel"
+        private const val LEGACY_CHANNEL_ID = "sarama_motor_discovery_channel"
+        const val CHANNEL_ID = "autora_discovery_channel"
         const val NOTIFICATION_ID = 2049
         const val ACTION_START = "com.sarama.autora.action.START_MOTOR_DISCOVERY"
         const val ACTION_SCAN_NOW = "com.sarama.autora.action.SCAN_MOTOR_DISCOVERY_NOW"

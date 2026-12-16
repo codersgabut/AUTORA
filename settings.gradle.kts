@@ -22,7 +22,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Bikora"
+rootProject.name = "Autora"
 
 include(":core:model")
 include(":core:designsystem")
