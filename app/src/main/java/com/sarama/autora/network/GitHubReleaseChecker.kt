@@ -43,6 +43,7 @@ object GitHubReleaseChecker {
     const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/latest"
     private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases"
     private val RELEASE_REPOS = listOf(
+        "codersgabut-smartkey/autora",
         "codersgabut-smartkey/Bikora-Releases",
         "codersgabut-smartkey/motor",
         "codersgabut/Bikora-Releases"
