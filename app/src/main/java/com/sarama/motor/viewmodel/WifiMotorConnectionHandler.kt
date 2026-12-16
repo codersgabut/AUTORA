@@ -1155,7 +1155,6 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
 }
 
 internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean) {
-    if (!uiState.value.settings.autoReconnectEnabled) return
     if (transientState.value.isModuleConnected) {
         stopAutoReconnectLoop()
         return
@@ -1164,33 +1163,35 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
 
     autoReconnectJob?.cancel()
     autoReconnectJob = viewModelScope.launch {
-        val initialNet = refreshLocalNetworkNow()
-        if (!initialNet.hasLocalLan) {
+        try {
             val initSettings = repository.getSettingsOnce()
-            val initMotor = repository.getSelectedMotorOnce()
-            val initSerial = (initMotor?.serialNumber?.takeIf { it.isNotBlank() } ?: initSettings.deviceSerial).trim()
-            if (initSerial.length >= 6 && repository.canAttemptBleConnect()) {
-                val bleOk = repository.connectBleAuto(initSerial, timeoutMs = 4000L)
-                if (bleOk) {
-                    hadActiveConnection = true
-                    consecutivePollFailures = 0
-                    transientState.update {
-                        it.copy(
-                            isModuleConnected = true,
-                            isBleActive = true,
-                            isAutoReconnecting = false,
-                            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
-                        )
+            if (!initSettings.autoReconnectEnabled) return@launch
+
+            val initialNet = refreshLocalNetworkNow()
+            if (!initialNet.hasLocalLan) {
+                val initMotor = repository.getSelectedMotorOnce()
+                val initSerial = (initMotor?.serialNumber?.takeIf { it.isNotBlank() } ?: initSettings.deviceSerial).trim()
+                if (initSerial.length >= 6 && repository.canAttemptBleConnect()) {
+                    val bleOk = repository.connectBleAuto(initSerial, timeoutMs = 4000L)
+                    if (bleOk) {
+                        hadActiveConnection = true
+                        consecutivePollFailures = 0
+                        transientState.update {
+                            it.copy(
+                                isModuleConnected = true,
+                                isBleActive = true,
+                                isAutoReconnecting = false,
+                                connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
+                            )
+                        }
                     }
                 }
+                return@launch
             }
-            stopAutoReconnectLoop()
-            return@launch
-        }
-        var attempt = 0
-        while (!transientState.value.isModuleConnected) {
-            val settings = repository.getSettingsOnce()
-            if (!settings.autoReconnectEnabled) break
+            var attempt = 0
+            while (!transientState.value.isModuleConnected) {
+                val settings = repository.getSettingsOnce()
+                if (!settings.autoReconnectEnabled) break
 
             val preNet = refreshLocalNetworkNow()
             if (!preNet.hasLocalLan) break
@@ -1322,9 +1323,12 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
             }
             if (reconnected) break
         }
-
-        transientState.update {
-            it.copy(isAutoReconnecting = false, autoReconnectAttempt = 0)
+        } finally {
+            transientState.update {
+                if (it.isAutoReconnecting || it.autoReconnectAttempt != 0) {
+                    it.copy(isAutoReconnecting = false, autoReconnectAttempt = 0)
+                } else it
+            }
         }
     }
 }
