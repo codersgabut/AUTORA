@@ -220,11 +220,11 @@ class MotorQuickTileService : TileService() {
 
                 val activeIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
                 val activePort = motor?.port ?: settings.activePort
-                val bleAuthed = repo.isBleConnectedAndAuthed()
-                val wsConnected = activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)
                 val latestSnap = repo.liveSnapshot.value
-                val latestFresh = latestSnap.updatedAtMs > 0L && (
-                    bleAuthed || wsConnected || (System.currentTimeMillis() - latestSnap.updatedAtMs) < 30_000L
+                val latestFresh = BackgroundCommandGuard.isSnapshotFresh(
+                    repo = repo,
+                    activeIp = activeIp,
+                    snapshot = latestSnap
                 )
                 if (isStarting &&
                     latestFresh &&
@@ -243,11 +243,11 @@ class MotorQuickTileService : TileService() {
                     return@launch
                 }
 
-                val netSnap = repo.inspectLocalNetwork()
-                val canSendDirect = bleAuthed ||
-                    netSnap.isHotspotActive ||
-                    wsConnected ||
-                    (netSnap.hasLocalLan && activeIp.isNotBlank() && repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600))
+                val canSendDirect = BackgroundCommandGuard.isHostTrusted(
+                    repo = repo,
+                    activeIp = activeIp,
+                    activePort = activePort
+                )
                 if (!canSendDirect) {
                     withContext(Dispatchers.Main) {
                         val tile = qsTile ?: return@withContext

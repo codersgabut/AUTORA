@@ -1088,11 +1088,13 @@ class FloatingControlService : Service() {
             return
         }
         val activeIp = currentSelectedMotor?.ipAddress?.takeIf { it.isNotBlank() } ?: currentSettings.activeIp
-        val isSnapLive = prevSnap.updatedAtMs > 0L && (
-            repo.isBleConnectedAndAuthed() ||
-                (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
-                (nowMs - prevSnap.updatedAtMs) < 10_000L
-            )
+        val isSnapLive = BackgroundCommandGuard.isSnapshotFresh(
+            repo = repo,
+            activeIp = activeIp,
+            snapshot = prevSnap,
+            nowMs = nowMs,
+            ttlMs = 10_000L
+        )
         if (isSnapLive && action != MotorAction.STARTER_RELEASE) {
             val alreadyInStateMsg = when (podId) {
                 HudPodId.HIDUP -> if (action.isEngineStartAction && prevSnap.ignitionOn && !prevSnap.lockModeAman && prevSnap.engineStartedInCycle) {

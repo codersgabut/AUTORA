@@ -51,23 +51,22 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = (context.applicationContext as WifiMotorApp).repository
-                val motor = repo.getSelectedMotorOnce()
-                val settings = repo.getSettingsOnce()
-                val activeSerial = motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial
-                val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
+                val bg = com.sarama.motor.service.BackgroundCommandGuard.resolveContext(repo)
+                val motor = bg.motor
+                val settings = bg.settings
+                val activeSerial = bg.activeSerial
+                val ipLabel = bg.activeIp
                 val title = motor?.name ?: context.getString(R.string.widget_title)
-                var snap = repo.liveSnapshot.value
-                val isCarMode = com.sarama.motor.data.VehicleMode.resolveEffective(
-                    preferred = settings.vehicleMode,
-                    motor = motor,
-                    liveVehicleType = snap.detectedVehicleType,
-                    deviceSerialFallback = settings.deviceSerial
-                ) == com.sarama.motor.data.VehicleMode.CAR
+                var snap = bg.snapshot
+                val isCarMode = bg.isCarMode
                 val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
-                val bleAuthed = repo.isBleConnectedAndAuthed()
-                val wsConnected = ipLabel.isNotBlank() && repo.isWebSocketConnectedTo(ipLabel)
-                var isLiveSnapshotFresh = snap.updatedAtMs > 0L &&
-                    (bleAuthed || wsConnected || (nowMs - snap.updatedAtMs) < 30_000L)
+                val wsConnected = bg.isWsConnected
+                var isLiveSnapshotFresh = com.sarama.motor.service.BackgroundCommandGuard.isSnapshotFresh(
+                    repo = repo,
+                    activeIp = ipLabel,
+                    snapshot = snap,
+                    nowMs = nowMs
+                )
                 val resolvedFixedAction = when (fixedMotorAction) {
                     MotorAction.IGNITION_ON -> if (isCarMode) MotorAction.CAR_KONTAK_ON else MotorAction.IGNITION_ON
                     MotorAction.IGNITION_OFF -> if (isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
@@ -92,7 +91,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     return@launch
                 }
 
-                val appLockEnforced = settings.requireAppPin && settings.hasAnyAppLockCredential
+                val appLockEnforced = bg.appLockEnforced
                 if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
                     pushWidgetStatus("Kunci Aplikasi Aktif", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
@@ -107,11 +106,13 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 }
 
                 val netSnap = repo.inspectLocalNetwork()
-                val activePort = motor?.port ?: settings.activePort
-                val hostTrustedOnCurrentNet = bleAuthed ||
-                    wsConnected ||
-                    netSnap.isHotspotActive ||
-                    (netSnap.hasLocalLan && ipLabel.isNotBlank() && repo.isGenuineSmartKeyModule(ipLabel, activePort, timeoutMs = 600))
+                val activePort = bg.activePort
+                val hostTrustedOnCurrentNet = com.sarama.motor.service.BackgroundCommandGuard.isHostTrusted(
+                    repo = repo,
+                    activeIp = ipLabel,
+                    activePort = activePort,
+                    netSnap = netSnap
+                )
                 if (!hostTrustedOnCurrentNet) {
                     pushWidgetStatus("Terputus", ContextCompat.getColor(context, R.color.widget_danger))
                     return@launch
