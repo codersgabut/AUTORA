@@ -558,9 +558,13 @@ class MotorBleClient(private val context: Context) {
         isConnected = false
         isAuthenticated = false
         cmdChar = null
+        synchronized(lock) {
+            incomingFrameBuffer.clear()
+        }
         failPendingDeferreds()
-        runCatching { gatt?.disconnect() }
-        runCatching { gatt?.close() }
+        val activeGatt = gatt
         gatt = null
+        runCatching { activeGatt?.disconnect() }
+        runCatching { activeGatt?.close() }
     }
 }

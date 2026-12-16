@@ -108,7 +108,8 @@ object ApkUpdateInstaller {
             val tempFile = File(updatesDir, "$safeName.part")
             val finalFile = File(updatesDir, safeName)
 
-            if (isValidCachedApkFile(finalFile)) {
+            val canReuseCache = !fileName.isNullOrBlank() && safeName != "Bikora-update.apk"
+            if (canReuseCache && isValidCachedApkFile(finalFile)) {
                 onProgress(100)
                 return@runCatching finalFile
             }
