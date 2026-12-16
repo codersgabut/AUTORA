@@ -168,10 +168,14 @@ fun GuideAndAboutScreen(
     fun requestOpenOtaDialog() {
         val settings = uiState?.settings
         val hasAppLock = settings?.hasAnyAppLockCredential == true
-        val allowFingerprint = settings?.fingerprintUnlockEnabled == true &&
-            com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+        val hasPinOrPattern = settings != null && (
+            com.sarama.motor.data.LocalCryptoHelper.isValidStoredPin(settings.appPin) ||
+                com.sarama.motor.data.LocalCryptoHelper.isValidStoredPattern(settings.appPattern)
+            )
+        val canUseBiometric = com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
+        val allowFingerprint = settings?.fingerprintUnlockEnabled == true && canUseBiometric
         when {
-            hasAppLock && allowFingerprint -> {
+            hasPinOrPattern && allowFingerprint -> {
                 com.sarama.motor.network.BiometricAuthHelper.authenticate(
                     context = context,
                     title = "Verifikasi Pembaruan Perangkat",
@@ -179,6 +183,19 @@ fun GuideAndAboutScreen(
                     mode = com.sarama.motor.network.BiometricPromptMode.FINGERPRINT,
                     negativeButtonText = "Pakai Kunci Aplikasi",
                     onNegativeButton = { showOtaAuthGate = true },
+                    onSuccess = {
+                        onResetOtaState()
+                        showOtaDialog = true
+                    },
+                    onError = { showOtaAuthGate = true }
+                )
+            }
+            hasPinOrPattern -> showOtaAuthGate = true
+            hasAppLock && allowFingerprint -> {
+                com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
+                    context = context,
+                    title = "Verifikasi Pembaruan Perangkat",
+                    subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
                     onSuccess = {
                         onResetOtaState()
                         showOtaDialog = true

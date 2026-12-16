@@ -114,11 +114,7 @@ class MotorQuickTileService : TileService() {
                         tile.state = Tile.STATE_INACTIVE
                         tile.label = "Bikora"
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            tile.subtitle = when (result.statusCode) {
-                                401, 404 -> "Kode tidak cocok"
-                                429 -> "Terkunci sementara"
-                                else -> "Belum terhubung"
-                            }
+                            tile.subtitle = result.toShortStatusMessage("Belum terhubung")
                         }
                     }
                 }
@@ -222,8 +218,14 @@ class MotorQuickTileService : TileService() {
                     return@launch
                 }
 
+                val activeIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
+                val activePort = motor?.port ?: settings.activePort
+                val bleAuthed = repo.isBleConnectedAndAuthed()
+                val wsConnected = activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)
                 val latestSnap = repo.liveSnapshot.value
-                val latestFresh = latestSnap.updatedAtMs > 0L && (System.currentTimeMillis() - latestSnap.updatedAtMs) < 30_000L
+                val latestFresh = latestSnap.updatedAtMs > 0L && (
+                    bleAuthed || wsConnected || (System.currentTimeMillis() - latestSnap.updatedAtMs) < 30_000L
+                )
                 if (isStarting &&
                     latestFresh &&
                     latestSnap.ignitionOn &&
@@ -242,11 +244,9 @@ class MotorQuickTileService : TileService() {
                 }
 
                 val netSnap = repo.inspectLocalNetwork()
-                val activeIp = motor?.ipAddress?.takeIf { it.isNotBlank() } ?: settings.activeIp
-                val activePort = motor?.port ?: settings.activePort
-                val canSendDirect = repo.isBleConnectedAndAuthed() ||
+                val canSendDirect = bleAuthed ||
                     netSnap.isHotspotActive ||
-                    (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
+                    wsConnected ||
                     (netSnap.hasLocalLan && activeIp.isNotBlank() && repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600))
                 if (!canSendDirect) {
                     withContext(Dispatchers.Main) {
@@ -280,11 +280,7 @@ class MotorQuickTileService : TileService() {
                             // Preserve prior state so retrying a failed IGNITION_OFF never flips to DIRECT_START!
                             tile.state = previousState
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                tile.subtitle = when (result.statusCode) {
-                                    401, 404 -> "Kode tidak cocok"
-                                    429 -> "Terkunci sementara"
-                                    else -> "Gagal — ketuk ulang"
-                                }
+                                tile.subtitle = result.toShortStatusMessage("Gagal — ketuk ulang")
                             }
                         }
                     }
