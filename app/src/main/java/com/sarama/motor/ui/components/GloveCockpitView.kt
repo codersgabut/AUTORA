@@ -108,12 +108,14 @@ fun GloveCockpitView(
     onOpenGoogleMaps: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    BackHandler(enabled = true) {
-        onExitGloveMode()
-    }
-
     var highContrastSunMode by remember { mutableStateOf(false) }
     var isTouchLocked by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = true) {
+        if (!isTouchLocked) {
+            onExitGloveMode()
+        }
+    }
 
     val motorName = uiState.selectedMotor?.name ?: "Bikora SmartKey"
     val isDarkGlove = isCockpitDarkTheme()
@@ -364,6 +366,7 @@ private fun GloveHeaderBar(
             ) {
                 FilledTonalIconButton(
                     onClick = onToggleSunContrast,
+                    enabled = !isTouchLocked,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = if (highContrastSunMode) {
                             MaterialTheme.colorScheme.primary
@@ -485,6 +488,7 @@ private fun GloveHeaderBar(
 
                 FilledTonalButton(
                     onClick = onExitGloveMode,
+                    enabled = !isTouchLocked,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
