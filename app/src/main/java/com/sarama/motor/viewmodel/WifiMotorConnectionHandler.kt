@@ -36,17 +36,22 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
     action: MotorAction,
     result: MotorCommandResult.Success
 ) {
+    // ViewModel sudah merekonsiliasi hasil perintahnya sendiri dengan guard my*Seq;
+    // mencegah event terlambat dari perintah yang sudah digantikan menimpa state terbaru.
+    if (activeCommandCount > 0) return
     hadActiveConnection = true
     consecutivePollFailures = 0
-    when (action) {
-        MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
-        MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
-        MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> engineStartedInCycle = false
-        else -> Unit
+    if (inFlightIgnitionSeq == 0L) {
+        when (action) {
+            MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
+            MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
+            MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> engineStartedInCycle = false
+            else -> Unit
+        }
     }
     val parsed = result.parsedStatus
     if (parsed != null && !parsed.triggerAlertVibration) {
-        if (!parsed.ignitionOn) {
+        if (!parsed.ignitionOn && inFlightIgnitionSeq == 0L) {
             engineStartedInCycle = false
             if (!warmUpAutoShutdownInFlight) {
                 warmUpEndElapsedMs = 0L
@@ -76,7 +81,8 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
             )
         }
     } else if (action != MotorAction.STATUS && action != MotorAction.STARTER_RELEASE) {
-        if ((action == MotorAction.IGNITION_OFF ||
+        if (inFlightIgnitionSeq == 0L &&
+            (action == MotorAction.IGNITION_OFF ||
                 action == MotorAction.MODE_AMAN ||
                 action == MotorAction.SLEEP ||
                 action == MotorAction.CAR_ENGINE_STOP ||
@@ -90,13 +96,15 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
             com.sarama.motor.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
         }
         transientState.update { current ->
-            val nextIgn = when (action) {
-                MotorAction.IGNITION_ON, MotorAction.DIRECT_START, MotorAction.ENGINE_START,
-                MotorAction.CAR_KONTAK_ON, MotorAction.CAR_ENGINE_START -> true
-                MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
-                MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> false
-                else -> current.ignitionOn
-            }
+            val nextIgn = if (inFlightIgnitionSeq == 0L) {
+                when (action) {
+                    MotorAction.IGNITION_ON, MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                    MotorAction.CAR_KONTAK_ON, MotorAction.CAR_ENGINE_START -> true
+                    MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
+                    MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> false
+                    else -> current.ignitionOn
+                }
+            } else current.ignitionOn
             current.copy(
                 isModuleConnected = true,
                 walkAwayAlertMessage = null,
@@ -105,19 +113,23 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
                 ignitionOn = nextIgn,
                 engineStartedInCycle = if (!nextIgn) false else engineStartedInCycle,
                 warmUpTimer = if (!nextIgn) WarmUpTimerState() else current.warmUpTimer,
-                lockModeAman = when (action) {
-                    MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> true
-                    MotorAction.MODE_NORMAL, MotorAction.IGNITION_ON,
-                    MotorAction.DIRECT_START, MotorAction.ENGINE_START,
-                    MotorAction.CAR_MODE_NORMAL, MotorAction.CAR_KONTAK_ON,
-                    MotorAction.CAR_ENGINE_START -> false
-                    else -> current.lockModeAman
-                },
-                remoteFisikOn = when (action) {
-                    MotorAction.REMOTE_ON -> true
-                    MotorAction.REMOTE_OFF -> false
-                    else -> current.remoteFisikOn
-                }
+                lockModeAman = if (inFlightLockSeq == 0L) {
+                    when (action) {
+                        MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> true
+                        MotorAction.MODE_NORMAL, MotorAction.IGNITION_ON,
+                        MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                        MotorAction.CAR_MODE_NORMAL, MotorAction.CAR_KONTAK_ON,
+                        MotorAction.CAR_ENGINE_START -> false
+                        else -> current.lockModeAman
+                    }
+                } else current.lockModeAman,
+                remoteFisikOn = if (inFlightRemoteSeq == 0L) {
+                    when (action) {
+                        MotorAction.REMOTE_ON -> true
+                        MotorAction.REMOTE_OFF -> false
+                        else -> current.remoteFisikOn
+                    }
+                } else current.remoteFisikOn
             )
         }
     }

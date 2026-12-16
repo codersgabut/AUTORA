@@ -519,7 +519,15 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         }
                         else -> "${action.label} berhasil"
                     }
-                    applyParsedStatus(result.parsedStatus, result.latencyMs, successBanner)
+                    val isSuperseded = (touchesIgnition && ignitionSeq != myIgnitionSeq) ||
+                        (touchesLock && lockSeq != myLockSeq) ||
+                        (touchesRemote && remoteSeq != myRemoteSeq) ||
+                        (touchesAutoStart && autoStartSeq != myAutoStartSeq) ||
+                        (touchesSilence && silenceSeq != mySilenceSeq) ||
+                        (touchesVibrationSensor && vibrationSensorSeq != myVibrationSensorSeq)
+                    if (!isSuperseded) {
+                        applyParsedStatus(result.parsedStatus, result.latencyMs, successBanner)
+                    }
                     val shouldAnnounceSuccessPill = action == MotorAction.JARAK_PLUS ||
                         action == MotorAction.JARAK_MIN ||
                         action == MotorAction.AUTO_START_ON ||
@@ -527,7 +535,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     if (shouldAnnounceSuccessPill) {
                         emitCommandFeedback(message = successBanner, isError = false)
                     }
-                    if (result.parsedStatus == null) {
+                    if (!isSuperseded && result.parsedStatus == null) {
                         transientState.update { current ->
                             current.copy(
                                 isModuleConnected = true,
@@ -683,6 +691,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             val verifiedBits = (verifyRes as? MotorCommandResult.Success)?.parsedStatus
                             val alreadyAppliedOnHardware = if (verifiedBits != null && !verifiedBits.triggerAlertVibration) {
                                 when {
+                                    action.isEngineStartAction ->
+                                        verifiedBits.vehicleType == "car" && verifiedBits.engineRunning
                                     touchesIgnition -> verifiedBits.ignitionOn == targetIgnitionOn
                                     touchesLock -> verifiedBits.lockModeAman == targetLockModeAman
                                     touchesAutoStart && verifiedBits.hasExtendedRemote ->
