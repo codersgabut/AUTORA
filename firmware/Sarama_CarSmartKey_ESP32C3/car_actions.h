@@ -501,15 +501,22 @@ void aksiLepasStarter() {
   manualCrankActive = false;
   setRelayPin(PIN_STARTER, false);
   if (startState == START_CRANKING) {
-    if (engineDetectedByVolt || cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+    float liveV = readBatteryVoltageV();
+    if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+      cachedBatteryVolts = liveV;
+      engineDetectedByVolt = true;
+    }
+    if (engineDetectedByVolt) {
       mesinHidup = true;
       startState = START_WAIT_AC;
       startTimer = millis();
     } else {
       mesinHidup = false;
       startState = START_IDLE;
-      if (kontakAcc) {
-        setRelayPin(PIN_ACC, true);
+      if (kontakHidup) {
+        setRelayPin(PIN_AC, true);
+        setRelayPin(PIN_IG2, true);
+        acHidup = true;
       }
     }
   }
@@ -519,8 +526,8 @@ void aksiLepasStarter() {
 void updateStartMesin() {
   unsigned long now = millis();
 
-  // OEM Remote-Start Auto-Cutoff (10 menit default bila pengemudi tidak kunjung takeover)
-  if (remoteStartActive && mesinHidup && startState == START_IDLE && (long)(now - remoteStartEndAtMs) >= 0) {
+  // OEM Remote-Start Auto-Cutoff (10 menit default bila pengemudi tidak kunjung takeover, termasuk bila mesin stall)
+  if (remoteStartActive && (kontakHidup || mesinHidup) && startState == START_IDLE && (long)(now - remoteStartEndAtMs) >= 0) {
     remoteStartActive  = false;
     remoteStartEndAtMs = 0;
     SARAMA_LOGLN(F("[REMOTE_START] Batas waktu pemanasan habis tanpa takeover -> matikan mesin otomatis!"));
