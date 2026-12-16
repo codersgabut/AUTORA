@@ -697,6 +697,14 @@ class FloatingControlService : Service() {
                                 isProcessing = false,
                                 autoReturnToReady = true
                             )
+                        } else {
+                            updateFeedbackBar(
+                                tag = resolveIdleStatusTag(latestSnapshot),
+                                detail = "",
+                                kind = FeedbackKind.READY,
+                                isProcessing = false,
+                                autoReturnToReady = false
+                            )
                         }
                     }
                     true
@@ -1032,7 +1040,7 @@ class FloatingControlService : Service() {
             }
         }
         val nowMs = System.currentTimeMillis()
-        if (action != MotorAction.STARTER_RELEASE &&
+        if (!isShutdownAction &&
             (isCommandInFlight.get() || (nowMs - lastFloatingTapAtMs) < 650L)
         ) {
             if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
@@ -1086,10 +1094,15 @@ class FloatingControlService : Service() {
             if (action == MotorAction.STARTER_RELEASE) {
                 pendingStarterRelease = true
                 pendingStarterReleasePod = podId
-            } else if (action == MotorAction.STARTER_PRESS) {
-                floatingStarterHeld = false
+                return
+            } else if (!isShutdownAction) {
+                if (action == MotorAction.STARTER_PRESS) {
+                    floatingStarterHeld = false
+                }
+                return
             }
-            return
+            // Aksi shutdown darurat (IGNITION_OFF / CAR_ENGINE_STOP / CAR_KONTAK_OFF) tidak boleh dibuang saat in-flight
+            isCommandInFlight.set(true)
         }
         if (action == MotorAction.STARTER_RELEASE) {
             pendingStarterRelease = false
