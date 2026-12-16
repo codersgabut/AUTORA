@@ -153,8 +153,8 @@ internal fun computeUpdatedLiveSnapshot(
         action == MotorAction.IGNITION_ON || action == MotorAction.CAR_KONTAK_ON ||
             action.isEngineStartAction -> true
         action == MotorAction.IGNITION_OFF || action == MotorAction.MODE_AMAN ||
-            action == MotorAction.SLEEP || action == MotorAction.CAR_KONTAK_OFF ||
-            action == MotorAction.CAR_ENGINE_STOP -> false
+            action == MotorAction.CAR_MODE_AMAN || action == MotorAction.SLEEP ||
+            action == MotorAction.CAR_KONTAK_OFF || action == MotorAction.CAR_ENGINE_STOP -> false
         else -> prev.ignitionOn
     }
     val nextLock = when {
@@ -162,8 +162,8 @@ internal fun computeUpdatedLiveSnapshot(
         parsed != null -> parsed.lockModeAman
         action == MotorAction.MODE_AMAN || action == MotorAction.CAR_MODE_AMAN -> true
         action == MotorAction.MODE_NORMAL || action == MotorAction.CAR_MODE_NORMAL ||
-            action == MotorAction.IGNITION_ON || action == MotorAction.DIRECT_START ||
-            action == MotorAction.ENGINE_START -> false
+            action == MotorAction.IGNITION_ON || action == MotorAction.CAR_KONTAK_ON ||
+            action.isEngineStartAction -> false
         else -> prev.lockModeAman
     }
     val nextRemote = when {

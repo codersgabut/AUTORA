@@ -1089,12 +1089,13 @@ class FloatingControlService : Service() {
         }
         val activeIp = currentSelectedMotor?.ipAddress?.takeIf { it.isNotBlank() } ?: currentSettings.activeIp
         val isSnapLive = prevSnap.updatedAtMs > 0L && (
-            (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
+            repo.isBleConnectedAndAuthed() ||
+                (activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)) ||
                 (nowMs - prevSnap.updatedAtMs) < 10_000L
             )
         if (isSnapLive && action != MotorAction.STARTER_RELEASE) {
             val alreadyInStateMsg = when (podId) {
-                HudPodId.HIDUP -> if (action == MotorAction.DIRECT_START && prevSnap.ignitionOn && !prevSnap.lockModeAman && prevSnap.engineStartedInCycle) {
+                HudPodId.HIDUP -> if (action.isEngineStartAction && prevSnap.ignitionOn && !prevSnap.lockModeAman && prevSnap.engineStartedInCycle) {
                     "Mesin $vName sudah hidup"
                 } else null
                 // Never block MATI optimistically so emergency shutoff always transmits even if vehicle was started via key/RF
