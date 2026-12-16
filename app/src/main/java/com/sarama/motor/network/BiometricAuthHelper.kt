@@ -329,4 +329,63 @@ object BiometricAuthHelper {
             null
         }
     }
+
+    /**
+     * Dispatcher tunggal untuk gerbang keamanan pemilik (Biometrik / Kunci Aplikasi / Kredensial HP)
+     * agar seluruh screen (SettingsHub, PilihMotor, GuideAndAbout) memakai pohon keputusan yang konsisten.
+     */
+    fun requestProtectedAccess(
+        context: Context,
+        settings: com.sarama.motor.data.AppSettings?,
+        title: String,
+        subtitle: String,
+        deviceCredentialSubtitle: String = subtitle,
+        requireFallbackWhenNoCredential: Boolean = false,
+        onAuthorized: () -> Unit,
+        onFallbackToAppLockDialog: () -> Unit,
+        onDeviceCredentialError: ((String) -> Unit)? = null
+    ) {
+        val hasPinOrPattern = settings != null && (settings.hasAppPin || settings.hasAppPattern)
+        val hasAppLock = settings?.hasAnyAppLockCredential == true
+        val canUseDeviceBiometric = isBiometricOrDeviceCredentialAvailable(context)
+        val allowFingerprint = settings?.fingerprintUnlockEnabled == true && canUseDeviceBiometric
+        when {
+            hasPinOrPattern && allowFingerprint -> {
+                authenticate(
+                    context = context,
+                    title = title,
+                    subtitle = subtitle,
+                    mode = BiometricPromptMode.FINGERPRINT,
+                    negativeButtonText = "Pakai Kunci Aplikasi",
+                    onNegativeButton = onFallbackToAppLockDialog,
+                    onSuccess = onAuthorized,
+                    onError = { onFallbackToAppLockDialog() }
+                )
+            }
+            hasPinOrPattern -> {
+                onFallbackToAppLockDialog()
+            }
+            hasAppLock && canUseDeviceBiometric -> {
+                authenticateWithDeviceCredential(
+                    context = context,
+                    title = title,
+                    subtitle = deviceCredentialSubtitle,
+                    onSuccess = onAuthorized,
+                    onError = { msg ->
+                        if (onDeviceCredentialError != null) {
+                            onDeviceCredentialError(msg)
+                        } else {
+                            onFallbackToAppLockDialog()
+                        }
+                    }
+                )
+            }
+            hasAppLock || requireFallbackWhenNoCredential -> {
+                onFallbackToAppLockDialog()
+            }
+            else -> {
+                onAuthorized()
+            }
+        }
+    }
 }

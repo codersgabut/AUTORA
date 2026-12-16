@@ -245,43 +245,20 @@ fun SettingsHubScreen(
     }
 
     fun requestProtectedAccess(action: ProtectedSettingsAction) {
-        val hasPinOrPattern = settings.hasAppPin || settings.hasAppPattern
-        val hasAppLock = settings.hasAnyAppLockCredential
-        val canUseDeviceBiometric = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-        val allowFingerprint = settings.fingerprintUnlockEnabled && canUseDeviceBiometric
-        when {
-            hasPinOrPattern && allowFingerprint -> {
-                BiometricAuthHelper.authenticate(
-                    context = context,
-                    title = "Verifikasi ${action.featureName}",
-                    subtitle = action.promptSubtitle,
-                    mode = BiometricPromptMode.FINGERPRINT,
-                    negativeButtonText = "Pakai Kunci Aplikasi",
-                    onNegativeButton = { pendingAuthAction = action },
-                    onSuccess = { openProtectedAction(action) },
-                    onError = { pendingAuthAction = action }
-                )
+        BiometricAuthHelper.requestProtectedAccess(
+            context = context,
+            settings = settings,
+            title = "Verifikasi ${action.featureName}",
+            subtitle = action.promptSubtitle,
+            requireFallbackWhenNoCredential = true,
+            onAuthorized = { openProtectedAction(action) },
+            onFallbackToAppLockDialog = { pendingAuthAction = action },
+            onDeviceCredentialError = { msg ->
+                if (msg.isNotBlank()) {
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
             }
-            hasPinOrPattern -> {
-                pendingAuthAction = action
-            }
-            hasAppLock && canUseDeviceBiometric -> {
-                BiometricAuthHelper.authenticateWithDeviceCredential(
-                    context = context,
-                    title = "Verifikasi ${action.featureName}",
-                    subtitle = action.promptSubtitle,
-                    onSuccess = { openProtectedAction(action) },
-                    onError = { msg ->
-                        if (msg.isNotBlank()) {
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                )
-            }
-            else -> {
-                pendingAuthAction = action
-            }
-        }
+        )
     }
 
     val connectionTint = if (isDark) StatusInfo else StatusInfoLight

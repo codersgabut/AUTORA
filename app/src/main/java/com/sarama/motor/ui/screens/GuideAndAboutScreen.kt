@@ -166,49 +166,17 @@ fun GuideAndAboutScreen(
     }
 
     fun requestOpenOtaDialog() {
-        val settings = uiState?.settings
-        val hasAppLock = settings?.hasAnyAppLockCredential == true
-        val hasPinOrPattern = settings != null && (
-            com.sarama.motor.data.LocalCryptoHelper.isValidStoredPin(settings.appPin) ||
-                com.sarama.motor.data.LocalCryptoHelper.isValidStoredPattern(settings.appPattern)
-            )
-        val canUseBiometric = com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-        val allowFingerprint = settings?.fingerprintUnlockEnabled == true && canUseBiometric
-        when {
-            hasPinOrPattern && allowFingerprint -> {
-                com.sarama.motor.network.BiometricAuthHelper.authenticate(
-                    context = context,
-                    title = "Verifikasi Pembaruan Perangkat",
-                    subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
-                    mode = com.sarama.motor.network.BiometricPromptMode.FINGERPRINT,
-                    negativeButtonText = "Pakai Kunci Aplikasi",
-                    onNegativeButton = { showOtaAuthGate = true },
-                    onSuccess = {
-                        onResetOtaState()
-                        showOtaDialog = true
-                    },
-                    onError = { showOtaAuthGate = true }
-                )
-            }
-            hasPinOrPattern -> showOtaAuthGate = true
-            hasAppLock && allowFingerprint -> {
-                com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
-                    context = context,
-                    title = "Verifikasi Pembaruan Perangkat",
-                    subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
-                    onSuccess = {
-                        onResetOtaState()
-                        showOtaDialog = true
-                    },
-                    onError = { showOtaAuthGate = true }
-                )
-            }
-            hasAppLock -> showOtaAuthGate = true
-            else -> {
+        com.sarama.motor.network.BiometricAuthHelper.requestProtectedAccess(
+            context = context,
+            settings = uiState?.settings,
+            title = "Verifikasi Pembaruan Perangkat",
+            subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
+            onAuthorized = {
                 onResetOtaState()
                 showOtaDialog = true
-            }
-        }
+            },
+            onFallbackToAppLockDialog = { showOtaAuthGate = true }
+        )
     }
 
     val hasCustomBg = com.sarama.motor.ui.components.LocalHasCustomBackground.current

@@ -240,57 +240,32 @@ fun PilihMotorScreen(
                 }
                 val serialChanged = originalSerialForEdit.trim().length >= 6 &&
                     !motor.serialNumber.trim().equals(originalSerialForEdit.trim(), ignoreCase = true)
-                val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
                 val hasAppLock = uiState.settings.hasAnyAppLockCredential
                 if (serialChanged && hasAppLock) {
                     motorPendingSerialAuth = motor
-                    val canUseDeviceBiometric = com.sarama.motor.network.BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-                    val allowFingerprint = uiState.settings.fingerprintUnlockEnabled && canUseDeviceBiometric
-                    when {
-                        hasPinOrPattern && allowFingerprint -> {
-                            com.sarama.motor.network.BiometricAuthHelper.authenticate(
-                                context = context,
-                                title = "Verifikasi Ganti Kode Perangkat",
-                                subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat kendaraan.",
-                                negativeButtonText = "Pakai Kunci Aplikasi",
-                                onNegativeButton = { showSerialAuthGate = true },
-                                onSuccess = {
-                                    val pending = motorPendingSerialAuth
-                                    motorPendingSerialAuth = null
-                                    if (pending != null) commitSave(pending)
-                                },
-                                onError = { showSerialAuthGate = true }
-                            )
+                    com.sarama.motor.network.BiometricAuthHelper.requestProtectedAccess(
+                        context = context,
+                        settings = uiState.settings,
+                        title = "Verifikasi Ganti Kode Perangkat",
+                        subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat kendaraan.",
+                        deviceCredentialSubtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat kendaraan.",
+                        onAuthorized = {
+                            val pending = motorPendingSerialAuth
+                            motorPendingSerialAuth = null
+                            if (pending != null) commitSave(pending)
+                        },
+                        onFallbackToAppLockDialog = { showSerialAuthGate = true },
+                        onDeviceCredentialError = { msg ->
+                            val cancelled = motorPendingSerialAuth
+                            motorPendingSerialAuth = null
+                            if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoPath) {
+                                com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
+                            }
+                            if (msg.isNotBlank()) {
+                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
                         }
-                        hasPinOrPattern -> {
-                            showSerialAuthGate = true
-                        }
-                        canUseDeviceBiometric -> {
-                            com.sarama.motor.network.BiometricAuthHelper.authenticateWithDeviceCredential(
-                                context = context,
-                                title = "Verifikasi Ganti Kode Perangkat",
-                                subtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat kendaraan.",
-                                onSuccess = {
-                                    val pending = motorPendingSerialAuth
-                                    motorPendingSerialAuth = null
-                                    if (pending != null) commitSave(pending)
-                                },
-                                onError = { msg ->
-                                    val cancelled = motorPendingSerialAuth
-                                    motorPendingSerialAuth = null
-                                    if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoPath) {
-                                        com.sarama.motor.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
-                                    }
-                                    if (msg.isNotBlank()) {
-                                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            )
-                        }
-                        else -> {
-                            showSerialAuthGate = true
-                        }
-                    }
+                    )
                 } else {
                     commitSave(motor)
                 }
