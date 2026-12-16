@@ -259,12 +259,19 @@ void updateRf433Receiver(unsigned long now) {
           SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
           wakeFromPowerSaveSleep();
         } else {
-          SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
-          if (wifiModemSleepActive) {
-            WiFi.setSleep(false);
-            wifiModemSleepActive = false;
+          SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan / paksa sambung cepat WiFi sekarang!"));
+          if (wifiRadioParkedOff || wifiParkedByLowBatt || WiFi.getMode() == WIFI_OFF) {
+            wakeWifiRadioOnDemand(now);
+            if (WiFi.status() != WL_CONNECTED) {
+              failSafeTriggered = true;
+            }
+          } else {
+            if (wifiModemSleepActive) {
+              WiFi.setSleep(false);
+              wifiModemSleepActive = false;
+            }
+            lastWifiAttemptMs = 0; // Paksa updateWifiStation segera reconnect tanpa menunggu interval backoff
           }
-          lastWifiAttemptMs = 0; // Paksa updateWifiStation segera reconnect tanpa menunggu interval backoff
           forceBeepCount(1);     // 1x beep konfirmasi WiFi aktif & siap sambung
         }
       }

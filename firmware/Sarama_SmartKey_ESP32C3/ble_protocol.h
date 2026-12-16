@@ -321,6 +321,9 @@ void processBleCommand(String cmd, unsigned long now) {
   bool isStatusQuery = baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status");
   if (sleepModeActive && !isStatusQuery && !baseCmd.equalsIgnoreCase("daya/hemat") && !baseCmd.equalsIgnoreCase("wifi/off")) {
     sleepModeActive = false;
+    if (!baseCmd.equalsIgnoreCase("wifi/on") && WiFi.getMode() == WIFI_OFF) {
+      wifiRadioParkedOff = true; // Tetap di mode BLE-utama sampai wifi/on memanggil startWifiServices()
+    }
   }
   String authedCmd = (REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0)
     ? (String(serialActive) + ":" + cmd)
