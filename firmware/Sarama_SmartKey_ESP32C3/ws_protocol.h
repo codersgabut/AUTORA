@@ -31,78 +31,52 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     ? ((cfg.autoStartOn && autoRssiInit) ? roundRssiFloat(autoRssiFiltered) : WiFi.RSSI())
     : 0;
   const bool hasAck = (ackId != nullptr && ackId[0] != '\0');
-  int written;
-  if (hasAck) {
-    written = snprintf_P(
-      outBuf,
-      outSize,
-      PSTR("{\"type\":\"status\",\"wsAck\":true,\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"ackId\":\"%s\"}"),
-      DEVICE_NAME,
-      codeBuf,
-      alarmTriggered ? "true" : "false",
-      kontakOn ? "true" : "false",
-      (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt)) ? "true" : "false",
-      cfg.modeAman ? "true" : "false",
-      cfg.remoteFisikOn ? "true" : "false",
-      cfg.autoStartOn ? "true" : "false",
-      cfg.silentMode ? "true" : "false",
-      cfg.vibrationSensorOn ? "true" : "false",
-      bengkelModeActive ? "true" : "false",
-      warmupActive ? "true" : "false",
-      rssiVal,
-      (int)cfg.rssiThreshold,
-      (unsigned int)cfg.starterCrankMs,
-      (unsigned int)cfg.fuelPumpDelayMs,
-      cachedBatteryVolts,
-      lastCrankMinVolts,
-      cachedTempC,
-      batteryLowActive ? "true" : "false",
-      batteryOverchargeActive ? "true" : "false",
-      bleClientConnected ? "true" : "false",
-      lastAutoEvent,
-      (unsigned long)autoEventSeq,
-      (int)starterClickCount,
-      (starterClickCount > 0) ? "true" : "false",
-      ackId
-    );
-  } else {
-    written = snprintf_P(
-      outBuf,
-      outSize,
-      PSTR("{\"type\":\"status\",\"wsAck\":true,\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s}"),
-      DEVICE_NAME,
-      codeBuf,
-      alarmTriggered ? "true" : "false",
-      kontakOn ? "true" : "false",
-      (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt)) ? "true" : "false",
-      cfg.modeAman ? "true" : "false",
-      cfg.remoteFisikOn ? "true" : "false",
-      cfg.autoStartOn ? "true" : "false",
-      cfg.silentMode ? "true" : "false",
-      cfg.vibrationSensorOn ? "true" : "false",
-      bengkelModeActive ? "true" : "false",
-      warmupActive ? "true" : "false",
-      rssiVal,
-      (int)cfg.rssiThreshold,
-      (unsigned int)cfg.starterCrankMs,
-      (unsigned int)cfg.fuelPumpDelayMs,
-      cachedBatteryVolts,
-      lastCrankMinVolts,
-      cachedTempC,
-      batteryLowActive ? "true" : "false",
-      batteryOverchargeActive ? "true" : "false",
-      bleClientConnected ? "true" : "false",
-      lastAutoEvent,
-      (unsigned long)autoEventSeq,
-      (int)starterClickCount,
-      (starterClickCount > 0) ? "true" : "false"
-    );
-  }
+  int written = snprintf_P(
+    outBuf,
+    outSize,
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    DEVICE_NAME,
+    codeBuf,
+    alarmTriggered ? "true" : "false",
+    kontakOn ? "true" : "false",
+    (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt)) ? "true" : "false",
+    cfg.modeAman ? "true" : "false",
+    cfg.remoteFisikOn ? "true" : "false",
+    cfg.autoStartOn ? "true" : "false",
+    cfg.silentMode ? "true" : "false",
+    cfg.vibrationSensorOn ? "true" : "false",
+    bengkelModeActive ? "true" : "false",
+    warmupActive ? "true" : "false",
+    rssiVal,
+    (int)cfg.rssiThreshold,
+    (unsigned int)cfg.starterCrankMs,
+    (unsigned int)cfg.fuelPumpDelayMs,
+    cachedBatteryVolts,
+    lastCrankMinVolts,
+    cachedTempC,
+    batteryLowActive ? "true" : "false",
+    batteryOverchargeActive ? "true" : "false",
+    bleClientConnected ? "true" : "false",
+    lastAutoEvent,
+    (unsigned long)autoEventSeq,
+    (int)starterClickCount,
+    (starterClickCount > 0) ? "true" : "false"
+  );
   if (written <= 0) {
     if (outSize > 0) outBuf[0] = '\0';
     return 0;
   }
-  return ((size_t)written >= outSize) ? (outSize - 1) : (size_t)written;
+  size_t len = ((size_t)written >= outSize) ? (outSize - 1) : (size_t)written;
+  if (len < outSize - 1) {
+    int tail = hasAck
+      ? snprintf_P(outBuf + len, outSize - len, PSTR(",\"ackId\":\"%s\"}"), ackId)
+      : snprintf_P(outBuf + len, outSize - len, PSTR("}"));
+    if (tail > 0) {
+      size_t total = len + (size_t)tail;
+      len = (total >= outSize) ? (outSize - 1) : total;
+    }
+  }
+  return len;
 }
 
 bool isAuthLocked(unsigned long now) {
