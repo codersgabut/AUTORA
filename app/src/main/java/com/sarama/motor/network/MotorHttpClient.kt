@@ -60,7 +60,16 @@ sealed class MotorCommandResult {
         val statusCode: Int = 0,
         val latencyMs: Long = 0L,
         val url: String = ""
-    ) : MotorCommandResult()
+    ) : MotorCommandResult() {
+        val isAuthOrRateLimitRejection: Boolean
+            get() = statusCode == 401 || statusCode == 404 || statusCode == 429
+
+        fun toShortStatusMessage(offlineLabel: String = "Terputus"): String = when (statusCode) {
+            401, 404 -> "Kode ditolak"
+            429 -> "Terkunci 20 dtk"
+            else -> offlineLabel
+        }
+    }
 }
 
 sealed class EspHandshakeFetchResult {

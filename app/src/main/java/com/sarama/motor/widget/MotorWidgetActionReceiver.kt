@@ -147,12 +147,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                                         ContextCompat.getColor(context, R.color.widget_safe_accent)
                                     )
                                     is MotorCommandResult.Failure -> {
-                                        val errText = when (carStartResult.statusCode) {
-                                            401, 404 -> "Kode ditolak"
-                                            429 -> "Terkunci 20 dtk"
-                                            else -> "Terputus"
-                                        }
-                                        pushWidgetStatus(errText, ContextCompat.getColor(context, R.color.widget_danger))
+                                        pushWidgetStatus(carStartResult.toShortStatusMessage(), ContextCompat.getColor(context, R.color.widget_danger))
                                     }
                                 }
                             }
