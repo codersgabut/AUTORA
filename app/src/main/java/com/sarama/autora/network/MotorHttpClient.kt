@@ -886,7 +886,7 @@ class MotorHttpClient(
                 }
                 val parsed = parseProvisioningInfo(rawBody)
                     ?: return@withContext Result.failure(
-                        IllegalStateException("Perangkat yang tersambung bukan Bikora SmartKey.")
+                        IllegalStateException("Perangkat yang tersambung bukan perangkat Autora.")
                     )
                 Result.success(parsed)
             }

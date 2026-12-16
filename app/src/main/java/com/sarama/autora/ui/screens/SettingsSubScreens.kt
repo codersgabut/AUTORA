@@ -841,9 +841,9 @@ fun SerialScreen(
             GlassSubScreenTopBar(
                 title = "Kode & Info Perangkat",
                 subtitle = if (isCar) {
-                    "Kunci akses perangkat AUTORA PRO di mobil"
+                    "Kunci akses perangkat Autora - Mobil"
                 } else {
-                    "Kunci akses perangkat Bikora SmartKey di motor"
+                    "Kunci akses perangkat Autora - Motor"
                 },
                 backTestTag = "btn_back_serial",
                 isCarMode = isCar,

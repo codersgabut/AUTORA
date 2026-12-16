@@ -247,7 +247,7 @@ fun QuickMotorPickerSheet(
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
-                                            text = "AUTORA PRO • Mobil",
+                                            text = "Autora - Mobil",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -539,7 +539,7 @@ fun InAppUpdateSheet(
                 }
             }
             Text(
-                text = "Pembaruan Bikora v${release.normalizedVersion}",
+                text = "Pembaruan Autora v${release.normalizedVersion}",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
@@ -588,7 +588,7 @@ fun InAppUpdateSheet(
                         if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
                             Toast.makeText(
                                 context,
-                                "Buka Setelan HP → Aplikasi → Bikora → Pasang aplikasi tidak dikenal.",
+                                "Buka Setelan HP → Aplikasi → Autora → Pasang aplikasi tidak dikenal.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }

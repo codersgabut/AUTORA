@@ -246,7 +246,7 @@ internal fun OtaFirmwareDialog(
                 val (name, bytes, tooLarge) = loaded
                 when {
                     !name.endsWith(".bin", ignoreCase = true) -> {
-                        val brandLabel = if (connectedVariant?.isCar == true) "AUTORA PRO" else "Bikora / AUTORA PRO"
+                        val brandLabel = if (connectedVariant?.isCar == true) "Autora - Mobil" else "Autora - Motor"
                         localReadError = "Format berkas tidak sesuai. Gunakan berkas pembaruan resmi $brandLabel."
                         pickedFileName = name
                         pickedBytes = null

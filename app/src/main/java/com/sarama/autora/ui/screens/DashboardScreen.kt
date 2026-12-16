@@ -453,7 +453,7 @@ fun DashboardScreen(
 
     if (showWarmUpSheet) {
         WarmUpDurationSheet(
-            motorName = uiState.matchingSelectedMotor?.name ?: if (uiState.isCarMode) "AUTORA PRO" else "Bikora SmartKey",
+            motorName = uiState.matchingSelectedMotor?.name ?: if (uiState.isCarMode) "Autora - Mobil" else "Autora - Motor",
             onStartWarmUp = { mins ->
                 runWithFingerprintIfNeeded("Panaskan Mesin $vehicleWord") {
                     onStartWarmUp(mins)

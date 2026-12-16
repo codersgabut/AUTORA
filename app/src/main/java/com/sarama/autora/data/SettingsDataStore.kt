@@ -236,7 +236,7 @@ class SettingsDataStore(private val context: Context) {
                 longitude = pLng,
                 accuracyMeters = prefs[Keys.PARKING_ACCURACY] ?: 0f,
                 savedAtMs = pTime,
-                motorName = prefs[Keys.PARKING_MOTOR_NAME] ?: "Bikora",
+                motorName = prefs[Keys.PARKING_MOTOR_NAME] ?: "Autora",
                 note = prefs[Keys.PARKING_NOTE] ?: ""
             )
         } else null

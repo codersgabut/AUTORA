@@ -135,8 +135,8 @@ data class EspModuleCapabilities(
 
 @Immutable
 data class EspHandshakeConfig(
-    val deviceName: String = "Bikora SmartKey",
-    val board: String = "Bikora SmartKey",
+    val deviceName: String = "Autora",
+    val board: String = "Autora",
     val firmwareVersion: String = "1.0",
     val handshakeDetected: Boolean = true,
     val wsPort: Int = 81,

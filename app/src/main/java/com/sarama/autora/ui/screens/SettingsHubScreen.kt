@@ -285,9 +285,9 @@ fun SettingsHubScreen(
                 SaramaPageHeader(
                     title = "Setelan",
                     subtitle = if (isCar) {
-                        "Perangkat AUTORA PRO, keamanan kunci, dan tampilan kokpit."
+                        "Perangkat Autora - Mobil, keamanan kunci, dan tampilan kokpit."
                     } else {
-                        "Perangkat SmartKey, keamanan kunci, dan tampilan kokpit."
+                        "Perangkat Autora - Motor, keamanan kunci, dan tampilan kokpit."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
@@ -826,9 +826,9 @@ fun SettingsHubScreen(
                                             text = if (hasCustomBg) {
                                                 "Foto galeri perangkat"
                                             } else if (uiState.isCarMode) {
-                                                "Bawaan AUTORA PRO"
+                                                "Bawaan Autora - Mobil"
                                             } else {
-                                                "Bawaan Bikora SmartKey"
+                                                "Bawaan Autora - Motor"
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -178,8 +178,8 @@ internal fun CockpitHeroStageCard(
     val isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected
     val isEngineRunning = uiState.ignitionOn || uiState.engineStartedInCycle
     val vehicleTitle = matchedMotor?.name?.ifBlank {
-        if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
-    } ?: if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY"
+        if (isCar) "Autora - Mobil" else "Autora - Motor"
+    } ?: if (isCar) "Autora - Mobil" else "Autora - Motor"
     val battVolts = uiState.moduleBatteryVolts
     val floatingRunning = uiState.settings.floatingServiceRunning
     val heroSignalStatus = remember(

@@ -41,7 +41,7 @@ class MotorQuickTileService : TileService() {
                 withContext(Dispatchers.Main) {
                     val tile = qsTile ?: return@withContext
                     tile.state = Tile.STATE_INACTIVE
-                    tile.label = "Bikora"
+                    tile.label = "Autora"
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         tile.subtitle = "Atur Kode Perangkat"
                     }
@@ -65,7 +65,7 @@ class MotorQuickTileService : TileService() {
                 withContext(Dispatchers.Main) {
                     val tile = qsTile ?: return@withContext
                     tile.state = Tile.STATE_INACTIVE
-                    tile.label = "Bikora"
+                    tile.label = "Autora"
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         tile.subtitle = "Belum terhubung"
                     }
@@ -99,7 +99,7 @@ class MotorQuickTileService : TileService() {
                             isAlarmTriggered -> "Alarm Aktif"
                             isIgnitionOn -> if (isCarMode) "Mobil Hidup" else "Motor Hidup"
                             isLockedAman -> "Mode Aman"
-                            else -> "Bikora"
+                            else -> "Autora"
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             tile.subtitle = when {
@@ -112,7 +112,7 @@ class MotorQuickTileService : TileService() {
                     }
                     is MotorCommandResult.Failure -> {
                         tile.state = Tile.STATE_INACTIVE
-                        tile.label = "Bikora"
+                        tile.label = "Autora"
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             tile.subtitle = result.toShortStatusMessage("Belum terhubung")
                         }
@@ -282,7 +282,7 @@ class MotorQuickTileService : TileService() {
                         is MotorCommandResult.Success -> {
                             val newOn = result.parsedStatus?.ignitionOn ?: isStarting
                             tile.state = if (newOn) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-                            tile.label = if (newOn) activeLabel else "Bikora"
+                            tile.label = if (newOn) activeLabel else "Autora"
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                                 tile.subtitle = if (newOn) "Kontak Aktif" else "Kontak Mati"
                             }

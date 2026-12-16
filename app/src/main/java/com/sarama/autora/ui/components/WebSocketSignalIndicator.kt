@@ -325,7 +325,7 @@ fun PulsingWifiSignalIcon(
  */
 @Composable
 fun AnimatedSaramaBrandTitle(
-    text: String = "BIKORA SMARTKEY",
+    text: String = "Autora",
     style: TextStyle = MaterialTheme.typography.titleMedium,
     signalStatus: WsSignalStatus? = null,
     baseColor: Color = Color.White,

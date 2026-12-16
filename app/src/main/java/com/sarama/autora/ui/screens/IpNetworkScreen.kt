@@ -171,9 +171,9 @@ fun IpNetworkScreen(
                 SaramaPageHeader(
                     title = "Jaringan & Koneksi",
                     subtitle = if (isCar) {
-                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat AUTORA PRO."
+                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Autora - Mobil."
                     } else {
-                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Bikora."
+                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Autora - Motor."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
@@ -195,7 +195,7 @@ fun IpNetworkScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "WiFi Bikora Pro (Hemat Daya)",
+                                text = "WiFi Autora (Hemat Daya)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface

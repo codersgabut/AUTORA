@@ -199,7 +199,7 @@ fun PinLockOverlay(
         if (!deviceAuthReady || isLockedOut) return
         activeSignal?.cancel()
         errorText = null
-        val brandTitle = if (isCarMode) "AUTORA PRO" else "Bikora SmartKey"
+        val brandTitle = if (isCarMode) "Autora - Mobil" else "Autora - Motor"
         activeSignal = if (!hasLocalCredential) {
             BiometricAuthHelper.authenticateWithDeviceCredential(
                 context = context,
@@ -348,7 +348,7 @@ fun PinLockOverlay(
                         } else {
                             Icons.Filled.Lock
                         },
-                        contentDescription = if (isCarMode) "Kunci AUTORA PRO" else "Kunci Bikora SmartKey",
+                        contentDescription = if (isCarMode) "Kunci Autora - Mobil" else "Kunci Autora - Motor",
                         tint = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(if (compactHeight) 24.dp else 28.dp)
                     )
@@ -376,7 +376,7 @@ fun PinLockOverlay(
                         }
                     }
                     Text(
-                        text = if (isCarMode) "AUTORA PRO" else "Bikora SmartKey",
+                        text = if (isCarMode) "Autora - Mobil" else "Autora - Motor",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,

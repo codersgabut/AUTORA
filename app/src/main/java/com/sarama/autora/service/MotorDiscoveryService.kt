@@ -265,7 +265,7 @@ class MotorDiscoveryService : Service() {
                     if (parsed.triggerAlertVibration && !wasAlarm) {
                         val settings = repository.getSettingsOnce()
                         if (settings.alarmNotificationEnabled) {
-                            val motorName = repository.getSelectedMotorOnce()?.name ?: "Bikora SmartKey"
+                            val motorName = repository.getSelectedMotorOnce()?.name ?: "Autora"
                             com.sarama.autora.network.MotorAlertNotifier.notifyVibrationAlert(
                                 context = applicationContext,
                                 motorName = motorName,
@@ -315,7 +315,7 @@ class MotorDiscoveryService : Service() {
                         hasObservedConnectedStatus = false
                         isModuleReachable = false
                         if (wasConnected && (wasIgnitionOn || !wasLocked) && settings.walkAwayAlertEnabled) {
-                            val motorName = selectedMotor?.name ?: "Bikora SmartKey"
+                            val motorName = selectedMotor?.name ?: "Autora"
                             val reason = if (wasIgnitionOn) {
                                 "Koneksi ke $motorName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
                             } else {
@@ -404,7 +404,7 @@ class MotorDiscoveryService : Service() {
                     val ignitionSnapshot = lastKnownIgnitionOn
                     serviceScope.launch {
                         val motor = repository.getSelectedMotorOnce()
-                        val motorName = motor?.name ?: "Bikora SmartKey"
+                        val motorName = motor?.name ?: "Autora"
                         val hasSeat = motor?.hasSeatActuator ?: false
                         repository.notifyLowBatterySafeguard(
                             motorName = motorName,

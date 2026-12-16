@@ -196,7 +196,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             stopAutoReconnectLoop()
             val currentSettings = repository.getSettingsOnce()
             val motor = repository.getSelectedMotorOnce()
-            val motorName = motor?.name ?: if (uiState.value.isCarMode) "AUTORA PRO" else "Bikora SmartKey"
+            val motorName = motor?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
             val parsed = event.parsedStatus
 
             if (parsed != null && !parsed.triggerAlertVibration) {
@@ -1161,7 +1161,7 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
     if (!wasIgnitionOn && wasLockedAman) return
 
     val selectedVehicle = repository.getSelectedMotorOnce()
-    val motorName = selectedVehicle?.name ?: if (uiState.value.isCarMode) "AUTORA PRO" else "Bikora SmartKey"
+    val motorName = selectedVehicle?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
     val reason = when {
         wasIgnitionOn -> "Sinyal $motorName terputus saat KONTAK masih menyala!"
         else -> "Sinyal $motorName terputus — Mode Aman belum dikunci!"

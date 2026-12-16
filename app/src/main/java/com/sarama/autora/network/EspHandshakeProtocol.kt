@@ -33,8 +33,8 @@ object EspHandshakeParser {
     private val WHITESPACE_REGEX = Regex("\\s+")
 
     val defaultEsp8266RemotConfig: EspHandshakeConfig = EspHandshakeConfig(
-        deviceName = "Bikora SmartKey",
-        board = "Bikora SmartKey",
+        deviceName = "Autora",
+        board = "Autora",
         firmwareVersion = "1.0",
         handshakeDetected = true,
         capabilities = EspModuleCapabilities(
@@ -203,7 +203,7 @@ object EspHandshakeParser {
                 if ((hasHandshakeSignal || hasFeatureSchema) && !(handshakeBool == false && !hasFeatureSchema)) {
                     val board = rootObj.stringValue("board", "mcu", "chip", "hardware")
                         ?.ifBlank { null }
-                        ?: "Bikora SmartKey"
+                        ?: "Autora"
                     val deviceName = rootObj.stringValue("device", "deviceName", "name", "module")
                         ?.ifBlank { null }
                         ?: board
@@ -486,7 +486,7 @@ object EspHandshakeParser {
 
         if (features.isEmpty()) return null
 
-        val detectedBoard = "Bikora SmartKey"
+        val detectedBoard = "Autora"
 
         val normalizedCmds = validCommands
             .map { DynamicFeatureItem.normalizeControlToken(it) }

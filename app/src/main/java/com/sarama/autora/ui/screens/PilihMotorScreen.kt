@@ -576,7 +576,7 @@ private fun MotorProfileCard(
                 if (isCarProfile) {
                     ModuleCapabilityMiniBadge(
                         icon = SaramaCarFilledIcon,
-                        label = "AUTORA PRO • Kunci Sentral"
+                        label = "Autora - Mobil • Kunci Sentral"
                     )
                 } else if (motor.hasSeatActuator) {
                     ModuleCapabilityMiniBadge(iconRes = com.sarama.autora.core.designsystem.R.drawable.ic_motor_seat, label = "Buka Jok")

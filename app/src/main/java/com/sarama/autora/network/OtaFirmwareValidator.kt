@@ -9,22 +9,22 @@ enum class FirmwareHardwareVariant(
     val productSeries: String
 ) {
     ESP8266_MOTOR(
-        displayLabel = "Bikora SmartKey • Motor",
+        displayLabel = "Autora - Motor",
         chipName = "ESP8266",
         isCar = false,
-        productSeries = "Bikora SmartKey"
+        productSeries = "Autora"
     ),
     ESP32C3_MOTOR(
-        displayLabel = "Bikora Pro • Motor",
+        displayLabel = "Autora - Motor (BLE)",
         chipName = "ESP32-C3",
         isCar = false,
-        productSeries = "Bikora Pro"
+        productSeries = "Autora"
     ),
     ESP32C3_CAR(
-        displayLabel = "AUTORA PRO • Mobil",
+        displayLabel = "Autora - Mobil",
         chipName = "ESP32-C3",
         isCar = true,
-        productSeries = "AUTORA PRO"
+        productSeries = "Autora"
     );
 
     fun expectedAssetName(tagName: String): String = when (this) {
@@ -79,7 +79,7 @@ object OtaFirmwareValidator {
         }
         if (bytes[0] != ESP_IMAGE_MAGIC_BYTE) {
             return OtaFirmwareValidationResult.Invalid(
-                "Berkas ditolak: bukan berkas pembaruan resmi Bikora / AUTORA PRO yang valid."
+                "Berkas ditolak: bukan berkas pembaruan resmi Autora yang valid."
             )
         }
 
@@ -92,7 +92,7 @@ object OtaFirmwareValidator {
 
         if (!hasOfficialMarker && !hasLegacyMarkers) {
             return OtaFirmwareValidationResult.Invalid(
-                "Berkas ditolak: tidak ditemukan penanda resmi perangkat Bikora / AUTORA PRO."
+                "Berkas ditolak: tidak ditemukan penanda resmi perangkat Autora."
             )
         }
 

@@ -488,7 +488,7 @@ internal fun WifiMotorAppRoot(
         } else {
             android.widget.Toast.makeText(
                 context,
-                "Tips: Aktifkan izin Tombol Mengambang agar kendali Bikora tampil di atas Google Maps.",
+                "Tips: Aktifkan izin Tombol Mengambang agar kendali Autora tampil di atas Google Maps.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }

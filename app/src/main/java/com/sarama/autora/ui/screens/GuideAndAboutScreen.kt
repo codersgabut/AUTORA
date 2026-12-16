@@ -215,10 +215,10 @@ fun GuideAndAboutScreen(
                 SaramaPageHeader(
                     title = if (selectedTab == 1) "Tentang" else "Panduan",
                     subtitle = when {
-                        selectedTab == 1 && isCar -> "Informasi aplikasi AUTORA PRO, pembaruan & layanan resmi."
-                        selectedTab == 1 -> "Informasi aplikasi Bikora SmartKey, pembaruan & layanan resmi."
-                        isCar -> "Langkah cepat pemasangan AUTORA PRO mobil & dukungan resmi."
-                        else -> "Langkah cepat pemasangan SmartKey motor & dukungan resmi."
+                        selectedTab == 1 && isCar -> "Informasi aplikasi Autora - Mobil, pembaruan & layanan resmi."
+                        selectedTab == 1 -> "Informasi aplikasi Autora - Motor, pembaruan & layanan resmi."
+                        isCar -> "Langkah cepat pemasangan Autora - Mobil & dukungan resmi."
+                        else -> "Langkah cepat pemasangan Autora - Motor & dukungan resmi."
                     },
                     isCarMode = isCar,
                     isConnected = uiState?.isModuleConnected
@@ -309,14 +309,14 @@ fun GuideAndAboutScreen(
                                         }
                                     }
                                     Text(
-                                        text = if (isCar) "Mulai Cepat AUTORA PRO" else "Mulai Cepat Bikora SmartKey",
+                                        text = if (isCar) "Mulai Cepat Autora - Mobil" else "Mulai Cepat Autora - Motor",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = if (isCar) {
-                                            "5 langkah ringkas dari pemasangan awal perangkat AUTORA PRO hingga kendali Kunci Sentral, Kelistrikan Kabin, dan Hidup/Mati Mesin harian."
+                                            "5 langkah ringkas dari pemasangan awal perangkat Autora - Mobil hingga kendali Kunci Sentral, Kelistrikan Kabin, dan Hidup/Mati Mesin harian."
                                         } else {
                                             "5 langkah ringkas dari pemasangan awal perangkat baru hingga kendali harian, Remote Fisik, dan penghematan aki."
                                         },
@@ -372,7 +372,7 @@ fun GuideAndAboutScreen(
                                     if (creatorIconBitmap != null) {
                                         Image(
                                             bitmap = creatorIconBitmap!!,
-                                            contentDescription = "Ikon Bikora SmartKey",
+                                            contentDescription = "Ikon Autora",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .size(50.dp)
@@ -388,7 +388,7 @@ fun GuideAndAboutScreen(
                                         ) {
                                             Icon(
                                                 imageVector = com.sarama.autora.ui.components.SaramaDesignTokens.filledVehicleIcon(isCar),
-                                                contentDescription = "Ikon Bikora SmartKey",
+                                                contentDescription = "Ikon Autora",
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(26.dp)
                                             )
@@ -399,7 +399,7 @@ fun GuideAndAboutScreen(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         com.sarama.autora.ui.components.AnimatedSaramaBrandTitle(
-                                            text = if (isCar) "AUTORA PRO" else "BIKORA SMARTKEY",
+                                            text = if (isCar) "Autora - Mobil" else "Autora - Motor",
                                             style = MaterialTheme.typography.titleMedium,
                                             baseColor = MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Start
@@ -710,7 +710,7 @@ fun GuideAndAboutScreen(
                                             }
                                             if (needsInstallPermission) {
                                                 Text(
-                                                    text = "Aktifkan izin \"Izinkan dari sumber ini\" untuk Bikora, lalu kembali dan ketuk Pasang Sekarang.",
+                                                    text = "Aktifkan izin \"Izinkan dari sumber ini\" untuk Autora, lalu kembali dan ketuk Pasang Sekarang.",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
@@ -720,7 +720,7 @@ fun GuideAndAboutScreen(
                                                         if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
                                                             Toast.makeText(
                                                                 context,
-                                                                "Buka Setelan HP → Aplikasi → Bikora → Pasang aplikasi tidak dikenal.",
+                                                                "Buka Setelan HP → Aplikasi → Autora → Pasang aplikasi tidak dikenal.",
                                                                 Toast.LENGTH_LONG
                                                             ).show()
                                                         }

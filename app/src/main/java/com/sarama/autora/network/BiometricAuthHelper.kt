@@ -155,7 +155,7 @@ object BiometricAuthHelper {
 
     fun authenticate(
         context: Context,
-        title: String = "Buka Kunci Bikora SmartKey",
+        title: String = "Buka Kunci Autora",
         subtitle: String? = null,
         mode: BiometricPromptMode = BiometricPromptMode.ANY,
         negativeButtonText: String = "Gunakan Kunci Lain",

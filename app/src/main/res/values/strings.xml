@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Autora</string>
-    <string name="widget_description">Kontrol cepat Mode Aman/Normal, Buka Jok, Mati, Kontak, dan Starter Autora SmartKey langsung dari layar utama.</string>
-    <string name="widget_title">Autora SmartKey</string>
+    <string name="widget_description">Kontrol cepat Mode Aman/Normal, Buka Jok, Mati, Kontak, dan Starter Autora langsung dari layar utama.</string>
+    <string name="widget_title">Autora</string>
     <string name="widget_default_ip">192.168.4.1</string>
     <string name="widget_ignition_on">Kontak</string>
     <string name="widget_ignition_off">Mati</string>

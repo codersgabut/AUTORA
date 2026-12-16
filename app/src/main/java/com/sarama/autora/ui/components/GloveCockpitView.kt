@@ -117,7 +117,7 @@ fun GloveCockpitView(
         }
     }
 
-    val motorName = uiState.selectedMotor?.name ?: "Bikora SmartKey"
+    val motorName = uiState.selectedMotor?.name ?: "Autora"
     val isDarkGlove = isCockpitDarkTheme()
     val onlineTint = if (isDarkGlove) StatusOnline else StatusOnlineLight
     val infoTint = if (isDarkGlove) StatusInfo else StatusInfoLight

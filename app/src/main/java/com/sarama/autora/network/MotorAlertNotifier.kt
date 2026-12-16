@@ -105,7 +105,7 @@ object MotorAlertNotifier {
             "Peringatan Alarm (Mode Aman)",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Sirene peringatan bawaan aplikasi Bikora SmartKey saat mendeteksi getaran atau upaya paksa kunci kontak di Mode Aman."
+            description = "Sirene peringatan bawaan aplikasi Autora saat mendeteksi getaran atau upaya paksa kunci kontak di Mode Aman."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 400L, 160L, 400L, 160L, 500L)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC

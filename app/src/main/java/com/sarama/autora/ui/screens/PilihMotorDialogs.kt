@@ -392,7 +392,7 @@ internal fun MotorEditorDialog(
                 // Per-Vehicle Installed Hardware Capabilities (Custom Cockpit)
                 if (isCarSelected) {
                     Text(
-                        text = "Fitur Aktif di Mobil (AUTORA PRO)",
+                        text = "Fitur Aktif di Mobil (Autora - Mobil)",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

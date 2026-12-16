@@ -768,7 +768,7 @@ class WifiMotorRepository(
                 liveVehicleType = _liveSnapshot.value.detectedVehicleType,
                 deviceSerialFallback = currentSettings.deviceSerial
             ) == VehicleMode.CAR
-            val defaultLabel = if (isCarMode) "Autora" else "Bikora"
+            val defaultLabel = "Autora"
             val vehicleName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
             val existingNote = currentSettings.lastParkingSpot?.note.orEmpty()
             val spot = ParkingSpot(
@@ -851,7 +851,7 @@ class WifiMotorRepository(
         }
         val targetPort = overridePort ?: motor?.port ?: settings.activePort
         val targetSerial = motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial
-        val motorName = motor?.name ?: "Bikora SmartKey"
+        val motorName = motor?.name ?: "Autora"
         return ResolvedModuleTarget(
             settings = settings,
             ip = targetIp,

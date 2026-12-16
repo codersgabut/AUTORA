@@ -28,7 +28,7 @@ internal val usageGuideSteps = listOf(
         points = listOf(
             "Untuk perangkat baru atau ganti HP: sambungkan WiFi HP ke \"SmartKey_Setup_XXXX\" menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup demi keamanan jika tidak digunakan selama 10 menit.",
             "Ketuk tombol Buka Pengaturan WiFi di bawah (atau lewat menu Jaringan → Pasangkan Perangkat / Ganti HP), lalu ketuk Cek Perangkat agar Kode Perangkat otomatis terisi di layar.",
-            "Masukkan Nama & Sandi Hotspot HP lalu simpan. Untuk pemakaian harian, cukup nyalakan Hotspot HP (atau Bluetooth pada seri Bikora Pro) dan tunggu 3–5 detik hingga motor terhubung otomatis."
+            "Masukkan Nama & Sandi Hotspot HP lalu simpan. Untuk pemakaian harian, cukup nyalakan Hotspot HP (atau Bluetooth pada perangkat Autora) dan tunggu 3–5 detik hingga motor terhubung otomatis."
         )
     ),
     GuideStep(
@@ -92,7 +92,7 @@ internal val carUsageGuideSteps = listOf(
         id = "hotspot",
         number = "01",
         title = "Pasangkan Perangkat Mobil & Hotspot HP",
-        summary = "Hubungkan perangkat AUTORA PRO ke Hotspot HP atau Bluetooth dekat dengan cepat",
+        summary = "Hubungkan perangkat Autora - Mobil ke Hotspot HP atau Bluetooth dekat dengan cepat",
         icon = Icons.Filled.WifiTethering,
         points = listOf(
             "Untuk perangkat baru atau ganti HP: sambungkan WiFi HP ke \"CarSmartKey_Setup_XXXX\" menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup setelah 10 menit demi keamanan.",

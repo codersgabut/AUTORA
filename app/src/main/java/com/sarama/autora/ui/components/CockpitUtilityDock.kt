@@ -110,8 +110,11 @@ fun ThemedCockpitUtilityDock(
                 }
                 val pinLabel = remember(savedSpot.motorName, uiState.isCarMode) {
                     val trimmed = savedSpot.motorName.trim()
-                    if (trimmed.isBlank() || trimmed.equals("Bikora SmartKey", ignoreCase = true)) {
-                        if (uiState.isCarMode) "Autora" else "Bikora"
+                    if (trimmed.isBlank() ||
+                        trimmed.equals("Bikora SmartKey", ignoreCase = true) ||
+                        trimmed.equals("Bikora", ignoreCase = true)
+                    ) {
+                        "Autora"
                     } else {
                         trimmed
                     }

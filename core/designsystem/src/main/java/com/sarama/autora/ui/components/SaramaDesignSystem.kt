@@ -171,7 +171,7 @@ object SaramaDesignTokens {
     fun vehicleNounLower(isCarMode: Boolean): String = if (isCarMode) "mobil" else "motor"
 
     fun brandTitle(isCarMode: Boolean): String =
-        if (isCarMode) "AUTORA PRO • MOBIL" else "BIKORA SMARTKEY"
+        if (isCarMode) "Autora - Mobil" else "Autora - Motor"
 
     fun filledVehicleIcon(isCarMode: Boolean): ImageVector =
         if (isCarMode) SaramaCarFilledIcon else Icons.Filled.TwoWheeler

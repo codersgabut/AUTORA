@@ -648,7 +648,7 @@ fun SaramaPageHeader(
     val brandText = when (isCarMode) {
         true -> SaramaDesignTokens.brandTitle(true)
         false -> SaramaDesignTokens.brandTitle(false)
-        null -> "BIKORA SMARTKEY"
+        null -> "Autora"
     }
     Row(
         modifier = modifier

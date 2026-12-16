@@ -35,7 +35,7 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
     val maxWarmUpMinutes = if (isCarMode) 15 else 10
     val safeMinutes = durationMinutes.coerceIn(1, maxWarmUpMinutes)
     val totalSeconds = safeMinutes * 60
-    val motorName = snapshot.selectedMotor?.name ?: if (isCarMode) "AUTORA PRO" else "Bikora SmartKey"
+    val motorName = snapshot.selectedMotor?.name ?: if (isCarMode) "Autora - Mobil" else "Autora - Motor"
     val alreadyRunning = current.isModuleConnected &&
         !current.lockModeAman &&
         current.ignitionOn &&
