@@ -236,12 +236,12 @@ void prosesInputFisikMobil(unsigned long now) {
     }
 
     if (ownerPresent) {
-      if (hijackStage != HIJACK_IDLE || hijackDoorOpenedDuringDrive) {
-        if (hijackStage != HIJACK_IDLE) {
-          SARAMA_LOGLN(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
-        }
+      if (hijackStage != HIJACK_IDLE) {
+        SARAMA_LOGLN(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
         resetAntiBegalState(true);
         broadcastStatusAll();
+      } else if (!pintuBuka && hijackDoorOpenedDuringDrive) {
+        hijackDoorOpenedDuringDrive = false;
       }
     } else if (hijackDoorOpenedDuringDrive) {
       if (hijackStage == HIJACK_IDLE && !pintuBuka) {

@@ -234,7 +234,11 @@ void loop() {
     wifiModemSleepActive = false;
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.ssid, cfg.pass);
-    SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA diaktifkan kembali."));
+    webSocket.begin();
+    webSocket.onEvent(webSocketEvent);
+    webSocket.enableHeartbeat(15000, 5000, 2);
+    udp.begin(UDP_DISCOVERY_PORT);
+    SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA, WS & UDP diaktifkan kembali."));
   }
 
   static unsigned long lastBattMs = 0;
@@ -278,6 +282,7 @@ void loop() {
             wsClientConnectedMs[i] = 0;
           }
           webSocket.close();
+          udp.stop();
           WiFi.disconnect(false);
           WiFi.mode(WIFI_OFF);
           SARAMA_LOGLN(F("[POWER] Aki kritis <11.4V (30 dtk) -> WiFi STA dimatikan sementara (BLE & RF tetap aktif)."));
