@@ -413,7 +413,7 @@ void prosesProximityWiFi() {
   static unsigned long lastWifiProxMs = 0;
   static uint8_t wifiNearTicks = 0;
   static uint8_t wifiAwayTicks = 0;
-  if (!cfg.modeProximity || bleClientConnected || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
+  if (!cfg.modeProximity || (bleClientConnected && bleClientAuthed) || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
       kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive) {
     wifiNearTicks = 0;
     wifiAwayTicks = 0;

@@ -25,6 +25,8 @@ static portMUX_TYPE          bleMux                     = portMUX_INITIALIZER_UN
 
 void notifyBleStatus();
 
+static unsigned long bleConnectedAtMs = 0;
+
 class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
     (void)pServer;
@@ -37,10 +39,14 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleCmdHead = 0;
     bleCmdTail = 0;
     bleCmdCount = 0;
-    bleDisconnectAutoLockArmed = false;
-    bleAntiBegalArmed = false;
+    unsigned long nowMs = millis();
+    bleConnectedAtMs = (nowMs == 0) ? 1UL : nowMs;
+    if (!REQUIRE_SERIAL_LOCK) {
+      bleDisconnectAutoLockArmed = false;
+      bleAntiBegalArmed = false;
+      bleDisconnectedAtMs = 0;
+    }
     bleDisconnectStopStarter = false;
-    bleDisconnectedAtMs = 0;
     portEXIT_CRITICAL(&bleMux);
   }
 
@@ -271,6 +277,9 @@ void processBleCommand(String cmd, unsigned long now) {
       if (bleClientConnected) {
         bleClientAuthed = true;
         bleClientNonce[0] = '\0';
+        bleDisconnectAutoLockArmed = false;
+        bleAntiBegalArmed = false;
+        bleDisconnectedAtMs = 0;
       }
       portEXIT_CRITICAL(&bleMux);
       lastConnectedActivityMs = now;
@@ -369,14 +378,27 @@ void updateBleService(unsigned long now) {
   // Auto-Lock bila BLE terputus total >= 5 detik saat parkir (jalan cepat/tembok tebal/BT mati)
   bool discArmed = false;
   bool antiBegalArmed = false;
+  bool bleAuthedNow = false;
+  bool bleUnauthConnected = false;
+  uint16_t unauthConnHandle = 0xFFFF;
+  unsigned long connAt = 0;
   unsigned long discAt = 0;
   portENTER_CRITICAL(&bleMux);
   discArmed = bleDisconnectAutoLockArmed;
   antiBegalArmed = bleAntiBegalArmed;
+  bleAuthedNow = bleClientConnected && bleClientAuthed;
+  bleUnauthConnected = bleClientConnected && !bleClientAuthed && REQUIRE_SERIAL_LOCK;
+  unauthConnHandle = bleConnHandle;
+  connAt = bleConnectedAtMs;
   discAt = bleDisconnectedAtMs;
   portEXIT_CRITICAL(&bleMux);
+
+  if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && bikoraBleServer != nullptr && unauthConnHandle != 0xFFFF) {
+    bikoraBleServer->disconnect(unauthConnHandle);
+  }
+
   if (discArmed) {
-    if (bleClientConnected || !cfg.autoStartOn || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleAuthedNow || !cfg.autoStartOn || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -395,7 +417,7 @@ void updateBleService(unsigned long now) {
   // - Detik 10..15 : buzzer peringatan cepat agar pemilik sadar jika HP jatuh/mati
   // - Detik 15     : matikan kontak/mesin, kunci Mode Aman & simpan segera ke EEPROM
   const bool bleOwnedIgnition = kontakOn && !physicalKeyOwnsKontak && !rfAuthorizedStart && !bengkelModeActive && (WiFi.status() != WL_CONNECTED);
-  if (antiBegalArmed && !bleClientConnected && bleOwnedIgnition) {
+  if (antiBegalArmed && !bleAuthedNow && bleOwnedIgnition) {
     unsigned long lostMs = elapsedSince(now, discAt);
     if (lostMs >= BLE_ANTIBEGAL_TIMEOUT_MS) {
       portENTER_CRITICAL(&bleMux);
@@ -426,7 +448,7 @@ void updateBleService(unsigned long now) {
       }
     }
   } else {
-    if (antiBegalArmed && (bleClientConnected || !kontakOn || physicalKeyOwnsKontak || rfAuthorizedStart || bengkelModeActive || WiFi.status() == WL_CONNECTED)) {
+    if (antiBegalArmed && (bleAuthedNow || !kontakOn || physicalKeyOwnsKontak || rfAuthorizedStart || bengkelModeActive || WiFi.status() == WL_CONNECTED)) {
       portENTER_CRITICAL(&bleMux);
       bleAntiBegalArmed = false;
       portEXIT_CRITICAL(&bleMux);

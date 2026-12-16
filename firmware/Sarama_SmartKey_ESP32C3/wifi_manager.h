@@ -369,8 +369,9 @@ void updateWifiStation(unsigned long now) {
   unsigned long lostMs = (disconnectStartedMs > 0) ? elapsedSince(now, disconnectStartedMs) : 0UL;
 
   // Peringatan buzzer cepat pada 4 detik terakhir (detik 6..10) jika kontak masih ON dari kontrol WiFi App
-  // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote RF, BLE, atau Mode Bengkel)
-  bool wifiOwnedIgnition = kontakOn && !rfAuthorizedStart && !physicalKeyOwnsKontak && !bleClientConnected && !bengkelModeActive;
+  // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote RF, BLE terautentikasi, atau Mode Bengkel)
+  const bool bleAuthedActive = bleClientConnected && bleClientAuthed;
+  bool wifiOwnedIgnition = kontakOn && !rfAuthorizedStart && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive;
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
@@ -403,7 +404,7 @@ void updateWifiStation(unsigned long now) {
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       lostMs >= HOTSPOT_LOSS_TIMEOUT_MS) {
-    if (rfAuthorizedStart || physicalKeyOwnsKontak || bleClientConnected || bengkelModeActive) {
+    if (rfAuthorizedStart || physicalKeyOwnsKontak || bleAuthedActive || bengkelModeActive) {
       failSafeTriggered = true;
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
@@ -421,7 +422,7 @@ void updateWifiStation(unsigned long now) {
 
   // 12 jam idle tanpa perangkat (saat Kontak OFF & Tombol 2 UNLOCK RF sudah dipairing)
   if (!kontakOn &&
-      !bleClientConnected &&
+      !bleAuthedActive &&
       !bengkelModeActive &&
       cfg.rfNormal != 0 &&
       (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
@@ -438,7 +439,7 @@ void updateWifiStation(unsigned long now) {
       wifiWakeWindowUntilMs = 0;
     }
   }
-  if (!inWakeWindow && (bleClientConnected || (!kontakOn && idleDisconnectedMs >= WIFI_AUTO_OFF_IDLE_MS))) {
+  if (!inWakeWindow && (bleAuthedActive || (!kontakOn && idleDisconnectedMs >= WIFI_AUTO_OFF_IDLE_MS))) {
     // Hemat aki BLE-utama: Hotspot HP tidak aktif -> matikan radio WiFi total (bangunkan via perintah BLE 'wifi/on' saat butuh OTA)
     parkWifiRadioForBlePowerSave();
     return;

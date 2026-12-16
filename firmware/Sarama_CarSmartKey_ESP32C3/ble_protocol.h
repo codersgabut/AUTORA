@@ -47,6 +47,7 @@ void sendBleChallenge() {
 }
 
 static bool bleDisconnectStopStarter = false;
+static unsigned long bleConnectedAtMs = 0;
 
 class CarBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
@@ -60,7 +61,11 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleCmdHead = 0;
     bleCmdTail = 0;
     bleCmdCount = 0;
-    bleDisconnectAutoLockArmed = false;
+    unsigned long nowMs = millis();
+    bleConnectedAtMs = (nowMs == 0) ? 1UL : nowMs;
+    if (!REQUIRE_SERIAL_LOCK) {
+      bleDisconnectAutoLockArmed = false;
+    }
     bleDisconnectStopStarter = false;
     portEXIT_CRITICAL(&bleMux);
   }
@@ -266,14 +271,26 @@ void updateBleService(unsigned long now) {
   }
 
   bool discArmed = false;
+  bool bleAuthedNow = false;
+  bool bleUnauthConnected = false;
+  uint16_t unauthConnHandle = 0xFFFF;
+  unsigned long connAt = 0;
   unsigned long discAt = 0;
   portENTER_CRITICAL(&bleMux);
   discArmed = bleDisconnectAutoLockArmed;
+  bleAuthedNow = bleClientConnected && bleClientAuthed;
+  bleUnauthConnected = bleClientConnected && !bleClientAuthed && REQUIRE_SERIAL_LOCK;
+  unauthConnHandle = bleConnHandle;
+  connAt = bleConnectedAtMs;
   discAt = bleDisconnectedAtMs;
   portEXIT_CRITICAL(&bleMux);
 
+  if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && carBleServer != nullptr && unauthConnHandle != 0xFFFF) {
+    carBleServer->disconnect(unauthConnHandle);
+  }
+
   if (discArmed) {
-    if (bleClientConnected || !cfg.modeProximity || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleAuthedNow || !cfg.modeProximity || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
