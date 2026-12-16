@@ -316,7 +316,9 @@ void wakeFromPowerSaveSleep() {
   }
   autoStartLockedAway = false;
   smartKeyStarterActive = false;
-  physicalKeyOwnsKontak = false;
+  if (!kontakOn) {
+    physicalKeyOwnsKontak = false;
+  }
   starterOwnerWsClient = -1;
   saveConfig();
   startWifiServices();
