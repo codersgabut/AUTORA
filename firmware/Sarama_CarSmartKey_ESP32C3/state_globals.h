@@ -78,6 +78,7 @@ char     bleClientNonce[33]    = {0};
 // WebSocket & Auth Rate Limit
 bool     wsClientAuthed[WEBSOCKETS_SERVER_CLIENT_MAX]      = {false};
 char     wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]   = {{0}};
+unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX] = {0};
 uint8_t  authFailCount         = 0;
 unsigned long authLockedUntilMs = 0;
 

@@ -8,10 +8,23 @@
 #include "car_storage.h"
 #include "car_actions.h"
 
+static inline void enforceWsUnauthTimeout(unsigned long now) {
+  if (!REQUIRE_SERIAL_LOCK) return;
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    if (!wsClientAuthed[i] && wsClientConnectedMs[i] != 0 && elapsedSince(now, wsClientConnectedMs[i]) >= 8000UL) {
+      wsClientConnectedMs[i] = 0;
+      wsClientNonce[i][0] = '\0';
+      webSocket.disconnect(i);
+    }
+  }
+}
+
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   if (type == WStype_CONNECTED) {
     wsClientAuthed[num] = !REQUIRE_SERIAL_LOCK;
+    unsigned long now = millis();
+    wsClientConnectedMs[num] = (now == 0) ? 1UL : now;
     generateRandomNonceHex(wsClientNonce[num]);
     char buf[140];
     snprintf(buf, sizeof(buf), "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}", wsClientNonce[num]);
@@ -20,6 +33,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     bool wasAuthed = wsClientAuthed[num];
     wsClientAuthed[num] = false;
     wsClientNonce[num][0] = '\0';
+    wsClientConnectedMs[num] = 0;
     if (wasAuthed && startState == START_CRANKING && manualCrankActive) {
       Serial.println(F("[WS] Koneksi putus saat starter aktif -> hentikan starter segera."));
       aksiLepasStarter();

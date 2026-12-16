@@ -121,6 +121,7 @@ void setup() {
   server.begin();
   webSocket.begin();
   webSocket.onEvent(webSocketEvent);
+  webSocket.enableHeartbeat(15000, 5000, 2);
   udp.begin(UDP_DISCOVERY_PORT);
 
   startBleService();
@@ -341,6 +342,7 @@ void loop() {
 
   if (!wifiCutoffByLowBatt && !setupApClosedByTimeout) {
     webSocket.loop();
+    enforceWsUnauthTimeout(now);
     server.handleClient();
     prosesUdpDiscovery();
   }
