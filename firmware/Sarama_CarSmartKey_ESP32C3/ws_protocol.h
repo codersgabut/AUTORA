@@ -8,15 +8,34 @@
 #include "car_storage.h"
 #include "car_actions.h"
 
+static const unsigned long CAR_WS_AUTH_TIMEOUT_MS = 4000UL;
+
 static inline void enforceWsUnauthTimeout(unsigned long now) {
   if (!REQUIRE_SERIAL_LOCK) return;
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-    if (!wsClientAuthed[i] && wsClientConnectedMs[i] != 0 && elapsedSince(now, wsClientConnectedMs[i]) >= 8000UL) {
+    if (!wsClientAuthed[i] && wsClientConnectedMs[i] != 0 && elapsedSince(now, wsClientConnectedMs[i]) >= CAR_WS_AUTH_TIMEOUT_MS) {
       wsClientConnectedMs[i] = 0;
       wsClientNonce[i][0] = '\0';
       webSocket.disconnect(i);
     }
   }
+}
+
+static inline bool verifyCarHmacChallenge(const char* secretKey, char nonceBuf[33], const String& tokenHex, unsigned long now) {
+  if (nonceBuf[0] == '\0' || tokenHex.length() != 64) {
+    recordAuthFailure(now);
+    return false;
+  }
+  char expectedHex[65];
+  computeHmacSha256Hex(secretKey, nonceBuf, expectedHex);
+  bool ok = constantTimeEqualsHex(tokenHex.c_str(), expectedHex, 64);
+  nonceBuf[0] = '\0';
+  if (ok) {
+    resetAuthFailures();
+  } else {
+    recordAuthFailure(now);
+  }
+  return ok;
 }
 
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
@@ -45,6 +64,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (isAuthLocked(now)) {
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
       wsClientAuthed[num] = false;
+      wsClientConnectedMs[num] = 0;
       webSocket.disconnect(num);
       return;
     }
@@ -52,17 +72,15 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (msg.startsWith("auth:") || msg.startsWith("AUTH:")) {
       String token = msg.substring(5);
       token.trim();
-      char expectedHex[65];
-      computeHmacSha256Hex(cfg.deviceSerial, wsClientNonce[num], expectedHex);
-      if (wsClientNonce[num][0] != '\0' && token.length() == 64 && constantTimeEqualsHex(token.c_str(), expectedHex, 64)) {
-        resetAuthFailures();
+      if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, now)) {
         wsClientAuthed[num] = true;
-        wsClientNonce[num][0] = '\0';
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
       } else {
-        recordAuthFailure(now);
+        wsClientAuthed[num] = false;
+        wsClientConnectedMs[num] = 0;
         webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\"}");
+        webSocket.disconnect(num);
       }
       return;
     }
