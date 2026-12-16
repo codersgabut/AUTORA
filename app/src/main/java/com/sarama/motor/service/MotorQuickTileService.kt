@@ -187,6 +187,17 @@ class MotorQuickTileService : TileService() {
                     }
                     return@launch
                 }
+                if (BackgroundCommandGuard.isHardwareModeMismatch(isCarMode, snap.detectedVehicleType)) {
+                    withContext(Dispatchers.Main) {
+                        val tile = qsTile ?: return@withContext
+                        tile.state = previousState
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            tile.subtitle = "Mode tidak cocok"
+                        }
+                        tile.updateTile()
+                    }
+                    return@launch
+                }
 
                 if (isStarting && motor?.isManualTransmission == true) {
                     withContext(Dispatchers.Main) {

@@ -1076,6 +1076,19 @@ class FloatingControlService : Service() {
 
         val repo = (application as WifiMotorApp).repository
         val prevSnap = repo.liveSnapshot.value
+        if (action != MotorAction.STARTER_RELEASE &&
+            BackgroundCommandGuard.isHardwareModeMismatch(isCarModeActive(), prevSnap.detectedVehicleType)
+        ) {
+            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
+            updateFeedbackBar(
+                tag = "MODE SALAH",
+                detail = "Mode tidak cocok dengan modul terhubung",
+                kind = FeedbackKind.FAILURE,
+                isProcessing = false,
+                autoReturnToReady = true
+            )
+            return
+        }
         if (action == MotorAction.STARTER_PRESS && !prevSnap.ignitionOn) {
             floatingStarterHeld = false
             updateFeedbackBar(

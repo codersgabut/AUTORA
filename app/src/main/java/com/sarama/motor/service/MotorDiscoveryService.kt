@@ -243,11 +243,18 @@ class MotorDiscoveryService : Service() {
 
     @Volatile
     private var hasObservedConnectedStatus: Boolean = false
+    private var wsDisconnectDebounceJob: Job? = null
 
     private suspend fun runWsSafetyMonitor() {
         repository.wsEvents.collect { event ->
             when (event) {
+                is com.sarama.motor.network.WsModuleEvent.Connected -> {
+                    wsDisconnectDebounceJob?.cancel()
+                    wsDisconnectDebounceJob = null
+                }
                 is com.sarama.motor.network.WsModuleEvent.StatusPush -> {
+                    wsDisconnectDebounceJob?.cancel()
+                    wsDisconnectDebounceJob = null
                     val parsed = event.parsedStatus ?: return@collect
                     val wasAlarm = lastKnownAlarmTriggered
                     hasObservedConnectedStatus = true
@@ -274,14 +281,41 @@ class MotorDiscoveryService : Service() {
                     val wasConnected = hasObservedConnectedStatus
                     val wasIgnitionOn = lastKnownIgnitionOn
                     val wasLocked = lastKnownLockModeAman
-                    hasObservedConnectedStatus = false
-                    isModuleReachable = false
                     // Wake discovery loop promptly when WebSocket drops instead of waiting for 60s health interval
                     signalWake(forceFullScan = false)
-                    if (wasConnected && !wasLocked) {
+
+                    wsDisconnectDebounceJob?.cancel()
+                    wsDisconnectDebounceJob = serviceScope.launch {
+                        delay(1200L)
+                        if (repository.isBleConnectedAndAuthed() ||
+                            repository.isWebSocketConnectedNow() ||
+                            repository.isOtaInProgress
+                        ) {
+                            return@launch
+                        }
                         val settings = repository.getSettingsOnce()
-                        if (settings.walkAwayAlertEnabled) {
-                            val motorName = repository.getSelectedMotorOnce()?.name ?: "Bikora SmartKey"
+                        val selectedMotor = repository.getSelectedMotorOnce()
+                        val netSnap = repository.inspectLocalNetwork()
+                        if (netSnap.hasLocalLan) {
+                            val probeIp = lastVerifiedIp
+                                ?: selectedMotor?.ipAddress?.takeIf { it.isNotBlank() }
+                                ?: settings.activeIp
+                            val probePort = selectedMotor?.port ?: settings.activePort
+                            if (com.sarama.motor.network.NetworkValidator.isPrivateLanIp(probeIp)) {
+                                val reachable = repository.probeSingleHost(
+                                    ip = probeIp,
+                                    port = probePort,
+                                    timeoutMs = 500,
+                                    isLastConnected = probeIp == settings.lastConnectedIp
+                                ) != null
+                                if (reachable) return@launch
+                            }
+                        }
+
+                        hasObservedConnectedStatus = false
+                        isModuleReachable = false
+                        if (wasConnected && (wasIgnitionOn || !wasLocked) && settings.walkAwayAlertEnabled) {
+                            val motorName = selectedMotor?.name ?: "Bikora SmartKey"
                             val reason = if (wasIgnitionOn) {
                                 "Koneksi ke $motorName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
                             } else {

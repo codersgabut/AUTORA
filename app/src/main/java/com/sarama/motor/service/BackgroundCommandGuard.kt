@@ -82,4 +82,9 @@ internal object BackgroundCommandGuard {
             activeIp.isNotBlank() &&
             repo.isGenuineSmartKeyModule(activeIp, activePort, timeoutMs = 600)
     }
+
+    fun isHardwareModeMismatch(isCarMode: Boolean, detectedVehicleType: String): Boolean {
+        return (detectedVehicleType.equals("car", ignoreCase = true) && !isCarMode) ||
+            (detectedVehicleType.equals("motor", ignoreCase = true) && isCarMode)
+    }
 }

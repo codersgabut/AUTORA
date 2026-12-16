@@ -90,6 +90,14 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     pushWidgetStatus("Atur Kode Perangkat", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
+                if (com.sarama.motor.service.BackgroundCommandGuard.isHardwareModeMismatch(
+                        isCarMode = isCarMode,
+                        detectedVehicleType = snap.detectedVehicleType
+                    )
+                ) {
+                    pushWidgetStatus("Mode tidak cocok", ContextCompat.getColor(context, R.color.widget_warning))
+                    return@launch
+                }
 
                 val appLockEnforced = bg.appLockEnforced
                 if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
