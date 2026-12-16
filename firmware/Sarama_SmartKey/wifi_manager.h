@@ -143,6 +143,7 @@ void startWifiServices() {
   setupApIdleClosed = false;
   wifiModemSleepActive = false;
   psRadioAsleep = false;
+  bool hadScanInProgress = psScanInProgress;
   if (psScanInProgress) {
     WiFi.scanDelete();
     psScanInProgress = false;
@@ -157,6 +158,10 @@ void startWifiServices() {
   delay(30);
   WiFi.persistent(false);
   WiFi.softAPdisconnect(true);
+  if (hadScanInProgress) {
+    WiFi.mode(WIFI_OFF);
+    delay(20);
+  }
   WiFi.mode(WIFI_STA);
   delay(30);
   applyStableWifiRadioConfig();
@@ -444,6 +449,12 @@ void updateWifiStation(unsigned long now) {
     if (busy || idleMs < WIFI_PS_START_AFTER_MS) {
       if (psScanInProgress) {
         WiFi.scanDelete();
+        WiFi.mode(WIFI_OFF);
+        delay(20);
+        WiFi.mode(WIFI_STA);
+        applyStableWifiRadioConfig();
+        WiFi.setSleepMode(WIFI_NONE_SLEEP);
+        WiFi.setAutoReconnect(true);
         psScanInProgress = false;
         forceReconnectNow = true;
       }
@@ -508,6 +519,12 @@ void updateWifiStation(unsigned long now) {
           }
           // Timeout pengaman bila driver scan macet -> fallback koneksi langsung
           WiFi.scanDelete();
+          WiFi.mode(WIFI_OFF);
+          delay(20);
+          WiFi.mode(WIFI_STA);
+          applyStableWifiRadioConfig();
+          WiFi.setSleepMode(WIFI_NONE_SLEEP);
+          WiFi.setAutoReconnect(true);
           psScanInProgress = false;
           psCycleMs = now;
           forceReconnectNow = true;
