@@ -234,6 +234,17 @@ data class WifiMotorUiState(
             }
         }
 
+    val isAppUpdateBannerDismissed: Boolean
+        get() = appUpdateBannerDismissed ||
+            (availableAppUpdate != null && settings.dismissedAppUpdateTag.equals(availableAppUpdate.tagName, ignoreCase = true))
+
+    val isFirmwareUpdateBannerDismissed: Boolean
+        get() {
+            if (firmwareUpdateBannerDismissed) return true
+            val fw = availableFirmwareUpdate ?: return false
+            return settings.dismissedFirmwareUpdateKey == "${fw.variant.name}:${fw.targetVersion}"
+        }
+
     val effectiveVehicleMode: com.sarama.autora.data.VehicleMode
         get() = com.sarama.autora.data.VehicleMode.resolveEffective(
             preferred = settings.vehicleMode,

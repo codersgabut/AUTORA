@@ -250,10 +250,10 @@ jobs:
           echo "firmware_version=${FW_VER:-unknown}" >> "$GITHUB_OUTPUT"
           echo "car_firmware_version=${CAR_VER:-unknown}" >> "$GITHUB_OUTPUT"
 
-      - name: Compile Sarama_SmartKey_ESP32C3 (BIKORA PRO V4.0 - Motor Box X1)
+      - name: Compile Sarama_SmartKey_ESP32C3 (Autora - Motor Box X1)
         run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs --output-dir build_firmware_c3 firmware/Sarama_SmartKey_ESP32C3
 
-      - name: Compile Sarama_CarSmartKey_ESP32C3 (BIKORA CAR PRO V4.3 - Mobil Box X3)
+      - name: Compile Sarama_CarSmartKey_ESP32C3 (Autora - Mobil Box X3)
         run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs --output-dir build_firmware_car_c3 firmware/Sarama_CarSmartKey_ESP32C3
 
       - name: Upload ESP32-C3 OTA Binary Artifact
@@ -342,7 +342,7 @@ jobs:
           BIN_CAR_MD5=$(md5sum "$BIN_CAR_FILE" | awk '{print $1}')
 
           RELEASE_NOTES=$(cat <<EOF
-          Release APK (non-debug, R8-optimized, signed v1+v2+v3 SHA256withRSA) & firmware OTA (WeMos ESP8266 + ESP32-C3 Motor BIKORA PRO X1 + ESP32-C3 Mobil BIKORA CAR PRO X3) otomatis dibangun oleh GitHub Actions.
+          Release APK (non-debug, R8-optimized, signed v1+v2+v3 SHA256withRSA) & firmware OTA (WeMos ESP8266 + ESP32-C3 Autora - Motor Box X1 + ESP32-C3 Autora - Mobil Box X3) otomatis dibangun oleh GitHub Actions.
 
           ### Info Build
           - **Firmware WeMos (ESP8266):** \`${FIRMWARE_VERSION}\`

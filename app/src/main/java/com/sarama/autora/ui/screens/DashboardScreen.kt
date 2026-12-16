@@ -484,14 +484,14 @@ fun DashboardScreen(
     }
     val availableFwUpdate = uiState.availableFirmwareUpdate
 
-    // Auto-popup 1: Pembaruan Aplikasi (APK) langsung muncul otomatis saat buka aplikasi (1x per versi/sesi)
+    // Auto-popup 1: Pembaruan Aplikasi (APK) langsung muncul otomatis saat buka aplikasi (1x per versi)
     LaunchedEffect(
         updateReleaseForSheet?.tagName,
         uiState.isPinUnlocked,
         uiState.settings.firstRunSetupCompleted,
         uiState.gloveModeActive,
         uiState.alarmVibrationAlert,
-        uiState.appUpdateBannerDismissed
+        uiState.isAppUpdateBannerDismissed
     ) {
         val rel = updateReleaseForSheet
         if (rel == null) {
@@ -502,7 +502,7 @@ fun DashboardScreen(
             uiState.settings.firstRunSetupCompleted &&
             !uiState.gloveModeActive &&
             uiState.alarmVibrationAlert == null &&
-            !uiState.appUpdateBannerDismissed &&
+            !uiState.isAppUpdateBannerDismissed &&
             autoShownAppUpdateTag != rel.tagName
         ) {
             autoShownAppUpdateTag = rel.tagName
@@ -510,7 +510,7 @@ fun DashboardScreen(
         }
     }
 
-    // Auto-popup 2: Pembaruan Firmware muncul otomatis saat perangkat terhubung & Kontak OFF (1x per varian+versi/sesi)
+    // Auto-popup 2: Pembaruan Firmware muncul otomatis saat perangkat terhubung & Kontak OFF (1x per varian+versi)
     LaunchedEffect(
         availableFwUpdate?.let { "${it.variant.name}:${it.targetVersion}" },
         uiState.isPinUnlocked,
@@ -519,7 +519,7 @@ fun DashboardScreen(
         uiState.alarmVibrationAlert,
         uiState.ignitionOn,
         showAppUpdateSheet,
-        uiState.firmwareUpdateBannerDismissed
+        uiState.isFirmwareUpdateBannerDismissed
     ) {
         val fw = availableFwUpdate
         if (fw == null) {
@@ -533,7 +533,7 @@ fun DashboardScreen(
             uiState.alarmVibrationAlert == null &&
             !uiState.ignitionOn &&
             !showAppUpdateSheet &&
-            !uiState.firmwareUpdateBannerDismissed &&
+            !uiState.isFirmwareUpdateBannerDismissed &&
             autoShownFwUpdateKey != key
         ) {
             autoShownFwUpdateKey = key

@@ -1,6 +1,6 @@
 # Daftar Belanja & BOM — Bikora PRO V1.0 (`ESP32-C3-X1`, Full 6-Relay, `LMR14020SDDA`, SMD `0805`)
 
-## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 39 Part SMD)
+## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 41 Part SMD)
 
 | Ref | Nilai / Tipe | Paket | Qty | LCSC | Keterangan |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -11,9 +11,10 @@
 | `U6` | **TI `LMV358AIDR`** *(alt drop-in: `LMV358IDR`)* | SOIC-8 | 1 | `C492434` | Op-amp/komparator hemat daya (`Iq ≈ 140 µA`, filter EMI, 125°C, push-pull tanpa `R15`; Ch1 → `GPIO4`, Ch2 → LED `D8`) |
 | `RV1` | **`50 kΩ`** Trimpot SMD (`503`) | `TC33X` / `3314` (3×3 mm) | 1 | `C115091` | Penyetel sensitivitas sensor getar (`SENS`) |
 | `F1` | Sekring SMD `2A 250V` | `2410` (`6125`) | 1 | `C5220732` | Proteksi arus lebih jalur `+12V` logika/koil |
-| `D1` | TVS **`SMBJ18A`** (600W 18VWM) | SMB | 1 | `C115342` | Proteksi lonjakan *load-dump* otomotif (`Vc = 29,2 V < 40 V`) |
-| `D2` | Schottky **`SS310`** (3A 100V) | SMA | 1 | `C14996` | Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS `D1`) |
-| `D7, D9` | Schottky **`SS34`** (3A 40V) | SMA | 2 | `C8678` | Anti arus balik USB (`D7`) & *catch diode* `LMR14020` (`D9`) |
+| `D1` | TVS **`SMBJ18A`** (600W 18VWM) | SMB | 1 | `C115342` | Proteksi lonjakan *load-dump* otomotif tepat setelah `D2` (`Vc = 29,2 V < 40 V`) |
+| `D2, D9` | Schottky **`SS310`** (3A 100V) | SMA | 2 | `C14996` | Anti aki terbalik 100V (`D2`) & *catch diode* 100V `LMR14020` (`D9`, margin ringing tinggi) |
+| `D7` | Schottky **`SS34`** (3A 40V) | SMA | 1 | `C8678` | Anti arus balik USB-C 5V (`5,30 V → ~4,98 V`) |
+| `D10` | Dual Schottky **`BAT54S`** (30V 200mA) | SOT-23 | 1 | `C37704` | Klem proteksi overvoltage/ESD pin ADC `GPIO1` (`≤ 3,55 V` saat lonjakan 29 V) |
 | `D4` | `1N4148W` | SOD-123 | 1 | `C81598` | Proteksi reverse LED optocoupler `OK-IN` |
 | `D5` | `M7` (`1N4007` SMD) | SMA | 1 | `C95872` | Isolasi tegangan tinggi input starter stang `GPIO0` |
 | `D8` | LED Hijau Emerald | 0805 | 1 | `C2297` | Indikator getar (`VIB`, 0 mA saat diam, aktif via `LMV358A` Ch2) |
@@ -29,7 +30,7 @@
 | `R18` | **`33 kΩ`** 1% | 0805 | 1 | `C17630` | Pembagi bawah ADC Aki 12V (`GPIO1`) |
 | `C2` | **`10 µF / 50V`** X7R/X5R MLCC | **1206** | 1 | `C13585` | Kapasitor keramik input 50V `LMR14020SDDA` (aman terhadap clamping `SMBJ18A` ~29V) |
 | `C3A, C3B, C3C` | `22 µF / 25V` X5R MLCC | 0805 | 3 | `C45783` | Output bulk MLCC `LMR14020SDDA` (`C3A, C3B`) + filter `+5V` setelah `D7` (`C3C`) |
-| `C2B, C4, C5, C6, C8, C10, C11, C12` | `100 nF / 50V` X7R | 0805 | 8 | `C49678` | Bootstrap `LMR14020` (`C8`), decoupling `+12V/+5V/+3V3`, filter `GPIO0/1/3/SW-420` |
+| `C2B, C4, C5, C6, C8, C10, C11, C12, C13` | `100 nF / 50V` X7R | 0805 | 9 | `C49678` | Bootstrap `LMR14020` (`C8`), decoupling lokal `U2`/`U1`/`JP1` (`C2B`,`C4`,`C13`), filter `GPIO0/1/3/SW-420` |
 | `C9` | **`10 nF / 50V`** X7R | 0805 | 1 | `C1710` | Kapasitor *soft-start* `SS` `LMR14020SDDA` (`t_SS ≈ 2,5 ms`) |
 
 *(LED daya `D3`, `R1`, dan `SJ1` dihapus untuk hemat daya permanen; indikator daya cukup dari LED `PW` modul ESP32-C3).*

@@ -1662,11 +1662,24 @@ class WifiMotorViewModel(
     private var lastAppUpdateCheckAtMs: Long = 0L
 
     fun dismissAppUpdateBanner() {
+        val tag = transientState.value.availableAppUpdate?.tagName.orEmpty()
         transientState.update { it.copy(appUpdateBannerDismissed = true) }
+        if (tag.isNotBlank()) {
+            viewModelScope.launch {
+                repository.updateDismissedAppUpdateTag(tag)
+            }
+        }
     }
 
     fun dismissFirmwareUpdateBanner() {
+        val fw = uiState.value.availableFirmwareUpdate
+        val key = fw?.let { "${it.variant.name}:${it.targetVersion}" }.orEmpty()
         transientState.update { it.copy(firmwareUpdateBannerDismissed = true) }
+        if (key.isNotBlank()) {
+            viewModelScope.launch {
+                repository.updateDismissedFirmwareUpdateKey(key)
+            }
+        }
     }
 
     fun refreshAppUpdateSilently(force: Boolean = false) {

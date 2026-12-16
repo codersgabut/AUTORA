@@ -120,7 +120,9 @@ data class AppSettings(
     val fuelPumpDelayMs: Int = DEFAULT_FUEL_PUMP_DELAY_MS,
     val lockFailedAttempts: Int = 0,
     val lockoutUntilWallMs: Long = 0L,
-    val keystoreRecoveryNeeded: Boolean = false
+    val keystoreRecoveryNeeded: Boolean = false,
+    val dismissedAppUpdateTag: String = "",
+    val dismissedFirmwareUpdateKey: String = ""
 ) {
     val hasValidSerial: Boolean
         get() = deviceSerial.length >= 6
@@ -219,6 +221,8 @@ class SettingsDataStore(private val context: Context) {
         val FUEL_PUMP_DELAY_MS = intPreferencesKey("fuel_pump_delay_ms")
         val LOCK_FAILED_ATTEMPTS = intPreferencesKey("lock_failed_attempts")
         val LOCKOUT_UNTIL_WALL_MS = longPreferencesKey("lockout_until_wall_ms")
+        val DISMISSED_APP_UPDATE_TAG = stringPreferencesKey("dismissed_app_update_tag")
+        val DISMISSED_FIRMWARE_UPDATE_KEY = stringPreferencesKey("dismissed_firmware_update_key")
     }
 
     val settingsFlow: Flow<AppSettings> = context.wifiMotorDataStore.data
@@ -322,7 +326,9 @@ class SettingsDataStore(private val context: Context) {
                 .coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS),
             lockFailedAttempts = (prefs[Keys.LOCK_FAILED_ATTEMPTS] ?: 0).coerceAtLeast(0),
             lockoutUntilWallMs = (prefs[Keys.LOCKOUT_UNTIL_WALL_MS] ?: 0L).coerceAtLeast(0L),
-            keystoreRecoveryNeeded = keystoreRecoveryNeeded
+            keystoreRecoveryNeeded = keystoreRecoveryNeeded,
+            dismissedAppUpdateTag = prefs[Keys.DISMISSED_APP_UPDATE_TAG] ?: "",
+            dismissedFirmwareUpdateKey = prefs[Keys.DISMISSED_FIRMWARE_UPDATE_KEY] ?: ""
         )
     }
 
@@ -694,6 +700,18 @@ class SettingsDataStore(private val context: Context) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.AUX1_CONFIG_CSV] = aux1.toStored()
             prefs[Keys.AUX2_CONFIG_CSV] = aux2.toStored()
+        }
+    }
+
+    suspend fun updateDismissedAppUpdateTag(tag: String) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.DISMISSED_APP_UPDATE_TAG] = tag.trim()
+        }
+    }
+
+    suspend fun updateDismissedFirmwareUpdateKey(key: String) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.DISMISSED_FIRMWARE_UPDATE_KEY] = key.trim()
         }
     }
 

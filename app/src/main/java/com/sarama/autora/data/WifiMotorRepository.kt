@@ -694,6 +694,18 @@ class WifiMotorRepository(
         settingsStore.updateCarAuxConfig(aux1, aux2)
     }
 
+    suspend fun updateDismissedAppUpdateTag(tag: String) {
+        val clean = tag.trim()
+        cachedSettings = cachedSettings?.copy(dismissedAppUpdateTag = clean)
+        settingsStore.updateDismissedAppUpdateTag(clean)
+    }
+
+    suspend fun updateDismissedFirmwareUpdateKey(key: String) {
+        val clean = key.trim()
+        cachedSettings = cachedSettings?.copy(dismissedFirmwareUpdateKey = clean)
+        settingsStore.updateDismissedFirmwareUpdateKey(clean)
+    }
+
     suspend fun sendRawCommand(rawCommand: String): MotorCommandResult {
         return commandRunner.sendRawCommand(rawCommand)
     }

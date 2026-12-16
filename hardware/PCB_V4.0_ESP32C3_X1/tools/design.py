@@ -231,9 +231,9 @@ part("D2", "Device:D", "SS310", FP_SMA,
 
 part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      {"1": "+12V", "2": "GND"},
-     pcb=(13.0, 18.8, 0), sch=(78.74, 53.34), side="bot",
+     pcb=(58.6, 7.5, 90), sch=(78.74, 53.34), side="bot",
      lcsc="C115342", mpn="SMBJ18A (TVS Otomotif 600W 18VWM SMB)",
-     desc="TVS 18V 600W pelindung lonjakan tegangan otomotif")
+     desc="TVS 18V 600W tepat setelah D2 SS310 untuk menjepit lonjakan otomotif sebelum U2")
 
 # --- 2b. Buck Converter 12V -> 5.30V (TI LMR14020SDDA / DB2SP, 4-40V 2A, Iq 40uA Ultra-Hemat!) ---
 part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
@@ -243,11 +243,11 @@ part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
      lcsc="C187824", mpn="TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)",
      desc="Buck converter ultra-hemat 40V-rated Iq 40uA (marking DB2SP, tersedia Shopee & JLCPCB)")
 
-part("D9", "Device:D", "SS34", FP_SMA,
+part("D9", "Device:D", "SS310", FP_SMA,
      {"1": "BUCK_SW", "2": "GND"},
-     pcb=(39.9, 21.4, 90), sch=(142.24, 58.42), side="bot",
-     lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, Catch Diode LMR14020)",
-     desc="Dioda catch Schottky 3A 40V untuk LMR14020SDDA")
+     pcb=(39.8, 22.5, 90), sch=(142.24, 58.42), side="bot",
+     lcsc="C14996", mpn="SS310 (Schottky 3A 100V SMA, Catch Diode LMR14020)",
+     desc="Dioda catch Schottky 3A 100V untuk LMR14020SDDA (margin ringing tinggi & sama dengan D2)")
 
 part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
      {"1": "BUCK_SW", "2": "+5V_BUCK"},
@@ -287,15 +287,15 @@ part("R13", "Device:R", "15k", FP_R0805,
 
 part("C2", "Device:C", "10uF/50V", FP_C1206,
      {"1": "+12V", "2": "GND"},
-     pcb=(39.7, 35.6, 0), sch=(104.14, 53.34), side="bot",
+     pcb=(39.7, 37.5, 90), sch=(104.14, 53.34), side="bot",
      lcsc="C13585", mpn="10uF 50V X7R/X5R 1206 MLCC",
      desc="Kapasitor keramik input 50V LMR14020SDDA (aman terhadap clamping SMBJ18A ~29V)")
 
 part("C2B", "Device:C", "100nF", FP_C0805,
      {"1": "+12V", "2": "GND"},
-     pcb=(39.7, 39.8, 90), sch=(111.76, 53.34), side="bot",
+     pcb=(40.2, 34.0, 0), sch=(111.76, 53.34), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
-     desc="Decoupling frekuensi tinggi input VIN LMR14020SDDA")
+     desc="Decoupling frekuensi tinggi input VIN tepat di dekat LMR14020SDDA")
 
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
@@ -323,8 +323,15 @@ part("C3C", "Device:C", "22uF/25V", FP_C0805,
 
 part("C4", "Device:C", "100nF", FP_C0805,
      {"1": "+5V", "2": "GND"},
-     pcb=(49.2, 43.4, 0), sch=(205.74, 53.34), side="bot",
-     lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)")
+     pcb=(23.4, 40.1, 90), sch=(205.74, 53.34), side="bot",
+     lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
+     desc="Decoupling lokal +5V tepat di dekat pin 15-16 ESP32-C3 SuperMini")
+
+part("C13", "Device:C", "100nF", FP_C0805,
+     {"1": "+5V", "2": "GND"},
+     pcb=(6.5, 28.0, 0), sch=(101.60, 187.96), side="bot",
+     lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
+     desc="Decoupling lokal +5V tepat di dekat slot JP1 RX500 RF 433 MHz")
 
 # --- 2c. Sensor Getar On-Board (SW-420 Berbaring + LMV358AIDR SOIC-8 + Trimpot SMD TC33X 50k -> GPIO4) ---
 # LMV358AIDR: Iq ~140 uA (70 uA/ch), filter EMI internal, -40..125C, output push-pull (tanpa R15).
@@ -431,6 +438,12 @@ part("C12", "Device:C", "100nF", FP_C0805,
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
      desc="Filter low-pass ADC voltase aki GPIO1")
 
+part("D10", "Device:D_Schottky_Dual_Series_AKC", "BAT54S", FP_SOT23,
+     {"1": "GND", "2": "+3V3", "3": "BATT_ADC"},
+     pcb=(29.7, 15.8, 0), sch=(203.20, 154.94), side="bot",
+     lcsc="C37704", mpn="BAT54S (Dual Series Schottky 30V 200mA SOT-23, JLCPCB Basic)",
+     desc="Klem proteksi overvoltage/ESD pin ADC GPIO1 (<=3.55V saat lonjakan load-dump 29V)")
+
 # --- 2g. Pembagi RF433 (GPIO10) ---
 part("R5", "Device:R", "2k2", FP_R0805,
      {"1": "RF_OUT", "2": "RF_DATA"},
@@ -462,14 +475,15 @@ part("C6", "Device:C", "100nF", FP_C0805,
 # (Full 6-Relay K1..K6 driven directly by ULN2003ADR — 0 MOSFETs!)
 
 # ---------------------------------------------------------------------------
-# Netclass rules (JLCPCB 2-layer 1oz / 2oz friendly)
+# Netclass rules (JLCPCB 2-layer 2oz direkomendasikan untuk rating penuh 15A)
 # ---------------------------------------------------------------------------
 NETCLASSES = [
-    ("HighCurrent", 2.00, 0.25, ["B_PLUS", "KONTAK_NO"]),
-    ("Actuator",    1.00, 0.25, ["JOK_NO", "BEEP_NO"]),
+    ("HighCurrent", 3.00, 0.25, ["B_PLUS", "KONTAK_NO"]),
+    ("Actuator",    1.50, 0.25, ["JOK_NO", "BEEP_NO"]),
+    ("BuckSwitch",  1.00, 0.20, ["BUCK_SW", "+5V_BUCK"]),
     ("RelaySignal", 0.45, 0.18, ["STARTER_*", "REM_*", "STANDAR_*"]),
-    ("Power12V",    0.55, 0.20, ["+12V", "+12V_F"]),
-    ("Power5V",     0.35, 0.15, ["+5V", "+5V_BUCK", "BUCK_SW", "+3V3", "GND"]),
+    ("Power12V",    0.65, 0.20, ["+12V", "+12V_F"]),
+    ("Power5V",     0.45, 0.15, ["+5V", "+3V3", "GND"]),
     ("Coil",        0.30, 0.18, ["K_*_L"]),
     ("Default",     0.25, 0.15, ["*"]),
 ]

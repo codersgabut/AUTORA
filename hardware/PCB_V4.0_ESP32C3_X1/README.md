@@ -1,6 +1,6 @@
 # PCB Bikora Smart Key Controller — BIKORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
 
-Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (39 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
+Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (41 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
 
 ---
 
@@ -38,11 +38,13 @@ Desain PCB produksi generasi baru **`BIKORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 ---
 
 ## Cara Pesan PCBA di JLCPCB (1-Side Bottom SMT, SMD `0805`) & Perakitan
-1. Upload [`output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip`](output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **70 × 45 mm**).
-2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**39 komponen SMD (`0805` + `C2 1206`)** — 0 MOSFET!).
+1. Upload [`output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip`](output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **70 × 45 mm**, direkomendasikan **2 oz copper** untuk kapasitas penuh 15 A pada `B_PLUS`/`KONTAK_NO`).
+2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**41 komponen SMD (`0805` + `C2 1206` + `D10 BAT54S`)** — 0 MOSFET!).
 3. Solder manual di sisi Top:
    - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 JOK`, `K6 BEEP`).
-   - **2×8 Female Header 2.54 mm** (untuk `ESP32-C3 SuperMini` di tengah-bawah, USB-C menghadap ke bawah).
+   - **2×8 Female Header 2.54 mm** (untuk `ESP32-C3 SuperMini` di tengah-bawah, USB-C menghadap ke bawah; area antena keramik 2,4 GHz di sisi atas modul bebas copper pour).
    - **Elko `C1` (`330 µF/35 V`)**, **Kapsul `SW-420` (`SW2`, dipasang berbaring/horizontal)**, dan **tancap langsung modul RF 433 MHz `RX500`** ke slot `JP1` di sisi kiri (**tanpa kabel**, posisi berdiri sesuai kotak silkscreen `RX500`, pin atas→bawah: `- GND, DO, DO, +5V`).
 4. **15 pad kabel sisi kanan** (sejajar lurus dengan relaynya, label silkscreen lengkap): `B+`, `GND`, `KON`, `IGN`, `STD1/2`, `STR1/2`, `REM1/2`, `JOK`, `+SIR`, `-SIR`, `BTN1/2` (100% kompatibel dengan firmware motor yang ada tanpa ubah 1 baris kode pun).
 5. Flash firmware `firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino` (Board: `ESP32C3 Dev Module`, USB CDC On Boot: `Enabled`).
+   - *Catatan produksi `GPIO21` (`K6 BEEP`)*: karena `GPIO21` adalah pin hardware `U0TXD` ROM bootloader, uji power-on/reset pada unit fisik; jika terdengar klik singkat pada sirine saat reboot, nonaktifkan pesan boot ROM via eFuse (`UART_PRINT_CONTROL`) saat flashing produksi.
+   - *Catatan regenerasi KiCad*: setiap perubahan pada `tools/design.py` & `tools/gen_pcb.py` perlu diregenerasi dengan KiCad 7 + Freerouting (`gen_schematic.py` → `gen_pcb.py` → Freerouting `.dsn`/`.ses` → `gen_pcb.py --finish` → `export_outputs.py`) untuk memperbarui `.kicad_sch`, `.kicad_pcb`, Gerber, dan CPL.

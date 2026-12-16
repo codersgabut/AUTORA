@@ -356,11 +356,22 @@ void loadConfig() {
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel
 float readBatteryVoltageV() {
-  uint32_t sumMv = 0;
-  for (uint8_t i = 0; i < 4; i++) {
-    sumMv += (uint32_t)analogReadMilliVolts(PIN_BATTERY_ADC);
+  uint32_t samples[5];
+  for (uint8_t i = 0; i < 5; i++) {
+    samples[i] = (uint32_t)analogReadMilliVolts(PIN_BATTERY_ADC);
+    delayMicroseconds(200);
   }
-  float adcV = ((float)sumMv / 4.0f) / 1000.0f;
+  for (uint8_t i = 0; i < 4; i++) {
+    for (uint8_t j = i + 1; j < 5; j++) {
+      if (samples[j] < samples[i]) {
+        uint32_t tmp = samples[i];
+        samples[i] = samples[j];
+        samples[j] = tmp;
+      }
+    }
+  }
+  float avgMv = (float)(samples[1] + samples[2] + samples[3]) / 3.0f;
+  float adcV = avgMv / 1000.0f;
   if (adcV < 0.05f) return 0.0f;
   return (adcV * BATTERY_DIVIDER_RATIO) + BATTERY_DIODE_DROP_V;
 }

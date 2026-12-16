@@ -21,11 +21,11 @@ HITAM (-SIR),J_BEEP_GND,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 
 KUNING (BTN2),J_BTN2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (KUNING 2 - GND Tombol Starter Stang),Kabel KUNING 2 (GND): ke sisi lain tombol starter fisik stang
 2A 2410,F1,Fuse_2410_6125Metric,C5220732,1,JLCPCB SMT (Bottom),JKSEMI 2410 T2A/250V (SMD 2410 / 6125),Sekring SMD 2410 2A khusus jalur logika/koil
 SS310,D2,D_SMA,C14996,1,JLCPCB SMT (Bottom),SS310 (Schottky 3A 100V SMA),Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS D1)
-SMBJ18A,D1,D_SMB,C115342,1,JLCPCB SMT (Bottom),SMBJ18A (TVS Otomotif 600W 18VWM SMB),TVS 18V 600W pelindung lonjakan tegangan otomotif
+SMBJ18A,D1,D_SMB,C115342,1,JLCPCB SMT (Bottom),SMBJ18A (TVS Otomotif 600W 18VWM SMB),TVS 18V 600W tepat setelah D2 SS310 untuk menjepit lonjakan otomotif sebelum U2
 LMR14020SDDA,U2,TI_SO-PowerPAD-8,C187824,1,JLCPCB SMT (Bottom),"TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)","Buck converter ultra-hemat 40V-rated Iq 40uA (marking DB2SP, tersedia Shopee & JLCPCB)"
-SS34,D9,D_SMA,C8678,1,JLCPCB SMT (Bottom),"SS34 (Schottky 3A 40V SMA, Catch Diode LMR14020)",Dioda catch Schottky 3A 40V untuk LMR14020SDDA
+SS310,D9,D_SMA,C14996,1,JLCPCB SMT (Bottom),"SS310 (Schottky 3A 100V SMA, Catch Diode LMR14020)",Dioda catch Schottky 3A 100V untuk LMR14020SDDA (margin ringing tinggi & sama dengan D2)
 10uH 3A,L1,L_Bourns_SRP7028A_7.3x6.6mm,C436542,1,JLCPCB SMT (Bottom),10uH 3A SMD Shielded Inductor 7.3x6.6mm (SRP7028A / CD75),"Induktor daya 10uH 3A SMD 7x7mm (optimal 490 kHz, phase margin 45 deg)"
-100nF,"C8, C2B, C4, C10, C11, C5, C12, C6",C_0805_2012Metric,C49678,8,JLCPCB SMT (Bottom),100nF 50V X7R 0805 (JLCPCB Basic),Kapasitor bootstrap LMR14020SDDA (pin BOOT-SW)
+100nF,"C8, C2B, C4, C13, C10, C11, C5, C12, C6",C_0805_2012Metric,C49678,9,JLCPCB SMT (Bottom),100nF 50V X7R 0805 (JLCPCB Basic),Kapasitor bootstrap LMR14020SDDA (pin BOOT-SW)
 10nF,C9,C_0805_2012Metric,C1710,1,JLCPCB SMT (Bottom),"10nF 50V X7R 0805 (Samsung CL21B103KBANNNC, JLCPCB Basic)",Kapasitor soft-start LMR14020SDDA (t_SS ~2.5 ms)
 51k,R11,R_0805_2012Metric,C17737,1,JLCPCB SMT (Bottom),51k 1% 0805 (UNI-ROYAL 0805W8F5102T5E),Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)
 91k,R12,R_0805_2012Metric,C17866,1,JLCPCB SMT (Bottom),91k 1% 0805 (UNI-ROYAL 0805W8F9102T5E),Feedback atas LMR14020SDDA (91k/15k -> VOUT 5.30V -> ~4.98V setelah D7)
@@ -45,5 +45,6 @@ PC817SC (OK-IN),U4,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlig
 10k,"R3, R4",R_0805_2012Metric,C17414,2,JLCPCB SMT (Bottom),10k 1% 0805 (JLCPCB Basic),
 220k,R17,R_0805_2012Metric,C17519,1,JLCPCB SMT (Bottom),220k 1% 0805,Pembagi atas sensor voltase aki 12V (15V -> 1.96V ke GPIO1; hemat 2x arus bocor)
 33k,R18,R_0805_2012Metric,C17630,1,JLCPCB SMT (Bottom),33k 1% 0805,Pembagi bawah sensor voltase aki 12V (rasio 33/253 = 15/115 identik)
+BAT54S,D10,SOT-23,C37704,1,JLCPCB SMT (Bottom),"BAT54S (Dual Series Schottky 30V 200mA SOT-23, JLCPCB Basic)",Klem proteksi overvoltage/ESD pin ADC GPIO1 (<=3.55V saat lonjakan load-dump 29V)
 3k3,R6,R_0805_2012Metric,C294703,1,JLCPCB SMT (Bottom),3.3k 1% 0805 (UNI-ROYAL),
 M7 (1N4007),D5,D_SMA,C95872,1,JLCPCB SMT (Bottom),"M7 (1N4007 SMD SMA 1A 1000V, JLCPCB Basic)",Isolasi tegangan tinggi input starter stang GPIO0

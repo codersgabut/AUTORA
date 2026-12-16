@@ -407,8 +407,8 @@ def build_placed_board():
         dense_bot_passives = {
             "R1", "R2", "R3", "R4", "R5", "R6", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18",
             "R19", "R20", "R21", "R22",
-            "C2", "C2B", "C3A", "C3B", "C3C", "C4", "C5", "C6", "C8", "C9", "C10", "C11", "C12",
-            "D4", "D3", "D6", "D8", "D9", "SJ1", "Q2",
+            "C2", "C2B", "C3A", "C3B", "C3C", "C4", "C5", "C6", "C8", "C9", "C10", "C11", "C12", "C13",
+            "D4", "D3", "D6", "D8", "D9", "D10", "SJ1", "Q2",
         }
         if ref.startswith(("J_", "JP")) or ref in ("U1", "SW2", "RV1", "U2", "U6") or ref in dense_bot_passives:
             fp.Reference().SetVisible(False)
@@ -445,27 +445,28 @@ def build_placed_board():
             if ref in ("U3", "U4", "L1", "Q1"):
                 fp.Reference().SetPosition(pt(x, y))
             elif ref == "F1":
-                fp.Reference().SetPosition(pt(57.0, 3.2))
+                fp.Reference().SetPosition(pt(52.1, 3.0))
             elif ref == "D2":
-                fp.Reference().SetPosition(pt(57.0, 11.7))
+                fp.Reference().SetPosition(pt(52.1, 11.9))
             elif ref == "D1":
-                fp.Reference().SetPosition(pt(51.8, 25.3))
+                fp.Reference().SetPosition(pt(58.6, 11.4))
             elif ref == "D7":
-                fp.Reference().SetPosition(pt(53.5, 38.5))
+                fp.Reference().SetPosition(pt(47.4, 35.8))
 
-    # BLE/Wi-Fi antenna copper keepout at ESP32-C3 SuperMini bottom antenna edge (next to USB-C at y=40.2..43.5)
-    add_keepout(board, 23.5, 40.2, 33.5, 43.5)
+    # BLE/Wi-Fi 2.4GHz ceramic antenna copper keepout at ESP32-C3 SuperMini upper edge
+    # (U1 at 28.5, 31.2 rot=180 -> USB-C at bottom y=37.7..42.7; ceramic antenna at top y=19.9..24.2)
+    add_keepout(board, 23.0, 19.5, 34.0, 24.5)
 
     for ref, lbl, x, y in [
-        ("K4", "STANDAR", 13.9, 11.0),
-        ("K3", "REM", 26.55, 11.0),
-        ("K2", "START", 39.2, 11.0),
-        ("K1", "KONTAK", 51.85, 11.0),
+        ("K4", "STANDAR", 13.9, 5.2),
+        ("K3", "REM", 26.55, 5.2),
+        ("K2", "START", 39.2, 5.2),
+        ("K1", "KONTAK", 51.85, 5.2),
         ("K5", "JOK", 52.4, 24.4),
         ("K6", "BEEP", 52.4, 37.2),
     ]:
         add_silk(board, lbl, x, y, size=0.8, thick=0.15)
-    add_silk(board, "SARAMA SMARTKEY - BIKORA PRO V1.0 - 2026", 25.0, 18.0, size=0.70, thick=0.14)
+    add_silk(board, "AUTORA PRO V1.0 - ESP32-C3", 25.0, 17.5, size=0.80, thick=0.15)
 
     # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 (23.5..30 x 9 mm, berdiri tegak)
     rf_box = [(1.4, 8.2), (6.0, 8.2), (6.0, 37.4), (1.4, 37.4)]
@@ -475,30 +476,30 @@ def build_placed_board():
         seg = pcbnew.PCB_SHAPE(board)
         seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
         seg.SetLayer(pcbnew.F_SilkS)
-        seg.SetWidth(mm(0.14))
+        seg.SetWidth(mm(0.15))
         seg.SetStart(pt(x1, y1))
         seg.SetEnd(pt(x2, y2))
         board.Add(seg)
 
     for lbl, x, y in [
-        ("B+", 65.3, 9.0), ("GND", 69.25, 10.8),
-        ("KON", 65.3, 12.6), ("IGN", 69.25, 14.4),
-        ("STD1", 65.3, 16.2), ("STD2", 69.25, 18.0),
-        ("REM1", 65.3, 19.8), ("REM2", 69.25, 21.6),
-        ("STR1", 65.3, 23.4), ("STR2", 69.25, 25.2),
-        ("JOK", 65.3, 27.0), ("-SIR", 69.25, 28.8),
-        ("+SIR", 65.3, 30.6), ("BTN2", 69.25, 32.4),
-        ("BTN1", 65.3, 34.2),
+        ("B+", 61.3, 9.0), ("GND", 69.1, 10.8),
+        ("KON", 61.3, 12.6), ("IGN", 69.1, 14.4),
+        ("STD1", 61.3, 16.2), ("STD2", 69.1, 18.0),
+        ("REM1", 61.3, 19.8), ("REM2", 69.1, 21.6),
+        ("STR1", 61.3, 23.4), ("STR2", 69.1, 25.2),
+        ("JOK", 61.3, 27.0), ("-SIR", 69.1, 28.8),
+        ("+SIR", 61.3, 30.6), ("BTN2", 69.1, 32.4),
+        ("BTN1", 61.3, 34.2),
     ]:
-        add_silk(board, lbl, x, y, size=0.55, thick=0.12, rot=90, layer=pcbnew.F_SilkS)
+        add_silk(board, lbl, x, y, size=0.80, thick=0.15, rot=90, layer=pcbnew.F_SilkS)
 
-    add_silk(board, "-", 7.3, 19.0, size=0.65, thick=0.14)
-    add_silk(board, "DO", 7.3, 22.8, size=0.55, thick=0.12, rot=90)
-    add_silk(board, "+", 7.3, 26.62, size=0.65, thick=0.14)
-    add_silk(board, "RX500", 3.7, 33.0, size=0.68, thick=0.13, rot=90)
-    add_silk(board, "VIB", 10.5, 42.2, size=0.75, thick=0.14)
+    add_silk(board, "-", 7.5, 19.0, size=0.80, thick=0.15)
+    add_silk(board, "DO", 7.5, 22.8, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "+", 7.5, 26.62, size=0.80, thick=0.15)
+    add_silk(board, "RX500", 3.7, 33.0, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "VIB", 10.5, 42.2, size=0.80, thick=0.15)
     add_silk(board, "ESP32-C3\nBLE 5.0", 28.5, 29.5, size=0.80, thick=0.15)
-    add_silk(board, "SARAMA SMARTKEY\nBIKORA PRO V1.0 - 2026", 13.5, 6.8, size=0.70, thick=0.14, rot=0, layer=pcbnew.B_SilkS)
+    add_silk(board, "AUTORA PRO V1.0\nESP32-C3", 13.5, 6.8, size=0.80, thick=0.15, rot=0, layer=pcbnew.B_SilkS)
 
     overlaps = check_overlaps(board)
     board.Save(PCB_PATH)
@@ -583,11 +584,38 @@ def import_ses_direct(board, ses_path):
     print(f"Imported {ntracks} track segments and {nvias} vias from {ses_path}")
 
 
+def add_thermal_and_stitching_vias(board, gnd_net):
+    # 4x thermal/GND vias under U2 (LMR14020SDDA PowerPAD at 40.8, 29.2)
+    u2_thermal = [
+        (40.1, 28.5), (41.5, 28.5),
+        (40.1, 29.9), (41.5, 29.9),
+    ]
+    # Strategic GND stitching vias around D1, U2/C2, C1, U6, JP1, and board perimeter (avoiding antenna keepout y=19.5..24.5)
+    stitch = [
+        (58.6, 4.2), (56.0, 12.2), (46.5, 14.5),
+        (37.5, 24.5), (43.5, 32.0), (48.0, 32.0),
+        (58.0, 36.5), (58.0, 42.0), (35.0, 43.2),
+        (25.5, 43.2), (16.5, 43.2), (8.5, 35.5),
+        (8.5, 23.0), (8.5, 14.5), (18.5, 15.5),
+        (18.5, 3.2),
+    ]
+    for vx, vy in u2_thermal + stitch:
+        via = pcbnew.PCB_VIA(board)
+        via.SetPosition(pt(vx, vy))
+        via.SetViaType(pcbnew.VIATYPE_THROUGH)
+        via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+        via.SetWidth(mm(0.60))
+        via.SetDrill(mm(0.30))
+        via.SetNet(gnd_net)
+        board.Add(via)
+
+
 def finish_board(ses_path):
     board = pcbnew.LoadBoard(PCB_PATH)
     import_ses_direct(board, ses_path)
 
     gnd = board.FindNet("GND")
+    add_thermal_and_stitching_vias(board, gnd)
     add_gnd_zone(board, gnd, pcbnew.B_Cu, clearance=0.25)
     add_gnd_zone(board, gnd, pcbnew.F_Cu, clearance=0.25)
 

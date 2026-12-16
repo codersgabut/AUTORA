@@ -129,8 +129,8 @@ internal fun CockpitFloatingOverlayStack(
     val showLowBattery = uiState.lowBatteryAlertMessage != null
     val showWalkAway = uiState.walkAwayAlertMessage != null
     val showAlarmVibration = uiState.alarmVibrationAlert != null
-    val showAppUpdate = availableUpdate != null && !uiState.appUpdateBannerDismissed
-    val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.firmwareUpdateBannerDismissed
+    val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
+    val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured
 
     var lastAlarmAlert by remember { mutableStateOf("") }

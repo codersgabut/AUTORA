@@ -43,8 +43,8 @@ object GitHubReleaseChecker {
     const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/latest"
     private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases"
     private val RELEASE_REPOS = listOf(
-        "codersgabut-smartkey/autora",
         "codersgabut-smartkey/Bikora-Releases",
+        "codersgabut-smartkey/autora",
         "codersgabut-smartkey/motor",
         "codersgabut/Bikora-Releases"
     )
@@ -77,9 +77,18 @@ object GitHubReleaseChecker {
             val foundReleases = mutableListOf<GitHubReleaseInfo>()
             var lastError: ReleaseCheckResult.Error? = null
 
-            for (ownerRepo in RELEASE_REPOS) {
+            for ((index, ownerRepo) in RELEASE_REPOS.withIndex()) {
                 when (val outcome = fetchLatestFromRepo(ownerRepo, currentVersionName)) {
-                    is ApiFetchOutcome.Found -> foundReleases += outcome.release
+                    is ApiFetchOutcome.Found -> {
+                        foundReleases += outcome.release
+                        // Short-circuit bila mirror publik utama sudah mengembalikan rilis lengkap (APK + manifest firmware)
+                        if (index == 0 &&
+                            !outcome.release.apkDownloadUrl.isNullOrBlank() &&
+                            outcome.release.firmwareVersions.isNotEmpty()
+                        ) {
+                            break
+                        }
+                    }
                     is ApiFetchOutcome.Failed -> if (lastError == null) lastError = outcome.error
                 }
             }

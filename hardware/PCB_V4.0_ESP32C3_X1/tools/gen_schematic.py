@@ -173,10 +173,10 @@ def main():
     text("3. INPUT SMD BOTTOM: OK-IN (GPIO3), STARTER (GPIO0), ADC AKI 12V (GPIO1), RF433 (GPIO10), GETAR SW-420 HORIZONTAL / LMV358AIDR (GPIO4)", 88.9, 88.9, 1.6)
     text("4. DRIVER SMD BOTTOM: ULN2003ADR LANGSUNG ACTIVE-HIGH (GPIO5,6,7,20,21)", 165.1, 106.68, 1.7)
     text("5. 6x RELAY HKE CMA51H (TOP) | B_PLUS INTERNAL KE COM K1/K5/K6", 248.92, 27.94, 1.9)
-    text("Box Hitam X1 (70x45mm) BIKORA PRO V1.0 ESP32-C3: Drop-in Kabel Motor + Buck Ultra-Hemat LMR14020SDDA (DB2SP)", 248.92, 33.02, 1.45)
+    text("Box Hitam X1 (70x45mm) AUTORA PRO V1.0 ESP32-C3: Drop-in Kabel Motor + Buck Ultra-Hemat LMR14020SDDA (DB2SP)", 248.92, 33.02, 1.45)
 
-    title = (f'  (title_block\n    (title "{SCH_TITLE} {REVISION}")\n    (date "2026-12-14")\n'
-             f'    (rev "{REVISION}")\n    (company "codersgabut / Bikora")\n'
+    title = (f'  (title_block\n    (title "{SCH_TITLE} {REVISION}")\n    (date "2026-12-16")\n'
+             f'    (rev "{REVISION}")\n    (company "codersgabut / Autora")\n'
              f'    (comment 1 "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420 Horizontal / LMV358AIDR + ADC Aki 12V")\n'
              f'    (comment 2 "Firmware: Sarama_SmartKey_ESP32C3 v4.0 (Komponen Shopee/Tokopedia & JLCPCB PCBA Ready)")\n  )\n')
     out = [f'(kicad_sch (version 20230121) (generator eeschema)\n  (uuid {root_uuid})\n  (paper "A3")\n',

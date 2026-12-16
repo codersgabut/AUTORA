@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.7"
+#define FIRMWARE_VERSION         "3.0.8"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -57,14 +57,14 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_KONTAK_FISIK         3    // GPIO3  <- OK-IN PC817SC + pull-down 10k (OFF=LOW, ON=HIGH)
 #define ENABLE_KONTAK_FISIK_D2   true
 #define KONTAK_FISIK_ACTIVE_LOW  false
-#define PIN_VIBRATION_SENSOR     4    // GPIO4  <- U6 LM393DR + R15 10k pull-up (SW-420 on-board: diam=LOW, getar=HIGH)
+#define PIN_VIBRATION_SENSOR     4    // GPIO4  <- U6 LMV358AIDR push-pull (SW-420 on-board: diam=LOW, getar=HIGH)
 #define ENABLE_VIBRATION_SENSOR_D0  true
 #define VIBRATION_SENSOR_ACTIVE_LOW false
 
 #define PIN_STARTER_FISIK        0    // GPIO0 (ADC1_CH0, 12-bit 0..4095) <- D5 M7 + pull-up 10k ke 3V3 + 100nF
-#define PIN_BATTERY_ADC          1    // GPIO1 (ADC1_CH1, 12-bit) <- Pembagi tegangan aki 100k / 15k + 100nF
-const float BATTERY_DIVIDER_RATIO    = (100.0f + 15.0f) / 15.0f; // 7.6667x (15V aki -> 1.96V ADC)
-const float BATTERY_DIODE_DROP_V     = 0.30f;                    // Kompensasi jatuh tegangan Schottky D2 SS34
+#define PIN_BATTERY_ADC          1    // GPIO1 (ADC1_CH1, 12-bit) <- Pembagi tegangan aki R17 220k / R18 33k + C12 100nF + D10 BAT54S
+const float BATTERY_DIVIDER_RATIO    = (220.0f + 33.0f) / 33.0f; // 7.6667x identik 100k/15k (15V aki -> 1.96V ADC)
+const float BATTERY_DIODE_DROP_V     = 0.48f;                    // Kompensasi jatuh tegangan Schottky 100V D2 SS310
 const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok -> mesin pasti hidup
 const float BATTERY_LOW_WARN_V       = 11.60f;                   // Ambang aki lemah saat parkir -> proteksi hemat aki
 const unsigned long BATTERY_LOW_HOLD_MS = 15000UL;               // Tahan 15 dtk di bawah 11.6V agar tidak salah picu saat crank
