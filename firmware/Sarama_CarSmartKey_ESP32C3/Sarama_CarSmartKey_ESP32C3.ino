@@ -275,6 +275,7 @@ void loop() {
           for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
             wsClientAuthed[i] = false;
             wsClientNonce[i][0] = '\0';
+            wsClientConnectedMs[i] = 0;
           }
           webSocket.close();
           WiFi.disconnect(false);

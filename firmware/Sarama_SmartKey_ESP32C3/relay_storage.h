@@ -493,16 +493,26 @@ void updateBeepTimer(unsigned long now) {
   }
 }
 
-inline void stopWebSocketService() {
-  if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-  }
+inline void resetWsClientSlot(uint8_t idx) {
+  if (idx >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
+  wsClientVerified[idx] = false;
+  wsClientSessionAuthed[idx] = false;
+  wsClientNonce[idx][0] = '\0';
+  wsClientConnectedMs[idx] = 0;
+}
+
+inline void resetAllWsClientSlots() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-    wsClientVerified[i] = false;
-    wsClientSessionAuthed[i] = false;
-    wsClientNonce[i][0] = '\0';
-    wsClientConnectedMs[i] = 0;
+    resetWsClientSlot(i);
+  }
+}
+
+inline void stopWebSocketService() {
+  bool wasRunning = wsServerRunning;
+  wsServerRunning = false;
+  resetAllWsClientSlots();
+  if (wasRunning) {
+    webSocket.close();
   }
 }
 

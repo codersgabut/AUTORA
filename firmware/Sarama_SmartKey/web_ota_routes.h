@@ -237,14 +237,7 @@ static void pauseNetworkServicesForOta() {
   otaPausedMdns = mdnsRunning;
   otaPausedUdp  = udpDiscoveryRunning;
   if (wsServerRunning) {
-    webSocket.close();
-    wsServerRunning = false;
-    for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-      wsClientVerified[i]      = false;
-      wsClientSessionAuthed[i] = false;
-      wsClientNonce[i][0]      = '\0';
-      wsClientConnectedMs[i]   = 0;
-    }
+    stopWebSocketService();
   }
   if (mdnsRunning) {
     MDNS.end();
