@@ -502,9 +502,17 @@ void aksiLepasStarter() {
   manualCrankActive = false;
   setRelayPin(PIN_STARTER, false);
   if (startState == START_CRANKING) {
-    mesinHidup = true;
-    startState = START_WAIT_AC;
-    startTimer = millis();
+    if (engineDetectedByVolt || cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+      mesinHidup = true;
+      startState = START_WAIT_AC;
+      startTimer = millis();
+    } else {
+      mesinHidup = false;
+      startState = START_IDLE;
+      if (kontakAcc) {
+        setRelayPin(PIN_ACC, true);
+      }
+    }
   }
   broadcastStatusAll();
 }
