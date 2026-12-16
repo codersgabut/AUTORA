@@ -271,6 +271,11 @@ void loop() {
         } else if (elapsedSince(now, battLowSinceMs) >= 30000UL) {
           wifiCutoffByLowBatt = true;
           wifiModemSleepActive = false;
+          for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+            wsClientAuthed[i] = false;
+            wsClientNonce[i][0] = '\0';
+          }
+          webSocket.close();
           WiFi.disconnect(false);
           WiFi.mode(WIFI_OFF);
           Serial.println(F("[POWER] Aki kritis <11.4V (30 dtk) -> WiFi STA dimatikan sementara (BLE & RF tetap aktif)."));
