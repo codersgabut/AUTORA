@@ -84,7 +84,12 @@ object GitHubReleaseChecker {
             }
 
             val release = foundReleases.reduceOrNull { best, candidate ->
-                if (isNewerVersion(candidate.normalizedVersion, best.normalizedVersion)) candidate else best
+                when {
+                    isNewerVersion(candidate.normalizedVersion, best.normalizedVersion) -> candidate
+                    isNewerVersion(best.normalizedVersion, candidate.normalizedVersion) -> best
+                    hasNewerFirmwareThan(candidate, best) -> candidate
+                    else -> best
+                }
             } ?: return@withContext (lastError ?: ReleaseCheckResult.Error(
                 "Belum ada pembaruan yang tersedia saat ini."
             ))
@@ -257,13 +262,38 @@ object GitHubReleaseChecker {
                     ?: return@use ApiFetchOutcome.Failed(
                         ReleaseCheckResult.Error("Data pembaruan tidak dapat dibaca. Coba lagi nanti.")
                     )
-                ApiFetchOutcome.Found(release)
+                val releasesBaseUrl = "https://github.com/$ownerRepo/releases"
+                val manifestVersions = fetchFirmwareVersionsManifest(releasesBaseUrl, release.tagName, currentVersionName)
+                val enrichedRelease = if (manifestVersions.isNotEmpty()) {
+                    release.copy(firmwareVersions = release.firmwareVersions + manifestVersions)
+                } else {
+                    release
+                }
+                ApiFetchOutcome.Found(enrichedRelease)
             }
         }.getOrElse {
             ApiFetchOutcome.Failed(
                 ReleaseCheckResult.Error("Gagal memeriksa pembaruan. Pastikan koneksi internet aktif.")
             )
         }
+    }
+
+    internal fun hasNewerFirmwareThan(candidate: GitHubReleaseInfo, best: GitHubReleaseInfo): Boolean {
+        var candidateNewer = false
+        var bestNewer = false
+        for (variant in FirmwareHardwareVariant.entries) {
+            val cVer = candidate.firmwareVersions[variant]?.takeIf { it.isNotBlank() }
+            val bVer = best.firmwareVersions[variant]?.takeIf { it.isNotBlank() }
+            if (cVer != null && bVer == null) {
+                candidateNewer = true
+            } else if (cVer == null && bVer != null) {
+                bestNewer = true
+            } else if (cVer != null && bVer != null) {
+                if (isNewerVersion(cVer, bVer)) candidateNewer = true
+                if (isNewerVersion(bVer, cVer)) bestNewer = true
+            }
+        }
+        return candidateNewer && !bestNewer
     }
 
     internal fun extractTagFromReleaseRedirect(locationHeader: String): String? {

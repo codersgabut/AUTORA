@@ -1729,18 +1729,22 @@ class WifiMotorViewModel(
                     } == true
                     transientState.update {
                         val isNewTag = it.availableAppUpdate?.tagName != res.release.tagName
+                        val fwVersionsChanged = it.latestOnlineRelease?.firmwareVersions != res.release.firmwareVersions
                         it.copy(
                             latestOnlineRelease = res.release,
                             availableAppUpdate = if (hasTrustedApk) res.release else it.availableAppUpdate,
-                            appUpdateBannerDismissed = if (hasTrustedApk && isNewTag) false else it.appUpdateBannerDismissed
+                            appUpdateBannerDismissed = if (hasTrustedApk && isNewTag) false else it.appUpdateBannerDismissed,
+                            firmwareUpdateBannerDismissed = if (fwVersionsChanged) false else it.firmwareUpdateBannerDismissed
                         )
                     }
                 }
                 is com.sarama.motor.network.ReleaseCheckResult.UpToDate -> {
                     transientState.update {
+                        val fwVersionsChanged = it.latestOnlineRelease?.firmwareVersions != res.release.firmwareVersions
                         it.copy(
                             latestOnlineRelease = res.release,
-                            availableAppUpdate = null
+                            availableAppUpdate = null,
+                            firmwareUpdateBannerDismissed = if (fwVersionsChanged) false else it.firmwareUpdateBannerDismissed
                         )
                     }
                 }
