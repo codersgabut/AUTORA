@@ -1335,16 +1335,14 @@ private fun GloveActionTilesSection(
                     }
                 } else {
                     val isLocked = uiState.lockModeAman
-                    val amanInteraction = remember { MutableInteractionSource() }
-                    val amanPressed by amanInteraction.collectIsPressedAsState()
-                    val amanScale by animateFloatAsState(
-                        targetValue = if (isModuleConnected && amanPressed) 0.96f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessHigh
-                        ),
-                        label = "glove_aman_scale"
-                    )
+                    var showAmanHoldTip by remember { mutableStateOf(false) }
+                    LaunchedEffect(showAmanHoldTip) {
+                        if (showAmanHoldTip) {
+                            kotlinx.coroutines.delay(2200L)
+                            showAmanHoldTip = false
+                        }
+                    }
+                    val requireHoldForAman = isModuleConnected && uiState.ignitionOn && !isLocked
                     val normalInteraction = remember { MutableInteractionSource() }
                     val normalPressed by normalInteraction.collectIsPressedAsState()
                     val normalScale by animateFloatAsState(
@@ -1358,7 +1356,11 @@ private fun GloveActionTilesSection(
                     val lockFill = MaterialTheme.colorScheme.error
                     val lockInk = if (lockFill.luminance() > 0.44f) Color(0xFF1A0608) else Color.White
                     val gloveAmanBg by animateColorAsState(
-                        targetValue = if (isModuleConnected && isLocked) lockFill else MaterialTheme.colorScheme.surfaceContainerLow,
+                        targetValue = when {
+                            showAmanHoldTip -> lockFill
+                            isModuleConnected && isLocked -> lockFill
+                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                        },
                         animationSpec = tween(110),
                         label = "glove_aman_bg"
                     )
@@ -1375,25 +1377,26 @@ private fun GloveActionTilesSection(
                             .fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
+                        HoldToConfirmCard(
+                            requireHold = requireHoldForAman,
+                            onConfirm = { onExecuteAction(MotorAction.MODE_AMAN) },
+                            isHardwareReady = isModuleConnected,
+                            onShortTapHint = { showAmanHoldTip = true },
+                            containerColor = gloveAmanBg,
+                            borderColor = if (highContrastSunMode) {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            } else {
+                                Color.Transparent
+                            },
+                            borderWidth = if (highContrastSunMode) 0.5.dp else 0.dp,
+                            progressColor = lockFill,
                             shape = MaterialTheme.shapes.extraLarge,
-                            color = gloveAmanBg,
-                            shadowElevation = if (isModuleConnected && isLocked) 6.dp else 0.dp,
-                            border = if (highContrastSunMode) {
-                                BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                            } else null,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .scale(amanScale)
-                                .clip(MaterialTheme.shapes.extraLarge)
-                                .clickable(
-                                    interactionSource = amanInteraction,
-                                    indication = if (isModuleConnected) ripple() else null,
-                                    onClick = { onExecuteAction(MotorAction.MODE_AMAN) }
-                                )
-                                .testTag("glove_btn_mode_aman")
-                        ) {
+                                .testTag("glove_btn_mode_aman_tile")
+                        ) { isHolding, _ ->
+                            val isActiveVisual = (isModuleConnected && isLocked) || showAmanHoldTip || isHolding
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1404,22 +1407,33 @@ private fun GloveActionTilesSection(
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = "Aktifkan Mode Aman",
-                                    tint = if (isModuleConnected && isLocked) lockInk else MaterialTheme.colorScheme.error,
+                                    tint = if (isActiveVisual) lockInk else MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(28.dp)
                                 )
                                 Column(verticalArrangement = Arrangement.Center) {
                                     Text(
-                                        text = "MODE AMAN",
+                                        text = when {
+                                            isHolding -> "MENGUNCI..."
+                                            showAmanHoldTip -> "TAHAN 1 DETIK"
+                                            else -> "MODE AMAN"
+                                        },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isModuleConnected && isLocked) lockInk else MaterialTheme.colorScheme.onSurface,
+                                        color = if (isActiveVisual) lockInk else MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (!isModuleConnected) "Perangkat terputus" else if (isLocked) "Aktif • Kunci fisik mati" else "Kunci fisik & motor",
+                                        text = when {
+                                            !isModuleConnected -> "Perangkat terputus"
+                                            isHolding -> "Tahan hingga penuh"
+                                            showAmanHoldTip -> "Tahan 1 dtk saat kontak ON"
+                                            isLocked -> "Aktif • Kunci fisik mati"
+                                            requireHoldForAman -> "Tahan 1 dtk untuk kunci"
+                                            else -> "Kunci fisik & motor"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isModuleConnected && isLocked) lockInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (isActiveVisual) lockInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
