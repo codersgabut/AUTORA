@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.6"
+#define FIRMWARE_VERSION         "3.0.7"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -59,16 +59,16 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_STARTER_FISIK        A0   // ADC    -> D1 + 103B (10k pull-up ELCO+) -> Tombol Starter Fisik kabel kuning (Diam >900, Ditekan <350)
 
 // --- Parameter Timing & Keamanan Yamaha NMAX 155 (ms) ---
-const unsigned long WIFI_RECONNECT_MS          = 15000UL;     // Timeout handshake WPA2+DHCP Hotspot HP (0..5 mnt terputus)
-const unsigned long WIFI_RECONNECT_MED_MS      = 30000UL;     // Backoff parkir sedang (5..20 mnt terputus -> hemat aki motor)
-const unsigned long WIFI_RECONNECT_SLOW_MS     = 60000UL;     // Backoff parkir lama (>20 mnt terputus -> hemat aki motor)
-const unsigned long WIFI_BACKOFF_MED_AFTER_MS  = 300000UL;    // Mulai backoff sedang & modem-sleep setelah 5 menit parkir terputus
+const unsigned long WIFI_RECONNECT_MS          = 8000UL;      // Interval retry cepat saat baru terputus (0..5 mnt)
+const unsigned long WIFI_RECONNECT_MED_MS      = 12000UL;     // Interval retry sedang (5..20 mnt terputus)
+const unsigned long WIFI_RECONNECT_SLOW_MS     = 15000UL;     // Interval retry parkir lama (>20 mnt -> sempat 2x coba dalam jendela bangun)
+const unsigned long WIFI_BACKOFF_MED_AFTER_MS  = 300000UL;    // Mulai backoff sedang setelah 5 menit parkir terputus
 const unsigned long WIFI_BACKOFF_SLOW_AFTER_MS = 1200000UL;   // Mulai backoff lambat setelah 20 menit parkir terputus
 const unsigned long HOTSPOT_LOSS_WARN_START_MS = 6000UL;      // Detik ke-6..10 saat kontak ON -> buzzer peringatan cepat
 const unsigned long HOTSPOT_LOSS_WARN_BLINK_MS = 140UL;       // Kedip cepat (140ms ON / 140ms OFF) 4 detik terakhir sebelum auto-lock
 const unsigned long HOTSPOT_LOSS_TIMEOUT_MS    = 10000UL;     // 10 dtk hotspot putus -> motor mati & Mode Aman
 const unsigned long IDLE_SLEEP_TIMEOUT_MS      = 43200000UL;  // 12 jam idle -> otomatis kunci Mode Aman & masuk Mode Hemat Aki
-const unsigned long WIFI_PS_START_AFTER_MS     = 300000UL;    // Mulai siklus radio forceSleep setelah 5 menit parkir tanpa Hotspot
+const unsigned long WIFI_PS_START_AFTER_MS     = 900000UL;    // Mulai siklus radio forceSleep setelah 15 menit parkir tanpa Hotspot (parkir sebentar tetap instan)
 const unsigned long WIFI_PS_MED_AFTER_MS       = 1800000UL;   // Interval tidur sedang (25 dtk) setelah 30 menit terputus
 const unsigned long WIFI_PS_LONG_AFTER_MS      = 7200000UL;   // Interval tidur panjang (45 dtk) setelah 2 jam terputus
 const unsigned long WIFI_PS_WAKE_WINDOW_MS     = 18000UL;     // Jendela bangun 18 dtk agar handshake WPA2 + DHCP Hotspot HP tuntas stabil

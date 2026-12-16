@@ -89,6 +89,7 @@ void beginWifiFastOrFull() {
   } else {
     WiFi.begin(activeWifiSsid(), activeWifiPass());
   }
+  WiFi.setAutoReconnect(true);
 }
 
 void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
@@ -141,13 +142,13 @@ void startWifiServices() {
   psCycleMs = now;
   wifiConnectedSinceMs = 0;
   fastReconnectTried = false;
+  wifiReconnectFailStreak = 0;
   WiFi.forceSleepWake();
-  delay(20);
+  delay(30);
   WiFi.persistent(false);
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
-  WiFi.disconnect(false);
-  delay(50);
+  delay(30);
   applyStableWifiRadioConfig();
   WiFi.setSleepMode(WIFI_NONE_SLEEP);
   WiFi.hostname(buildDeviceHostname());
@@ -289,10 +290,11 @@ void updateWifiStation(unsigned long now) {
     }
 
     if (!wifiWasConnected) {
-      wifiWasConnected     = true;
-      hotspotEverConnected = true;
-      wifiConnectedSinceMs = now;
-      fastReconnectTried   = false;
+      wifiWasConnected        = true;
+      hotspotEverConnected    = true;
+      wifiConnectedSinceMs    = now;
+      fastReconnectTried      = false;
+      wifiReconnectFailStreak = 0;
       const uint8_t* bssidPtr = WiFi.BSSID();
       int32_t ch = WiFi.channel();
       if (bssidPtr != nullptr && ch > 0) {
@@ -306,6 +308,8 @@ void updateWifiStation(unsigned long now) {
       }
       Serial.print(F("[WiFi] Terhubung! IP: "));
       Serial.println(WiFi.localIP());
+      stopWebSocketService();
+      startWebSocketService();
       startMdnsService();
       startUdpDiscoveryService();
       autoRssiInit = false;
@@ -422,14 +426,16 @@ void updateWifiStation(unsigned long now) {
     if (busy || idleMs < WIFI_PS_START_AFTER_MS) {
       if (psRadioAsleep) {
         WiFi.forceSleepWake();
-        delay(20);
+        delay(30);
         WiFi.persistent(false);
         WiFi.mode(WIFI_STA);
+        delay(30);
         applyStableWifiRadioConfig();
         WiFi.setSleepMode(WIFI_NONE_SLEEP);
         WiFi.setAutoReconnect(true);
         wifiModemSleepActive = false;
         psRadioAsleep = false;
+        wifiReconnectFailStreak = 0;
         forceReconnectNow = true;
       }
       psCycleMs = now;
@@ -440,14 +446,16 @@ void updateWifiStation(unsigned long now) {
       if (psRadioAsleep) {
         if (elapsedSince(now, psCycleMs) >= sleepMs) {
           WiFi.forceSleepWake();
-          delay(20);
+          delay(30);
           WiFi.persistent(false);
           WiFi.mode(WIFI_STA);
+          delay(30);
           applyStableWifiRadioConfig();
           WiFi.setSleepMode(WIFI_NONE_SLEEP);
           WiFi.setAutoReconnect(true);
           wifiModemSleepActive = false;
           psRadioAsleep = false;
+          wifiReconnectFailStreak = 0;
           psCycleMs = now;
           forceReconnectNow = true;
         } else {
@@ -456,7 +464,6 @@ void updateWifiStation(unsigned long now) {
       } else if (psCycleMs == 0) {
         psCycleMs = now;
       } else if (elapsedSince(now, psCycleMs) >= WIFI_PS_WAKE_WINDOW_MS) {
-        WiFi.disconnect(false);
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
         delay(1);
@@ -487,14 +494,12 @@ void updateWifiStation(unsigned long now) {
   bool fastFallbackDue = fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
   if (fastFallbackDue) {
     // Cache BSSID/channel tidak merespons dalam 4 dtk (Hotspot HP pindah channel / acak MAC):
-    // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama.
+    // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama tanpa mematikan autoReconnect.
     clearCachedWifiBssid();
     lastWifiAttemptMs = now;
-    WiFi.disconnect(false);
-    delay(40);
-    applyStableWifiRadioConfig();
     WiFi.hostname(buildDeviceHostname());
     WiFi.begin(activeWifiSsid(), activeWifiPass());
+    WiFi.setAutoReconnect(true);
     return;
   }
 
@@ -504,11 +509,22 @@ void updateWifiStation(unsigned long now) {
     }
     if (forceReconnectNow) {
       fastReconnectTried = false; // Baru bangun dari siklus sleep -> coba fast BSSID/channel dulu jika cache valid
+    } else if (wifiReconnectFailStreak < 10) {
+      wifiReconnectFailStreak++;
     }
     lastWifiAttemptMs = now;
-    WiFi.disconnect(false);
-    delay(40);
-    applyStableWifiRadioConfig();
+    if (!forceReconnectNow && wifiReconnectFailStreak >= 3) {
+      // Self-recovery bersih bila stack STA ESP8266 macet setelah putus jaringan
+      wifiReconnectFailStreak = 0;
+      clearCachedWifiBssid();
+      WiFi.mode(WIFI_OFF);
+      delay(50);
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      delay(30);
+      applyStableWifiRadioConfig();
+      WiFi.setSleepMode(WIFI_NONE_SLEEP);
+    }
     WiFi.hostname(buildDeviceHostname());
     beginWifiFastOrFull();
   }

@@ -74,6 +74,7 @@ bool hasCachedWifiBssid         = false;
 uint8_t cachedWifiBssid[6]      = {0};
 int32_t cachedWifiChannel       = 0;
 bool fastReconnectTried         = false;
+uint8_t wifiReconnectFailStreak = 0;
 bool hotspotCountdownWarnActive = false;
 bool hotspotWarnPulse           = false;
 bool failSafeTriggered          = false;
