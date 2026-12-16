@@ -55,12 +55,13 @@ void loadConfig() {
     cfg.rfBuka        = DEFAULT_RF_BUKA;
     cfg.rfMesin       = DEFAULT_RF_MESIN;
     cfg.rfModeAman    = DEFAULT_RF_MODE_AMAN;
-    cfg.aux1Mode       = 2;     // Permanen OEM: Pulsa 1.5 dtk (Tutup Kaca / Window UP)
-    cfg.aux1Trigger    = 1;     // Permanen OEM: Otomatis saat Kunci Pintu (LOCK)
-    cfg.aux1BlockIgnOn = true;  // Aman OEM: blokir saat kontak ON
-    cfg.aux2Mode       = 2;     // Permanen OEM: Pulsa 1.5 dtk (Buka Kaca / Window DOWN)
-    cfg.aux2Trigger    = 0;     // Permanen OEM: Manual saja (aman saat hujan)
-    cfg.aux2BlockIgnOn = true;  // Aman OEM: blokir saat kontak ON & Mode Aman
+    // Field legacy EEPROM dipertahankan demi kompatibilitas struct (GPIO20=IMMO_CUT, GPIO21=IGN_SENSE)
+    cfg.aux1Mode       = 2;
+    cfg.aux1Trigger    = 1;
+    cfg.aux1BlockIgnOn = true;
+    cfg.aux2Mode       = 2;
+    cfg.aux2Trigger    = 0;
+    cfg.aux2BlockIgnOn = true;
     antiBegalAktif     = true;
     eepromDirty        = true;
     flushConfigNow();

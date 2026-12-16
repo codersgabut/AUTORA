@@ -452,7 +452,7 @@ internal fun CarMetallicStarterDial(
 }
 
 // ============================================================================
-// SHARED CAR PRO CARDS (HAZARD, SIRINE, AUX1, AUX2, SENSOR DEKAT)
+// SHARED CAR PRO CARDS (HAZARD, SIRINE, IMMO, SENSOR DEKAT)
 // ============================================================================
 
 @Composable
@@ -552,7 +552,7 @@ internal fun CarPanelTile(
  * Grid Aksi Harian Cepat Khusus Mobil (PCB V4.3 X3 — Opsi A, 0 duplikasi, tetap 1 layar):
  * Dial Tengah: STARTER / MATIKAN (khusus mesin)
  * Baris 1 (Saklar Kunci): ACC | KONTAK ON
- * Baris 2 (Aksi Cepat):   TUTUP KACA | BUKA KACA | PEMANASAN
+ * Baris 2 (Aksi Cepat):   PEMANASAN | HAZARD | ALARM REM
  * Baris 3 (Keamanan):     MODE AMAN | SIRINE | LAINNYA (Menu Tersembunyi)
  */
 @Composable

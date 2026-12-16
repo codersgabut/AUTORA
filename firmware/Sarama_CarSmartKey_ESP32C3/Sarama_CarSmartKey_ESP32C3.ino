@@ -2,9 +2,9 @@
  * ============================================================================
  *  Sarama_CarSmartKey_ESP32C3 Firmware V4.3 (BIKORA CAR PRO V4.3 X3)
  *  MCU : ESP32-C3 SuperMini (BLE 5.0 + Wi-Fi + WebSocket + HTTP + RF 433MHz)
- *  PCB : hardware/PCB_V4.3_CarSmartKey_X3 (8x Relay via 74HC595+ULN2803 + 2x AUX + VBAT)
+ *  PCB : hardware/PCB_V4.3_CarSmartKey_X3 (8x Relay via 74HC595+ULN2803 + IMMO_CUT/IGN_SENSE + VBAT)
  *        K1 ON/IG1, K2 ACC, K3 START, K4 UNLOCK, K5 LOCK, K6 SIRINE, K7 SEIN, K8 IG2/AC
- *        AUX1 (GPIO20), AUX2 (GPIO21), VBAT (GPIO0), BTN (GPIO1), REM (GPIO3),
+ *        IMMO_CUT (GPIO20), IGN_SENSE (GPIO21), VBAT (GPIO0), BTN (GPIO1), REM (GPIO3),
  *        PINTU (GPIO4), HBK (GPIO5), SW-420 (GPIO6), SW1 RESET (GPIO9), RF (GPIO10)
  *  BOARD: esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
  * ============================================================================

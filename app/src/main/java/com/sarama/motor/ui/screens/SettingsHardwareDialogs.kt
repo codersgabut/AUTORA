@@ -225,7 +225,7 @@ internal fun RfRemotePairingDialog(
                             slotNumber = 1,
                             title = if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)",
                             subtitle = if (isCarMode) {
-                                "Kunci pintu, tutup kaca & aktifkan Mode Aman"
+                                "Kunci pintu & aktifkan Mode Aman"
                             } else {
                                 "1x = Kunci Aman • 2x cepat = Anti-Begal\nTahan 2–3 dtk = Hemat Daya"
                             },

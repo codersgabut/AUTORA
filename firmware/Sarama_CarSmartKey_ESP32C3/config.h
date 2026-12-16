@@ -41,7 +41,7 @@ static const char*    UDP_DISCOVERY_MAGIC = "SARAMA_CAR_DISCOVER_V1";
 
 // ============================================================================
 // 2. PEMETAAN PIN HARDWARE PCB BIKORA CAR PRO V4.3 BOX X3 (ESP32-C3 SUPERMINI)
-//    8x Relay via 74HC595 + ULN2803A, 2x AUX MOSFET, VBAT ADC, 0 Shared Pin
+//    8x Relay via 74HC595 + ULN2803A, IMMO_CUT + IGN_SENSE (True Immobilizer), VBAT ADC, 0 Shared Pin
 // ============================================================================
 // 74HC595 Shift Register -> ULN2803A -> 8x Relay CMA51H-S-DC12V-C (15A)
 static const uint8_t PIN_SR_DATA   = 2;   // GPIO2  -> 74HC595 DS   (10k pull-up, strapping HIGH)
