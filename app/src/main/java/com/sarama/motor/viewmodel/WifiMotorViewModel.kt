@@ -644,6 +644,9 @@ class WifiMotorViewModel(
         )
     }
 
+    @Volatile
+    private var starterPressAttempted: Boolean = false
+
     fun onStarterPressDown() {
         val current = transientState.value
         if (current.isStarterPressed || directStartInFlight) return
@@ -682,10 +685,11 @@ class WifiMotorViewModel(
         starterRestartHoldJob?.cancel()
         starterRestartHoldJob = null
         starterMaxCrankSafetyJob?.cancel()
+        starterPressAttempted = true
         transientState.update { it.copy(isStarterPressed = true) }
         starterMaxCrankSafetyJob = viewModelScope.launch {
             delay(6_000L)
-            if (transientState.value.isStarterPressed) {
+            if (transientState.value.isStarterPressed || starterPressAttempted) {
                 onStarterRelease()
             }
         }
@@ -693,8 +697,8 @@ class WifiMotorViewModel(
             action = MotorAction.STARTER_PRESS,
             onFinished = { ok ->
                 if (!ok) {
-                    starterMaxCrankSafetyJob?.cancel()
-                    starterMaxCrankSafetyJob = null
+                    // Jangan matikan starterPressAttempted saat ACK timeout agar onStarterRelease()
+                    // tetap mengirim STARTER_RELEASE bila relay fisik sempat tertarik saat tegangan crank drop.
                     transientState.update { it.copy(isStarterPressed = false) }
                 }
             }
@@ -706,7 +710,9 @@ class WifiMotorViewModel(
         starterRestartHoldJob = null
         starterMaxCrankSafetyJob?.cancel()
         starterMaxCrankSafetyJob = null
-        if (!transientState.value.isStarterPressed) return
+        val wasHeldOrAttempted = transientState.value.isStarterPressed || starterPressAttempted
+        starterPressAttempted = false
+        if (!wasHeldOrAttempted) return
         transientState.update { it.copy(isStarterPressed = false) }
         executeAction(MotorAction.STARTER_RELEASE)
     }

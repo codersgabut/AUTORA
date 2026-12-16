@@ -250,6 +250,7 @@ internal class WifiMotorCommandRunner(
     private val persistDetectedHandshake: suspend (EspHandshakeConfig) -> Unit
 ) {
     private val moduleCommandMutex = Mutex()
+    private val starterCommandMutex = Mutex()
 
     private val directStartInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -514,10 +515,11 @@ internal class WifiMotorCommandRunner(
             return result
         }
 
-        return if (isEmergencySafetyAction) {
-            runCommandBody()
-        } else {
-            moduleCommandMutex.withLock { runCommandBody() }
+        return when {
+            action == MotorAction.STARTER_PRESS || action == MotorAction.STARTER_RELEASE ->
+                starterCommandMutex.withLock { runCommandBody() }
+            isEmergencySafetyAction -> runCommandBody()
+            else -> moduleCommandMutex.withLock { runCommandBody() }
         }
     }
 
