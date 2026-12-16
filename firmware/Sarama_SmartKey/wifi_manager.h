@@ -595,7 +595,7 @@ void updateWifiStation(unsigned long now) {
     wifiModemSleepActive = false;
   }
 
-  bool fastFallbackDue = fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
+  bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
   if (fastFallbackDue) {
     // Cache BSSID/channel tidak merespons dalam 4 dtk (Hotspot HP pindah channel / acak MAC):
     // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama tanpa mematikan autoReconnect.
