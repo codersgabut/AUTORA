@@ -1681,27 +1681,58 @@ class WifiMotorViewModel(
             )
             when (res) {
                 is com.sarama.autora.network.ReleaseCheckResult.UpdateAvailable -> {
-                    val hasTrustedApk = res.release.apkDownloadUrl?.let {
+                    val isStrictlyNewerApp = com.sarama.autora.network.GitHubReleaseChecker.isNewerVersion(
+                        res.release.normalizedVersion,
+                        com.sarama.autora.BuildConfig.VERSION_NAME
+                    )
+                    val hasTrustedApk = isStrictlyNewerApp && res.release.apkDownloadUrl?.let {
                         com.sarama.autora.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(it)
                     } == true
                     transientState.update {
                         val isNewTag = it.availableAppUpdate?.tagName != res.release.tagName
-                        val fwVersionsChanged = it.latestOnlineRelease?.firmwareVersions != res.release.firmwareVersions
+                        val hasNewerFwOnline = res.release.firmwareVersions.isNotEmpty() && (
+                            it.latestOnlineRelease == null ||
+                                com.sarama.autora.network.GitHubReleaseChecker.hasNewerFirmwareThan(
+                                    res.release,
+                                    it.latestOnlineRelease
+                                )
+                            )
+                        val mergedLatest = if (res.release.firmwareVersions.isNotEmpty() || it.latestOnlineRelease == null) {
+                            res.release
+                        } else {
+                            res.release.copy(firmwareVersions = it.latestOnlineRelease.firmwareVersions)
+                        }
                         it.copy(
-                            latestOnlineRelease = res.release,
-                            availableAppUpdate = if (hasTrustedApk) res.release else it.availableAppUpdate,
-                            appUpdateBannerDismissed = if (hasTrustedApk && isNewTag) false else it.appUpdateBannerDismissed,
-                            firmwareUpdateBannerDismissed = if (fwVersionsChanged) false else it.firmwareUpdateBannerDismissed
+                            latestOnlineRelease = mergedLatest,
+                            availableAppUpdate = if (hasTrustedApk) res.release else null,
+                            appUpdateBannerDismissed = when {
+                                !hasTrustedApk -> true
+                                isNewTag -> false
+                                else -> it.appUpdateBannerDismissed
+                            },
+                            firmwareUpdateBannerDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateBannerDismissed
                         )
                     }
                 }
                 is com.sarama.autora.network.ReleaseCheckResult.UpToDate -> {
                     transientState.update {
-                        val fwVersionsChanged = it.latestOnlineRelease?.firmwareVersions != res.release.firmwareVersions
+                        val hasNewerFwOnline = res.release.firmwareVersions.isNotEmpty() && (
+                            it.latestOnlineRelease == null ||
+                                com.sarama.autora.network.GitHubReleaseChecker.hasNewerFirmwareThan(
+                                    res.release,
+                                    it.latestOnlineRelease
+                                )
+                            )
+                        val mergedLatest = if (res.release.firmwareVersions.isNotEmpty() || it.latestOnlineRelease == null) {
+                            res.release
+                        } else {
+                            res.release.copy(firmwareVersions = it.latestOnlineRelease.firmwareVersions)
+                        }
                         it.copy(
-                            latestOnlineRelease = res.release,
+                            latestOnlineRelease = mergedLatest,
                             availableAppUpdate = null,
-                            firmwareUpdateBannerDismissed = if (fwVersionsChanged) false else it.firmwareUpdateBannerDismissed
+                            appUpdateBannerDismissed = true,
+                            firmwareUpdateBannerDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateBannerDismissed
                         )
                     }
                 }

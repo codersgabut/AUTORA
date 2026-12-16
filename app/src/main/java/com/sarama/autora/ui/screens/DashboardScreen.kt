@@ -476,7 +476,12 @@ fun DashboardScreen(
         )
     }
 
-    val updateReleaseForSheet = uiState.availableAppUpdate
+    val updateReleaseForSheet = uiState.availableAppUpdate?.takeIf {
+        com.sarama.autora.network.GitHubReleaseChecker.isNewerVersion(
+            it.normalizedVersion,
+            com.sarama.autora.BuildConfig.VERSION_NAME
+        )
+    }
     val availableFwUpdate = uiState.availableFirmwareUpdate
 
     // Auto-popup 1: Pembaruan Aplikasi (APK) langsung muncul otomatis saat buka aplikasi (1x per versi/sesi)
@@ -488,7 +493,11 @@ fun DashboardScreen(
         uiState.alarmVibrationAlert,
         uiState.appUpdateBannerDismissed
     ) {
-        val rel = updateReleaseForSheet ?: return@LaunchedEffect
+        val rel = updateReleaseForSheet
+        if (rel == null) {
+            showAppUpdateSheet = false
+            return@LaunchedEffect
+        }
         if (uiState.isPinUnlocked &&
             uiState.settings.firstRunSetupCompleted &&
             !uiState.gloveModeActive &&
@@ -512,7 +521,11 @@ fun DashboardScreen(
         showAppUpdateSheet,
         uiState.firmwareUpdateBannerDismissed
     ) {
-        val fw = availableFwUpdate ?: return@LaunchedEffect
+        val fw = availableFwUpdate
+        if (fw == null) {
+            showFirmwareUpdatePrompt = false
+            return@LaunchedEffect
+        }
         val key = "${fw.variant.name}:${fw.targetVersion}"
         if (uiState.isPinUnlocked &&
             uiState.settings.firstRunSetupCompleted &&
@@ -532,13 +545,19 @@ fun DashboardScreen(
         InAppUpdateSheet(
             release = updateReleaseForSheet,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
-            onDismiss = { showAppUpdateSheet = false }
+            onDismiss = {
+                showAppUpdateSheet = false
+                onDismissAppUpdateBanner()
+            }
         )
     }
 
     if (showFirmwareUpdatePrompt && availableFwUpdate != null) {
         AlertDialog(
-            onDismissRequest = { showFirmwareUpdatePrompt = false },
+            onDismissRequest = {
+                showFirmwareUpdatePrompt = false
+                onDismissFirmwareUpdateBanner()
+            },
             icon = {
                 Icon(
                     imageVector = Icons.Filled.SystemUpdate,
@@ -564,6 +583,7 @@ fun DashboardScreen(
                 Button(
                     onClick = {
                         showFirmwareUpdatePrompt = false
+                        onDismissFirmwareUpdateBanner()
                         onOpenFirmwareUpdate()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()

@@ -214,9 +214,13 @@ data class WifiMotorUiState(
             val variant = resolvedConnectedOtaVariant ?: return null
             val release = latestOnlineRelease ?: return null
             if (release.firmwareFor(variant) == null) return null
-            val rawCurrentFw = espHandshakeConfig?.firmwareVersion?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            val handshake = espHandshakeConfig ?: return null
+            if (!handshake.handshakeDetected) return null
+            val rawCurrentFw = handshake.firmwareVersion.trim().takeIf { it.isNotBlank() } ?: return null
+            if (com.sarama.autora.network.GitHubReleaseChecker.isPlaceholderFirmwareVersion(rawCurrentFw)) return null
+            val rawTargetFw = release.firmwareVersions[variant]?.takeIf { it.isNotBlank() } ?: return null
             val currentFw = com.sarama.autora.network.GitHubReleaseChecker.normalizeVersion(rawCurrentFw)
-            val targetFw = com.sarama.autora.network.GitHubReleaseChecker.normalizeVersion(release.firmwareVersionFor(variant))
+            val targetFw = com.sarama.autora.network.GitHubReleaseChecker.normalizeVersion(rawTargetFw)
             if (currentFw.isBlank() || targetFw.isBlank()) return null
             return if (com.sarama.autora.network.GitHubReleaseChecker.isNewerVersion(targetFw, currentFw)) {
                 AvailableFirmwareUpdate(
