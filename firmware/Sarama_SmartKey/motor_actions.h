@@ -295,7 +295,9 @@ void wakeFromPowerSaveSleep() {
     autoRelockStartedMs = 0;
   }
   smartKeyStarterActive = false;
-  physicalKeyOwnsKontak = false;
+  if (!kontakOn) {
+    physicalKeyOwnsKontak = false;
+  }
   starterOwnerWsClient = -1;
   clearActiveAlarmIfAny();
   saveConfig();
