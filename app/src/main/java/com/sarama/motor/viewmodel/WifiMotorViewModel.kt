@@ -71,7 +71,6 @@ class WifiMotorViewModel(
     @Volatile internal var lastJarakClickAtMs = 0L
     @Volatile internal var lastFindMotorClickAtMs = 0L
     @Volatile internal var lastSeatClickAtMs = 0L
-    internal val lastToggleAtByGroup = java.util.concurrent.ConcurrentHashMap<String, Long>()
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
     @Volatile internal var actionPulseNonce = 0L
@@ -598,7 +597,6 @@ class WifiMotorViewModel(
     }
 
     private var smartClickTimeoutJob: Job? = null
-    private var lastStarterTapMs: Long = 0L
     internal var lastActionDispatchAtMs: Long = 0L
     internal val lastActionDispatchByActionMs = mutableMapOf<MotorAction, Long>()
 
@@ -1364,38 +1362,6 @@ class WifiMotorViewModel(
         }
     }
 
-    fun verifyAppPin(enteredPin: String): Boolean {
-        if (isCurrentlyLockedOut()) return false
-        val storedPin = uiState.value.settings.appPin
-        val valid = com.sarama.motor.data.LocalCryptoHelper.verifySecret(enteredPin, storedPin)
-        if (valid) {
-            if (!com.sarama.motor.data.LocalCryptoHelper.isHashedSecret(storedPin)) {
-                val requireOnLaunch = uiState.value.settings.requireAppPin
-                viewModelScope.launch { repository.updateAppPin(enteredPin, requireOnLaunch) }
-            }
-            markAppUnlocked()
-        } else {
-            recordFailedLockAttempt()
-        }
-        return valid
-    }
-
-    fun verifyAppPattern(enteredPattern: String): Boolean {
-        if (isCurrentlyLockedOut()) return false
-        val expected = uiState.value.settings.appPattern
-        val valid = com.sarama.motor.data.LocalCryptoHelper.verifySecret(enteredPattern, expected)
-        if (valid) {
-            if (!com.sarama.motor.data.LocalCryptoHelper.isHashedSecret(expected)) {
-                val requireOnLaunch = uiState.value.settings.requireAppPin
-                viewModelScope.launch { repository.updateAppPattern(enteredPattern, requireOnLaunch) }
-            }
-            markAppUnlocked()
-        } else {
-            recordFailedLockAttempt()
-        }
-        return valid
-    }
-
     fun verifyOwnerPinAsync(enteredPin: String, onResult: (Boolean) -> Unit) {
         if (isCurrentlyLockedOut()) {
             onResult(false)
@@ -1773,13 +1739,11 @@ class WifiMotorViewModel(
         const val MIN_RSSI_THRESHOLD_DBM = -77
         const val MAX_RSSI_THRESHOLD_DBM = -47
         const val DEFAULT_RSSI_THRESHOLD_DBM = -65
-        const val RSSI_HYSTERESIS_DBM = 7
         const val RSSI_STEP_DBM = 3
         const val JARAK_COOLDOWN_MS = 450L
         const val FIND_MOTOR_COOLDOWN_MS = 1400L
         const val SEAT_COOLDOWN_MS = 1300L
         const val TOGGLE_COOLDOWN_MS = 380L
-        const val STARTER_RESTART_HOLD_DELAY_MS = 650L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
 
@@ -1812,8 +1776,6 @@ class WifiMotorViewModel(
                 else -> "Sangat Dekat ($est)"
             }
         }
-
-        fun isRssiThresholdExtreme(dbm: Int): Boolean = dbm <= -74 || dbm >= -50
 
         internal fun actionPulseIdFor(action: MotorAction): String? = when (action) {
             MotorAction.SEAT -> "seat"

@@ -67,7 +67,6 @@ import com.sarama.motor.ui.theme.isCockpitDarkTheme
 import com.sarama.motor.viewmodel.WifiMotorUiState
 
 private val DashboardBannerShape = RoundedCornerShape(20.dp)
-private val DashboardDockCardShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun DashboardScreen(
@@ -404,41 +403,13 @@ fun DashboardScreen(
                 // ZONE 2: Dock Peta Parkir & Asisten Suara otomatis menyesuaikan sisa tinggi layar
                 com.sarama.motor.ui.components.ThemedCockpitUtilityDock(
                     uiState = uiState,
-                    onToggleRemoteFisik = {
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        onToggleRemoteFisik()
-                    },
                     onOpenParkingSheet = {
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         showParkingSheet = true
                     },
-                    onRequestSleepMode = {
-                        if (uiState.isCarMode || uiState.isVehicleModeHardwareMismatch) {
-                            return@ThemedCockpitUtilityDock
-                        }
-                        val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
-                        if (!isConnectedLive) {
-                            onPromptOffline()
-                            return@ThemedCockpitUtilityDock
-                        }
-                        if (uiState.ignitionOn || uiState.engineStartedInCycle) {
-                            Toast.makeText(context, "Matikan kontak & mesin dulu sebelum Hemat Daya.", Toast.LENGTH_SHORT).show()
-                            return@ThemedCockpitUtilityDock
-                        }
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        showSleepDialog = true
-                    },
                     onToggleFloating = {
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         onToggleFloating()
-                    },
-                    onExecuteAction = { act ->
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        onExecuteAction(act)
-                    },
-                    onToggleValetMode = {
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        onToggleValetMode()
                     },
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)
                 )
@@ -788,49 +759,6 @@ fun DashboardScreen(
 }
 
 
-
-@Composable
-private fun CleanUtilityChip(
-    label: String,
-    @androidx.annotation.DrawableRes iconRes: Int,
-    active: Boolean,
-    accent: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (active) accent.copy(alpha = 0.16f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-            .border(
-                1.dp,
-                if (active) accent.copy(alpha = 0.55f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                RoundedCornerShape(14.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            painter = androidx.compose.ui.res.painterResource(id = iconRes),
-            contentDescription = label,
-            tint = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
-}
 
 /**
  * Mengisi kokpit dari atas dulu (card luar stabil tidak melompat saat pindah tema),

@@ -52,16 +52,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun ThemedCockpitUtilityDock(
     uiState: WifiMotorUiState,
-    @Suppress("UNUSED_PARAMETER") onToggleRemoteFisik: () -> Unit,
     onOpenParkingSheet: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onRequestSleepMode: () -> Unit,
     onToggleFloating: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onExecuteAction: (MotorAction) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onToggleValetMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val palette = rememberGlowingCockpitPalette()
-    val hasSavedParking = uiState.settings.lastParkingSpot != null
     val floatingRunning = uiState.settings.floatingServiceRunning
     val shellShape = RoundedCornerShape(22.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()

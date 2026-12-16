@@ -212,7 +212,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
             return
         }
     }
-    val hasKnownIgnitionState = isConnectedLive || ignitionSeq > 0L
     val hasKnownLockState = isConnectedLive || lockSeq > 0L
     val hasKnownRemoteState = isConnectedLive || remoteSeq > 0L
     val hasKnownAutoStartState = isConnectedLive || autoStartSeq > 0L || prevSnapshot.optimisticAutoStart != null
