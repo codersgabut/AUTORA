@@ -535,6 +535,11 @@ void enterPowerSaveSleep() {
   wifiDisconnectBeepDone     = false;
   wifiModemSleepActive       = false;
   psRadioAsleep              = false;
+  if (psScanInProgress) {
+    WiFi.scanDelete();
+    psScanInProgress = false;
+  }
+  psProbeCyclesSinceFull     = 0;
   psCycleMs                  = millis();
   wifiConnectedSinceMs       = 0;
   disconnectStartedMs        = 0;

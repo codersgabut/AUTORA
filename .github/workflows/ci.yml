@@ -8,10 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag rilis untuk langsung build & publish APK + Firmware (contoh: v2.6.6; kosongkan jika hanya test build)'
+        description: 'Tag rilis untuk langsung build & publish APK + Firmware (contoh: v2.6.55; kosongkan jika hanya test build)'
         required: false
         default: ''
         type: string
+      firmware_only:
+        description: 'Hanya build & update Firmware (.bin + firmware-versions.json) pada tag rilis aktif tanpa build ulang APK'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -23,7 +28,9 @@ concurrency:
 jobs:
   android-build-and-test:
     name: Android Test & Build Release APK
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || !startsWith(github.event.head_commit.message, 'v')
+    if: >-
+      !(github.event_name == 'workflow_dispatch' && inputs.firmware_only) &&
+      (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || !startsWith(github.event.head_commit.message, 'v'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -264,10 +271,18 @@ jobs:
     permissions:
       contents: write
     needs: [android-build-and-test, firmware-esp8266-compile, firmware-esp32c3-compile]
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    if: >-
+      !cancelled() &&
+      needs.firmware-esp8266-compile.result == 'success' &&
+      needs.firmware-esp32c3-compile.result == 'success' &&
+      (
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.android-build-and-test.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && (inputs.firmware_only || needs.android-build-and-test.result == 'success'))
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Download APK Artifact
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.firmware_only) }}
         uses: actions/download-artifact@v4
         with:
           name: Bikora-release-apk
@@ -290,6 +305,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLIC_RELEASE_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          FIRMWARE_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.firmware_only }}
           FIRMWARE_VERSION: ${{ needs.firmware-esp8266-compile.outputs.firmware_version }}
           FIRMWARE_C3_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.firmware_version }}
           FIRMWARE_CAR_VERSION: ${{ needs.firmware-esp32c3-compile.outputs.car_firmware_version }}
@@ -300,7 +316,6 @@ jobs:
           BIN_CAR_FILE="release-assets/Sarama_CarSmartKey-ESP32C3-${RELEASE_TAG}-ota.bin"
           MANIFEST_FILE="release-assets/firmware-versions.json"
 
-          mv "$(find release-assets -name 'Bikora-release.apk' | head -n 1)" "$APK_FILE"
           mv "$(find release-assets -name 'Sarama_SmartKey.ino.bin' | head -n 1)" "$BIN_FILE"
           mv "$(find release-assets -name 'Sarama_SmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_C3_FILE"
           mv "$(find release-assets -name 'Sarama_CarSmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_CAR_FILE"
@@ -309,7 +324,16 @@ jobs:
           {"app":"${RELEASE_TAG#v}","esp8266":"${FIRMWARE_VERSION}","esp32c3_motor":"${FIRMWARE_C3_VERSION}","esp32c3_car":"${FIRMWARE_CAR_VERSION}"}
           EOF
 
-          APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
+          UPLOAD_FILES=("$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE")
+          if [ "$FIRMWARE_ONLY" = "true" ]; then
+            APK_CHECKSUM_LINE="  - *(Tidak berubah — pembaruan Firmware-Only pada rilis ${RELEASE_TAG})*"
+          else
+            mv "$(find release-assets -name 'Bikora-release.apk' | head -n 1)" "$APK_FILE"
+            APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
+            APK_CHECKSUM_LINE="  - SHA-256: \`${APK_SHA256}\`"
+            UPLOAD_FILES=("$APK_FILE" "${UPLOAD_FILES[@]}")
+          fi
+
           BIN_SHA256=$(sha256sum "$BIN_FILE" | awk '{print $1}')
           BIN_MD5=$(md5sum "$BIN_FILE" | awk '{print $1}')
           BIN_C3_SHA256=$(sha256sum "$BIN_C3_FILE" | awk '{print $1}')
@@ -327,7 +351,7 @@ jobs:
 
           ### Checksums
           - \`Bikora-${RELEASE_TAG}.apk\`
-            - SHA-256: \`${APK_SHA256}\`
+          ${APK_CHECKSUM_LINE}
           - \`Sarama_SmartKey-${RELEASE_TAG}-ota.bin\` *(WeMos D1 Mini)*
             - SHA-256: \`${BIN_SHA256}\`
             - MD5 (OTA): \`${BIN_MD5}\`
@@ -352,20 +376,23 @@ jobs:
             local TOKEN="$2"
             if GH_TOKEN="$TOKEN" gh release view "${RELEASE_TAG}" --repo "${REPO}" >/dev/null 2>&1; then
               GH_TOKEN="$TOKEN" gh release upload "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
+                "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" --clobber
               GH_TOKEN="$TOKEN" gh release edit "${RELEASE_TAG}" \
                 --repo "${REPO}" --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
                 "${PRERELEASE_FLAG[@]}"
+            elif [ "$FIRMWARE_ONLY" = "true" ]; then
+              echo "::error::Mode firmware_only memerlukan tag rilis ${RELEASE_TAG} yang sudah ada di ${REPO} (agar APK tetap tersedia)."
+              exit 1
             elif [ "${REPO}" = "${GITHUB_REPOSITORY}" ]; then
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
+                "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" --target "${GITHUB_SHA}" \
                 --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" --generate-notes \
                 "${PRERELEASE_FLAG[@]}"
             else
               GH_TOKEN="$TOKEN" gh release create "${RELEASE_TAG}" \
-                "$APK_FILE" "$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE" \
+                "${UPLOAD_FILES[@]}" \
                 --repo "${REPO}" \
                 --title "Bikora ${RELEASE_TAG}" --notes "$RELEASE_NOTES" \
                 "${PRERELEASE_FLAG[@]}"
