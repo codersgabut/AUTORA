@@ -256,6 +256,10 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     pushWidgetStatus("Buka di Aplikasi", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
+                if (settings.fingerprintMotorControlEnabled && (motorAction == MotorAction.MODE_NORMAL || motorAction == MotorAction.CAR_MODE_NORMAL)) {
+                    pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
+                    return@launch
+                }
 
                 val blockedStatusText = when {
                     isLiveSnapshotFresh &&
