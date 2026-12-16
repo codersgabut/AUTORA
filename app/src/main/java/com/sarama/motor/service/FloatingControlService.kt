@@ -354,6 +354,15 @@ class FloatingControlService : Service() {
     private fun setMinimized(minimized: Boolean) {
         if (isMinimized == minimized || isDismissing) return
         isMinimized = minimized
+        if (minimized) {
+            stopHoldJob?.cancel()
+            stopHoldJob = null
+            if (isStopHeld) {
+                isStopHeld = false
+                applyPodVisualState(activePod, force = true)
+            }
+            releaseHeldStarterIfNeeded()
+        }
         val row = buttonRowContainer
         val params = overlayLayoutParams
         val root = rootFrame
@@ -364,8 +373,26 @@ class FloatingControlService : Service() {
             text = if (minimized) "⌄" else "—"
             contentDescription = if (minimized) "Buka panel kontrol penuh" else "Kecilkan menjadi kapsul ringkas"
         }
+        (hudCard?.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+            lp.width = if (minimized) FrameLayout.LayoutParams.WRAP_CONTENT else FrameLayout.LayoutParams.MATCH_PARENT
+            hudCard?.layoutParams = lp
+        }
         (feedbackContainer?.parent as? LinearLayout)?.let { topRow ->
-            (topRow.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = if (minimized) 0 else dp(12)
+            (topRow.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.width = if (minimized) LinearLayout.LayoutParams.WRAP_CONTENT else LinearLayout.LayoutParams.MATCH_PARENT
+                lp.bottomMargin = if (minimized) 0 else dp(12)
+                topRow.layoutParams = lp
+            }
+        }
+        (feedbackContainer?.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+            lp.width = if (minimized) LinearLayout.LayoutParams.WRAP_CONTENT else 0
+            lp.weight = if (minimized) 0f else 1f
+            feedbackContainer?.layoutParams = lp
+        }
+        (statusSubtext?.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+            lp.width = if (minimized) LinearLayout.LayoutParams.WRAP_CONTENT else 0
+            lp.weight = if (minimized) 0f else 1f
+            statusSubtext?.layoutParams = lp
         }
         hudCard?.setPadding(dp(12), dp(10), dp(12), if (minimized) dp(10) else dp(12))
 
