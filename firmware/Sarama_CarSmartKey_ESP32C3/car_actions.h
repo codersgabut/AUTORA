@@ -453,7 +453,6 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
   bool wasKontakOn = kontakHidup;
   kontakHidup   = true;
   acHidup       = false;
-  countPushRem  = 1;
   alarmRemAktif = false;
   alarmRemBunyi = false;
   siapAlarmRem  = true;
@@ -596,7 +595,6 @@ void aksiCrankSaja() {
 
 void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   bool sebelumnyaHidup  = mesinHidup;
-  bool sebelumnyaKontak = kontakHidup;
   manualCrankActive     = false;
   startState            = START_IDLE;
   kontakHidup           = false;
@@ -606,7 +604,6 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   remoteStartActive     = false;
   remoteStartEndAtMs    = 0;
   countPushNonRem       = 0;
-  countPushRem          = 0;
   countInjakRem         = 0;
   hijackDismissedThisTrip = false;
   resetAntiBegalState(true);
@@ -616,7 +613,6 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   setRelayPin(PIN_IG2, false);
   setRelayPin(PIN_STARTER, false);
   syncHiddenImmoCutoff();
-  (void)sebelumnyaKontak;
 
   if (sebelumnyaHidup && autoUnlockPintu) {
     aksiBukaPintu();

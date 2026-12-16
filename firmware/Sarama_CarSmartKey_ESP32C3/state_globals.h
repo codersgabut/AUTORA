@@ -176,7 +176,6 @@ unsigned long tombolChangedMs          = 0;
 unsigned long tombolHoldStartMs        = 0;
 bool          tombolEmergencyStopFired = false;
 unsigned long resetBtnHoldStart        = 0;
-int           countPushRem      = 0;
 int           countPushNonRem   = 0;
 int           countInjakRem     = 0;
 bool          wifiTerhubungPrev = false;

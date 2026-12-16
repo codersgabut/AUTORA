@@ -23,7 +23,6 @@ void startSetupApService() {
   wifiModemSleepActive = false;
   wifiRadioParkedOff = false;
   wifiParkedByLowBatt = false;
-  setupApStartedMs = now;
   wifiWasConnected = false;
   hotspotEverConnected = false;
   wifiConnectBeepDone = false;

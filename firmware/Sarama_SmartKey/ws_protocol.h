@@ -430,10 +430,6 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
   switch (type) {
     case WStype_CONNECTED:
       lastConnectedActivityMs = millis();
-      if (wifiModemSleepActive) {
-        WiFi.setSleepMode(WIFI_NONE_SLEEP);
-        wifiModemSleepActive = false;
-      }
       if (num < WEBSOCKETS_SERVER_CLIENT_MAX) {
         // Wajib terverifikasi Serial / HMAC terlebih dahulu sebelum menerima status/kontrol WebSocket
         wsClientVerified[num] = !REQUIRE_SERIAL_LOCK;

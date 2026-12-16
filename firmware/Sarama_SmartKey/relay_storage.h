@@ -543,7 +543,6 @@ void enterPowerSaveSleep() {
   hotspotEverConnected       = false;
   wifiConnectBeepDone        = false;
   wifiDisconnectBeepDone     = false;
-  wifiModemSleepActive       = false;
   psRadioAsleep              = false;
   if (psScanInProgress) {
     WiFi.scanDelete();
@@ -551,7 +550,6 @@ void enterPowerSaveSleep() {
   }
   psProbeCyclesSinceFull     = 0;
   psCycleMs                  = millis();
-  wifiConnectedSinceMs       = 0;
   disconnectStartedMs        = 0;
   failSafeTriggered          = false;
   hotspotCountdownWarnActive = false;

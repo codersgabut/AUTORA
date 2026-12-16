@@ -229,10 +229,6 @@ static bool otaPausedMdns = false;
 static bool otaPausedUdp  = false;
 
 static void pauseNetworkServicesForOta() {
-  if (wifiModemSleepActive) {
-    WiFi.setSleepMode(WIFI_NONE_SLEEP);
-    wifiModemSleepActive = false;
-  }
   otaPausedWs   = wsServerRunning;
   otaPausedMdns = mdnsRunning;
   otaPausedUdp  = udpDiscoveryRunning;

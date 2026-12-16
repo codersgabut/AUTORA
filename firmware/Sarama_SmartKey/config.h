@@ -72,7 +72,6 @@ const unsigned long WIFI_PS_START_AFTER_MS     = 900000UL;    // Mulai siklus Sm
 const unsigned long WIFI_PS_MED_AFTER_MS       = 3600000UL;   // Interval tidur sedang (12 dtk) setelah 1 jam terputus
 const unsigned long WIFI_PS_LONG_AFTER_MS      = 7200000UL;   // Interval tidur panjang (18 dtk, duty cycle ~10%) setelah 2 jam terputus
 const unsigned long WIFI_PS_WAKE_WINDOW_MS     = 18000UL;     // Jendela koneksi penuh 18 dtk saat SSID Hotspot terdeteksi agar WPA2 + DHCP tuntas stabil
-const unsigned long WIFI_MODEM_SLEEP_GRACE_MS  = 5000UL;      // Jeda 5 dtk setelah baru terkoneksi sebelum turun ke WIFI_MODEM_SLEEP saat parkir
 const unsigned long AUTO_RELOCK_IDLE_MS        = 45000UL;     // OEM Re-Arm: auto-lock kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
 const unsigned long MAX_STARTER_MS             = 8000UL;      // Pengaman darurat cut-off maksimal starter (8 dtk jika WiFi putus saat tombol ditekan)
 const unsigned long BYPASS_PRE_STARTER_MS      = 180UL;       // Jeda bypass Rem+Standar sebelum Starter crank

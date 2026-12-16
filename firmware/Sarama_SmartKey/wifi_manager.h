@@ -26,7 +26,6 @@ void startSetupApService() {
   setupApSsid = buildSetupApSsid();
   inSetupApMode = true;
   setupApIdleClosed = false;
-  wifiModemSleepActive = false;
   psRadioAsleep = false;
   if (psScanInProgress) {
     WiFi.scanDelete();
@@ -34,8 +33,6 @@ void startSetupApService() {
   }
   psProbeCyclesSinceFull = 0;
   psCycleMs = now;
-  wifiConnectedSinceMs = 0;
-  setupApStartedMs = now;
   wifiWasConnected = false;
   hotspotEverConnected = false;
   wifiConnectBeepDone = false;
@@ -141,7 +138,6 @@ void startWifiServices() {
   }
   inSetupApMode = false;
   setupApIdleClosed = false;
-  wifiModemSleepActive = false;
   psRadioAsleep = false;
   bool hadScanInProgress = psScanInProgress;
   if (psScanInProgress) {
@@ -151,7 +147,6 @@ void startWifiServices() {
   psProbeCyclesSinceFull = 0;
   unsigned long now = millis();
   psCycleMs = now;
-  wifiConnectedSinceMs = 0;
   fastReconnectTried = false;
   wifiReconnectFailStreak = 0;
   WiFi.forceSleepWake();
@@ -273,7 +268,6 @@ void updateWifiStation(unsigned long now) {
       } else {
         // Modul belum diprovisioning & belum ada remote RF: matikan radio sepenuhnya dan kunci STA loop agar aki tidak terkuras
         setupApIdleClosed = true;
-        wifiModemSleepActive = false;
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
         delay(1);
@@ -312,7 +306,6 @@ void updateWifiStation(unsigned long now) {
     if (!wifiWasConnected) {
       wifiWasConnected        = true;
       hotspotEverConnected    = true;
-      wifiConnectedSinceMs    = now;
       fastReconnectTried      = false;
       wifiReconnectFailStreak = 0;
       const uint8_t* bssidPtr = WiFi.BSSID();
@@ -321,10 +314,6 @@ void updateWifiStation(unsigned long now) {
         memcpy(cachedWifiBssid, bssidPtr, sizeof(cachedWifiBssid));
         cachedWifiChannel = ch;
         hasCachedWifiBssid = true;
-      }
-      if (wifiModemSleepActive) {
-        WiFi.setSleepMode(WIFI_NONE_SLEEP);
-        wifiModemSleepActive = false;
       }
       Serial.print(F("[WiFi] Terhubung! IP: "));
       Serial.println(WiFi.localIP());
@@ -344,17 +333,12 @@ void updateWifiStation(unsigned long now) {
         forceBeepCount(2); // 2x beep pendek (abaikan silent mode) konfirmasi Hotspot HP terhubung
       }
       broadcastWsStatus();
-    } else if (wifiModemSleepActive) {
-      // Jaga WIFI_NONE_SLEEP selama tersambung Hotspot HP agar paket UDP Broadcast (4210), mDNS & TCP tidak di-drop DTIM Hotspot Android
-      WiFi.setSleepMode(WIFI_NONE_SLEEP);
-      wifiModemSleepActive = false;
     }
     return;
   }
 
   if (wifiWasConnected) {
     wifiWasConnected     = false;
-    wifiConnectedSinceMs = 0;
     disconnectStartedMs  = now;
     wifiConnectBeepDone = false;
     autoStartReady      = false;
@@ -467,7 +451,6 @@ void updateWifiStation(unsigned long now) {
         applyStableWifiRadioConfig();
         WiFi.setSleepMode(WIFI_NONE_SLEEP);
         WiFi.setAutoReconnect(true);
-        wifiModemSleepActive = false;
         psRadioAsleep = false;
         wifiReconnectFailStreak = 0;
         forceReconnectNow = true;
@@ -488,7 +471,6 @@ void updateWifiStation(unsigned long now) {
           applyStableWifiRadioConfig();
           WiFi.setSleepMode(WIFI_NONE_SLEEP);
           WiFi.setAutoReconnect(true);
-          wifiModemSleepActive = false;
           psRadioAsleep = false;
           wifiReconnectFailStreak = 0;
           psCycleMs = now;
@@ -559,7 +541,6 @@ void updateWifiStation(unsigned long now) {
             WiFi.mode(WIFI_OFF);
             WiFi.forceSleepBegin();
             delay(1);
-            wifiModemSleepActive = false;
             psRadioAsleep = true;
             psCycleMs = now;
             return;
@@ -571,7 +552,6 @@ void updateWifiStation(unsigned long now) {
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
         delay(1);
-        wifiModemSleepActive = false;
         psRadioAsleep = true;
         psCycleMs = now;
         return;
@@ -589,10 +569,6 @@ void updateWifiStation(unsigned long now) {
     } else if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
     }
-  }
-  if (wifiModemSleepActive) {
-    WiFi.setSleepMode(WIFI_NONE_SLEEP);
-    wifiModemSleepActive = false;
   }
 
   bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;

@@ -42,7 +42,6 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
     bleDisconnectStopStarter = false;
     bleDisconnectedAtMs = 0;
     portEXIT_CRITICAL(&bleMux);
-    bleLastConnectedMs = millis();
   }
 
   void onDisconnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo, int reason) override {
