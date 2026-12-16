@@ -214,10 +214,10 @@ data class WifiMotorUiState(
             val variant = resolvedConnectedOtaVariant ?: return null
             val release = latestOnlineRelease ?: return null
             if (release.firmwareFor(variant) == null) return null
-            val currentFw = espHandshakeConfig?.firmwareVersion?.trim()?.removePrefix("v")?.removePrefix("V")
-                ?.takeIf { it.isNotBlank() } ?: return null
-            val targetFw = release.firmwareVersionFor(variant).trim().removePrefix("v").removePrefix("V")
-            if (targetFw.isBlank()) return null
+            val rawCurrentFw = espHandshakeConfig?.firmwareVersion?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            val currentFw = com.sarama.motor.network.GitHubReleaseChecker.normalizeVersion(rawCurrentFw)
+            val targetFw = com.sarama.motor.network.GitHubReleaseChecker.normalizeVersion(release.firmwareVersionFor(variant))
+            if (currentFw.isBlank() || targetFw.isBlank()) return null
             return if (com.sarama.motor.network.GitHubReleaseChecker.isNewerVersion(targetFw, currentFw)) {
                 AvailableFirmwareUpdate(
                     variant = variant,

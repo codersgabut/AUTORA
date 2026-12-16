@@ -572,7 +572,7 @@ internal fun OtaFirmwareDialog(
                                         )
                                     }
                                     if (!variantMatched) {
-                                        val expectedLabel = connectedVariant?.displayLabel ?: "perangkat terhubung"
+                                        val expectedLabel = connectedVariant.displayLabel
                                         val fileLabel = info.targetVariant?.displayLabel ?: "varian lain"
                                         Text(
                                             text = "Berkas ini untuk $fileLabel, sedangkan perangkat terhubung adalah $expectedLabel. Pilih berkas yang sesuai.",
