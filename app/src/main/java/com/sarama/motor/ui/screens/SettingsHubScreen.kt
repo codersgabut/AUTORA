@@ -1169,6 +1169,7 @@ fun SettingsHubScreen(
             actionButtonLabel = action.actionButtonLabel,
             expectedPin = settings.appPin,
             expectedPattern = settings.appPattern,
+            biometricLockEnabled = settings.fingerprintUnlockEnabled,
             preferredLockMethod = settings.effectivePrimaryLockMethod,
             failedAttempts = uiState.lockFailedAttempts,
             lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,

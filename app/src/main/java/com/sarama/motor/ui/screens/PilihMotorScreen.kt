@@ -306,6 +306,7 @@ fun PilihMotorScreen(
             actionButtonLabel = "Verifikasi & Simpan",
             expectedPin = uiState.settings.appPin,
             expectedPattern = uiState.settings.appPattern,
+            biometricLockEnabled = uiState.settings.fingerprintUnlockEnabled,
             preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
             failedAttempts = uiState.lockFailedAttempts,
             lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,

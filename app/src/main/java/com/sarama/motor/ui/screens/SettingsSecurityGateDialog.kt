@@ -56,6 +56,7 @@ internal fun OwnerSecurityAuthGateDialog(
     actionButtonLabel: String,
     expectedPin: String,
     expectedPattern: String = "",
+    biometricLockEnabled: Boolean = false,
     preferredLockMethod: AppLockMethod = AppLockMethod.PIN,
     failedAttempts: Int = 0,
     lockoutUntilElapsedMs: Long = 0L,
@@ -161,7 +162,8 @@ internal fun OwnerSecurityAuthGateDialog(
 
     fun submitPatternAttempt(drawn: String) {
         if (isLockedOut || isVerifying) return
-        if (drawn.length < 4) {
+        val nodeCount = drawn.split('-').count { it.isNotEmpty() }
+        if (nodeCount < 4) {
             authError = "Hubungkan minimal 4 titik pola."
             patternFeedback = PatternPadFeedback.ERROR
             patternResetNonce++
@@ -368,6 +370,16 @@ internal fun OwnerSecurityAuthGateDialog(
                             .testTag("btn_rf_gate_verify_pin")
                     ) {
                         Text(if (isVerifying) "Memeriksa..." else actionButtonLabel)
+                    }
+                }
+                !hasAnyCredential && biometricLockEnabled -> {
+                    Button(
+                        onClick = onOpenPinSettings,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_rf_gate_setup_pin")
+                    ) {
+                        Text("Atur PIN / Pola")
                     }
                 }
                 !hasAnyCredential -> {
