@@ -151,7 +151,7 @@ class MotorBleClient(private val context: Context) {
     @Volatile private var cmdChar: BluetoothGattCharacteristic? = null
     @Volatile private var activeSerial: String = ""
     private var pendingAuthDeferred: CompletableDeferred<Boolean>? = null
-    private var pendingCmdDeferred: CompletableDeferred<MotorCommandResult.Success?>? = null
+    private var pendingCmdDeferred: CompletableDeferred<MotorCommandResult?>? = null
     private var pendingCmdStartedMs: Long = 0L
 
     @Volatile
@@ -422,12 +422,33 @@ class MotorBleClient(private val context: Context) {
                 continue
             }
         if (type == "error") {
-            synchronized(lock) {
+            val errCode = parsed["code"]?.toString()?.trim().orEmpty()
+            val errMsg = parsed["message"]?.toString()?.takeIf { it.isNotBlank() }
+                ?: parsed["msg"]?.toString()?.takeIf { it.isNotBlank() }
+                ?: errCode.takeIf { it.isNotBlank() }
+                ?: "Perintah ditolak oleh perangkat via BLE."
+            val statusCode = when {
+                errCode.contains("auth", ignoreCase = true) ||
+                    errCode.contains("unauth", ignoreCase = true) ||
+                    errCode.contains("hmac", ignoreCase = true) -> 401
+                errCode.contains("rate", ignoreCase = true) ||
+                    errCode.contains("busy", ignoreCase = true) ||
+                    errCode.contains("limit", ignoreCase = true) -> 429
+                else -> 400
+            }
+            val cmdDeferredToFail = synchronized(lock) {
                 pendingAuthDeferred?.complete(false)
                 pendingAuthDeferred = null
-                pendingCmdDeferred?.complete(null)
+                val d = pendingCmdDeferred
                 pendingCmdDeferred = null
+                d
             }
+            cmdDeferredToFail?.complete(
+                MotorCommandResult.Failure(
+                    message = errMsg,
+                    statusCode = statusCode
+                )
+            )
             continue
         }
         if (type == "status") {
@@ -450,7 +471,7 @@ class MotorBleClient(private val context: Context) {
                 bleConnectedOverride = true
             )
 
-            val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult.Success?>, Long>? =
+            val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult?>, Long>? =
                 synchronized(lock) {
                     val d = pendingCmdDeferred
                     if (d != null) {
@@ -496,7 +517,7 @@ class MotorBleClient(private val context: Context) {
         val decoded = decodeBleCommand(encodedCommand)
         if (decoded.isBlank()) return@withLock null
 
-        val deferred = CompletableDeferred<MotorCommandResult.Success?>()
+        val deferred = CompletableDeferred<MotorCommandResult?>()
         synchronized(lock) {
             pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = deferred

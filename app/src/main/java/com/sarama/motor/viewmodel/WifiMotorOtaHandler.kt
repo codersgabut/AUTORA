@@ -108,28 +108,33 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         var otaSucceeded = false
         try {
             repository.suspendWebSocketForNetworkLoss("Persiapan pembaruan perangkat")
-            val result = repository.uploadOtaFirmware(
-                firmwareBytes = firmwareBytes,
-                fileName = fileName,
-                onProgress = { pct ->
-                    transientState.update { state ->
-                        if (state.otaState.isUploading) {
-                            val clamped = pct.coerceIn(0f, 1f)
-                            val phaseMsg = if (clamped >= 0.94f) {
-                                "Memasang & memverifikasi di perangkat..."
-                            } else {
-                                "Mengirim berkas pembaruan (${(clamped * 100).toInt()}%)..."
-                            }
-                            state.copy(
-                                otaState = state.otaState.copy(
-                                    progress = clamped,
-                                    statusMessage = phaseMsg
+            activeCommandCount += 1
+            val result = try {
+                repository.uploadOtaFirmware(
+                    firmwareBytes = firmwareBytes,
+                    fileName = fileName,
+                    onProgress = { pct ->
+                        transientState.update { state ->
+                            if (state.otaState.isUploading) {
+                                val clamped = pct.coerceIn(0f, 1f)
+                                val phaseMsg = if (clamped >= 0.94f) {
+                                    "Memasang & memverifikasi di perangkat..."
+                                } else {
+                                    "Mengirim berkas pembaruan (${(clamped * 100).toInt()}%)..."
+                                }
+                                state.copy(
+                                    otaState = state.otaState.copy(
+                                        progress = clamped,
+                                        statusMessage = phaseMsg
+                                    )
                                 )
-                            )
-                        } else state
+                            } else state
+                        }
                     }
-                }
-            )
+                )
+            } finally {
+                activeCommandCount = (activeCommandCount - 1).coerceAtLeast(0)
+            }
             when (result) {
                 is OtaUploadResult.Success -> {
                     otaSucceeded = true

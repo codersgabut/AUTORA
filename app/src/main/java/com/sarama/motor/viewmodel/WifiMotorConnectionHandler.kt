@@ -858,6 +858,7 @@ internal fun WifiMotorViewModel.applyTelemetryFromResponse(rawBody: String) {
 }
 
 internal suspend fun WifiMotorViewModel.isModuleStillReachable(settings: AppSettings): Boolean {
+    if (repository.isBleConnectedAndAuthed()) return true
     val motor = repository.getSelectedMotorOnce()
     val ip = motor?.ipAddress ?: settings.activeIp
     val port = motor?.port ?: settings.activePort

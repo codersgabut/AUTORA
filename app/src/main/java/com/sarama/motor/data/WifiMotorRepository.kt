@@ -110,6 +110,10 @@ class WifiMotorRepository(
         persistDetectedHandshake = ::persistDetectedHandshake
     )
 
+    @Volatile
+    var isOtaInProgress: Boolean = false
+        private set
+
     fun isCommandPipelineBusy(): Boolean = commandRunner.isCommandPipelineBusy()
 
     init {
@@ -1007,15 +1011,20 @@ class WifiMotorRepository(
         fileName: String,
         onProgress: (Float) -> Unit
     ): OtaUploadResult {
-        val target = resolveTarget()
-        return httpClient.uploadOtaFirmware(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            firmwareBytes = firmwareBytes,
-            fileName = fileName,
-            onProgress = onProgress
-        )
+        isOtaInProgress = true
+        try {
+            val target = resolveTarget()
+            return httpClient.uploadOtaFirmware(
+                ip = target.ip,
+                port = target.port,
+                serialNumber = target.serial,
+                firmwareBytes = firmwareBytes,
+                fileName = fileName,
+                onProgress = onProgress
+            )
+        } finally {
+            isOtaInProgress = false
+        }
     }
 
     suspend fun fetchRfRemoteState(): Result<RfRemoteStateSnapshot> {

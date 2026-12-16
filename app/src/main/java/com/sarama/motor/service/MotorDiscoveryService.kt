@@ -453,6 +453,12 @@ class MotorDiscoveryService : Service() {
                 return
             }
 
+            if (repository.isOtaInProgress) {
+                stopMdnsCollector()
+                waitUntilNextCycle(ONLINE_HEALTH_INTERVAL_MS)
+                continue
+            }
+
             val selectedMotor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
             val activeSerial = selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
                 ?: settings?.deviceSerial.orEmpty()
