@@ -83,7 +83,7 @@ void updateBuzzer() {
         seinSedangNyala = false;
         setRelayPin(PIN_SEIN, false);
       }
-      Serial.println(F("[ALARM] Batas durasi 35 dtk tercapai -> sirine berhenti otomatis (Mode Aman tetap siaga)."));
+      SARAMA_LOGLN(F("[ALARM] Batas durasi 35 dtk tercapai -> sirine berhenti otomatis (Mode Aman tetap siaga)."));
       broadcastStatusAll();
       return;
     }
@@ -403,11 +403,11 @@ bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
   }
   if (readBatteryVoltageV() >= BATTERY_ENGINE_RUNNING_V) {
     engineDetectedByVolt = true;
-    Serial.println(F("[STARTER] Ditolak: Mesin terdeteksi sudah hidup (>=13.4V)!"));
+    SARAMA_LOGLN(F("[STARTER] Ditolak: Mesin terdeteksi sudah hidup (>=13.4V)!"));
     return false;
   }
   if (starterCooldownUntilMs != 0 && (long)(now - starterCooldownUntilMs) < 0) {
-    Serial.println(F("[STARTER] Ditolak: Dinamo starter dalam masa jeda pendinginan 5 dtk."));
+    SARAMA_LOGLN(F("[STARTER] Ditolak: Dinamo starter dalam masa jeda pendinginan 5 dtk."));
     return false;
   }
   // Hitung jumlah crank dalam 20 detik terakhir
@@ -421,7 +421,7 @@ bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
   if (crankTimestampCount >= STARTER_COOLDOWN_MAX_CRANKS) {
     starterCooldownUntilMs = now + STARTER_COOLDOWN_LOCK_MS;
     crankTimestampCount = 0;
-    Serial.println(F("[STARTER] Batas 3x crank/20dtk tercapai -> jeda pendinginan 5 dtk!"));
+    SARAMA_LOGLN(F("[STARTER] Batas 3x crank/20dtk tercapai -> jeda pendinginan 5 dtk!"));
     return false;
   }
   crankTimestamps[crankTimestampCount++] = now;
@@ -433,14 +433,14 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
   if (isRemoteStart) {
 #if REQUIRE_HANDBRAKE_REMOTE_START
     if (!handbrakeStable) {
-      Serial.println(F("[REMOTE_START] Ditolak: Rem tangan/Netral (HBK) belum aktif!"));
+      SARAMA_LOGLN(F("[REMOTE_START] Ditolak: Rem tangan/Netral (HBK) belum aktif!"));
       bip(3, 60, 60, true);
       broadcastStatusAll();
       return;
     }
 #endif
     if (digitalRead(PIN_SENSOR) == LOW) {
-      Serial.println(F("[REMOTE_START] Ditolak: Pintu mobil masih terbuka!"));
+      SARAMA_LOGLN(F("[REMOTE_START] Ditolak: Pintu mobil masih terbuka!"));
       bip(3, 60, 60, true);
       broadcastStatusAll();
       return;
@@ -468,9 +468,9 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
       carAutoRelockStartedMs = 0;
       mulaiPulsaPintu(PIN_KUNCI);
     }
-    Serial.print(F("[REMOTE_START] Auto-cutoff OEM aktif: "));
-    Serial.print(safeCutoff / 1000UL);
-    Serial.println(F(" dtk."));
+    SARAMA_LOG(F("[REMOTE_START] Auto-cutoff OEM aktif: "));
+    SARAMA_LOG(safeCutoff / 1000UL);
+    SARAMA_LOGLN(F(" dtk."));
   } else {
     remoteStartActive  = false;
     remoteStartEndAtMs = 0;
@@ -523,7 +523,7 @@ void updateStartMesin() {
   if (remoteStartActive && mesinHidup && startState == START_IDLE && (long)(now - remoteStartEndAtMs) >= 0) {
     remoteStartActive  = false;
     remoteStartEndAtMs = 0;
-    Serial.println(F("[REMOTE_START] Batas waktu pemanasan habis tanpa takeover -> matikan mesin otomatis!"));
+    SARAMA_LOGLN(F("[REMOTE_START] Batas waktu pemanasan habis tanpa takeover -> matikan mesin otomatis!"));
     aksiMatikanMesin(false);
     return;
   }
@@ -552,7 +552,7 @@ void updateStartMesin() {
         cachedBatteryVolts = liveV;
         engineDetectedByVolt = true;
         engineFiredEarly = true;
-        Serial.println(F("[STARTER] Mesin terdeteksi hidup (>=13.4V) -> cut-off starter otomatis!"));
+        SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (>=13.4V) -> cut-off starter otomatis!"));
       }
     }
     unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : cfg.durasiCrankMs;
@@ -639,11 +639,11 @@ void aksiModeBengkel(bool aktif) {
     }
     syncHiddenImmoCutoff();
     bip(2, 100, 100);
-    Serial.println(F("[BENGKEL] Mode Bengkel/Valet Mobil AKTIF (proximity, alarm pintu/getar/rem nonaktif sementara)."));
+    SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet Mobil AKTIF (proximity, alarm pintu/getar/rem nonaktif sementara)."));
   } else {
     bengkelModeActive = false;
     bip(1, 120, 0);
-    Serial.println(F("[BENGKEL] Mode Bengkel/Valet Mobil NONAKTIF."));
+    SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet Mobil NONAKTIF."));
   }
   broadcastStatusAll();
 }
@@ -654,9 +654,9 @@ void aksiPemanasanMobil(unsigned long cutoffMs = REMOTE_START_CUTOFF_MS) {
     // Mesin sudah menyala -> perpanjang/sinkronkan timer auto-cutoff tanpa crank ulang
     remoteStartActive  = true;
     remoteStartEndAtMs = millis() + safeCutoff;
-    Serial.print(F("[REMOTE_START] Timer pemanasan diperbarui: "));
-    Serial.print(safeCutoff / 1000UL);
-    Serial.println(F(" dtk."));
+    SARAMA_LOG(F("[REMOTE_START] Timer pemanasan diperbarui: "));
+    SARAMA_LOG(safeCutoff / 1000UL);
+    SARAMA_LOGLN(F(" dtk."));
     broadcastStatusAll();
     return;
   }

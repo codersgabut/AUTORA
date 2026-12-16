@@ -124,7 +124,7 @@ void recordStarterCrankAttempt(unsigned long now) {
   }
   if (starterCrankBurstCount >= STARTER_COOLDOWN_MAX_CRANKS) {
     starterCooldownUntilMs = now + STARTER_COOLDOWN_LOCK_MS;
-    Serial.println(F("[STARTER] 3x crank berturut -> aktifkan jeda pendinginan dinamo 5 detik."));
+    SARAMA_LOGLN(F("[STARTER] 3x crank berturut -> aktifkan jeda pendinginan dinamo 5 detik."));
   }
 }
 
@@ -139,7 +139,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   unsigned long nowMs = millis();
   if (isStarterInCooldown(nowMs)) {
-    Serial.println(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+    SARAMA_LOGLN(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
     broadcastWsStatus();
     return;
   }
@@ -377,7 +377,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
       engineRunningDetectedByVolt = true;
       engineStartedInCycle = true;
     }
-    Serial.println(F("[STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
+    SARAMA_LOGLN(F("[STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
     broadcastWsStatus();
     return;
   }
@@ -389,7 +389,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
   }
   unsigned long nowMs = millis();
   if (isStarterInCooldown(nowMs)) {
-    Serial.println(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+    SARAMA_LOGLN(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
     broadcastWsStatus();
     return;
   }
@@ -589,11 +589,11 @@ bool actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs) {
   saveConfig();
   flushConfigNow();
   queueBeep(1);
-  Serial.print(F("[STARTER] Kalibrasi tersimpan -> Crank="));
-  Serial.print(cfg.starterCrankMs);
-  Serial.print(F("ms | Pompa="));
-  Serial.print(cfg.fuelPumpDelayMs);
-  Serial.println(F("ms"));
+  SARAMA_LOG(F("[STARTER] Kalibrasi tersimpan -> Crank="));
+  SARAMA_LOG(cfg.starterCrankMs);
+  SARAMA_LOG(F("ms | Pompa="));
+  SARAMA_LOG(cfg.fuelPumpDelayMs);
+  SARAMA_LOGLN(F("ms"));
   broadcastWsStatus();
   return true;
 }
@@ -621,7 +621,7 @@ void actionModeBengkelOn() {
     actionKontakOnPhysicalFactory(false);
   }
   queueBeep(2);
-  Serial.println(F("[BENGKEL] Mode Bengkel/Valet AKTIF (sensor getar, BLE/WiFi proximity & failsafe nonaktif sementara)."));
+  SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet AKTIF (sensor getar, BLE/WiFi proximity & failsafe nonaktif sementara)."));
   broadcastWsStatus();
 }
 
@@ -632,14 +632,14 @@ void actionModeBengkelOff() {
   }
   bengkelModeActive = false;
   queueBeep(1);
-  Serial.println(F("[BENGKEL] Mode Bengkel/Valet NONAKTIF (proteksi normal aktif kembali)."));
+  SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet NONAKTIF (proteksi normal aktif kembali)."));
   broadcastWsStatus();
 }
 
 void actionPemanasanStart(unsigned long durationMs = WARMUP_DEFAULT_MS) {
   if (!isAppWifiControlAllowed() || inSetupApMode || physicalKeyOwnsKontak) {
     if (physicalKeyOwnsKontak) {
-      Serial.println(F("[WARMUP] Ditolak: motor sedang dikendalikan Kunci Kontak Fisik."));
+      SARAMA_LOGLN(F("[WARMUP] Ditolak: motor sedang dikendalikan Kunci Kontak Fisik."));
     }
     broadcastWsStatus();
     return;
@@ -656,9 +656,9 @@ void actionPemanasanStart(unsigned long durationMs = WARMUP_DEFAULT_MS) {
   }
   warmupActive = true;
   warmupEndAtMs = millis() + safeDur;
-  Serial.print(F("[WARMUP] Pemanasan mesin native aktif -> auto-cutoff "));
-  Serial.print(safeDur / 1000UL);
-  Serial.println(F(" dtk."));
+  SARAMA_LOG(F("[WARMUP] Pemanasan mesin native aktif -> auto-cutoff "));
+  SARAMA_LOG(safeDur / 1000UL);
+  SARAMA_LOGLN(F(" dtk."));
   broadcastWsStatus();
 }
 
@@ -670,6 +670,6 @@ void actionPemanasanBatal() {
   warmupActive = false;
   warmupEndAtMs = 0;
   queueBeep(1);
-  Serial.println(F("[WARMUP] Timer pemanasan mesin dibatalkan."));
+  SARAMA_LOGLN(F("[WARMUP] Timer pemanasan mesin dibatalkan."));
   broadcastWsStatus();
 }

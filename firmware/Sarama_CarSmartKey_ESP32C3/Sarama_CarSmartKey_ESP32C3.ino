@@ -75,21 +75,21 @@ void setup() {
   cachedBatteryVolts = readBatteryVoltageV();
   cachedTempC = readInternalTempC();
 
-  Serial.println();
+  SARAMA_LOGLN();
   size_t snLen = strlen(cfg.deviceSerial);
-  Serial.print(F("=== Bikora CarSmartKey ESP32-C3 V4.3 X3 | SN: "));
+  SARAMA_LOG(F("=== Bikora CarSmartKey ESP32-C3 V4.3 X3 | SN: "));
   if (snLen >= 6) {
-    Serial.print(cfg.deviceSerial[0]);
-    Serial.print(cfg.deviceSerial[1]);
-    Serial.print(cfg.deviceSerial[2]);
-    Serial.print(F("****"));
-    Serial.print(cfg.deviceSerial + snLen - 2);
+    SARAMA_LOG(cfg.deviceSerial[0]);
+    SARAMA_LOG(cfg.deviceSerial[1]);
+    SARAMA_LOG(cfg.deviceSerial[2]);
+    SARAMA_LOG(F("****"));
+    SARAMA_LOG(cfg.deviceSerial + snLen - 2);
   } else {
-    Serial.print(F("****"));
+    SARAMA_LOG(F("****"));
   }
-  Serial.print(F(" | Aki: "));
-  Serial.print(cachedBatteryVolts, 2);
-  Serial.println(F("V ==="));
+  SARAMA_LOG(F(" | Aki: "));
+  SARAMA_LOG(cachedBatteryVolts, 2);
+  SARAMA_LOGLN(F("V ==="));
 
   WiFi.persistent(false);
   WiFi.setHostname(DEVICE_HOSTNAME);
@@ -106,8 +106,8 @@ void setup() {
     WiFi.setTxPower(WIFI_POWER_15dBm); // Stabil & lebih dingin di dalam Box X3
     WiFi.softAP(apSsid, apPass, 6, false, 4);
     delay(100);
-    Serial.print(F("[WiFi] Mode Setup AP aktif (terkunci per unit): "));
-    Serial.println(apSsid);
+    SARAMA_LOG(F("[WiFi] Mode Setup AP aktif (terkunci per unit): "));
+    SARAMA_LOGLN(apSsid);
   } else {
     WiFi.mode(WIFI_STA);
     WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & hemat arus puncak di dalam Box X3
@@ -169,7 +169,7 @@ void loop() {
         setupApClosedByTimeout = true;
         WiFi.softAPdisconnect(true);
         WiFi.mode(WIFI_OFF);
-        Serial.println(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
+        SARAMA_LOGLN(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
       }
     }
   }
@@ -234,7 +234,7 @@ void loop() {
     wifiModemSleepActive = false;
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.ssid, cfg.pass);
-    Serial.println(F("[POWER] Aki pulih / kontak ON -> WiFi STA diaktifkan kembali."));
+    SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA diaktifkan kembali."));
   }
 
   static unsigned long lastBattMs = 0;
@@ -280,7 +280,7 @@ void loop() {
           webSocket.close();
           WiFi.disconnect(false);
           WiFi.mode(WIFI_OFF);
-          Serial.println(F("[POWER] Aki kritis <11.4V (30 dtk) -> WiFi STA dimatikan sementara (BLE & RF tetap aktif)."));
+          SARAMA_LOGLN(F("[POWER] Aki kritis <11.4V (30 dtk) -> WiFi STA dimatikan sementara (BLE & RF tetap aktif)."));
         }
       } else {
         battLowSinceMs = 0;
@@ -300,7 +300,7 @@ void loop() {
             engineStallLowVoltTicks = 0;
             engineDetectedByVolt = false;
             mesinHidup = false;
-            Serial.println(F("[ENGINE] Tegangan turun <12.6V selama 6 dtk -> mesin terdeteksi mati/stall, izinkan starter ulang."));
+            SARAMA_LOGLN(F("[ENGINE] Tegangan turun <12.6V selama 6 dtk -> mesin terdeteksi mati/stall, izinkan starter ulang."));
             broadcastStatusAll();
             pushedThisTick = true;
           }

@@ -52,19 +52,19 @@ void startSetupApService() {
   IPAddress subnet(255, 255, 255, 0);
   WiFi.softAPConfig(apIp, apIp, subnet);
 
-  Serial.print(F("[SETUP AP] Aktif -> SSID: "));
-  Serial.print(setupApSsid);
-  Serial.print(F(" | Sandi: "));
+  SARAMA_LOG(F("[SETUP AP] Aktif -> SSID: "));
+  SARAMA_LOG(setupApSsid);
+  SARAMA_LOG(F(" | Sandi: "));
   if (usesSerialPass) {
     char maskedPass[16];
     formatMaskedSerialHint(maskedPass, sizeof(maskedPass));
-    Serial.print(maskedPass);
-    Serial.print(F(" (Serial Unit — lihat stiker)"));
+    SARAMA_LOG(maskedPass);
+    SARAMA_LOG(F(" (Serial Unit — lihat stiker)"));
   } else {
-    Serial.print(apPass);
-    Serial.print(F(" (Default)"));
+    SARAMA_LOG(apPass);
+    SARAMA_LOG(F(" (Default)"));
   }
-  Serial.println(F(" | IP: 192.168.4.1"));
+  SARAMA_LOGLN(F(" | IP: 192.168.4.1"));
 }
 
 void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
@@ -98,8 +98,8 @@ void applyProvisionedWifiCredentials(const String& ssid, const String& pass) {
   WiFi.softAPdisconnect(true);
   delay(50);
   startWifiServices();
-  Serial.print(F("[PROVISION] Hotspot tersimpan -> SSID: "));
-  Serial.println(activeWifiSsid());
+  SARAMA_LOG(F("[PROVISION] Hotspot tersimpan -> SSID: "));
+  SARAMA_LOGLN(activeWifiSsid());
 }
 
 void parkWifiRadioForBlePowerSave() {
@@ -117,7 +117,7 @@ void parkWifiRadioForBlePowerSave() {
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   delay(1);
-  Serial.println(F("[WiFi POWER] Radio WiFi dimatikan (Hemat Aki) — BLE 5.0 tetap aktif."));
+  SARAMA_LOGLN(F("[WiFi POWER] Radio WiFi dimatikan (Hemat Aki) — BLE 5.0 tetap aktif."));
 }
 
 void wakeWifiRadioOnDemand(unsigned long now) {
@@ -132,7 +132,7 @@ void wakeWifiRadioOnDemand(unsigned long now) {
   if (WiFi.getMode() == WIFI_OFF || WiFi.status() != WL_CONNECTED) {
     startWifiServices();
     wifiWakeWindowUntilMs = millis() + WIFI_ON_DEMAND_WINDOW_MS;
-    Serial.println(F("[WiFi POWER] Radio WiFi dibangunkan on-demand (Hotspot/OTA 3 menit)."));
+    SARAMA_LOGLN(F("[WiFi POWER] Radio WiFi dibangunkan on-demand (Hotspot/OTA 3 menit)."));
   }
 }
 
@@ -196,8 +196,8 @@ void startUdpDiscoveryService() {
   stopUdpDiscoveryService();
   if (discoveryUdp.begin(UDP_DISCOVERY_PORT)) {
     udpDiscoveryRunning = true;
-    Serial.print(F("[UDP] Auto-discovery aktif di port "));
-    Serial.println(UDP_DISCOVERY_PORT);
+    SARAMA_LOG(F("[UDP] Auto-discovery aktif di port "));
+    SARAMA_LOGLN(UDP_DISCOVERY_PORT);
   }
 }
 
@@ -252,7 +252,7 @@ void updateWifiStation(unsigned long now) {
       return;
     }
     if (elapsedSince(now, lastConnectedActivityMs) >= SETUP_AP_IDLE_TIMEOUT_MS) {
-      Serial.println(F("[SETUP AP] Idle 10 menit tanpa perangkat — menutup Setup AP demi keamanan."));
+      SARAMA_LOGLN(F("[SETUP AP] Idle 10 menit tanpa perangkat — menutup Setup AP demi keamanan."));
       inSetupApMode = false;
       WiFi.softAPdisconnect(true);
       delay(40);
@@ -304,8 +304,8 @@ void updateWifiStation(unsigned long now) {
         WiFi.setSleep(false);
         wifiModemSleepActive = false;
       }
-      Serial.print(F("[WiFi] Terhubung! IP: "));
-      Serial.println(WiFi.localIP());
+      SARAMA_LOG(F("[WiFi] Terhubung! IP: "));
+      SARAMA_LOGLN(WiFi.localIP());
       startMdnsService();
       startUdpDiscoveryService();
       autoRssiInit = false;

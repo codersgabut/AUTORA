@@ -54,7 +54,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     wsClientNonce[num][0] = '\0';
     wsClientConnectedMs[num] = 0;
     if (wasAuthed && startState == START_CRANKING && manualCrankActive) {
-      Serial.println(F("[WS] Koneksi putus saat starter aktif -> hentikan starter segera."));
+      SARAMA_LOGLN(F("[WS] Koneksi putus saat starter aktif -> hentikan starter segera."));
       aksiLepasStarter();
     }
   } else if (type == WStype_TEXT) {

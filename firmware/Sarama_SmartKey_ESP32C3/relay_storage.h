@@ -248,7 +248,7 @@ void loadConfig() {
 
   if (!crcValid) {
     if (cfg.magic == EEPROM_MAGIC) {
-      Serial.println(F("[EEPROM] Checksum CRC16 tidak cocok — memulihkan konfigurasi aman."));
+      SARAMA_LOGLN(F("[EEPROM] Checksum CRC16 tidak cocok — memulihkan konfigurasi aman."));
     }
     LegacyPersistStateV4 legacyV4;
     EEPROM.get(0, legacyV4);
@@ -387,17 +387,17 @@ void calibrateStarterA0Baseline() {
     starterA0PressThreshold = STARTER_A0_PRESS_MAX;
     starterA0ReleaseThreshold = STARTER_A0_RELEASE_MIN;
   }
-  Serial.print(F("[STARTER] Auto-baseline GPIO0(12-bit)="));
-  Serial.print(starterA0Baseline);
-  Serial.print(F(" (Tekan<"));
-  Serial.print(starterA0PressThreshold);
-  Serial.print(F(", Lepas>="));
-  Serial.print(starterA0ReleaseThreshold);
-  Serial.print(F(") | Crank="));
-  Serial.print(cfg.starterCrankMs);
-  Serial.print(F("ms | Pompa="));
-  Serial.print(cfg.fuelPumpDelayMs);
-  Serial.println(F("ms"));
+  SARAMA_LOG(F("[STARTER] Auto-baseline GPIO0(12-bit)="));
+  SARAMA_LOG(starterA0Baseline);
+  SARAMA_LOG(F(" (Tekan<"));
+  SARAMA_LOG(starterA0PressThreshold);
+  SARAMA_LOG(F(", Lepas>="));
+  SARAMA_LOG(starterA0ReleaseThreshold);
+  SARAMA_LOG(F(") | Crank="));
+  SARAMA_LOG(cfg.starterCrankMs);
+  SARAMA_LOG(F("ms | Pompa="));
+  SARAMA_LOG(cfg.fuelPumpDelayMs);
+  SARAMA_LOGLN(F("ms"));
 }
 
 void triggerBeepPulse(uint8_t count, unsigned long onDurationMs, bool forceSound, bool preserveFinder = false, unsigned long gapDurationMs = BEEP_GAP_MS) {
@@ -555,7 +555,7 @@ void enterPowerSaveSleep() {
   }
   stopUdpDiscoveryService();
 
-  Serial.println(F("[HEMAT AKI] Mode Aman aktif & WiFi dimatikan (Mode Hemat). Bangun WiFi: Tahan Tombol 2 (UNLOCK) 2-3 dtk."));
+  SARAMA_LOGLN(F("[HEMAT AKI] Mode Aman aktif & WiFi dimatikan (Mode Hemat). Bangun WiFi: Tahan Tombol 2 (UNLOCK) 2-3 dtk."));
   inSetupApMode              = false;
   sleepModeActive            = true;
   wifiWasConnected           = false;

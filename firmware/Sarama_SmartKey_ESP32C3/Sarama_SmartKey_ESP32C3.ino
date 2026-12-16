@@ -67,16 +67,16 @@ void setup() {
   loadConfig();
   allRelaysOffSafe();
 
-  Serial.println();
-  Serial.print(F("=== Bikora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
+  SARAMA_LOGLN();
+  SARAMA_LOG(F("=== Bikora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
   if (cfg.modeAman) {
     char maskedSn[16];
     formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
-    Serial.print(maskedSn);
+    SARAMA_LOG(maskedSn);
   } else {
-    Serial.print(activeSerialPrefix());
+    SARAMA_LOG(activeSerialPrefix());
   }
-  Serial.println(cfg.wifiProvisioned ? F(" | Mode Produksi Aktif ===") : F(" | Mode Setup AP / BLE ==="));
+  SARAMA_LOGLN(cfg.wifiProvisioned ? F(" | Mode Produksi Aktif ===") : F(" | Mode Setup AP / BLE ==="));
 
   delay(5);
   bool keyOnAtBoot = readPhysicalKontakOn();
@@ -229,9 +229,9 @@ void loop() {
           batteryOverchargeSinceMs = now;
         } else if (!batteryOverchargeActive && elapsedSince(now, batteryOverchargeSinceMs) >= BATTERY_OVERCHARGE_HOLD_MS) {
           batteryOverchargeActive = true;
-          Serial.print(F("[AKI] PERINGATAN KIPROK OVERCHARGE ("));
-          Serial.print(cachedBatteryVolts, 2);
-          Serial.println(F("V) -> tegangan pengisian terlalu tinggi!"));
+          SARAMA_LOG(F("[AKI] PERINGATAN KIPROK OVERCHARGE ("));
+          SARAMA_LOG(cachedBatteryVolts, 2);
+          SARAMA_LOGLN(F("V) -> tegangan pengisian terlalu tinggi!"));
           broadcastWsStatus();
         }
       } else if (cachedBatteryVolts <= (BATTERY_OVERCHARGE_V - 0.40f)) {
@@ -251,9 +251,9 @@ void loop() {
           bool newlyLow = !batteryLowActive;
           batteryLowActive = true;
           if (newlyLow) {
-            Serial.print(F("[AKI] Tegangan aki rendah ("));
-            Serial.print(cachedBatteryVolts, 2);
-            Serial.println(F("V) -> aktifkan peringatan & hemat daya Wi-Fi (BLE tetap aktif)."));
+            SARAMA_LOG(F("[AKI] Tegangan aki rendah ("));
+            SARAMA_LOG(cachedBatteryVolts, 2);
+            SARAMA_LOGLN(F("V) -> aktifkan peringatan & hemat daya Wi-Fi (BLE tetap aktif)."));
             broadcastWsStatus();
           }
           bool inWifiWakeWindow = (wifiWakeWindowUntilMs != 0 && (long)(wifiWakeWindowUntilMs - now) > 0);

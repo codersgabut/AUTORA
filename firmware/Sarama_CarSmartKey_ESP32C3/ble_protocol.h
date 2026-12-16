@@ -153,8 +153,8 @@ void startBleService() {
   adv->setMaxInterval(320); // 200 ms (0.625 ms * 320)
   adv->start();
 
-  Serial.print(F("[BLE 5.0] Aktif sebagai: "));
-  Serial.println(bleName);
+  SARAMA_LOG(F("[BLE 5.0] Aktif sebagai: "));
+  SARAMA_LOGLN(bleName);
 }
 
 void updateBleService(unsigned long now) {
@@ -169,7 +169,7 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
 
   if (needStopStarter && startState == START_CRANKING && manualCrankActive) {
-    Serial.println(F("[BLE] Koneksi putus saat starter aktif -> hentikan starter segera."));
+    SARAMA_LOGLN(F("[BLE] Koneksi putus saat starter aktif -> hentikan starter segera."));
     aksiLepasStarter();
   }
   if (needChallenge) sendBleChallenge();
@@ -284,7 +284,7 @@ void updateBleService(unsigned long now) {
       autoLockedByAway = true;
       setModeAman(true);
       aksiKunciPintu();
-      Serial.println(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
+      SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
     }
   }
 

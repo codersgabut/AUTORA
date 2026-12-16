@@ -95,7 +95,7 @@ void recordAuthFailure(unsigned long now) {
   }
   if (authFailCount >= AUTH_MAX_FAILS) {
     authLockedUntilMs = now + AUTH_LOCKOUT_MS;
-    Serial.println(F("[AUTH] Terlalu banyak percobaan Serial salah — akses dikunci sementara 20 detik."));
+    SARAMA_LOGLN(F("[AUTH] Terlalu banyak percobaan Serial salah — akses dikunci sementara 20 detik."));
   }
 }
 

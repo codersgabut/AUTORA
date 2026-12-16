@@ -157,3 +157,14 @@ const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 
 const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
 const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;
 const unsigned long WIFI_MODEM_SLEEP_GRACE_MS        = 30000UL; // Jaga WiFi.setSleep(false) 30 dtk pertama setelah tersambung
+
+// Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai relay)
+#if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
+  #define SARAMA_LOG(...)   Serial.print(__VA_ARGS__)
+  #define SARAMA_LOGLN(...) Serial.println(__VA_ARGS__)
+  #define SARAMA_LOGF(...)  Serial.printf(__VA_ARGS__)
+#else
+  #define SARAMA_LOG(...)   do {} while (0)
+  #define SARAMA_LOGLN(...) do {} while (0)
+  #define SARAMA_LOGF(...)  do {} while (0)
+#endif

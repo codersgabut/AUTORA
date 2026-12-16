@@ -120,3 +120,14 @@ static const float         BATTERY_RECOVERY_V          = 12.00f;
 static const float         BATTERY_ENGINE_STALL_V      = 12.60f;
 static const unsigned long TELEMETRY_PUSH_INTERVAL_MS  = 4000UL;
 static const unsigned long EEPROM_DEBOUNCE_MS          = 4500UL;
+
+// Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai hardware)
+#if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
+  #define SARAMA_LOG(...)   Serial.print(__VA_ARGS__)
+  #define SARAMA_LOGLN(...) Serial.println(__VA_ARGS__)
+  #define SARAMA_LOGF(...)  Serial.printf(__VA_ARGS__)
+#else
+  #define SARAMA_LOG(...)   do {} while (0)
+  #define SARAMA_LOGLN(...) do {} while (0)
+  #define SARAMA_LOGF(...)  do {} while (0)
+#endif

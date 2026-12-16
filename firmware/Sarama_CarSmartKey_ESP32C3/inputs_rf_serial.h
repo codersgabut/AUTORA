@@ -22,7 +22,7 @@ void prosesInputFisikMobil(unsigned long now) {
       flushConfigNow();
       bip(3, 180, 120, true);
       kedipSein(3);
-      Serial.println(F("[RESET] Tombol RESET ditahan 5 dtk -> Reset Wi-Fi & Restart ke Setup AP!"));
+      SARAMA_LOGLN(F("[RESET] Tombol RESET ditahan 5 dtk -> Reset Wi-Fi & Restart ke Setup AP!"));
       otaRebootPending = true;
       otaRebootAtMs = now + 900UL;
       return;
@@ -53,7 +53,7 @@ void prosesInputFisikMobil(unsigned long now) {
     if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
       // Deteksi Jumper Paksa (+12V masuk ke jalur IG1 padahal modul tidak menyalakan kontak!)
       ignTamperActive = true;
-      Serial.println(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
+      SARAMA_LOGLN(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
       setModeAman(true);
       flushConfigNow();
       triggerAlarmPintu(now, false);
@@ -81,10 +81,10 @@ void prosesInputFisikMobil(unsigned long now) {
           remoteStartActive  = false;
           remoteStartEndAtMs = 0;
           bip(1, 90, 0);
-          Serial.println(F("[TAKEOVER] Rem diinjak dengan HP terautentikasi -> berpindah mulus ke mode berkendara!"));
+          SARAMA_LOGLN(F("[TAKEOVER] Rem diinjak dengan HP terautentikasi -> berpindah mulus ke mode berkendara!"));
           broadcastStatusAll();
         } else {
-          Serial.println(F("[ANTI-HIJACK] Rem diinjak saat Remote Start TANPA HP terautentikasi -> matikan mesin & kunci!"));
+          SARAMA_LOGLN(F("[ANTI-HIJACK] Rem diinjak saat Remote Start TANPA HP terautentikasi -> matikan mesin & kunci!"));
           aksiMatikanMesin(false);
           setModeAman(true);
           aksiKunciPintu();
@@ -141,7 +141,7 @@ void prosesInputFisikMobil(unsigned long now) {
               hijackDismissedThisTrip = true;
               resetAntiBegalState(true);
               bip(2, 80, 80, true);
-              Serial.println(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem + 3x Push Start)."));
+              SARAMA_LOGLN(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem + 3x Push Start)."));
               broadcastStatusAll();
             }
           } else if (!mesinHidup && startState == START_IDLE) {
@@ -150,7 +150,7 @@ void prosesInputFisikMobil(unsigned long now) {
             tombolEmergencyStopFired = true;
             aksiMatikanMesin(true);
           } else {
-            Serial.println(F("[SAFETY] Klik 1x diabaikan saat rem tangan turun -> tahan tombol 2 dtk untuk Emergency Stop."));
+            SARAMA_LOGLN(F("[SAFETY] Klik 1x diabaikan saat rem tangan turun -> tahan tombol 2 dtk untuk Emergency Stop."));
           }
         } else {
           if (!mesinHidup && startState == START_IDLE) {
@@ -173,7 +173,7 @@ void prosesInputFisikMobil(unsigned long now) {
     if (tombolStable && !tombolEmergencyStopFired && (mesinHidup || startState != START_IDLE) &&
         tombolHoldStartMs != 0 && elapsedSince(now, tombolHoldStartMs) >= PUSH_EMERGENCY_STOP_HOLD_MS) {
       tombolEmergencyStopFired = true;
-      Serial.println(F("[SAFETY] Tombol Push Start ditahan 2 dtk -> Emergency Engine Stop!"));
+      SARAMA_LOGLN(F("[SAFETY] Tombol Push Start ditahan 2 dtk -> Emergency Engine Stop!"));
       aksiMatikanMesin(false);
     }
   } else {
@@ -200,7 +200,7 @@ void prosesInputFisikMobil(unsigned long now) {
       carAutoRelockStartedMs = 0;
       setModeAman(true);
       aksiKunciPintu();
-      Serial.println(F("[OEM RE-ARM] 45 dtk setelah Unlock tanpa buka pintu/kontak -> Auto-Relock & Mode Aman aktif!"));
+      SARAMA_LOGLN(F("[OEM RE-ARM] 45 dtk setelah Unlock tanpa buka pintu/kontak -> Auto-Relock & Mode Aman aktif!"));
     }
   }
 
@@ -210,7 +210,7 @@ void prosesInputFisikMobil(unsigned long now) {
       if (remoteDoorStartMs == 0) remoteDoorStartMs = now;
       else if (elapsedSince(now, remoteDoorStartMs) >= DEBOUNCE_INPUT_MS) {
         remoteDoorStartMs = 0;
-        Serial.println(F("[ANTI-HIJACK] Pintu dibuka paksa saat Remote Start -> matikan mesin & bunyikan alarm!"));
+        SARAMA_LOGLN(F("[ANTI-HIJACK] Pintu dibuka paksa saat Remote Start -> matikan mesin & bunyikan alarm!"));
         aksiMatikanMesin(false);
         triggerAlarmPintu(now, false);
         return;
@@ -238,7 +238,7 @@ void prosesInputFisikMobil(unsigned long now) {
     if (ownerPresent) {
       if (hijackStage != HIJACK_IDLE || hijackDoorOpenedDuringDrive) {
         if (hijackStage != HIJACK_IDLE) {
-          Serial.println(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
         }
         resetAntiBegalState(true);
         broadcastStatusAll();
@@ -249,7 +249,7 @@ void prosesInputFisikMobil(unsigned long now) {
         hijackStartedMs      = now;
         hijackLastWarnBeepMs = now;
         bip(2, 100, 100, true);
-        Serial.println(F("[ANTI-BEGAL] Tahap 1 (0-30 dtk): Pintu buka-tutup tanpa HP pemilik -> peringatan kabin!"));
+        SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 1 (0-30 dtk): Pintu buka-tutup tanpa HP pemilik -> peringatan kabin!"));
         broadcastStatusAll();
       } else if (hijackStage == HIJACK_WARN) {
         if (elapsedSince(now, hijackLastWarnBeepMs) >= 5000UL) {
@@ -260,18 +260,18 @@ void prosesInputFisikMobil(unsigned long now) {
           hijackStage = HIJACK_SIREN;
           buzTimer    = now;
           seinTimer   = now;
-          Serial.println(F("[ANTI-BEGAL] Tahap 2 (30-60 dtk): Sirine & Hazard penuh aktif!"));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 2 (30-60 dtk): Sirine & Hazard penuh aktif!"));
           broadcastStatusAll();
         }
       } else if (hijackStage == HIJACK_SIREN) {
         if (elapsedSince(now, hijackStartedMs) >= HIJACK_SIREN_MS) {
           hijackStage = HIJACK_WAIT_BRAKE;
-          Serial.println(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu pedal rem diinjak untuk cut-off aman!"));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu pedal rem diinjak untuk cut-off aman!"));
           broadcastStatusAll();
         }
       } else if (hijackStage == HIJACK_WAIT_BRAKE) {
         if (remStable || elapsedSince(now, hijackStartedMs) >= HIJACK_FORCE_CUTOFF_MS) {
-          Serial.println(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
           aksiMatikanMesin(false);
           setModeAman(true);
           flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
@@ -372,7 +372,7 @@ void prosesRemoteRF(unsigned long now) {
         setModeAman(false);
         aksiStartMesin(true);
       } else {
-        Serial.println(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
+        SARAMA_LOGLN(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
       }
     }
     return;
@@ -390,7 +390,7 @@ void prosesRemoteRF(unsigned long now) {
       setModeAman(false);
       aksiBukaPintu();
     } else {
-      Serial.println(F("[RF] Unlock ditolak (anti-replay: hubungkan BLE terautentikasi)."));
+      SARAMA_LOGLN(F("[RF] Unlock ditolak (anti-replay: hubungkan BLE terautentikasi)."));
     }
   } else if (cfg.rfModeAman != 0 && val == cfg.rfModeAman) {
     if (!cfg.modeAman) {
@@ -404,7 +404,7 @@ void prosesRemoteRF(unsigned long now) {
       kedipSein(2);
       broadcastStatusAll();
     } else {
-      Serial.println(F("[RF] Nonaktifkan Mode Aman ditolak (anti-replay: butuh BLE terautentikasi)."));
+      SARAMA_LOGLN(F("[RF] Nonaktifkan Mode Aman ditolak (anti-replay: butuh BLE terautentikasi)."));
     }
   }
 }

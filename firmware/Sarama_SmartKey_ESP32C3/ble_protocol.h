@@ -224,8 +224,8 @@ void startBleService() {
   adv->setMaxInterval(320); // 200 ms (0.625 ms * 320)
   adv->start();
 
-  Serial.print(F("[BLE] BLE 5.0 aktif & mengiklankan diri sebagai: "));
-  Serial.println(bleName);
+  SARAMA_LOG(F("[BLE] BLE 5.0 aktif & mengiklankan diri sebagai: "));
+  SARAMA_LOGLN(bleName);
 }
 
 void processBleCommand(String cmd, unsigned long now) {
@@ -344,7 +344,7 @@ void updateBleService(unsigned long now) {
       dsPhase == DS_IDLE &&
       (starterOn || starterPreDelayActive) &&
       starterOwnerWsClient < 0) {
-    Serial.println(F("[BLE] Koneksi putus saat starter aktif -> hentikan starter segera."));
+    SARAMA_LOGLN(F("[BLE] Koneksi putus saat starter aktif -> hentikan starter segera."));
     actionStarterRelease();
   }
   if (needChallenge) {
@@ -386,7 +386,7 @@ void updateBleService(unsigned long now) {
       portEXIT_CRITICAL(&bleMux);
       applyModeAman(true);
       autoStartLockedAway = true;
-      Serial.println(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
+      SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
     }
   }
 
@@ -409,7 +409,7 @@ void updateBleService(unsigned long now) {
       applyModeAman(true);
       flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
       autoStartLockedAway = cfg.autoStartOn;
-      Serial.println(F("[BLE ANTI-BEGAL] BLE terputus 15 dtk saat mesin hidup -> matikan motor & kunci Mode Aman!"));
+      SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus 15 dtk saat mesin hidup -> matikan motor & kunci Mode Aman!"));
     } else if (lostMs >= BLE_ANTIBEGAL_WARN_START_MS) {
       if (!bleAntiBegalWarnActive) {
         bleAntiBegalWarnActive = true;
@@ -472,9 +472,9 @@ void updateBleService(unsigned long now) {
             bleNearTicks = 0;
             autoStartLockedAway = false;
             actionModeNormal();
-            Serial.print(F("[BLE PROX] HP dekat (RSSI="));
-            Serial.print((int)rssi);
-            Serial.println(F(" dBm) -> Auto-Unlock Mode Normal!"));
+            SARAMA_LOG(F("[BLE PROX] HP dekat (RSSI="));
+            SARAMA_LOG((int)rssi);
+            SARAMA_LOGLN(F(" dBm) -> Auto-Unlock Mode Normal!"));
           }
         } else if (!cfg.modeAman && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
           bleNearTicks = 0;
@@ -482,9 +482,9 @@ void updateBleService(unsigned long now) {
             bleAwayTicks = 0;
             applyModeAman(true);
             autoStartLockedAway = true;
-            Serial.print(F("[BLE PROX] HP menjauh (RSSI="));
-            Serial.print((int)rssi);
-            Serial.println(F(" dBm) -> Auto-Lock Mode Aman!"));
+            SARAMA_LOG(F("[BLE PROX] HP menjauh (RSSI="));
+            SARAMA_LOG((int)rssi);
+            SARAMA_LOGLN(F(" dBm) -> Auto-Lock Mode Aman!"));
           }
         } else {
           bleNearTicks = 0;

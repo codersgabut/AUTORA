@@ -46,10 +46,10 @@ void updateRf433Receiver(unsigned long now) {
   if (rfLearnTarget != RF_LEARN_NONE) {
     if (cfg.modeAman || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
       setRfLearnMode(RF_LEARN_NONE, now);
-      Serial.println(F("[RF] Mode rekam dibatalkan demi keamanan (Mode Aman/Kontak aktif)."));
+      SARAMA_LOGLN(F("[RF] Mode rekam dibatalkan demi keamanan (Mode Aman/Kontak aktif)."));
     } else if (rfLearnStartedMs != 0 && (elapsedSince(now, rfLearnStartedMs) >= RF_LEARN_TIMEOUT_MS)) {
       setRfLearnMode(RF_LEARN_NONE, now);
-      Serial.println(F("[RF] Waktu rekam habis (15 detik), mode rekam otomatis dibatalkan."));
+      SARAMA_LOGLN(F("[RF] Waktu rekam habis (15 detik), mode rekam otomatis dibatalkan."));
     }
   }
 
@@ -73,13 +73,13 @@ void updateRf433Receiver(unsigned long now) {
     if (cfg.rfBeep      == learnedCode) cfg.rfBeep      = 0;
     if (cfg.rfStartStop == learnedCode) cfg.rfStartStop = 0;
     switch (rfLearnTarget) {
-      case RF_LEARN_AMAN:      cfg.rfAman      = learnedCode; Serial.print(F("[RF] Tombol 1 (LOCK / AMAN)       = ")); break;
-      case RF_LEARN_NORMAL:    cfg.rfNormal    = learnedCode; Serial.print(F("[RF] Tombol 2 (UNLOCK / NORMAL)   = ")); break;
-      case RF_LEARN_BEEP:      cfg.rfBeep      = learnedCode; Serial.print(F("[RF] Tombol 3 (FINDER MOTOR)      = ")); break;
-      case RF_LEARN_STARTSTOP: cfg.rfStartStop = learnedCode; Serial.print(F("[RF] Tombol 4 (START/STOP TAHAN)  = ")); break;
+      case RF_LEARN_AMAN:      cfg.rfAman      = learnedCode; SARAMA_LOG(F("[RF] Tombol 1 (LOCK / AMAN)       = ")); break;
+      case RF_LEARN_NORMAL:    cfg.rfNormal    = learnedCode; SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK / NORMAL)   = ")); break;
+      case RF_LEARN_BEEP:      cfg.rfBeep      = learnedCode; SARAMA_LOG(F("[RF] Tombol 3 (FINDER MOTOR)      = ")); break;
+      case RF_LEARN_STARTSTOP: cfg.rfStartStop = learnedCode; SARAMA_LOG(F("[RF] Tombol 4 (START/STOP TAHAN)  = ")); break;
       default: break;
     }
-    Serial.println(learnedCode);
+    SARAMA_LOGLN(learnedCode);
     setRfLearnMode(RF_LEARN_NONE, now);
     rfLockHoldStartMs       = 0;
     rfLockLastPacketMs      = 0;
@@ -129,10 +129,10 @@ void updateRf433Receiver(unsigned long now) {
       rfStartStopLastPacketMs = now;
       rfStartStopHoldFired    = false;
       if (rfBtn4SeqCount == 1) {
-        Serial.println(F("[RF] Tombol 4 ditekan — tahan 2-3 dtk (Start/Stop) atau 3x cepat + 1x panjang (Reset WiFi)..."));
+        SARAMA_LOGLN(F("[RF] Tombol 4 ditekan — tahan 2-3 dtk (Start/Stop) atau 3x cepat + 1x panjang (Reset WiFi)..."));
       } else {
-        Serial.print(F("[RF] Kombinasi cepat Tombol 4 ke-"));
-        Serial.println(rfBtn4SeqCount);
+        SARAMA_LOG(F("[RF] Kombinasi cepat Tombol 4 ke-"));
+        SARAMA_LOGLN(rfBtn4SeqCount);
       }
     } else {
       rfStartStopLastPacketMs = now;
@@ -145,13 +145,13 @@ void updateRf433Receiver(unsigned long now) {
 
         if (completedSeq >= 4) {
           if (!cfg.modeAman && !kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
-            Serial.println(F("[RF] Tombol 4 (3x Cepat + 1x Panjang) -> Reset WiFi ke Mode Setup AP!"));
+            SARAMA_LOGLN(F("[RF] Tombol 4 (3x Cepat + 1x Panjang) -> Reset WiFi ke Mode Setup AP!"));
             enterWifiSetupApMode(true, true);
           } else {
-            Serial.println(F("[RF] Reset WiFi via Tombol 4 ditolak: pastikan Mode Normal (UNLOCK) & Kontak OFF."));
+            SARAMA_LOGLN(F("[RF] Reset WiFi via Tombol 4 ditolak: pastikan Mode Normal (UNLOCK) & Kontak OFF."));
           }
         } else if (completedSeq == 1) {
-          Serial.println(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
+          SARAMA_LOGLN(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
             actionKontakOff();
           } else {
@@ -159,7 +159,7 @@ void updateRf433Receiver(unsigned long now) {
             if (rfSensitiveAllowed) {
               actionLangsungHidupFromRf();
             } else {
-              Serial.println(F("[RF] Anti-replay: START via RF statis ditolak tanpa BLE terautentikasi dekat."));
+              SARAMA_LOGLN(F("[RF] Anti-replay: START via RF statis ditolak tanpa BLE terautentikasi dekat."));
             }
           }
         }
@@ -191,8 +191,8 @@ void updateRf433Receiver(unsigned long now) {
       rfLockLastPacketMs      = now;
       rfLockHoldSleepFired    = false;
       rfLockHoldStartedKontak = (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive);
-      Serial.print(F("[RF] Tombol 1 (LOCK) diterima: "));
-      Serial.println(code);
+      SARAMA_LOG(F("[RF] Tombol 1 (LOCK) diterima: "));
+      SARAMA_LOGLN(code);
       actionModeAman();
     } else {
       rfLockLastPacketMs      = now;
@@ -209,7 +209,7 @@ void updateRf433Receiver(unsigned long now) {
           dsPhase == DS_IDLE &&
           (elapsedSince(now, rfLockHoldStartMs) >= RF_LOCK_SLEEP_HOLD_MS)) {
         rfLockHoldSleepFired = true;
-        Serial.println(F("[RF] Tombol 1 (LOCK) ditahan 2.4 detik -> Kunci Mode Aman & Masuk Mode Hemat Daya!"));
+        SARAMA_LOGLN(F("[RF] Tombol 1 (LOCK) ditahan 2.4 detik -> Kunci Mode Aman & Masuk Mode Hemat Daya!"));
         enterPowerSaveSleep();
       }
     }
@@ -235,8 +235,8 @@ void updateRf433Receiver(unsigned long now) {
       rfUnlockHoldStartMs     = now;
       rfUnlockLastPacketMs    = now;
       rfUnlockHoldWakeFired   = false;
-      Serial.print(F("[RF] Tombol 2 (UNLOCK) diterima: "));
-      Serial.println(code);
+      SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK) diterima: "));
+      SARAMA_LOGLN(code);
       const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
       if (rfSensitiveAllowed) {
         actionModeNormal();
@@ -245,7 +245,7 @@ void updateRf433Receiver(unsigned long now) {
           failSafeTriggered = true;
         }
       } else {
-        Serial.println(F("[RF] Anti-replay: UNLOCK via RF statis ditolak tanpa BLE terautentikasi dekat."));
+        SARAMA_LOGLN(F("[RF] Anti-replay: UNLOCK via RF statis ditolak tanpa BLE terautentikasi dekat."));
       }
     } else {
       rfUnlockLastPacketMs    = now;
@@ -256,10 +256,10 @@ void updateRf433Receiver(unsigned long now) {
           (elapsedSince(now, rfUnlockHoldStartMs) >= RF_UNLOCK_WAKE_HOLD_MS)) {
         rfUnlockHoldWakeFired = true;
         if (sleepModeActive) {
-          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
+          SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
           wakeFromPowerSaveSleep();
         } else {
-          Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
+          SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
           if (wifiModemSleepActive) {
             WiFi.setSleep(false);
             wifiModemSleepActive = false;
@@ -285,7 +285,7 @@ void updateRf433Receiver(unsigned long now) {
 
   // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
   if (cfg.rfBeep != 0 && code == cfg.rfBeep) {
-    Serial.println(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
+    SARAMA_LOGLN(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
     actionCariMotor();
     return;
   }
@@ -342,7 +342,7 @@ void updateTimersAndSafety(unsigned long now) {
         cachedBatteryVolts = liveV;
         engineRunningDetectedByVolt = true;
         engineFiredEarly = true;
-        Serial.println(F("[STARTER] Mesin terdeteksi hidup (voltase kiprok >=13.4V) -> hentikan crank lebih awal!"));
+        SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (voltase kiprok >=13.4V) -> hentikan crank lebih awal!"));
       }
     }
     if (engineFiredEarly || crankElapsed >= crankDurMs) {
@@ -356,7 +356,7 @@ void updateTimersAndSafety(unsigned long now) {
   if (warmupActive && (long)(now - warmupEndAtMs) >= 0) {
     warmupActive = false;
     warmupEndAtMs = 0;
-    Serial.println(F("[WARMUP] Waktu pemanasan selesai -> mematikan mesin secara otomatis."));
+    SARAMA_LOGLN(F("[WARMUP] Waktu pemanasan selesai -> mematikan mesin secara otomatis."));
     if (kontakOn && !physicalKeyOwnsKontak) {
       actionKontakOff(true);
       forceBeepCount(2);
@@ -374,7 +374,7 @@ void updateTimersAndSafety(unsigned long now) {
     } else if (elapsedSince(now, autoRelockStartedMs) >= AUTO_RELOCK_IDLE_MS) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
-      Serial.println(F("[OEM RE-ARM] 45 dtk tanpa kontak ON setelah Unlock -> Auto-Lock kembali ke Mode Aman!"));
+      SARAMA_LOGLN(F("[OEM RE-ARM] 45 dtk tanpa kontak ON setelah Unlock -> Auto-Lock kembali ke Mode Aman!"));
       applyModeAman(true);
     }
   }
@@ -436,7 +436,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             }
           }
           queueBeep(1);
-          Serial.println(F("[KONTAK_FISIK] Handover aktif: kendali dialihkan ke Kunci Kontak Fisik (aman bila HP padam)."));
+          SARAMA_LOGLN(F("[KONTAK_FISIK] Handover aktif: kendali dialihkan ke Kunci Kontak Fisik (aman bila HP padam)."));
           if (!sleepModeActive) {
             broadcastWsStatus();
           }
@@ -531,10 +531,10 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             starterClickCount++;
           }
 
-          Serial.print(F("[SMARTKEY_STARTER] Ketukan ke-"));
-          Serial.print(starterClickCount);
-          Serial.print(F(" | Kontak: "));
-          Serial.println(kontakOn ? F("ON") : F("OFF"));
+          SARAMA_LOG(F("[SMARTKEY_STARTER] Ketukan ke-"));
+          SARAMA_LOG(starterClickCount);
+          SARAMA_LOG(F(" | Kontak: "));
+          SARAMA_LOGLN(kontakOn ? F("ON") : F("OFF"));
 
           // KASUS 1: KONTAK MASIH OFF (DI MODE AMAN) -> 3x Cepat untuk Nyalakan Kontak
           if (!kontakOn) {
@@ -550,12 +550,12 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
               bool isAuthorized = phoneNearby || bleClientAuthed || rfAuthorizedStart;
 
               if (isAuthorized) {
-                Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
+                SARAMA_LOGLN(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
                 actionKontakOnFromSmartStarter();
               } else {
-                Serial.print(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
-                Serial.print(currentRssi);
-                Serial.println(F(" dBm)!"));
+                SARAMA_LOG(F("[SMARTKEY_STARTER] 3x Klik DITOLAK: HP Pemilik tidak dekat motor (RSSI="));
+                SARAMA_LOG(currentRssi);
+                SARAMA_LOGLN(F(" dBm)!"));
                 forceFastBeepCount(3, 60UL, 60UL); // 3x beep cepat peringatan akses ditolak
               }
             }
@@ -567,7 +567,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             if (starterClickCount >= 3) {
               starterClickCount = 0;
               starterLastReleaseMs = 0;
-              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
+              SARAMA_LOGLN(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
               if (starterOn) {
                 stopStarterOutputKeepKontak();
               }
@@ -612,15 +612,15 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             engineRunningDetectedByVolt = true;
             engineStartedInCycle = true;
           }
-          Serial.println(F("[SMARTKEY_STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
+          SARAMA_LOGLN(F("[SMARTKEY_STARTER] Mesin sudah hidup (>=13.4V) — blokir starter anti-grind."));
           starterClickCount = 0;
           forceFastBeepCount(3, 60UL, 60UL);
         } else if (isStarterInCooldown(now)) {
-          Serial.println(F("[SMARTKEY_STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+          SARAMA_LOGLN(F("[SMARTKEY_STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
           starterClickCount = 0;
           forceFastBeepCount(3, 60UL, 60UL);
         } else {
-          Serial.println(engineStartedInCycle
+          SARAMA_LOGLN(engineStartedInCycle
             ? F("[SMARTKEY_STARTER] Tahan darurat -> Starter ulang mesin!")
             : F("[SMARTKEY_STARTER] Tahan starter valid -> Dinamo Starter Memutar Mesin!"));
           starterClickCount = 0; // Sudah menjadi aksi tahan starter, bukan urutan multi-klik
@@ -658,7 +658,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       dsPhase == DS_IDLE &&
       kontakTurnedOnAtMs > 0 &&
       elapsedSince(now, kontakTurnedOnAtMs) >= SMARTKEY_IDLE_KONTAK_MS) {
-    Serial.println(F("[SMARTKEY_STARTER] 1 menit tanpa starter -> Otomatis matikan kontak & kunci Mode Aman!"));
+    SARAMA_LOGLN(F("[SMARTKEY_STARTER] 1 menit tanpa starter -> Otomatis matikan kontak & kunci Mode Aman!"));
     actionMatikanFromSmartStarter();
   }
 
@@ -791,7 +791,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         vibIdleLowSinceMs = 0;
         if (!vibStuckWarnLogged && elapsedSince(now, vibModeEnteredMs) >= (VIBRATION_ARM_DELAY_MS + 1000UL)) {
           vibStuckWarnLogged = true;
-          Serial.println(F("[VIBRATION] Peringatan: Pin D0 tertahan aktif! Putar trimpot HW-072 hingga LED DO padam saat motor diam."));
+          SARAMA_LOGLN(F("[VIBRATION] Peringatan: Pin D0 tertahan aktif! Putar trimpot HW-072 hingga LED DO padam saat motor diam."));
         }
       }
     } else {
@@ -840,13 +840,13 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         if (!inWarnAwayWindow) {
           // Tahap 1 (Warn-Away): Senggolan ringan pertama -> 3x beep cepat peringatan (sopan di parkiran)
           vibWarnAwayAtMs = now;
-          Serial.println(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 3x beep cepat peringatan (siaga Full Alarm 10 dtk)."));
+          SARAMA_LOGLN(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 3x beep cepat peringatan (siaga Full Alarm 10 dtk)."));
           cancelFinderSequence();
           forceFastBeepCount(3, 70UL, 70UL);
         } else {
           // Tahap 2 (Full Alarm): Digoyang lagi dalam 10 detik -> Sirine Alarm 10 dtk penuh & Tamper Telemetry
           vibWarnAwayAtMs = 0;
-          Serial.println(F("[VIBRATION] Tahap 2 (Full Alarm): Getaran berulang -> Picu Sirine Alarm 10 dtk & Tamper Telemetry!"));
+          SARAMA_LOGLN(F("[VIBRATION] Tahap 2 (Full Alarm): Getaran berulang -> Picu Sirine Alarm 10 dtk & Tamper Telemetry!"));
           cancelFinderSequence();
           disarmBeepHardwareCutoff();
           hotspotCountdownWarnActive = false;
