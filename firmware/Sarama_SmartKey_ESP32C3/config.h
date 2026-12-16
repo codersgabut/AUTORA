@@ -156,3 +156,4 @@ const unsigned long AUTO_START_CHECK_MS              = 750UL;
 const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 putus BLE saat kontak ON -> buzzer peringatan cepat
 const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
 const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;
+const unsigned long WIFI_MODEM_SLEEP_GRACE_MS        = 30000UL; // Jaga WiFi.setSleep(false) 30 dtk pertama setelah tersambung

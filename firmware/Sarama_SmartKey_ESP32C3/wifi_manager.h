@@ -322,7 +322,7 @@ void updateWifiStation(unsigned long now) {
       broadcastWsStatus();
     } else {
       // Jaga WiFi.setSleep(false) selama 30 detik pertama setelah tersambung agar UDP discovery (4210) & mDNS tidak di-drop DTIM Hotspot Android
-      bool graceElapsed = (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= 30000UL);
+      bool graceElapsed = (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= WIFI_MODEM_SLEEP_GRACE_MS);
       bool shouldModemSleep = graceElapsed &&
         !kontakOn &&
         !starterOn &&

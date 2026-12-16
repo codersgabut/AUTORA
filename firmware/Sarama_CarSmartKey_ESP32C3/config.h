@@ -111,3 +111,12 @@ static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 
 
 static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;
+
+static const unsigned long WIFI_MODEM_SLEEP_GRACE_MS   = 30000UL;
+static const unsigned long BATTERY_POLL_INTERVAL_MS    = 2000UL;
+static const unsigned long BATTERY_CUTOFF_HOLD_MS      = 30000UL;
+static const float         BATTERY_CUTOFF_V            = 11.40f;
+static const float         BATTERY_RECOVERY_V          = 12.00f;
+static const float         BATTERY_ENGINE_STALL_V      = 12.60f;
+static const unsigned long TELEMETRY_PUSH_INTERVAL_MS  = 4000UL;
+static const unsigned long EEPROM_DEBOUNCE_MS          = 4500UL;

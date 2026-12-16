@@ -202,7 +202,7 @@ void loop() {
 
   // Manajemen daya WiFi STA adaptif (jaga WiFi.setSleep(false) saat handshake & 30 dtk pertama setelah tersambung agar UDP discovery/mDNS lancar)
   if (!inSetupApMode && !wifiCutoffByLowBatt) {
-    bool graceElapsed = wifiTerhubung && (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= 30000UL);
+    bool graceElapsed = wifiTerhubung && (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= WIFI_MODEM_SLEEP_GRACE_MS);
     bool shouldModemSleep = graceElapsed &&
       !kontakHidup &&
       !mesinHidup &&
@@ -224,7 +224,7 @@ void loop() {
   }
 
   // Bangunkan kembali WiFi STA otomatis jika kontak ON atau tegangan aki pulih >= 12.0V
-  if (wifiCutoffByLowBatt && !inSetupApMode && (kontakHidup || cachedBatteryVolts >= 12.00f)) {
+  if (wifiCutoffByLowBatt && !inSetupApMode && (kontakHidup || cachedBatteryVolts >= BATTERY_RECOVERY_V)) {
     wifiCutoffByLowBatt = false;
     battLowSinceMs = 0;
     wifiConnectedSinceMs = 0;
@@ -242,7 +242,7 @@ void loop() {
   static float lastPushedBattV = 0.0f;
   static int lastPushedRssi = -127;
   static uint8_t engineStallLowVoltTicks = 0;
-  if (elapsedSince(now, lastBattMs) >= 2000UL) {
+  if (elapsedSince(now, lastBattMs) >= BATTERY_POLL_INTERVAL_MS) {
     lastBattMs = now;
     cachedBatteryVolts = readBatteryVoltageV();
     cachedTempC = readInternalTempC();
@@ -266,10 +266,10 @@ void loop() {
 
       // Proteksi aki kritis (< 11.40V terus-menerus selama 30 detik saat parkir):
       // Matikan WiFi STA sementara (BLE 5.0 + RF 433MHz + tombol fisik tetap aktif penuh)
-      if (!inSetupApMode && !wifiCutoffByLowBatt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < 11.40f) {
+      if (!inSetupApMode && !wifiCutoffByLowBatt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_CUTOFF_V) {
         if (battLowSinceMs == 0) {
           battLowSinceMs = now;
-        } else if (elapsedSince(now, battLowSinceMs) >= 30000UL) {
+        } else if (elapsedSince(now, battLowSinceMs) >= BATTERY_CUTOFF_HOLD_MS) {
           wifiCutoffByLowBatt = true;
           wifiModemSleepActive = false;
           for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -295,7 +295,7 @@ void loop() {
             broadcastStatusAll();
             pushedThisTick = true;
           }
-        } else if (engineDetectedByVolt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < 12.60f) {
+        } else if (engineDetectedByVolt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ENGINE_STALL_V) {
           if (++engineStallLowVoltTicks >= 3) {
             engineStallLowVoltTicks = 0;
             engineDetectedByVolt = false;
@@ -325,7 +325,7 @@ void loop() {
     bool hasLiveClient = (webSocket.connectedClients() > 0) || (bleClientConnected && bleClientAuthed);
     if (!pushedThisTick && hasLiveClient) {
       int curRssi = wifiTerhubung ? WiFi.RSSI() : (int)bleLastRssi;
-      bool timerDue = elapsedSince(now, lastTelemetryPushMs) >= 4000UL;
+      bool timerDue = elapsedSince(now, lastTelemetryPushMs) >= TELEMETRY_PUSH_INTERVAL_MS;
       bool voltChanged = fabsf(cachedBatteryVolts - lastPushedBattV) >= 0.15f;
       bool rssiChanged = abs(curRssi - lastPushedRssi) >= 3;
       if (timerDue || voltChanged || rssiChanged) {
@@ -358,7 +358,7 @@ void loop() {
   prosesRemoteRF(now);
   prosesInputFisikMobil(now);
 
-  if (eepromDirty && elapsedSince(now, eepromDirtySinceMs) >= 4500UL) {
+  if (eepromDirty && elapsedSince(now, eepromDirtySinceMs) >= EEPROM_DEBOUNCE_MS) {
     flushConfigNow();
   }
 }
