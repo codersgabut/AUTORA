@@ -1,11 +1,11 @@
-# Bikora — Sarama SmartKey IoT Automotive Ecosystem (Motor & Mobil)
+# Autora (Bikora) — Sarama SmartKey IoT Automotive Ecosystem (Motor & Mobil)
 
-Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST (Port 80), dan Remote RF 433MHz**, terdiri dari:
+Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Bikora** (`com.sarama.motor`, **`v2.6.24`**)
-- Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v2.6.24`**)
-- Firmware **Mobil BIKORA CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v2.6.24`**, PCB V4.3 X3)
-- Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v2.6.5`**)
+- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.6.57`**)
+- Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.7`**)
+- Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.7`**, PCB V4.3 X3)
+- Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.10`**)
 - Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_V3.1_X1`, `PCB_V4.0_ESP32C3_X1`, dan `PCB_V4.3_CarSmartKey_X3`)
 
 ---
@@ -16,7 +16,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 .
 ├── app/                                  # Aplikasi Android (Kotlin + Jetpack Compose + Room + DataStore + BLE 5.0)
 │   └── src/
-│       ├── main/java/com/sarama/motor/
+│       ├── main/java/com/sarama/autora/
 │       │   ├── data/                     # Room DB, DataStore terenkripsi, PBKDF2 LocalCryptoHelper, AuxChannelConfig
 │       │   ├── network/                  # BLE 5.0 GATT (MotorBleClient), WebSocket HMAC, HTTP/OTA MD5, mDNS/UDP/ARP
 │       │   ├── service/                  # FloatingControlService (Wi-Fi & BLE), MotorDiscoveryService, QuickTile, WarmUp
@@ -24,7 +24,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 │       │   ├── viewmodel/                # State management & modular action/connection/OTA/voice handlers
 │       │   ├── voice/                    # Mesin perintah suara offline bahasa Indonesia
 │       │   └── widget/                   # Widget layar utama
-│       └── test/java/com/sarama/motor/   # Unit test protokol, keamanan, OTA, voice, & tema multi-kendaraan
+│       └── test/java/com/sarama/autora/  # Unit test protokol, keamanan, OTA, voice, & tema multi-kendaraan
 ├── firmware/
 │   ├── Sarama_SmartKey_ESP32C3/          # Firmware Motor V4.0 ESP32-C3 SuperMini (BLE 5.0 + Wi-Fi + VBAT + Smart Crank)
 │   ├── Sarama_CarSmartKey_ESP32C3/       # Firmware Mobil V4.3 X3 ESP32-C3 (8-Relay 74HC595 + 2x Programmable AUX + VBAT)
@@ -40,12 +40,11 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.6.24`)
+## Fitur Utama (`v2.6.57`)
 
-### 1. Aplikasi Android (`Bikora` — `com.sarama.motor`)
-- **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan kokpit khusus Motor maupun Mobil.
-- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok (Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin, Perawatan Berkala, Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir.
-- **Programmable AUX1 & AUX2 (Mobil V4.3 X3):** Preset 1-klik (Buka Bagasi, Welcome Light, Auto-Tutup Kaca, dll.), pilihan mode output (pulsa/timer/toggle), pemicu otomatis, pengaman saat kontak ON, dan telemetri status live `AUX1`/`AUX2`.
+### 1. Aplikasi Android (`Autora` — `com.sarama.autora`)
+- **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
+- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Perawatan Berkala, Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir.
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start, perintah suara, dan kontrol goyang (Shake).
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
 - **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, Widget Layar Utama, Kontrol Goyang (Shake), dan Perintah Suara Offline Bahasa Indonesia.
@@ -53,23 +52,23 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
   - PIN 4-digit & Pola 3×3 disimpan dalam bentuk **salted PBKDF2-HMAC-SHA256** (`LocalCryptoHelper`).
   - `deviceSerial` dienkripsi menggunakan **Android Keystore AES-256-GCM**.
   - Kunci aplikasi selaras dengan keamanan perangkat bawaan Android (**BiometricPrompt** — Sidik Jari / Pengenalan Wajah sistem / Kunci Layar).
-  - Autentikasi **WebSocket Challenge-Response HMAC-SHA256** (nonce sekali pakai).
+  - Autentikasi **HTTP & WebSocket Challenge-Response HMAC-SHA256** (nonce sekali pakai).
   - **Verifikasi MD5 otomatis** pada unggahan firmware Wi-Fi OTA.
 
-### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v2.6.24`)
+### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.7`)
 - **BLE 5.0 Direct (`Bikora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_V4.0_ESP32C3_X1` (6-Relay 15A bebas boot-glitch).
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik), peringatan aki lemah (`<11,6 V`), dan peringatan overcharge kiprok (`>14,8 V`).
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
 
-### 3. Firmware Mobil BIKORA CAR PRO (`Sarama_CarSmartKey_ESP32C3` — `v2.6.24`)
+### 3. Firmware Mobil CAR PRO (`Sarama_CarSmartKey_ESP32C3` — `v3.0.7`)
 - **PCB Flagship `V4.3_CarSmartKey_X3` (`#define PCB_V43_X3 1`):** 8× Relay 15A (`ON/IG1`, `ACC`, `IG2/AC`, `START`, `UNLOCK`, `LOCK`, `SIRINE`, `SEIN`) melalui `74HC595` + `ULN2803A` (0 boot-glitch).
-- **2× Output Programmable AUX Open-Drain `AO3400A`:** `AUX1` (`GPIO20` / Pin 5) dan `AUX2` (`GPIO21` / Pin 6). *(Catatan: `GPIO21` berbagi dengan `U0TXD` ROM bootloader sehingga memiliki pulsa boot ~50 ms; gunakan `AUX1` untuk beban sensitif seperti solenoid bagasi.)*
+- **Opsi 1 True Immobilizer:** `GPIO20` didedikasikan sebagai `IMMO_CUT` (*Fail-Secure NO* relay eksternal Fuel Pump/ECU) dan `GPIO21` sebagai `IGN_SENSE` (deteksi jumper paksa `+12V` pada `IG1` melalui optocoupler U8).
 - **Input Sensor Mandiri (0 Shared ADC):** Rem Kaki (`U4`), Pintu (`U5`), Rem Tangan/Netral `HBK` (`U7`), Getar `SW-420` (`GPIO6`), dan `VBAT` (`100k/22k`).
 - **Anti-Replay RF 433MHz (`RF_STATIC_ALLOW_UNLOCK_START = false`):** Remote RF statis hanya diizinkan untuk LOCK/Mode Aman kecuali BLE terautentikasi berada dekat.
 
-### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v2.6.5`, Maintenance)
-- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0.
-- Default `COMMERCIAL_LOCKED_SETUP_AP = false` untuk mendukung pemasangan mandiri/DIY tanpa stiker Serial; ubah ke `true` untuk mode produksi massal berstiker sesuai [`docs/CHECKLIST_QC_PRODUKSI.md`](docs/CHECKLIST_QC_PRODUKSI.md).
+### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.0.10`, Maintenance)
+- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256 dan WebSocket v3.
+- Default `COMMERCIAL_LOCKED_SETUP_AP = true` untuk mode produksi massal berstiker sesuai [`docs/CHECKLIST_QC_PRODUKSI.md`](docs/CHECKLIST_QC_PRODUKSI.md).
 
 ---
 
@@ -105,7 +104,7 @@ Membutuhkan **JDK 21** dan **Android SDK 36.1**.
 bash firmware/verify_protocol_sync.sh
 ```
 
-### 3. Firmware ESP32-C3 Motor & Mobil (`v2.6.24`)
+### 3. Firmware ESP32-C3 Motor & Mobil (`v3.0.7`)
 Library wajib di Arduino IDE / `arduino-cli`:
 1. `WebSockets` (`2.7.2`, Markus Sattler / Links2004)
 2. `rc-switch` (`2.6.4`, sui77)
@@ -119,11 +118,11 @@ arduino-cli lib install "WebSockets@2.7.2" "rc-switch@2.6.4" "NimBLE-Arduino@2.2
 # Motor ESP32-C3 (PCB V4.0 X1)
 arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware/Sarama_SmartKey_ESP32C3
 
-# Mobil BIKORA CAR PRO ESP32-C3 (PCB V4.3 X3)
+# Mobil CAR PRO ESP32-C3 (PCB V4.3 X3)
 arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware/Sarama_CarSmartKey_ESP32C3
 ```
 
-### 4. Firmware ESP8266 Legacy (`v2.6.5`)
+### 4. Firmware ESP8266 Legacy (`v3.0.10`)
 ```bash
 arduino-cli core install esp8266:esp8266@3.1.2 --additional-urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
 arduino-cli lib install "WebSockets@2.7.2" "rc-switch@2.6.4"

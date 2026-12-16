@@ -250,9 +250,9 @@ void handleCarRfStateJson() {
     }
   }
   int uiSlot = 0;
-  if      (rfLearnSlot == RF_LEARN_AMAN)  uiSlot = 1;
+  if      (rfLearnSlot == RF_LEARN_KUNCI) uiSlot = 1;
   else if (rfLearnSlot == RF_LEARN_BUKA)  uiSlot = 2;
-  else if (rfLearnSlot == RF_LEARN_KUNCI) uiSlot = 3;
+  else if (rfLearnSlot == RF_LEARN_AMAN)  uiSlot = 3;
   else if (rfLearnSlot == RF_LEARN_MESIN) uiSlot = 4;
 
   String json;
@@ -272,9 +272,9 @@ void handleCarRfStateJson() {
   json += F(",\"normal\":");
   json += String(cfg.rfBuka);
   json += F(",\"aman\":");
-  json += String(cfg.rfModeAman);
-  json += F(",\"beep\":");
   json += String(cfg.rfKunci);
+  json += F(",\"beep\":");
+  json += String(cfg.rfModeAman);
   json += F(",\"startStop\":");
   json += String(cfg.rfMesin);
   json += '}';
@@ -305,9 +305,9 @@ void handleCarRfLearn() {
   int slot = server.hasArg("slot") ? server.arg("slot").toInt() : 0;
   RfLearnSlot targetSlot = RF_LEARN_NONE;
   switch (slot) {
-    case 1: targetSlot = RF_LEARN_AMAN;  break;
+    case 1: targetSlot = RF_LEARN_KUNCI; break;
     case 2: targetSlot = RF_LEARN_BUKA;  break;
-    case 3: targetSlot = RF_LEARN_KUNCI; break;
+    case 3: targetSlot = RF_LEARN_AMAN;  break;
     case 4: targetSlot = RF_LEARN_MESIN; break;
     default:
       rfLearnSlot = RF_LEARN_NONE;
@@ -650,7 +650,24 @@ void daftarkanRoutes() {
         return;
       }
       if (!checkCarHttpAllowed(true)) return;
-      eksekusiPerintah(subCmd);
+      String effectiveCmd = subCmd;
+      if (subCmd.equalsIgnoreCase("mesin/pemanasan") && server.hasArg("durasi")) {
+        long sec = server.arg("durasi").toInt();
+        if (sec > 0) {
+          effectiveCmd = String("mesin/pemanasan/") + String(sec);
+        }
+      }
+      CarCmdStatus cmdRes = eksekusiPerintah(effectiveCmd);
+      if (cmdRes == CAR_CMD_STARTER_BUSY) {
+        server.sendHeader("Connection", "close");
+        server.send(409, "application/json", "{\"ok\":false,\"error\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
+        return;
+      }
+      if (cmdRes == CAR_CMD_UNKNOWN) {
+        server.sendHeader("Connection", "close");
+        server.send(404, "text/plain", "Perintah tidak dikenali.");
+        return;
+      }
       kirimHttpStatus();
       return;
     }

@@ -121,7 +121,7 @@ void setup() {
   server.begin();
   webSocket.begin();
   webSocket.onEvent(webSocketEvent);
-  webSocket.enableHeartbeat(15000, 5000, 2);
+  webSocket.enableHeartbeat(25000, 6000, 3);
   udp.begin(UDP_DISCOVERY_PORT);
 
   startBleService();
@@ -236,7 +236,7 @@ void loop() {
     WiFi.begin(cfg.ssid, cfg.pass);
     webSocket.begin();
     webSocket.onEvent(webSocketEvent);
-    webSocket.enableHeartbeat(15000, 5000, 2);
+    webSocket.enableHeartbeat(25000, 6000, 3);
     udp.begin(UDP_DISCOVERY_PORT);
     SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA, WS & UDP diaktifkan kembali."));
   }

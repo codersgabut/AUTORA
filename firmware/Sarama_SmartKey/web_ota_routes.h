@@ -221,7 +221,7 @@ void handleOtaInfo() {
   char stampFirst = pgm_read_byte(BIKORA_OTA_SIGNATURE_STAMP);
   (void)stampFirst;
   server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), F("{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\"}"));
+  server.send(200, F("application/json"), F("{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\"}"));
 }
 
 static bool otaPausedWs   = false;
@@ -551,7 +551,7 @@ void handleSetupInfo() {
   json.reserve(320);
   json += F("{\"ok\":true,\"device\":\"");
   json += DEVICE_NAME;
-  json += F("\",\"firmware\":\"" FIRMWARE_VERSION "\",\"setupMode\":");
+  json += F("\",\"vehicleType\":\"motor\",\"firmware\":\"" FIRMWARE_VERSION "\",\"setupMode\":");
   json += (inSetupApMode ? F("true") : F("false"));
   json += F(",\"provisioned\":");
   json += (cfg.wifiProvisioned ? F("true") : F("false"));
@@ -699,21 +699,20 @@ void handleSetupResetWifi() {
 // GET /<SERIAL>ota & seluruh route GET/POST serial lain ditangani case-insensitive oleh server.onNotFound untuk hemat heap)
 void registerOtaPostVariants(const char* serialActive) {
   if (strlen(serialActive) == 0) return;
-  String exactPath = String("/") + serialActive + "ota";
-  server.on(exactPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-
-  String serialUpper = String(serialActive);
-  serialUpper.toUpperCase();
-  String upperPath = String("/") + serialUpper + "ota";
-  if (!upperPath.equals(exactPath)) {
-    server.on(upperPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-  }
-
-  String serialLower = String(serialActive);
-  serialLower.toLowerCase();
-  String lowerPath = String("/") + serialLower + "ota";
-  if (!lowerPath.equals(exactPath) && !lowerPath.equals(upperPath)) {
-    server.on(lowerPath.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
+  const char* suffixes[2] = { "ota", "/ota" };
+  String variants[3];
+  int vCount = 0;
+  String exact(serialActive);
+  variants[vCount++] = exact;
+  String up = exact; up.toUpperCase();
+  if (!up.equals(exact)) variants[vCount++] = up;
+  String lo = exact; lo.toLowerCase();
+  if (!lo.equals(exact) && !lo.equals(up)) variants[vCount++] = lo;
+  for (int i = 0; i < vCount; i++) {
+    for (int s = 0; s < 2; s++) {
+      String path = String("/") + variants[i] + suffixes[s];
+      server.on(path.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
+    }
   }
 }
 

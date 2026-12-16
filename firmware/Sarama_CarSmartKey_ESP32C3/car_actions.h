@@ -683,11 +683,11 @@ bool startCarRfLearnSlot(RfLearnSlot slot) {
   return true;
 }
 
-void eksekusiPerintah(String cmd) {
+CarCmdStatus eksekusiPerintah(String cmd) {
   cmd.trim();
   if (cmd.equalsIgnoreCase("sistem/status")) {
     broadcastStatusAll();
-    return;
+    return CAR_CMD_OK;
   }
 
   static unsigned long lastCarCmdMs = 0UL;
@@ -704,11 +704,14 @@ void eksekusiPerintah(String cmd) {
     bool isSameCmd = (lastCarCmd[0] != '\0') && cmd.equalsIgnoreCase(lastCarCmd);
     if (isSameCmd && lastCarCmdMs != 0UL && (unsigned long)(now - lastCarCmdMs) < 150UL) {
       broadcastStatusAll(); // Debounce per-perintah identik (150ms) tanpa menahan tombol berbeda
-      return;
+      return CAR_CMD_OK;
     }
     if (startState != START_IDLE) {
+      if (startsWithIgnoreCase(cmd, "startercal ")) {
+        return CAR_CMD_STARTER_BUSY;
+      }
       broadcastStatusAll(); // Transisi starter sedang aktif (senyap tanpa beep error)
-      return;
+      return CAR_CMD_OK;
     }
     strncpy(lastCarCmd, cmd.c_str(), sizeof(lastCarCmd) - 1);
     lastCarCmd[sizeof(lastCarCmd) - 1] = '\0';
@@ -773,11 +776,14 @@ void eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { startCarRfLearnSlot(RF_LEARN_MESIN); }
   else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { startCarRfLearnSlot(RF_LEARN_AMAN); }
   else if (startsWithIgnoreCase(cmd, "startercal ")) {
+    if (startState != START_IDLE) {
+      return CAR_CMD_STARTER_BUSY;
+    }
     String args = cmd.substring(11);
     args.trim();
     int sep = args.indexOf(' ');
     if (sep < 0) sep = args.indexOf(',');
-    if (sep > 0 && startState == START_IDLE) {
+    if (sep > 0) {
       int crankVal = args.substring(0, sep).toInt();
       int pumpVal  = args.substring(sep + 1).toInt();
       cfg.durasiCrankMs = (uint16_t)constrain(crankVal, 400, 2500);
@@ -785,9 +791,12 @@ void eksekusiPerintah(String cmd) {
       saveConfig();
       flushConfigNow();
       bip(1, 90, 0);
+      broadcastStatusAll();
+      return CAR_CMD_OK;
     }
-    broadcastStatusAll();
+    return CAR_CMD_UNKNOWN;
   } else {
-    broadcastStatusAll();
+    return CAR_CMD_UNKNOWN;
   }
+  return CAR_CMD_OK;
 }

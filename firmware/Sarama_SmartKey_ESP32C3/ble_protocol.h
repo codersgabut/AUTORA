@@ -145,11 +145,11 @@ void sendBleChallenge() {
   }
   portEXIT_CRITICAL(&bleMux);
   if (!connected) return;
-  char challengeBuf[112];
+  char challengeBuf[140];
   int len = snprintf(
     challengeBuf,
     sizeof(challengeBuf),
-    "{\"type\":\"challenge\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}",
+    "{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}",
     nonceCopy
   );
   if (len > 0 && len < (int)sizeof(challengeBuf)) {
@@ -170,11 +170,11 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[384];
+  static char bleStatusBuf[448];
   int len = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -187,6 +187,9 @@ void notifyBleStatus() {
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
     (int)bleLastRssi,
+    (int)cfg.rssiThreshold,
+    (unsigned int)cfg.starterCrankMs,
+    (unsigned int)cfg.fuelPumpDelayMs,
     cachedBatteryVolts,
     lastCrankMinVolts,
     cachedTempC,
@@ -301,7 +304,7 @@ void processBleCommand(String cmd, unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
   if (!isAuthedNow) {
     recordAuthFailure(now);
-    const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
+    const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
     sendBleRawText(err, strlen(err));
     return;
   }
@@ -329,10 +332,7 @@ void processBleCommand(String cmd, unsigned long now) {
     ? (String(serialActive) + ":" + cmd)
     : cmd;
   bool ok = executeModuleCommandToken(authedCmd, 255, false);
-  if (!ok) {
-    const char* err = "{\"type\":\"error\",\"code\":\"CMD_REJECTED\",\"message\":\"Perintah ditolak atau sedang sibuk.\"}";
-    sendBleRawText(err, strlen(err));
-  } else if (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off")) {
+  if (ok && (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off"))) {
     notifyBleStatus();
   }
 }
@@ -397,6 +397,8 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
 
   if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && bikoraBleServer != nullptr && unauthConnHandle != 0xFFFF) {
+    const char* err = "{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi BLE habis.\"}";
+    sendBleRawText(err, strlen(err));
     bikoraBleServer->disconnect(unauthConnHandle);
   }
 

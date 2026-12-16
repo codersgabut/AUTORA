@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-  namespace = "com.sarama.motor.core.model"
+  namespace = "com.sarama.autora.core.model"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {

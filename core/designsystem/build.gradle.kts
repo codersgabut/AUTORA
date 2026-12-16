@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.sarama.motor.core.designsystem"
+  namespace = "com.sarama.autora.core.designsystem"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {

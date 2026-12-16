@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -123,16 +123,25 @@ bool checkHttpAuthAllowed() {
 }
 
 void notifyBleStatus();
+void sendBleRawText(const char* text, size_t len);
+
+static inline void sendCmdErrorReply(uint8_t wsClientNum, bool fromWebSocket, const char* errJson) {
+  if (fromWebSocket) {
+    webSocket.sendTXT(wsClientNum, errJson);
+  } else {
+    sendBleRawText(errJson, strlen(errJson));
+  }
+}
 
 String buildHandshakeJson() {
   char portBuf[8];
   snprintf(portBuf, sizeof(portBuf), "%u", (unsigned int)WS_PORT);
 
   String json;
-  json.reserve(512);
+  json.reserve(540);
   json += F("{\"signal\":\"handshake\",\"device\":\"");
   json += DEVICE_NAME;
-  json += F("\",\"board\":\"ESP32-C3 SuperMini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"ble\":true,\"requireSerial\":");
+  json += F("\",\"vehicleType\":\"motor\",\"board\":\"ESP32-C3 SuperMini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"ble\":true,\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
   json += F(",\"provisioned\":");
   json += (cfg.wifiProvisioned ? F("true") : F("false"));
@@ -196,11 +205,11 @@ bool startsWithIgnoreCase(const String& text, const String& prefix) {
 void sendWsChallengeTo(uint8_t num) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   generateRandomNonceHex(wsClientNonce[num]);
-  char challengeBuf[112];
+  char challengeBuf[140];
   int len = snprintf_P(
     challengeBuf,
     sizeof(challengeBuf),
-    PSTR("{\"type\":\"challenge\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}"),
+    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}"),
     wsClientNonce[num]
   );
   if (len > 0 && len < (int)sizeof(challengeBuf)) {
@@ -386,10 +395,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
         (uint16_t)constrain(pumpVal, (int)FUEL_PUMP_MIN_MS, (int)FUEL_PUMP_MAX_MS)
       );
       if (!saved) {
-        if (fromWebSocket) {
-          String errPayload = F("{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
-          webSocket.sendTXT(wsClientNum, errPayload);
-        }
+        sendCmdErrorReply(wsClientNum, fromWebSocket, "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
         return false;
       }
     } else {
@@ -398,17 +404,11 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   }
   else if (cmd.equalsIgnoreCase("daya/hemat")) {
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-      if (fromWebSocket) {
-        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}");
-        webSocket.sendTXT(wsClientNum, errPayload);
-      }
+      sendCmdErrorReply(wsClientNum, fromWebSocket, "{\"type\":\"error\",\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}");
       return false;
     }
     if (cfg.rfNormal == 0) {
-      if (fromWebSocket) {
-        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
-        webSocket.sendTXT(wsClientNum, errPayload);
-      }
+      sendCmdErrorReply(wsClientNum, fromWebSocket, "{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
       return false;
     }
     if (!cfg.modeAman) {
@@ -433,10 +433,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     return true;
   }
 
-  if (fromWebSocket) {
-    String errPayload = F("{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
-    webSocket.sendTXT(wsClientNum, errPayload);
-  }
+  sendCmdErrorReply(wsClientNum, fromWebSocket, "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
   return false;
 }
 
@@ -503,7 +500,7 @@ void updatePeriodicWsTelemetry(unsigned long now) {
     if (!wsClientVerified[i] && wsClientConnectedMs[i] > 0 &&
         (elapsedSince(now, wsClientConnectedMs[i]) >= WS_AUTH_TIMEOUT_MS)) {
       wsClientConnectedMs[i] = 0;
-      String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
+      String errPayload = F("{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
       webSocket.sendTXT(i, errPayload);
       webSocket.disconnect(i);
     }

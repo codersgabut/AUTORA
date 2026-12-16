@@ -199,7 +199,7 @@ void updateBleService(unsigned long now) {
       sendBleRawText(err, strlen(err));
     } else if (cmd.equalsIgnoreCase("challenge") || cmd.equalsIgnoreCase("hello")) {
       sendBleChallenge();
-    } else if (cmd.startsWith("auth:") || cmd.startsWith("AUTH:")) {
+    } else if (startsWithIgnoreCase(cmd, "auth:")) {
       String token = cmd.substring(5);
       token.trim();
       char nonceSnap[33];
@@ -217,6 +217,8 @@ void updateBleService(unsigned long now) {
         if (bleClientConnected) {
           bleClientAuthed = true;
           bleClientNonce[0] = '\0';
+          bleDisconnectAutoLockArmed = false;
+          bleDisconnectedAtMs = 0;
         }
         portEXIT_CRITICAL(&bleMux);
         needNotify = true;
@@ -246,7 +248,14 @@ void updateBleService(unsigned long now) {
         } else if (baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status")) {
           needNotify = true;
         } else {
-          eksekusiPerintah(baseCmd);
+          CarCmdStatus cmdRes = eksekusiPerintah(baseCmd);
+          if (cmdRes == CAR_CMD_STARTER_BUSY) {
+            const char* err = "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}";
+            sendBleRawText(err, strlen(err));
+          } else if (cmdRes == CAR_CMD_UNKNOWN) {
+            const char* err = "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}";
+            sendBleRawText(err, strlen(err));
+          }
         }
       } else {
         recordAuthFailure(now);
@@ -286,6 +295,8 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
 
   if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && carBleServer != nullptr && unauthConnHandle != 0xFFFF) {
+    const char* err = "{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi BLE habis.\"}";
+    sendBleRawText(err, strlen(err));
     carBleServer->disconnect(unauthConnHandle);
   }
 

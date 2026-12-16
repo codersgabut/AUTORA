@@ -234,5 +234,6 @@ void aksiKontakOn();
 void aksiAcOn();
 void aksiAcOff();
 void aksiCrankSaja();
+enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2 };
 bool startCarRfLearnSlot(RfLearnSlot slot);
-void eksekusiPerintah(String cmd);
+CarCmdStatus eksekusiPerintah(String cmd);

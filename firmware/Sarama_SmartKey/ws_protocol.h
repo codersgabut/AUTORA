@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -121,10 +121,10 @@ String buildHandshakeJson() {
   snprintf(portBuf, sizeof(portBuf), "%u", (unsigned int)WS_PORT);
 
   String json;
-  json.reserve(460);
+  json.reserve(496);
   json += F("{\"signal\":\"handshake\",\"device\":\"");
   json += DEVICE_NAME;
-  json += F("\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"requireSerial\":");
+  json += F("\",\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
   json += F(",\"provisioned\":");
   json += (cfg.wifiProvisioned ? F("true") : F("false"));
@@ -146,7 +146,7 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[512];
+      static char wsBroadcastBuf[544];
       size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr);
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -164,7 +164,7 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientVerified[num]) return;
-  static char wsReplyBuf[512];
+  static char wsReplyBuf[544];
   String safeAck = sanitizeAckIdToken(ackId);
   size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr);
   if (payloadLen > 0) {
@@ -187,11 +187,11 @@ bool startsWithIgnoreCase(const String& text, const String& prefix) {
 void sendWsChallengeTo(uint8_t num) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   generateRandomNonceHex(wsClientNonce[num]);
-  char challengeBuf[112];
+  char challengeBuf[140];
   int len = snprintf_P(
     challengeBuf,
     sizeof(challengeBuf),
-    PSTR("{\"type\":\"challenge\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}"),
+    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}"),
     wsClientNonce[num]
   );
   if (len > 0 && len < (int)sizeof(challengeBuf)) {
@@ -489,7 +489,7 @@ void updatePeriodicWsTelemetry(unsigned long now) {
     if (!wsClientVerified[i] && wsClientConnectedMs[i] > 0 &&
         (elapsedSince(now, wsClientConnectedMs[i]) >= WS_AUTH_TIMEOUT_MS)) {
       wsClientConnectedMs[i] = 0;
-      String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
+      String errPayload = F("{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
       webSocket.sendTXT(i, errPayload);
       webSocket.disconnect(i);
     }

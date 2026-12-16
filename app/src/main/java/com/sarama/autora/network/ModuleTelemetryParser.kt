@@ -1,0 +1,77 @@
+package com.sarama.autora.network
+
+/**
+ * Unified telemetry status JSON parser shared by WebSocket and BLE 5.0 GATT clients
+ * to guarantee identical field parsing across both transports.
+ */
+internal object ModuleTelemetryParser {
+
+    data class ParsedStatusPush(
+        val statusCode: String,
+        val statusPush: WsModuleEvent.StatusPush
+    )
+
+    fun parseStatusPush(
+        jsonObj: Map<*, *>,
+        rawPayload: String,
+        ip: String,
+        wsPort: Int,
+        bleConnectedOverride: Boolean? = null
+    ): ParsedStatusPush {
+        val statusCode = (jsonObj["code"] as? String)?.trim()
+            ?: jsonObj["code"]?.toString()?.trim().orEmpty()
+        val parsedStatus = MotorHttpClient.parseModuleResponse(rawPayload)
+            ?: statusCode.takeIf { it.isNotEmpty() }?.let { MotorHttpClient.parseModuleResponse(it) }
+        val rssi = (jsonObj["rssi"] as? Number)?.toInt()
+        val rssiThreshold = (jsonObj["rssiThreshold"] as? Number)?.toInt()
+        val silentMode = jsonObj["silent"] as? Boolean
+        val vibrationSensor = jsonObj["vibrationSensor"] as? Boolean
+        val autoEvent = (jsonObj["autoEvent"] as? String)
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() && it != "none" }
+        val autoEventSeq = (jsonObj["autoEventSeq"] as? Number)?.toLong()
+        val engineOn = (jsonObj["engineOn"] as? Boolean) ?: (jsonObj["mesin"] as? Boolean)
+        val smartClicks = (jsonObj["smartClicks"] as? Number)?.toInt()
+        val smartProcessing = jsonObj["smartProcessing"] as? Boolean
+        val starterCrankMs = (jsonObj["starterCrankMs"] as? Number)?.toInt()
+        val fuelPumpDelayMs = (jsonObj["fuelPumpDelayMs"] as? Number)?.toInt()
+        val batteryVolts = (jsonObj["battV"] as? Number)?.toFloat()?.takeIf { it > 5.0f && it < 25.0f }
+        val crankMinVolts = (jsonObj["crankMinV"] as? Number)?.toFloat()?.takeIf { it > 4.0f && it < 25.0f }
+        val moduleTempC = (jsonObj["tempC"] as? Number)?.toFloat()?.takeIf { it > -30.0f && it < 140.0f && it != 0.0f }
+        val batteryLow = jsonObj["battLow"] as? Boolean
+        val batteryOvercharge = jsonObj["battHigh"] as? Boolean
+        val bleConnected = bleConnectedOverride ?: (jsonObj["ble"] as? Boolean)
+        val valetMode = jsonObj["bengkel"] as? Boolean
+        val firmwareWarmup = (jsonObj["warmup"] as? Boolean) ?: (jsonObj["remote_start"] as? Boolean)
+
+        return ParsedStatusPush(
+            statusCode = statusCode,
+            statusPush = WsModuleEvent.StatusPush(
+                ip = ip,
+                wsPort = wsPort,
+                parsedStatus = parsedStatus,
+                rssi = rssi,
+                silentMode = silentMode,
+                rawPayload = rawPayload,
+                rssiThreshold = rssiThreshold,
+                autoEvent = autoEvent,
+                autoEventSeq = autoEventSeq,
+                engineOn = engineOn,
+                smartClicks = smartClicks,
+                smartProcessing = smartProcessing,
+                starterCrankMs = starterCrankMs,
+                fuelPumpDelayMs = fuelPumpDelayMs,
+                vibrationSensorOn = vibrationSensor,
+                batteryVolts = batteryVolts,
+                crankMinVolts = crankMinVolts,
+                moduleTempC = moduleTempC,
+                batteryLow = batteryLow,
+                batteryOvercharge = batteryOvercharge,
+                bleConnected = bleConnected,
+                valetModeOn = valetMode,
+                firmwareWarmupOn = firmwareWarmup
+            )
+        )
+    }
+}

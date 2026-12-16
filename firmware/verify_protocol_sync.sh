@@ -84,6 +84,36 @@ check_eq "Motor VIBRATION_WARNAWAY_WINDOW_MS (ESP8266 == C3)" \
   "$(extract_const_num "$ESP8266_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")" \
   "$(extract_const_num "$MOTOR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")"
 
+# 4b. Paritas WS Auth Timeout, Heartbeat, Error Code AUTH_TIMEOUT, vehicleType & Car RF Slot
+ESP8266_WS="${ROOT_DIR}/firmware/Sarama_SmartKey/ws_protocol.h"
+MOTOR_WS="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h"
+CAR_WS="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/ws_protocol.h"
+CAR_INO="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino"
+check_eq "Motor ESP8266 WS_AUTH_TIMEOUT_MS" "$(extract_const_num "$ESP8266_CFG" "WS_AUTH_TIMEOUT_MS")" "4000"
+check_eq "Motor ESP32-C3 WS_AUTH_TIMEOUT_MS" "$(extract_const_num "$MOTOR_CFG" "WS_AUTH_TIMEOUT_MS")" "4000"
+check_eq "Car ESP32-C3 CAR_WS_AUTH_TIMEOUT_MS" "$(extract_const_num "$CAR_WS" "CAR_WS_AUTH_TIMEOUT_MS")" "4000"
+
+check_grep() {
+  local label="$1"
+  local pattern="$2"
+  local file="$3"
+  if grep -qE "$pattern" "$file"; then
+    echo "OK:   ${label}"
+  else
+    echo "FAIL: ${label} (pola '${pattern}' tidak ditemukan di ${file})"
+    FAIL=1
+  fi
+}
+
+check_grep "ESP8266 WS AUTH_TIMEOUT" 'AUTH_TIMEOUT' "$ESP8266_WS"
+check_grep "Motor C3 WS AUTH_TIMEOUT" 'AUTH_TIMEOUT' "$MOTOR_WS"
+check_grep "Car C3 WS AUTH_TIMEOUT" 'AUTH_TIMEOUT' "$CAR_WS"
+check_grep "ESP8266 WS vehicleType motor" 'vehicleType.*motor' "$ESP8266_WS"
+check_grep "Motor C3 WS vehicleType motor" 'vehicleType.*motor' "$MOTOR_WS"
+check_grep "Car C3 WS Heartbeat 25000/6000/3" 'enableHeartbeat\(25000, 6000, 3\)' "$CAR_INO"
+check_grep "Car C3 RF Slot 1 == RF_LEARN_KUNCI" 'case 1:[[:space:]]*targetSlot[[:space:]]*=[[:space:]]*RF_LEARN_KUNCI' "$CAR_OTA"
+check_grep "Car C3 RF Slot 3 == RF_LEARN_AMAN" 'case 3:[[:space:]]*targetSlot[[:space:]]*=[[:space:]]*RF_LEARN_AMAN' "$CAR_OTA"
+
 # 5. Validasi format SemVer independen untuk App & masing-masing firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
 check_semver() {
   local label="$1"

@@ -16,6 +16,7 @@ static inline void enforceWsUnauthTimeout(unsigned long now) {
     if (!wsClientAuthed[i] && wsClientConnectedMs[i] != 0 && elapsedSince(now, wsClientConnectedMs[i]) >= CAR_WS_AUTH_TIMEOUT_MS) {
       wsClientConnectedMs[i] = 0;
       wsClientNonce[i][0] = '\0';
+      webSocket.sendTXT(i, "{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi Kode Perangkat habis.\"}");
       webSocket.disconnect(i);
     }
   }
@@ -69,7 +70,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       return;
     }
 
-    if (msg.startsWith("auth:") || msg.startsWith("AUTH:")) {
+    if (startsWithIgnoreCase(msg, "auth:")) {
       String token = msg.substring(5);
       token.trim();
       if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, now)) {
@@ -79,7 +80,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       } else {
         wsClientAuthed[num] = false;
         wsClientConnectedMs[num] = 0;
-        webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\"}");
+        webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
         webSocket.disconnect(num);
       }
       return;
@@ -87,7 +88,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
 
     if (!wsClientAuthed[num]) {
       recordAuthFailure(now);
-      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\"}");
+      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi diperlukan.\"}");
       return;
     }
 
@@ -99,6 +100,12 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       msg.trim();
     }
 
+    if (msg.length() == 0 || msg.equalsIgnoreCase("sistem/status")) {
+      String st = buildStatusJson(ackId.length() > 0 ? ackId.c_str() : nullptr);
+      webSocket.sendTXT(num, st);
+      return;
+    }
+
     if (msg.equalsIgnoreCase("sistem/info")) {
       String hs = buildCarHandshakeJson();
       webSocket.sendTXT(num, hs);
@@ -108,9 +115,17 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     wsActiveReplyClient = (int8_t)num;
     wsActiveReplyAckId  = (ackId.length() > 0) ? ackId.c_str() : nullptr;
     wsAckReplySent      = false;
-    eksekusiPerintah(msg);
+    CarCmdStatus cmdRes = eksekusiPerintah(msg);
     wsActiveReplyClient = -1;
     wsActiveReplyAckId  = nullptr;
+    if (cmdRes == CAR_CMD_STARTER_BUSY) {
+      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
+      return;
+    }
+    if (cmdRes == CAR_CMD_UNKNOWN) {
+      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
+      return;
+    }
     if (ackId.length() > 0 && !wsAckReplySent) {
       String reply = buildStatusJson(ackId.c_str());
       webSocket.sendTXT(num, reply);
