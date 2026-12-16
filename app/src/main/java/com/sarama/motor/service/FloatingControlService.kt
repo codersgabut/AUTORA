@@ -79,6 +79,7 @@ class FloatingControlService : Service() {
     private var isMinimized = false
     private var isStopHeld = false
     private var stopHoldJob: Job? = null
+    private var starterMaxCrankJob: Job? = null
     private var latestSnapshot: LiveMotorButtonSnapshot = LiveMotorButtonSnapshot()
     private var liveSyncJob: Job? = null
     private var settingsSyncJob: Job? = null
@@ -631,6 +632,13 @@ class FloatingControlService : Service() {
                     v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(70L).start()
                     v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     floatingStarterHeld = true
+                    starterMaxCrankJob?.cancel()
+                    starterMaxCrankJob = serviceScope.launch {
+                        delay(6000L)
+                        if (floatingStarterHeld) {
+                            releaseHeldStarterIfNeeded()
+                        }
+                    }
                     sendFloatingCommand(
                         podId = HudPodId.HIDUP,
                         action = MotorAction.STARTER_PRESS,
@@ -641,6 +649,8 @@ class FloatingControlService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+                    starterMaxCrankJob?.cancel()
+                    starterMaxCrankJob = null
                     if (floatingStarterHeld) {
                         floatingStarterHeld = false
                         sendFloatingCommand(
@@ -938,6 +948,8 @@ class FloatingControlService : Service() {
     }
 
     private fun releaseHeldStarterIfNeeded() {
+        starterMaxCrankJob?.cancel()
+        starterMaxCrankJob = null
         val shouldRelease = floatingStarterHeld || pendingStarterRelease
         floatingStarterHeld = false
         pendingStarterRelease = false
@@ -1315,11 +1327,13 @@ class FloatingControlService : Service() {
         if (screenOffReceiver != null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == Intent.ACTION_SCREEN_OFF &&
-                    currentSettings.requireAppPin &&
-                    currentSettings.hasAnyAppLockCredential
-                ) {
-                    dismissOverlayAndStop(openAppAfter = false)
+                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    releaseHeldStarterIfNeeded()
+                    if (currentSettings.requireAppPin &&
+                        currentSettings.hasAnyAppLockCredential
+                    ) {
+                        dismissOverlayAndStop(openAppAfter = false)
+                    }
                 }
             }
         }

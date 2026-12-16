@@ -428,7 +428,7 @@ class WarmUpTimerService : Service() {
         @Volatile
         private var lastIsCarMode: Boolean = false
 
-        fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean) {
+        fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean): Boolean {
             lastIsCarMode = isCarMode
             isStartPendingOrRunning.set(true)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
@@ -437,10 +437,12 @@ class WarmUpTimerService : Service() {
                 putExtra(EXTRA_MOTOR_NAME, motorName)
                 putExtra(EXTRA_IS_CAR_MODE, isCarMode)
             }
-            try {
+            return try {
                 ContextCompat.startForegroundService(context, intent)
+                true
             } catch (_: Exception) {
                 isStartPendingOrRunning.set(false)
+                false
             }
         }
 

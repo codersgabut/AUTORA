@@ -126,12 +126,25 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                                 pendingTtsAnnouncement = "Pemanasan mesin dimulai selama $safeMinutes menit."
                             )
                         }
-                        com.sarama.motor.service.WarmUpTimerService.start(
+                        val started = com.sarama.motor.service.WarmUpTimerService.start(
                             context = repository.appContext,
                             durationSeconds = totalSeconds,
                             motorName = motorName,
                             isCarMode = isCarMode
                         )
+                        if (!started) {
+                            warmUpEndElapsedMs = 0L
+                            transientState.update {
+                                it.copy(
+                                    warmUpTimer = WarmUpTimerState(),
+                                    pendingTtsAnnouncement = null
+                                )
+                            }
+                            emitCommandFeedback(
+                                message = "Gagal menjalankan timer pemanasan di latar belakang.",
+                                isError = true
+                            )
+                        }
                     }
                 }
             } finally {
@@ -153,12 +166,25 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                     pendingTtsAnnouncement = "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan."
                 )
             }
-            com.sarama.motor.service.WarmUpTimerService.start(
+            val started = com.sarama.motor.service.WarmUpTimerService.start(
                 context = repository.appContext,
                 durationSeconds = totalSeconds,
                 motorName = motorName,
                 isCarMode = isCarMode
             )
+            if (!started) {
+                warmUpEndElapsedMs = 0L
+                transientState.update {
+                    it.copy(
+                        warmUpTimer = WarmUpTimerState(),
+                        pendingTtsAnnouncement = null
+                    )
+                }
+                emitCommandFeedback(
+                    message = "Gagal menjalankan timer pemanasan di latar belakang.",
+                    isError = true
+                )
+            }
             warmUpJob = null
         }
     }
