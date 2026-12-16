@@ -68,7 +68,10 @@ object MotorAlertNotifier {
         )
     }
 
+    private val legacyChannelsCleaned = java.util.concurrent.atomic.AtomicBoolean(false)
+
     private fun removeLegacyChannels(manager: NotificationManager) {
+        if (!legacyChannelsCleaned.compareAndSet(false, true)) return
         val legacy = listOf(
             "wifi_motor_alarm_alert_v1",
             "wifi_motor_warmup_v1",

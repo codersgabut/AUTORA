@@ -425,7 +425,7 @@ class MotorWebSocketClient(
                     return
                 }
                 // Firmware v5.4+ langsung mengirim {"type":"challenge","nonce":"..."} begitu terhubung.
-                // Jika dalam 220ms belum ada challenge (firmware lama), kirim fallback legacy "<serial>status".
+                // Jika dalam 550ms belum ada challenge (firmware lama), kirim fallback legacy "<serial>status".
                 scheduleLegacyAuthFallback(webSocket, myConnSeq, serialToQuery)
                 scheduleAuthTimeoutWatchdog(webSocket, myConnSeq)
             }
