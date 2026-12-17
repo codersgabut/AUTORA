@@ -389,7 +389,7 @@ void updateTimersAndSafety(unsigned long now) {
 
   // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
   if (autoRelockArmed) {
-    if (kontakOn || cfg.modeAman || bengkelModeActive || physicalKeyStable ||
+    if (kontakOn || cfg.modeAman || bengkelModeActive ||
         inSetupApMode || (rfLearnTarget != RF_LEARN_NONE) || otaUpdateAuthorized) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
@@ -513,7 +513,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   const unsigned long starterPollIntervalMs =
       (kontakOn || smartKeyStarterActive || physicalStarterLastRaw || physicalStarterStable || starterClickCount > 0)
           ? PHYSICAL_STARTER_POLL_MS
-          : 120UL;
+          : 50UL;
 
   if (!needPollA0) {
     physicalStarterLastRaw = false;

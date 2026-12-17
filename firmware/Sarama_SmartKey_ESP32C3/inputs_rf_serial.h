@@ -374,7 +374,7 @@ void updateTimersAndSafety(unsigned long now) {
 
   // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
   if (autoRelockArmed) {
-    if (kontakOn || cfg.modeAman || bengkelModeActive || physicalKeyStable ||
+    if (kontakOn || cfg.modeAman || bengkelModeActive ||
         inSetupApMode || rfLearnTarget != RF_LEARN_NONE || otaUpdateAuthorized || otaUploadSeen) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;

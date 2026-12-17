@@ -247,14 +247,16 @@ void actionModeNormal() {
   smartKeyStarterActive = false;
   autoStartLockedAway = false;
   clearActiveAlarmIfAny();
-  // Jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal, langsung nyalakan Kontak (standar samping tetap fungsi pabrik)
+  // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
+  // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
   if ((physicalKeyStable || readPhysicalKontakOn()) && !kontakOn) {
     physicalKeyLastRaw = true;
     physicalKeyStable = true;
-    physicalKeyOwnsKontak = true;
-    actionKontakOnPhysicalFactory(false);
-  } else if (!kontakOn && !bengkelModeActive) {
-    // OEM Re-Arm: jika 45 detik setelah Unlock kontak tidak disentuh, otomatis kunci kembali ke Mode Aman
+    physicalKeyOwnsKontak = false;
+    physicalKeyChangedMs = millis();
+  }
+  if (!kontakOn && !bengkelModeActive) {
+    // OEM Re-Arm: jika 45 detik setelah Unlock kontak tidak dinyalakan, otomatis kunci kembali ke Mode Aman
     autoRelockArmed = true;
     autoRelockStartedMs = millis();
   }
@@ -617,8 +619,8 @@ void actionModeBengkelOn() {
   if ((physicalKeyStable || readPhysicalKontakOn()) && !kontakOn) {
     physicalKeyLastRaw = true;
     physicalKeyStable = true;
-    physicalKeyOwnsKontak = true;
-    actionKontakOnPhysicalFactory(false);
+    physicalKeyOwnsKontak = false;
+    physicalKeyChangedMs = millis();
   }
   queueBeep(2);
   SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet AKTIF (sensor getar, BLE/WiFi proximity & failsafe nonaktif sementara)."));
