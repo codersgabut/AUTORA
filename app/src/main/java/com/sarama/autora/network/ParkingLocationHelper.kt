@@ -10,6 +10,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
@@ -38,10 +39,12 @@ sealed class ParkingCaptureResult {
 
 object ParkingLocationHelper {
 
-    const val TARGET_ACCURACY_METERS = 10f
-    const val FALLBACK_ACCURACY_METERS = 40f
-    private const val MAX_FRESH_CACHE_AGE_MS = 10_000L
-    private const val MAX_FIX_AGE_MS = 15_000L
+    const val TARGET_ACCURACY_METERS = 5f
+    const val FALLBACK_ACCURACY_METERS = 20f
+    private const val MAX_FRESH_CACHE_AGE_MS = 8_000L
+    private const val MAX_FIX_AGE_MS = 12_000L
+    private const val TARGET_PRECISION_SAMPLES = 3
+    private const val MAX_AVERAGING_SAMPLES = 5
 
     fun hasPreciseLocationPermission(context: Context): Boolean {
         return ContextCompat.checkSelfPermission(
@@ -63,17 +66,38 @@ object ParkingLocationHelper {
         }
     }
 
+    private fun computeWeightedLocation(samples: List<Location>): CapturedLocation {
+        var sumW = 0.0
+        var sumLat = 0.0
+        var sumLng = 0.0
+        var bestAcc = Float.MAX_VALUE
+        for (loc in samples) {
+            val acc = loc.accuracy.coerceAtLeast(1.0f)
+            val w = 1.0 / (acc.toDouble() * acc.toDouble())
+            sumW += w
+            sumLat += loc.latitude * w
+            sumLng += loc.longitude * w
+            if (acc < bestAcc) bestAcc = acc
+        }
+        return CapturedLocation(
+            latitude = sumLat / sumW,
+            longitude = sumLng / sumW,
+            accuracyMeters = bestAcc
+        )
+    }
+
     /**
-     * Captures a high-accuracy foreground GPS fix (< [maxAccuracyMeters], default 10m).
-     * In covered/indoor parking structures where < 10m is unreachable within [timeoutMs],
-     * falls back to saving the best fresh fix within [FALLBACK_ACCURACY_METERS] (<= 40m)
-     * marked with `isApproximate = true`.
+     * Captures a high-precision foreground GPS fix (< [maxAccuracyMeters], default 5m)
+     * using FUSED_PROVIDER (Android 12+) + fast GPS_PROVIDER polling and inverse-variance
+     * weighted multi-sample averaging to suppress GPS drift.
+     * In covered/indoor areas where < 5m is unreachable within [timeoutMs], falls back to
+     * saving the best weighted fix within [FALLBACK_ACCURACY_METERS] (<= 20m).
      */
     @SuppressLint("MissingPermission")
     suspend fun captureAccurateLocation(
         context: Context,
         maxAccuracyMeters: Float = TARGET_ACCURACY_METERS,
-        timeoutMs: Long = 18_000L,
+        timeoutMs: Long = 25_000L,
         onAccuracyUpdate: (Float) -> Unit = {}
     ): ParkingCaptureResult = withContext(Dispatchers.Main) {
         if (!hasPreciseLocationPermission(context)) return@withContext ParkingCaptureResult.PermissionMissing
@@ -82,11 +106,16 @@ object ParkingLocationHelper {
 
         val gpsEnabled = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
         val netEnabled = runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
-        if (!gpsEnabled && !netEnabled) {
+        val fusedAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            runCatching {
+                lm.allProviders.contains(LocationManager.FUSED_PROVIDER) &&
+                    lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)
+            }.getOrDefault(false)
+        if (!gpsEnabled && !netEnabled && !fusedAvailable) {
             return@withContext ParkingCaptureResult.GpsDisabled
         }
 
-        // Fast path: if a very fresh (<10s) high-accuracy (<10m) GPS fix already exists, use it immediately
+        // Fast path: if a very fresh (<8s) ultra-precise (<5m) fix already exists, use it immediately
         val freshHighAccuracy = findFreshAccurateLastKnown(lm, maxAccuracyMeters)
         if (freshHighAccuracy != null) {
             return@withContext ParkingCaptureResult.Locked(
@@ -101,8 +130,10 @@ object ParkingLocationHelper {
 
         var bestObservedAccuracy: Float? = null
         var bestObservedLocation: Location? = null
+        val targetSamples = ArrayList<Location>(MAX_AVERAGING_SAMPLES)
+        val fallbackSamples = ArrayList<Location>(MAX_AVERAGING_SAMPLES)
 
-        val lockedLocation: Location? = withTimeoutOrNull(timeoutMs) {
+        val lockedLocation: CapturedLocation? = withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
@@ -117,9 +148,24 @@ object ParkingLocationHelper {
                         }
                         onAccuracyUpdate(acc)
 
-                        if (acc < maxAccuracyMeters && cont.isActive) {
-                            runCatching { lm.removeUpdates(this) }
-                            cont.resume(location)
+                        if (acc <= FALLBACK_ACCURACY_METERS) {
+                            if (fallbackSamples.size >= MAX_AVERAGING_SAMPLES) {
+                                fallbackSamples.removeAt(0)
+                            }
+                            fallbackSamples.add(location)
+                        }
+
+                        if (acc < maxAccuracyMeters) {
+                            if (targetSamples.size >= MAX_AVERAGING_SAMPLES) {
+                                targetSamples.removeAt(0)
+                            }
+                            targetSamples.add(location)
+                            val ready = targetSamples.size >= TARGET_PRECISION_SAMPLES ||
+                                (acc <= 3.5f && targetSamples.size >= 2)
+                            if (ready && cont.isActive) {
+                                runCatching { lm.removeUpdates(this) }
+                                cont.resume(computeWeightedLocation(targetSamples))
+                            }
                         }
                     }
 
@@ -134,11 +180,23 @@ object ParkingLocationHelper {
                 }
 
                 var registeredAny = false
+                if (fusedAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    runCatching {
+                        lm.requestLocationUpdates(
+                            LocationManager.FUSED_PROVIDER,
+                            250L,
+                            0f,
+                            listener,
+                            Looper.getMainLooper()
+                        )
+                        registeredAny = true
+                    }
+                }
                 if (gpsEnabled) {
                     runCatching {
                         lm.requestLocationUpdates(
                             LocationManager.GPS_PROVIDER,
-                            500L,
+                            250L,
                             0f,
                             listener,
                             Looper.getMainLooper()
@@ -165,24 +223,32 @@ object ParkingLocationHelper {
             }
         }
 
-        val fallbackLocation = bestObservedLocation ?: findFreshAccurateLastKnown(lm, FALLBACK_ACCURACY_METERS)
+        val fallbackLastKnown = bestObservedLocation ?: findFreshAccurateLastKnown(lm, FALLBACK_ACCURACY_METERS)
         when {
-            lockedLocation != null && lockedLocation.accuracy < maxAccuracyMeters -> {
+            lockedLocation != null -> {
                 ParkingCaptureResult.Locked(
-                    location = CapturedLocation(
-                        latitude = lockedLocation.latitude,
-                        longitude = lockedLocation.longitude,
-                        accuracyMeters = lockedLocation.accuracy
-                    ),
+                    location = lockedLocation,
                     isApproximate = false
                 )
             }
-            fallbackLocation != null && fallbackLocation.accuracy <= FALLBACK_ACCURACY_METERS -> {
+            targetSamples.isNotEmpty() -> {
+                ParkingCaptureResult.Locked(
+                    location = computeWeightedLocation(targetSamples),
+                    isApproximate = false
+                )
+            }
+            fallbackSamples.isNotEmpty() -> {
+                ParkingCaptureResult.Locked(
+                    location = computeWeightedLocation(fallbackSamples),
+                    isApproximate = true
+                )
+            }
+            fallbackLastKnown != null && fallbackLastKnown.accuracy <= FALLBACK_ACCURACY_METERS -> {
                 ParkingCaptureResult.Locked(
                     location = CapturedLocation(
-                        latitude = fallbackLocation.latitude,
-                        longitude = fallbackLocation.longitude,
-                        accuracyMeters = fallbackLocation.accuracy
+                        latitude = fallbackLastKnown.latitude,
+                        longitude = fallbackLastKnown.longitude,
+                        accuracyMeters = fallbackLastKnown.accuracy
                     ),
                     isApproximate = true
                 )

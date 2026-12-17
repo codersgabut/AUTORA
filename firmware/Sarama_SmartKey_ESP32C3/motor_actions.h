@@ -140,6 +140,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   unsigned long nowMs = millis();
   if (isStarterInCooldown(nowMs)) {
     SARAMA_LOGLN(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+    forceFastBeepCount(2, 60UL, 60UL);
     broadcastWsStatus();
     return;
   }
@@ -225,7 +226,13 @@ void applyModeAman(bool withBeep) {
   setRelay(PIN_RELAY_KONTAK, false);
   clearActiveAlarmIfAny();
   if (withBeep) {
-    queueBeep(1); // 1x beep pendek (115 ms) khusus Mode Aman (LOCK)
+    if (physicalKeyStable || readPhysicalKontakOn()) {
+      if (!cfg.silentMode) {
+        forceFastBeepCount(2, 70UL, 70UL);
+      }
+    } else {
+      queueBeep(1); // 1x beep pendek (115 ms) khusus Mode Aman (LOCK)
+    }
   }
   saveConfig();
   broadcastWsStatus();
@@ -249,7 +256,8 @@ void actionModeNormal() {
   clearActiveAlarmIfAny();
   // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
   // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
-  if ((physicalKeyStable || readPhysicalKontakOn()) && !kontakOn) {
+  bool keyLeftOn = (physicalKeyStable || readPhysicalKontakOn()) && !kontakOn;
+  if (keyLeftOn) {
     physicalKeyLastRaw = true;
     physicalKeyStable = true;
     physicalKeyOwnsKontak = false;
@@ -260,7 +268,11 @@ void actionModeNormal() {
     autoRelockArmed = true;
     autoRelockStartedMs = millis();
   }
-  queueBeep(2); // 2x beep pendek cepat (2x 115 ms) khusus Mode Normal (UNLOCK) — WiFi tetap mati bila sedang di Mode Hemat
+  if (keyLeftOn && !cfg.silentMode) {
+    forceFastBeepCount(3, 65UL, 65UL); // 3x beep cepat halus tanda Mode Normal terbuka namun kunci fisik masih posisi ON (wajib OFF->ON)
+  } else {
+    queueBeep(2); // 2x beep pendek cepat (2x 115 ms) khusus Mode Normal (UNLOCK) — WiFi tetap mati bila sedang di Mode Hemat
+  }
   saveConfig();
   broadcastWsStatus();
 }
@@ -392,6 +404,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
   unsigned long nowMs = millis();
   if (isStarterInCooldown(nowMs)) {
     SARAMA_LOGLN(F("[STARTER] Dinamo sedang pendinginan 5 detik — tunggu sebentar."));
+    forceFastBeepCount(2, 60UL, 60UL);
     broadcastWsStatus();
     return;
   }

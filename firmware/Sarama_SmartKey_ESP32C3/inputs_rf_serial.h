@@ -414,7 +414,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     physicalKeyLastRaw = rawKeyOn;
     physicalKeyChangedMs = now;
   }
-  unsigned long debounceTime = starterSagImmunity ? 300UL : PHYSICAL_KEY_DEBOUNCE_MS;
+  unsigned long debounceTime = starterSagImmunity ? 300UL : (rawKeyOn ? PHYSICAL_KEY_DEBOUNCE_MS : 30UL);
   bool holdOffKeyOffForSag = !rawKeyOn && physicalKeyOwnsKontak && starterSagImmunity;
   if (!holdOffKeyOffForSag && elapsedSince(now, physicalKeyChangedMs) >= debounceTime && rawKeyOn != physicalKeyStable) {
     physicalKeyStable = rawKeyOn;
@@ -669,6 +669,23 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     actionMatikanFromSmartStarter();
   }
 
+  // 2c. OEM Auto-OFF Kontak Idle 3 Menit (Anti-Aki Tekor)
+  if (!smartKeyStarterActive &&
+      kontakOn &&
+      !engineStartedInCycle &&
+      !engineRunningDetectedByVolt &&
+      !physicalKeyOwnsKontak &&
+      !bengkelModeActive &&
+      !warmupActive &&
+      !starterOn &&
+      !starterPreDelayActive &&
+      dsPhase == DS_IDLE &&
+      kontakTurnedOnAtMs > 0 &&
+      elapsedSince(now, kontakTurnedOnAtMs) >= 180000UL) {
+    SARAMA_LOGLN(F("[OEM SAFETY] 3 menit Kontak ON dari Aplikasi/RF tanpa starter -> Otomatis matikan kontak (anti-aki tekor)."));
+    actionKontakOff();
+  }
+
   // 3. Peringatan Mode Aman 10 detik saat kontak fisik D2 dipaksa (Sirine SFM-27: 180ms ON / 140ms OFF)
   if (alarmTriggered) {
     unsigned long alarmInterval = alarmHornPulse ? ALARM_ON_MS : ALARM_OFF_MS;
@@ -727,6 +744,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   }
 
   static bool vibArmingGraceDone = false;
+  static uint8_t vibFullAlarmCycles = 0;
+  static unsigned long vibLastFullAlarmMs = 0;
   bool canMonitorVibration = ENABLE_VIBRATION_SENSOR_D0 && cfg.vibrationSensorOn && cfg.modeAman && !kontakOn && !bengkelModeActive;
   vibDiagCanMonitor = canMonitorVibration;
   vibDiagAudioBusy  = audioOrRelayBusy;
@@ -734,6 +753,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     vibModeWasActive      = false;
     vibWarnAwayAtMs       = 0;
     vibArmingGraceDone    = false;
+    vibFullAlarmCycles    = 0;
+    vibLastFullAlarmMs    = 0;
     vibArmed              = false;
     vibIdleLowSinceMs     = 0;
     vibStuckWarnLogged    = false;
@@ -844,6 +865,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         vibArmed              = false; // Wajib stabil diam lagi setelah siklus selesai
         vibIdleLowSinceMs     = 0;
 
+        if (vibFullAlarmCycles > 0 && vibLastFullAlarmMs != 0 && elapsedSince(now, vibLastFullAlarmMs) >= 1800000UL) {
+          vibFullAlarmCycles = 0;
+        }
         bool inWarnAwayWindow = (vibWarnAwayAtMs != 0 &&
                                  elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
         if (!inWarnAwayWindow) {
@@ -852,9 +876,17 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           SARAMA_LOGLN(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 3x beep cepat peringatan (siaga Full Alarm 10 dtk)."));
           cancelFinderSequence();
           forceFastBeepCount(3, 70UL, 70UL);
+        } else if (vibFullAlarmCycles >= 5) {
+          // OEM Anti-Aki Tekor: batas 5 siklus sirine penuh per sesi parkir (reset otomatis 30 mnt tenang / Mode Normal)
+          vibWarnAwayAtMs = 0;
+          SARAMA_LOGLN(F("[VIBRATION] Batas 5 siklus Full Alarm tercapai -> tahan sirine 10 dtk demi hemat aki (kunci paksa D2 tetap aktif penuh)."));
+          cancelFinderSequence();
+          forceFastBeepCount(2, 60UL, 60UL);
         } else {
           // Tahap 2 (Full Alarm): Digoyang lagi dalam 10 detik -> Sirine Alarm 10 dtk penuh & Tamper Telemetry
           vibWarnAwayAtMs = 0;
+          vibFullAlarmCycles++;
+          vibLastFullAlarmMs = now;
           SARAMA_LOGLN(F("[VIBRATION] Tahap 2 (Full Alarm): Getaran berulang -> Picu Sirine Alarm 10 dtk & Tamper Telemetry!"));
           cancelFinderSequence();
           disarmBeepHardwareCutoff();

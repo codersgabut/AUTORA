@@ -263,7 +263,7 @@ internal fun WifiMotorViewModel.performCaptureParkingSpotNow(
         transientState.update {
             it.copy(
                 isCapturingParking = true,
-                parkingCaptureStatus = "Mengunci GPS (target <10m)..."
+                parkingCaptureStatus = "Mengunci GPS presisi (target <5m)..."
             )
         }
         try {
@@ -273,7 +273,7 @@ internal fun WifiMotorViewModel.performCaptureParkingSpotNow(
                     val rounded = accuracyMeters.toInt().coerceAtLeast(1)
                     transientState.update {
                         it.copy(
-                            parkingCaptureStatus = "Akurasi ±${rounded}m — menunggu <10m..."
+                            parkingCaptureStatus = "Akurasi ±${rounded}m — menajamkan <5m..."
                         )
                     }
                 }
@@ -287,7 +287,7 @@ internal fun WifiMotorViewModel.performCaptureParkingSpotNow(
                 is ParkingCaptureResult.LowAccuracyTimeout -> {
                     if (silent) null
                     else if (result.bestAccuracyMeters != null) {
-                        "Akurasi terbaik ±${result.bestAccuracyMeters.toInt()}m (perlu ≤40m). Belum disimpan."
+                        "Akurasi terbaik ±${result.bestAccuracyMeters.toInt()}m (perlu ≤20m). Belum disimpan."
                     } else {
                         "Sinyal GPS belum akurat. Coba di area lebih terbuka."
                     }
