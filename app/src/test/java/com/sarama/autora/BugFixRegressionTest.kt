@@ -232,14 +232,14 @@ class BugFixRegressionTest {
 
     @Test
     fun `ParkingLocationHelper indoor fallback threshold and approximate locked result are well-defined`() {
-        assertEquals(10f, com.sarama.autora.network.ParkingLocationHelper.TARGET_ACCURACY_METERS)
-        assertEquals(40f, com.sarama.autora.network.ParkingLocationHelper.FALLBACK_ACCURACY_METERS)
+        assertEquals(5f, com.sarama.autora.network.ParkingLocationHelper.TARGET_ACCURACY_METERS)
+        assertEquals(20f, com.sarama.autora.network.ParkingLocationHelper.FALLBACK_ACCURACY_METERS)
         val approx = com.sarama.autora.network.ParkingCaptureResult.Locked(
-            location = com.sarama.autora.network.CapturedLocation(-6.2, 106.8, 24f),
+            location = com.sarama.autora.network.CapturedLocation(-6.2, 106.8, 14f),
             isApproximate = true
         )
         assertTrue(approx.isApproximate)
-        assertEquals(24f, approx.location.accuracyMeters)
+        assertEquals(14f, approx.location.accuracyMeters)
     }
 
     @Test
