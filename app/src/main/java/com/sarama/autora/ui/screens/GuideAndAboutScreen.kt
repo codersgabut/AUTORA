@@ -370,14 +370,22 @@ fun GuideAndAboutScreen(
                                         maxDimension = 256
                                     )
                                     if (creatorIconBitmap != null) {
-                                        Image(
-                                            bitmap = creatorIconBitmap!!,
-                                            contentDescription = "Ikon Autora",
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .size(50.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = Color(0xFF09111C),
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                width = if (isDark) 1.5.dp else 1.dp,
+                                                color = if (isDark) Color(0xFF8EB8E0) else Color(0xFF2C4562)
+                                            ),
+                                            modifier = Modifier.size(50.dp)
+                                        ) {
+                                            Image(
+                                                bitmap = creatorIconBitmap!!,
+                                                contentDescription = "Ikon Autora",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
                                     } else {
                                         Box(
                                             modifier = Modifier
