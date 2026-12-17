@@ -25,8 +25,6 @@ object ApkUpdateInstaller {
         "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/",
         "https://github.com/codersgabut-smartkey/autora/releases/download/",
         "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/",
-        "https://github.com/codersgabut-smartkey/motor/releases/download/",
-        "https://github.com/codersgabut/Motor/releases/download/",
         "https://github.com/codersgabut/Bikora-Releases/releases/download/"
     )
     private const val UPDATES_DIR_NAME = "updates"

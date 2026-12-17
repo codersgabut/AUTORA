@@ -45,7 +45,6 @@ object GitHubReleaseChecker {
     private val RELEASE_REPOS = listOf(
         "codersgabut-smartkey/Bikora-Releases",
         "codersgabut-smartkey/autora",
-        "codersgabut-smartkey/motor",
         "codersgabut/Bikora-Releases"
     )
 

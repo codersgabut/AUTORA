@@ -100,7 +100,7 @@ class GitHubReleaseCheckerTest {
         assertTrue(com.sarama.autora.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(info.apkDownloadUrl!!))
         assertTrue(
             com.sarama.autora.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut/motor/releases/download/v2.6.8/Bikora-v2.6.8.apk"
+                "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.63/Autora-v2.6.63.apk"
             )
         )
         assertEquals(
@@ -206,15 +206,15 @@ class GitHubReleaseCheckerTest {
             {
               "tag_name": "v2.6.32",
               "name": "Bikora v2.6.32",
-              "html_url": "https://github.com/codersgabut-smartkey/motor/releases/tag/v2.6.32",
+              "html_url": "https://github.com/codersgabut-smartkey/autora/releases/tag/v2.6.32",
               "assets": [
                 {
                   "name": "app-debug.apk",
-                  "browser_download_url": "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/app-debug.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.32/app-debug.apk"
                 },
                 {
                   "name": "Bikora-v2.6.32.apk",
-                  "browser_download_url": "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.32/Bikora-v2.6.32.apk"
                 }
               ]
             }
@@ -222,7 +222,7 @@ class GitHubReleaseCheckerTest {
         val parsed = GitHubReleaseChecker.parseLatestReleaseJson(json)!!
         assertEquals("Bikora-v2.6.32.apk", parsed.apkAssetName)
         assertEquals(
-            "https://github.com/codersgabut-smartkey/motor/releases/download/v2.6.32/Bikora-v2.6.32.apk",
+            "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.32/Bikora-v2.6.32.apk",
             parsed.apkDownloadUrl
         )
     }
