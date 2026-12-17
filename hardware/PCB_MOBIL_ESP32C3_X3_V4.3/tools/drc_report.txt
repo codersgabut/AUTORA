@@ -1,0 +1,894 @@
+** Drc report for hardware/PCB_MOBIL_ESP32C3_X3_V4.3/Autora_MOBIL_ESP32C3_X3_V4.3.kicad_pcb **
+** Created on 2026-12-17 07:41:17 **
+
+** Found 282 DRC violations **
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(45.9000 mm, 32.0000 mm): PCB Text 'SIRINE' on F.Silkscreen
+    @(44.2500 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(45.9000 mm, 32.0000 mm): PCB Text 'SIRINE' on F.Silkscreen
+    @(46.0300 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(45.9000 mm, 32.0000 mm): PCB Text 'SIRINE' on F.Silkscreen
+    @(47.8000 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0221 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(59.1000 mm, 32.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+    @(57.4500 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0221 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(59.1000 mm, 32.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+    @(59.2300 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(34.6000 mm, 32.3300 mm): Arc on F.Silkscreen
+    @(32.7000 mm, 32.0000 mm): PCB Text 'LOCK' on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(61.0000 mm, 32.3300 mm): Arc on F.Silkscreen
+    @(59.1000 mm, 32.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(45.9000 mm, 14.0000 mm): PCB Text 'IG2/AC' on F.Silkscreen
+    @(44.2500 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(45.9000 mm, 14.0000 mm): PCB Text 'IG2/AC' on F.Silkscreen
+    @(46.0300 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(47.8000 mm, 14.3300 mm): Arc on F.Silkscreen
+    @(45.9000 mm, 14.0000 mm): PCB Text 'IG2/AC' on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0863 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(59.1000 mm, 14.0000 mm): PCB Text 'START' on F.Silkscreen
+    @(57.4500 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0651 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(59.1000 mm, 14.0000 mm): PCB Text 'START' on F.Silkscreen
+    @(59.2300 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(59.1000 mm, 14.0000 mm): PCB Text 'START' on F.Silkscreen
+    @(61.0000 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(32.7000 mm, 32.0000 mm): PCB Text 'LOCK' on F.Silkscreen
+    @(32.8300 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(32.7000 mm, 32.0000 mm): PCB Text 'LOCK' on F.Silkscreen
+    @(31.0500 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 32.0000 mm): PCB Text 'UNLOCK' on F.Silkscreen
+    @(19.6300 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 32.0000 mm): PCB Text 'UNLOCK' on F.Silkscreen
+    @(21.4000 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 32.0000 mm): PCB Text 'UNLOCK' on F.Silkscreen
+    @(17.8500 mm, 32.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0707 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 14.0000 mm): PCB Text 'ACC' on F.Silkscreen
+    @(19.6300 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0607 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 14.0000 mm): PCB Text 'ACC' on F.Silkscreen
+    @(21.4000 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(32.7000 mm, 14.0000 mm): PCB Text 'ON/IG1' on F.Silkscreen
+    @(31.0500 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(32.7000 mm, 14.0000 mm): PCB Text 'ON/IG1' on F.Silkscreen
+    @(32.8300 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(32.7000 mm, 14.0000 mm): PCB Text 'ON/IG1' on F.Silkscreen
+    @(34.6000 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 14.0000 mm): PCB Text 'ACC' on F.Silkscreen
+    @(17.8500 mm, 14.3300 mm): Arc on F.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0358 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(60.4900 mm, 54.1500 mm): Line on B.Silkscreen
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on B.Silkscreen
+    @(49.5387 mm, 55.3350 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0664 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(40.9900 mm, 54.1500 mm): Line on B.Silkscreen
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0358 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(40.9900 mm, 54.1500 mm): Line on B.Silkscreen
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+    @(49.5387 mm, 53.8650 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0556 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(69.2000 mm, 55.1000 mm): PCB Text 'AX1' on B.Silkscreen
+    @(68.1400 mm, 55.0000 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0556 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(68.1400 mm, 55.0000 mm): Line on B.Silkscreen
+    @(71.7000 mm, 55.1000 mm): PCB Text 'AX2' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(64.0000 mm, 51.0200 mm): Reference 'PTC1'
+    @(60.4900 mm, 50.8500 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0066 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(19.5000 mm, 51.6500 mm): Reference 'R37'
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0212 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on B.Silkscreen
+    @(19.2729 mm, 49.2650 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0095 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(8.4900 mm, 51.6500 mm): Line on B.Silkscreen
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(80.5000 mm, 32.5000 mm): PCB Text 'VBAT' on B.Silkscreen
+    @(80.2729 mm, 32.2650 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0606 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(80.2387 mm, 34.8650 mm): Line on B.Silkscreen
+    @(80.5000 mm, 34.6500 mm): Reference 'R38'
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0634 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(76.5000 mm, 34.4000 mm): Reference 'D14'
+    @(-1.1625 mm, 1.5100 mm): Polygon on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(80.5000 mm, 32.5000 mm): PCB Text 'VBAT' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(52.5000 mm, 55.1000 mm): PCB Text 'LNO' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(40.0000 mm, 55.1000 mm): PCB Text 'UNC' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(14.2600 mm, 51.0000 mm): PCB Text 'GND' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(10.3000 mm, 51.0000 mm): PCB Text 'B+' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(59.2000 mm, 55.1000 mm): PCB Text 'REM' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(54.0200 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(61.8900 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(40.8200 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(48.6900 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(14.4200 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(22.2900 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(14.4200 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(22.2900 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(72.0000 mm, 11.6100 mm): Circle on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(54.0200 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(61.8900 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(40.8200 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(48.6900 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(27.6200 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(35.4900 mm, 32.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(27.6200 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(35.4900 mm, 14.3300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(68.5000 mm, 43.5000 mm): Reference 'Q1'
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(58.5000 mm, 58.0000 mm): Reference 'D15'
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(70.5000 mm, 58.0000 mm): Reference 'D16'
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(80.5000 mm, 37.2800 mm): Reference 'C17'
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(80.5000 mm, 34.6500 mm): Reference 'R38'
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(66.7000 mm, 55.1000 mm): PCB Text '+BZ' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(66.7000 mm, 55.1000 mm): PCB Text '+BZ' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.5000 mm, 32.5000 mm): PCB Text 'VBAT' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.5000 mm, 32.5000 mm): PCB Text 'VBAT' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(52.5000 mm, 55.1000 mm): PCB Text 'LNO' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(52.5000 mm, 55.1000 mm): PCB Text 'LNO' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.8000 mm, 53.6000 mm): PCB Text 'J_BTN (3P)' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.8000 mm, 53.6000 mm): PCB Text 'J_BTN (3P)' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(40.0000 mm, 55.1000 mm): PCB Text 'UNC' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(40.0000 mm, 55.1000 mm): PCB Text 'UNC' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(47.5000 mm, 55.1000 mm): PCB Text 'LNC' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(47.5000 mm, 55.1000 mm): PCB Text 'LNC' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(78.3000 mm, 55.1000 mm): PCB Text 'BTN' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(78.3000 mm, 55.1000 mm): PCB Text 'BTN' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(14.2600 mm, 51.0000 mm): PCB Text 'GND' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(14.2600 mm, 51.0000 mm): PCB Text 'GND' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(10.3000 mm, 51.0000 mm): PCB Text 'B+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(10.3000 mm, 51.0000 mm): PCB Text 'B+' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(45.0000 mm, 55.1000 mm): PCB Text 'UNO' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(45.0000 mm, 55.1000 mm): PCB Text 'UNO' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(64.2000 mm, 55.1000 mm): PCB Text 'HBK' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(64.2000 mm, 55.1000 mm): PCB Text 'HBK' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(59.2000 mm, 55.1000 mm): PCB Text 'REM' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(59.2000 mm, 55.1000 mm): PCB Text 'REM' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(69.5000 mm, 39.2000 mm): PCB Text 'PWR' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(69.5000 mm, 39.2000 mm): PCB Text 'PWR' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(69.2000 mm, 55.1000 mm): PCB Text 'AX1' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(69.2000 mm, 55.1000 mm): PCB Text 'AX1' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(71.7000 mm, 55.1000 mm): PCB Text 'AX2' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(71.7000 mm, 55.1000 mm): PCB Text 'AX2' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1200 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.5000 mm, 40.8000 mm): PCB Text 'RESET (5s)' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.5000 mm, 40.8000 mm): PCB Text 'RESET (5s)' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(61.7000 mm, 55.1000 mm): PCB Text 'PNT' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(61.7000 mm, 55.1000 mm): PCB Text 'PNT' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(42.5000 mm, 55.1000 mm): PCB Text 'UC' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(42.5000 mm, 55.1000 mm): PCB Text 'UC' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(34.0600 mm, 51.0000 mm): PCB Text 'SEIN' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(34.0600 mm, 51.0000 mm): PCB Text 'SEIN' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.6500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(22.1800 mm, 51.0000 mm): PCB Text 'IG1' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(22.1800 mm, 51.0000 mm): PCB Text 'IG1' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(30.1000 mm, 51.0000 mm): PCB Text 'STR' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(30.1000 mm, 51.0000 mm): PCB Text 'STR' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.8000 mm, 55.1000 mm): PCB Text '5V' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.8000 mm, 55.1000 mm): PCB Text '5V' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(83.3000 mm, 55.1000 mm): PCB Text 'GND' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(83.3000 mm, 55.1000 mm): PCB Text 'GND' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(26.1400 mm, 51.0000 mm): PCB Text 'IG2' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(26.1400 mm, 51.0000 mm): PCB Text 'IG2' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(78.5000 mm, 42.5000 mm): PCB Text 'SW-420' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(78.5000 mm, 42.5000 mm): PCB Text 'SW-420' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(64.2000 mm, 55.1000 mm): PCB Text 'HBK' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(64.2000 mm, 55.1000 mm): PCB Text 'HBK' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(45.9000 mm, 32.0000 mm): PCB Text 'SIRINE' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(45.9000 mm, 32.0000 mm): PCB Text 'SIRINE' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(47.5000 mm, 55.1000 mm): PCB Text 'LNC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(47.5000 mm, 55.1000 mm): PCB Text 'LNC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(46.2000 mm, 53.6000 mm): PCB Text 'J_CL (XH 6P CENTRAL LOCK)' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(45.0000 mm, 55.1000 mm): PCB Text 'UNO' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(45.0000 mm, 55.1000 mm): PCB Text 'UNO' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(50.0000 mm, 55.1000 mm): PCB Text 'LC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(23.0000 mm, 49.6000 mm): PCB Text 'J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM...' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(61.7000 mm, 55.1000 mm): PCB Text 'PNT' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(61.7000 mm, 55.1000 mm): PCB Text 'PNT' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(10.3000 mm, 51.0000 mm): PCB Text 'B+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(10.3000 mm, 51.0000 mm): PCB Text 'B+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.8000 mm, 53.6000 mm): PCB Text 'J_BTN (3P)' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.8000 mm, 53.6000 mm): PCB Text 'J_BTN (3P)' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(69.2000 mm, 55.1000 mm): PCB Text 'AX1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(69.2000 mm, 55.1000 mm): PCB Text 'AX1' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(19.5000 mm, 32.0000 mm): PCB Text 'UNLOCK' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(19.5000 mm, 32.0000 mm): PCB Text 'UNLOCK' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(71.7000 mm, 55.1000 mm): PCB Text 'AX2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(71.7000 mm, 55.1000 mm): PCB Text 'AX2' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.5000 mm, 20.5000 mm): PCB Text 'ESP32-C3 BLE 5.0' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.5000 mm, 20.5000 mm): PCB Text 'ESP32-C3 BLE 5.0' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(42.5000 mm, 55.1000 mm): PCB Text 'UC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(42.5000 mm, 55.1000 mm): PCB Text 'UC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(14.2600 mm, 51.0000 mm): PCB Text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(14.2600 mm, 51.0000 mm): PCB Text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(22.1800 mm, 51.0000 mm): PCB Text 'IG1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(22.1800 mm, 51.0000 mm): PCB Text 'IG1' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(78.3000 mm, 55.1000 mm): PCB Text 'BTN' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(78.3000 mm, 55.1000 mm): PCB Text 'BTN' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(52.5000 mm, 55.1000 mm): PCB Text 'LNO' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(52.5000 mm, 55.1000 mm): PCB Text 'LNO' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(40.0000 mm, 55.1000 mm): PCB Text 'UNC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(40.0000 mm, 55.1000 mm): PCB Text 'UNC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(83.3000 mm, 55.1000 mm): PCB Text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(83.3000 mm, 55.1000 mm): PCB Text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(59.1000 mm, 32.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(59.1000 mm, 32.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.8000 mm, 55.1000 mm): PCB Text '5V' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(80.8000 mm, 55.1000 mm): PCB Text '5V' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4800 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(65.4000 mm, 53.6000 mm): PCB Text 'J_SENS (XH 6P + 2xAUX)' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(59.2000 mm, 55.1000 mm): PCB Text 'REM' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(59.2000 mm, 55.1000 mm): PCB Text 'REM' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(32.7000 mm, 32.0000 mm): PCB Text 'LOCK' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(32.7000 mm, 32.0000 mm): PCB Text 'LOCK' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(45.9000 mm, 14.0000 mm): PCB Text 'IG2/AC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(45.9000 mm, 14.0000 mm): PCB Text 'IG2/AC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(32.7000 mm, 14.0000 mm): PCB Text 'ON/IG1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(32.7000 mm, 14.0000 mm): PCB Text 'ON/IG1' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(30.1000 mm, 51.0000 mm): PCB Text 'STR' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(30.1000 mm, 51.0000 mm): PCB Text 'STR' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1300 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(5.3000 mm, 36.0000 mm): PCB Text 'RX500' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.6500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(5.3000 mm, 36.0000 mm): PCB Text 'RX500' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(34.0600 mm, 51.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(34.0600 mm, 51.0000 mm): PCB Text 'SEIN' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(19.5000 mm, 14.0000 mm): PCB Text 'ACC' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(19.5000 mm, 14.0000 mm): PCB Text 'ACC' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(59.1000 mm, 14.0000 mm): PCB Text 'START' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7200 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(59.1000 mm, 14.0000 mm): PCB Text 'START' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(66.7000 mm, 55.1000 mm): PCB Text '+BZ' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(66.7000 mm, 55.1000 mm): PCB Text '+BZ' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(26.1400 mm, 51.0000 mm): PCB Text 'IG2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.4600 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(26.1400 mm, 51.0000 mm): PCB Text 'IG2' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(80.5000 mm, 11.5000 mm): Footprint Text 'USB-C' of U1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(76.0000 mm, 38.5000 mm): Footprint J_VIB
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(59.2000 mm, 58.6000 mm): Footprint J_SENS
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(10.3000 mm, 54.4000 mm): Footprint J_PWR
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinSocket_2.54mm'.
+    Local override; Severity: warning
+    @(5.5000 mm, 22.0000 mm): Footprint JP1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(40.0000 mm, 58.6000 mm): Footprint J_CL
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_THT'.
+    Local override; Severity: warning
+    @(12.5000 mm, 45.0000 mm): Footprint C1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(78.3000 mm, 58.6000 mm): Footprint J_BTN
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(49.8000 mm, 54.6000 mm): Footprint C11
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(62.5000 mm, 41.5000 mm): Footprint C13
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(38.0000 mm, 18.0000 mm): Footprint R12
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 30.2000 mm): Footprint C15
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(19.5000 mm, 28.8000 mm): Footprint R15
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(34.0000 mm, 21.0000 mm): Footprint R13
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(68.5000 mm, 43.5000 mm): Footprint Q1
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(57.8000 mm, 54.6000 mm): Footprint C12
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(14.0000 mm, 18.0000 mm): Footprint R11
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(54.0000 mm, 18.0000 mm): Footprint C3B
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(59.0000 mm, 27.2000 mm): Footprint R30
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(19.5000 mm, 10.3000 mm): Footprint C2B
+[lib_footprint_issues]: The current configuration does not include the library 'Package_DIP'.
+    Local override; Severity: warning
+    @(44.5000 mm, 64.0000 mm): Footprint U4
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(38.5000 mm, 52.0000 mm): Footprint R16
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(64.0000 mm, 39.0000 mm): Footprint C6
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(26.0000 mm, 18.0000 mm): Footprint C8
+[lib_footprint_issues]: The current configuration does not include the library 'Package_DIP'.
+    Local override; Severity: warning
+    @(70.5000 mm, 64.0000 mm): Footprint U7
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(38.5000 mm, 54.6000 mm): Footprint R17
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(18.0000 mm, 21.0000 mm): Footprint C9
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(56.5000 mm, 58.0000 mm): Footprint D15
+[lib_footprint_issues]: The current configuration does not include the library 'Package_DIP'.
+    Local override; Severity: warning
+    @(18.0000 mm, 40.0000 mm): Footprint U8
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(53.8000 mm, 52.0000 mm): Footprint R27
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(88.0000 mm, 52.6000 mm): Footprint R5
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(53.8000 mm, 54.6000 mm): Footprint R26
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 16.0000 mm): Footprint R23
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(70.5000 mm, 56.0000 mm): Footprint D16
+[lib_footprint_issues]: The current configuration does not include the library 'Package_SO'.
+    Local override; Severity: warning
+    @(26.0000 mm, 9.0000 mm): Footprint U2
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(46.0000 mm, 27.2000 mm): Footprint R28
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(24.5000 mm, 64.0000 mm): Footprint D2
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(59.0000 mm, 29.8000 mm): Footprint C16
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(57.8000 mm, 52.0000 mm): Footprint R25
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(69.5000 mm, 34.0000 mm): Footprint R1
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(81.5000 mm, 64.0000 mm): Footprint D5
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(33.0000 mm, 64.0000 mm): Footprint D1
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(68.5000 mm, 47.5000 mm): Footprint R33
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 35.6000 mm): Footprint C17
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(76.5000 mm, 32.0000 mm): Footprint D14
+[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
+    Local override; Severity: warning
+    @(69.5000 mm, 37.0000 mm): Footprint D3
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(66.5000 mm, 10.3000 mm): Footprint C4
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 27.6000 mm): Footprint R36
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(62.5000 mm, 44.0000 mm): Footprint R31
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(88.0000 mm, 50.0000 mm): Footprint R4
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(12.0000 mm, 50.0000 mm): Footprint D13
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(19.5000 mm, 7.7000 mm): Footprint C2
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(44.5000 mm, 52.5000 mm): Footprint D8
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(88.0000 mm, 55.2000 mm): Footprint C5
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(49.8000 mm, 52.0000 mm): Footprint R18
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 22.0000 mm): Footprint R32
+[lib_footprint_issues]: The current configuration does not include the library 'Package_SO'.
+    Local override; Severity: warning
+    @(54.0000 mm, 42.3000 mm): Footprint U3A
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(53.5000 mm, 9.0000 mm): Footprint C3A
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(19.5000 mm, 26.2000 mm): Footprint R14
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(60.0000 mm, 9.0000 mm): Footprint D7
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(46.0000 mm, 29.8000 mm): Footprint R29
+[lib_footprint_issues]: The current configuration does not include the library 'Package_DIP'.
+    Local override; Severity: warning
+    @(57.5000 mm, 64.0000 mm): Footprint U5
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(62.5000 mm, 46.5000 mm): Footprint C14
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(64.0000 mm, 36.5000 mm): Footprint R2
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(66.5000 mm, 7.7000 mm): Footprint C3C
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 19.0000 mm): Footprint R24
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 25.0000 mm): Footprint R35
+[lib_footprint_issues]: The current configuration does not include the library 'Fuse'.
+    Local override; Severity: warning
+    @(64.0000 mm, 49.2000 mm): Footprint PTC1
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 33.0000 mm): Footprint R38
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(45.9000 mm, 9.2000 mm): Footprint L1
+[lib_footprint_issues]: The current configuration does not include the library 'Package_SO'.
+    Local override; Severity: warning
+    @(35.5000 mm, 42.3000 mm): Footprint U3B
+[lib_footprint_issues]: The current configuration does not include the library 'Button_Switch_SMD'.
+    Local override; Severity: warning
+    @(80.5000 mm, 46.5000 mm): Footprint SW1
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(19.5000 mm, 50.0000 mm): Footprint R37
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(34.5000 mm, 9.0000 mm): Footprint D9
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(32.7000 mm, 27.2000 mm): Footprint C10
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(64.0000 mm, 52.5000 mm): Footprint D11
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **

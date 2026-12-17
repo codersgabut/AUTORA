@@ -6,7 +6,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.7`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.7`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.10`**)
-- Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_V3.1_X1`, `PCB_V4.0_ESP32C3_X1`, dan `PCB_V4.3_CarSmartKey_X3`)
+- Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_MOTOR_ESP8266_X1_V3.1`, `PCB_MOTOR_ESP32C3_X1_V4.0`, dan `PCB_MOBIL_ESP32C3_X3_V4.3`)
 
 ---
 
@@ -31,9 +31,9 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 │   ├── Sarama_SmartKey/                  # Firmware Motor Legacy ESP8266 Wemos D1 Mini (PCB V3.0 / V3.1, maintenance v2.6.5)
 │   └── verify_protocol_sync.sh           # Skrip verifikasi otomatis sinkronisasi protokol & flag produksi ESP32-C3
 ├── hardware/
-│   ├── PCB_V4.3_CarSmartKey_X3/          # Flagship Mobil V4.3 Box X3 (8-Relay 15A + 2x AUX AO3400A + VBAT, JLCPCB PCBA)
-│   ├── PCB_V4.0_ESP32C3_X1/              # Motor V4.0 ESP32-C3 (Box Hitam X1, JLCPCB PCBA)
-│   └── PCB_V3.1_X1/                      # Motor V3.1 Wemos D1 Mini (Box Hitam X1)
+│   ├── PCB_MOBIL_ESP32C3_X3_V4.3/          # Flagship Mobil V4.3 Box X3 (8-Relay 15A + 2x AUX AO3400A + VBAT, JLCPCB PCBA)
+│   ├── PCB_MOTOR_ESP32C3_X1_V4.0/              # Motor V4.0 ESP32-C3 (Box Hitam X1, JLCPCB PCBA)
+│   └── PCB_MOTOR_ESP8266_X1_V3.1/                      # Motor V3.1 Wemos D1 Mini (Box Hitam X1)
 ├── docs/                                 # Panduan Pengguna, Kartu Cepat, Panduan Teknisi, Checklist QC
 └── .github/workflows/ci.yml              # CI & Release otomatis: Android APK, ESP32-C3 Motor/Car BIN, ESP8266 BIN
 ```
@@ -56,7 +56,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
   - **Verifikasi MD5 otomatis** pada unggahan firmware Wi-Fi OTA.
 
 ### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.7`)
-- **BLE 5.0 Direct (`Bikora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_V4.0_ESP32C3_X1` (6-Relay 15A bebas boot-glitch).
+- **BLE 5.0 Direct (`Bikora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_MOTOR_ESP32C3_X1_V4.0` (6-Relay 15A bebas boot-glitch).
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik), peringatan aki lemah (`<11,6 V`), dan peringatan overcharge kiprok (`>14,8 V`).
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
 
@@ -78,8 +78,8 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **[Kartu Panduan Cepat (Siap Cetak Boks)](docs/KARTU_PANDUAN_CEPAT.html)** — kartu ringkas 1 halaman siap cetak A4/A5 untuk diselipkan di boks produk.
 - **[Panduan Instalasi & Wiring Teknisi](docs/PANDUAN_INSTALASI_TEKNISI.md)** — skema pin PCB, penyetelan trimpot sensor getar, dan kalibrasi motor injeksi vs karburator.
 - **[SOP Flashing & Checklist QC Produksi](docs/CHECKLIST_QC_PRODUKSI.md)** — panduan flash, saklar `COMMERCIAL_LOCKED_SETUP_AP`, dan 10 langkah cek kualitas sebelum masuk boks.
-- **[Detail PCB Flagship Mobil V4.3 X3](hardware/PCB_V4.3_CarSmartKey_X3/README.md)** — pinout 4 soket Plug-and-Play (22 pin), BOM/CPL JLCPCB PCBA, dan catatan hardware.
-- **[Detail PCB Motor V4.0 ESP32-C3 X1](hardware/PCB_V4.0_ESP32C3_X1/README.md)** — skematik, pinout, dan Gerber/PCBA JLCPCB.
+- **[Detail PCB Flagship Mobil V4.3 X3](hardware/PCB_MOBIL_ESP32C3_X3_V4.3/README.md)** — pinout 4 soket Plug-and-Play (22 pin), BOM/CPL JLCPCB PCBA, dan catatan hardware.
+- **[Detail PCB Motor V4.0 ESP32-C3 X1](hardware/PCB_MOTOR_ESP32C3_X1_V4.0/README.md)** — skematik, pinout, dan Gerber/PCBA JLCPCB.
 
 ---
 
