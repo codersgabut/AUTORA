@@ -198,7 +198,7 @@ def main():
     text("Box Hitam X1 (70x45mm) ECO: Top=6x HKE+WeMos+C1+SW420 | Bottom=100% SMD (TPS54302+TLV7031)", 248.92, 33.02, 1.45)
 
     title = (f'  (title_block\n    (title "{SCH_TITLE} {REVISION}")\n    (date "2026-12-02")\n'
-             f'    (rev "{REVISION}")\n    (company "codersgabut / Bikora")\n'
+             f'    (rev "{REVISION}")\n    (company "codersgabut / Autora")\n'
              f'    (comment 1 "Box Hitam X1 (70x45mm) ECO | Buck TPS54302 + Sensor Getar SW-420/TLV7031 On-Board")\n'
              f'    (comment 2 "Firmware: Sarama_SmartKey v5.5.3-sarama-ota (config.h tanpa perubahan)")\n  )\n')
     out = [f'(kicad_sch (version 20230121) (generator eeschema)\n  (uuid {root_uuid})\n  (paper "A3")\n',

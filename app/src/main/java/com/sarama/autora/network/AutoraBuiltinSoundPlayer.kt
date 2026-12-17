@@ -9,10 +9,10 @@ import android.net.Uri
 import com.sarama.autora.R
 
 /**
- * Pemutar audio mandiri untuk suara peringatan dan pengingat bawaan aplikasi Bikora SmartKey.
+ * Pemutar audio mandiri untuk suara peringatan dan pengingat bawaan aplikasi Autora SmartKey.
  * Menghindari pemakaian nada dering/alarm sistem HP dan menggunakan audio murni aplikasi.
  */
-object BikoraBuiltinSoundPlayer {
+object AutoraBuiltinSoundPlayer {
 
     @Volatile
     private var activePlayer: MediaPlayer? = null

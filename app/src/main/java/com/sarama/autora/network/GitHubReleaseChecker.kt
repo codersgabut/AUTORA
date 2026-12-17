@@ -40,9 +40,10 @@ sealed interface ReleaseCheckResult {
 }
 
 object GitHubReleaseChecker {
-    const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/latest"
-    private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Bikora-Releases/releases"
+    const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases/latest"
+    private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases"
     private val RELEASE_REPOS = listOf(
+        "codersgabut-smartkey/Autora-Releases",
         "codersgabut-smartkey/Bikora-Releases",
         "codersgabut-smartkey/autora",
         "codersgabut/Bikora-Releases"

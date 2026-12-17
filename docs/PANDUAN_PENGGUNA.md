@@ -1,4 +1,4 @@
-# Buku Panduan Pengguna — Bikora SmartKey
+# Buku Panduan Pengguna — Autora SmartKey
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor**  
 *Aplikasi Android: `v3.3.9` • Firmware Modul: `v5.5.2`*
@@ -7,10 +7,10 @@
 
 ## Selamat Datang
 
-Terima kasih telah memilih **Bikora SmartKey**. Produk ini mengubah sepeda motor Anda menjadi kendaraan dengan **keamanan anti-maling berlapis** dan **kendali pintar lokal (100% offline)** tanpa biaya langganan, tanpa server cloud, dan tanpa kuota internet.
+Terima kasih telah memilih **Autora SmartKey**. Produk ini mengubah sepeda motor Anda menjadi kendaraan dengan **keamanan anti-maling berlapis** dan **kendali pintar lokal (100% offline)** tanpa biaya langganan, tanpa server cloud, dan tanpa kuota internet.
 
 Motor Anda dapat dikendalikan dengan 4 cara yang saling melengkapi:
-1. **Aplikasi Android Bikora** (via Hotspot HP lokal — respons instan 2 arah)
+1. **Aplikasi Android Autora** (via Hotspot HP lokal — respons instan 2 arah)
 2. **Remote Fisik 4 Tombol (433 MHz)** (tetap bekerja walau WiFi/HP mati)
 3. **Tombol Starter Stang 3x Klik** (fitur SmartKey terproteksi saat Mode Aman)
 4. **Kunci Kontak Asli Motor** (berfungsi 100% standar pabrik di Mode Normal)
@@ -20,7 +20,7 @@ Motor Anda dapat dikendalikan dengan 4 cara yang saling melengkapi:
 ## 1. Persiapan Sebelum Menggunakan
 
 Pastikan Anda sudah menyiapkan:
-- HP Android minimal **Android 8.0 (Oreo)** ke atas dengan aplikasi **Bikora** terpasang.
+- HP Android minimal **Android 8.0 (Oreo)** ke atas dengan aplikasi **Autora** terpasang.
 - **Hotspot HP pada frekuensi 2.4 GHz** (wajib aktifkan opsi *2.4 GHz* / *Maksimalkan Kompatibilitas*, karena modul ESP8266 bekerja di 2.4 GHz).
 - Disarankan menonaktifkan opsi *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* pada pengaturan HP Anda agar motor cepat tersambung kembali.
 - **Remote Fisik 4 Tombol (433 MHz)** jika paket Anda menyertakannya (sangat disarankan untuk cadangan darurat dan fitur Mode Hemat Aki).
@@ -36,7 +36,7 @@ Langkah ini cukup dilakukan **1 kali saja** saat pertama kali memakai unit baru 
 2. Di HP Anda, buka **Pengaturan WiFi** lalu sambungkan ke **`SmartKey_Setup_XXXX`**:
    - **Sandi bawaan:** `srmkey1234` *(atau gunakan **Serial Number** yang tertera pada stiker/kartu boks jika unit Anda memakai stiker Serial terkunci)*.
    - Jika HP memunculkan pesan *"WiFi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
-3. Buka aplikasi **Bikora**, lalu masuk ke menu **Jaringan → Pasangkan Perangkat / Ganti HP**.
+3. Buka aplikasi **Autora**, lalu masuk ke menu **Jaringan → Pasangkan Perangkat / Ganti HP**.
 4. Ketuk tombol **Cek Perangkat**:
    - **Kode Perangkat (Serial Number)** unit akan terdeteksi dan terisi otomatis di layar.
    - Anda dapat membiarkan kode bawaan tersebut atau menggantinya sesuai keinginan (**6 hingga 20 huruf/angka tanpa spasi**). Catat dan simpan kode ini di tempat aman!
@@ -87,7 +87,7 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
 Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari) agar aki motor tetap awet:
 - Radio WiFi modul **dimatikan total**, namun **Mode Aman, Alarm Kunci Paksa, Sensor Getar, dan Remote Fisik 433 MHz tetap aktif** menjaga motor.
 - **3 Cara Masuk Mode Hemat Daya:**
-  1. Ketuk tombol **Hemat** di aplikasi Bikora *(syarat: kontak mati & Tombol 2 Remote Fisik sudah didaftarkan)*.
+  1. Ketuk tombol **Hemat** di aplikasi Autora *(syarat: kontak mati & Tombol 2 Remote Fisik sudah didaftarkan)*.
   2. Tekan & tahan **Tombol 1 (LOCK)** pada Remote Fisik selama **±2,4 detik** saat kontak mati.
   3. **Otomatis setelah 24 jam parkir** tanpa koneksi HP *(bila Tombol 2 Remote Fisik sudah didaftarkan)*.
 - **Cara Membangunkan WiFi Kembali:**  
@@ -117,7 +117,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 
 ---
 
-## 6. Fitur Pintar di Aplikasi Bikora
+## 6. Fitur Pintar di Aplikasi Autora
 
 ### A. Pengaman Failsafe Anti-Begal (Putus Hotspot 10 Detik)
 - Jika motor dinyalakan dari **Aplikasi** atau **SmartKey 3x Klik** lalu Hotspot HP terputus (misalnya motor dibawa kabur sementara HP tetap di saku Anda):
@@ -202,7 +202,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 ## 11. Layanan & Dukungan Resmi
 
-Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hubungi tim resmi **Bikora SmartKey (SaramaByteCraft)**:
+Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hubungi tim resmi **Autora SmartKey (SaramaByteCraft)**:
 
 - **Pengembang:** Ahmad Nurdin (SaramaByteCraft)
 - **WhatsApp:** https://wa.me/62811361414

@@ -1,4 +1,4 @@
-# Panduan Wiring PCB Sarama SmartKey — Bikora V2.1 (Yamaha NMAX)
+# Panduan Wiring PCB Sarama SmartKey — Autora V3.1 (Yamaha NMAX)
 
 Panduan pengkabelan resmi untuk **PCB Sarama V3.1 X1 (`70 × 45 mm`, Box X1)** yang sudah disesuaikan dengan layout final:
 - **16-pin blok zig-zag sisi kanan** (semua kabel keluar termasuk 1 pinout `RST` tunggal)
@@ -69,6 +69,6 @@ Urutan kaki **1:1 persis** dengan modul `RX500` (tanpa silang kabel, pakai kabel
 ## 4. Urutan Tes Aman Sebelum Dipasang Permanen
 1. Pastikan **sekring luar 15A** pada kabel **MERAH (`B+`)** terpasang, dan **WeMos belum dipasang**.
 2. Sambungkan **MERAH (`+`)** & **HITAM (`-`)** ke aki 12V → ukur pin `5V` di soket WeMos ≈ **`4,8 – 5,0 V`** dan LED daya hijau `D3` menyala.
-3. Lepas aki → tancapkan **WeMos D1 Mini** ke female header (antena WiFi WeMos menghadap **kiri**, tepat di atas zona bebas tembaga `SARAMA SMARTKEY / BIKORA V2.1 - 2026`).
+3. Lepas aki → tancapkan **WeMos D1 Mini** ke female header (antena WiFi WeMos menghadap **kiri**, tepat di atas zona bebas tembaga `SARAMA SMARTKEY / AUTORA V3.1 - 2026`).
 4. Sambungkan aki kembali → uji seluruh fitur (Kontak, Starter, Sirine, Remote RF, Sensor Getar) sebelum menutup Box X1.
 5. *(Opsional hemat daya maksimal)*: setelah selesai tes, potong tipis **Solder Jumper `SJ1`** di sisi bawah PCB untuk mematikan LED daya `D3` (`0 mA` saat parkir).

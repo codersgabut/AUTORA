@@ -1,10 +1,10 @@
-# PCB Bikora Smart Key Controller — BIKORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
+# PCB Autora Smart Key Controller — AUTORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
 
 Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (42 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
 
 ---
 
-## Keunggulan Utama `BIKORA PRO V1.0` dibanding `V3.1-X1` (WeMos)
+## Keunggulan Utama `AUTORA PRO V1.0` dibanding `V3.1-X1` (WeMos)
 1. **Full 6-Relay Mekanis 15A (Tanpa MOSFET):**
    - Seluruh 6 kanal output (`K1 KONTAK`, `K2 STARTER`, `K3 REM`, `K4 STANDAR`, `K5 JOK`, `K6 BEEP`) memakai relay mekanis `HKE CMA51H-S-DC12V-C` (15A) → **tahan korsleting beban eksternal** (tidak jebol saat kabel selenoid/sirine/klakson korslet ke bodi, cukup putus sekring luar 15A!).
    - Siap dikembangkan untuk **Multi-Modul (Motor & Mobil)** karena seluruh kanal sudah terisolasi penuh secara mekanis.

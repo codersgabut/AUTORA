@@ -6,10 +6,10 @@
 
   (paper "A4")
   (title_block
-    (title "Sarama Smart Key Bikora Pro ESP32-C3 (Box X1 70x45mm) PRO-V1.0-ESP32C3-X1")
+    (title "Sarama Smart Key Autora Pro ESP32-C3 (Box X1 70x45mm) PRO-V1.0-ESP32C3-X1")
     (date "2026-12-14")
     (rev "PRO-V1.0-ESP32C3-X1")
-    (company "codersgabut / Bikora")
+    (company "codersgabut / Autora")
     (comment 1 "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420/LMV358A + ADC Aki 12V")
     (comment 2 "Firmware: Sarama_SmartKey_ESP32C3 v4.0.0-esp32c3-ble (Drop-in kabel motor V3.1_X1)")
   )

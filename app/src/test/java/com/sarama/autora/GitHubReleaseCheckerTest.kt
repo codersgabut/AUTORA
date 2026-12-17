@@ -90,11 +90,11 @@ class GitHubReleaseCheckerTest {
         val info = GitHubReleaseChecker.buildReleaseInfoFromTag("v3.3.15-release")
         assertEquals("3.3.15", info.normalizedVersion)
         assertEquals(
-            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v3.3.15-release/Autora-v3.3.15-release.apk",
+            "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v3.3.15-release/Autora-v3.3.15-release.apk",
             info.apkDownloadUrl
         )
         assertEquals(
-            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v3.3.15-release/Sarama_SmartKey-v3.3.15-release-ota.bin",
+            "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v3.3.15-release/Sarama_SmartKey-v3.3.15-release-ota.bin",
             info.firmwareDownloadUrl
         )
         assertTrue(com.sarama.autora.network.ApkUpdateInstaller.isTrustedApkDownloadUrl(info.apkDownloadUrl!!))

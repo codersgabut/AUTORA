@@ -357,7 +357,7 @@ def build_placed_board():
     tb = board.GetTitleBlock()
     tb.SetTitle(f"{SCH_TITLE} {REVISION}")
     tb.SetRevision(REVISION)
-    tb.SetCompany("codersgabut / Bikora")
+    tb.SetCompany("codersgabut / Autora")
     tb.SetDate("2026-12-14")
     tb.SetComment(0, "Box Hitam X1 (70x45mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + SW-420/LMV358A + ADC Aki 12V")
     tb.SetComment(1, "Firmware: Sarama_SmartKey_ESP32C3 v4.0.0-esp32c3-ble (Drop-in kabel motor V3.1_X1)")

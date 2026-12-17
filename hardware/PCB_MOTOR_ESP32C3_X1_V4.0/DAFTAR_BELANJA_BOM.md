@@ -1,4 +1,4 @@
-# Daftar Belanja & BOM — Bikora PRO V1.0 (`ESP32-C3-X1`, Full 6-Relay, `LMR14020SDDA`, SMD `0805`)
+# Daftar Belanja & BOM — Autora PRO V1.0 (`ESP32-C3-X1`, Full 6-Relay, `LMR14020SDDA`, SMD `0805`)
 
 ## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 42 Part SMD)
 

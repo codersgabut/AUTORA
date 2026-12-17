@@ -294,7 +294,7 @@ void handleOtaUploadChunk() {
         otaErrorMessage = "Berkas pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMagicMarkerMatched) {
         Update.abort();
-        otaErrorMessage = "Berkas pembaruan ditolak: bukan berkas resmi Bikora Pro.";
+        otaErrorMessage = "Berkas pembaruan ditolak: bukan berkas resmi Autora Pro.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
           otaUpdateSucceeded = true;

@@ -367,7 +367,7 @@ def build_placed_board():
     tb = board.GetTitleBlock()
     tb.SetTitle(f"{SCH_TITLE} {REVISION}")
     tb.SetRevision(REVISION)
-    tb.SetCompany("codersgabut / Bikora")
+    tb.SetCompany("codersgabut / Autora")
     tb.SetDate("2026-12-05")
     tb.SetComment(0, "Box Hitam X3 (94x68mm) | ESP32-C3 SuperMini BLE 5.0 + TPS54302 + 7x CMA51H + ADC Aki 12V")
     tb.SetComment(1, "SARAMA SMARTKEY - AUTORA PRO V1.0 - 2026")
@@ -463,7 +463,7 @@ def build_placed_board():
         ("K7", "SEIN",   59.1, 32.0),
     ]:
         add_silk(board, lbl, x, y, size=0.72, thick=0.14)
-    add_silk(board, "BIKORA CAR PRO\nV4.3 X3 FLAGSHIP", 40.0, 44.5, size=0.85, thick=0.15)
+    add_silk(board, "AUTORA CAR PRO\nV4.3 X3 FLAGSHIP", 40.0, 44.5, size=0.85, thick=0.15)
 
     # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 di tepi kiri
     rf_box = [(2.5, 13.5), (8.2, 13.5), (8.2, 40.5), (2.5, 40.5)]
@@ -502,7 +502,7 @@ def build_placed_board():
     add_silk(board, "ESP32-C3\nBLE 5.0", 80.5, 20.5, size=0.72, thick=0.14)
 
     # Label Bottom Side (SMD-Up — Visible immediately when opening Box X3 lid!)
-    add_silk(board, "BIKORA CAR PRO V4.3 OEM PnP (BOX X3 94x68.5mm) - 8-RELAY + 2-AUX + VBAT", 47.0, 2.5, size=0.65, thick=0.14, layer=pcbnew.B_SilkS)
+    add_silk(board, "AUTORA CAR PRO V4.3 OEM PnP (BOX X3 94x68.5mm) - 8-RELAY + 2-AUX + VBAT", 47.0, 2.5, size=0.65, thick=0.14, layer=pcbnew.B_SilkS)
     add_silk(board, "RESET\n(5s)", 80.5, 40.8, size=0.55, thick=0.12, layer=pcbnew.B_SilkS)
     add_silk(board, "PWR", 69.5, 39.2, size=0.45, thick=0.10, layer=pcbnew.B_SilkS)
     add_silk(board, "VBAT", 80.5, 32.5, size=0.50, thick=0.11, layer=pcbnew.B_SilkS)

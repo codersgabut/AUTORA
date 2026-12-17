@@ -11,7 +11,7 @@ const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daftar Remote Fisik — Bikora Pro</title>
+<title>Daftar Remote Fisik — Autora Pro</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1220;color:#f1f5f9;margin:0;padding:16px}
   .card{background:#151f32;border:1px solid #283750;border-radius:14px;padding:14px;margin-bottom:12px;max-width:460px;margin-inline:auto}
@@ -91,7 +91,7 @@ const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pengaturan Hotspot — Bikora Pro</title>
+<title>Pengaturan Hotspot — Autora Pro</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1220;color:#f1f5f9;margin:0;padding:16px}
   .card{background:#151f32;border:1px solid #283750;border-radius:14px;padding:16px;max-width:440px;margin:12px auto}
@@ -110,7 +110,7 @@ const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(
 </head>
 <body>
   <div class="card">
-    <h1>Pengaturan Hotspot Bikora Pro</h1>
+    <h1>Pengaturan Hotspot Autora Pro</h1>
     <p class="sub">Kode Perangkat terdeteksi otomatis, atau masukkan kode yang tertera pada stiker perangkat Anda (6-20 huruf/angka).</p>
     <div class="snbox">
       <div class="snlbl">Kode Perangkat Aktif:</div>
@@ -164,7 +164,7 @@ async function submitSetup(){
     let j = null; try{ j = JSON.parse(txt); }catch(_){}
     if(r.ok && (!j || j.ok)){
       msg.className='msg ok';
-      msg.textContent = (j && j.message) ? j.message : 'Berhasil disimpan! Nyalakan Hotspot HP Anda dan buka aplikasi Bikora.';
+      msg.textContent = (j && j.message) ? j.message : 'Berhasil disimpan! Nyalakan Hotspot HP Anda dan buka aplikasi Autora.';
     } else {
       msg.className='msg err';
       msg.textContent = (j && j.message) ? j.message : (txt || 'Gagal menyimpan pengaturan.');

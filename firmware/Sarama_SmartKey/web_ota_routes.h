@@ -341,7 +341,7 @@ void handleOtaUploadChunk() {
         otaErrorMessage = "File pembaruan tidak lengkap atau terlalu kecil (minimal 64 KB).";
       } else if (otaErrorMessage.length() == 0 && !otaMagicMarkerMatched) {
         Update.end(false);
-        otaErrorMessage = "File pembaruan ditolak: bukan file resmi Bikora SmartKey.";
+        otaErrorMessage = "File pembaruan ditolak: bukan file resmi Autora SmartKey.";
       } else if (otaErrorMessage.length() == 0) {
         if (Update.end(true)) {
           otaUpdateSucceeded = true;

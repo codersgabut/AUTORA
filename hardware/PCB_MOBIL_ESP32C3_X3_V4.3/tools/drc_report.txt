@@ -189,7 +189,7 @@
     @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
-    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+    @(47.0000 mm, 2.5000 mm): PCB Text 'AUTORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
     @(54.0200 mm, 14.3300 mm): Line on F.Silkscreen
@@ -402,10 +402,10 @@
     @(18.2200 mm, 51.0000 mm): PCB Text 'ACC' on B.Silkscreen
 [text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
     Rule: board setup constraints silk text thickness; Severity: warning
-    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+    @(47.0000 mm, 2.5000 mm): PCB Text 'AUTORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
 [text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.6500 mm)
     Rule: board setup constraints silk text height; Severity: warning
-    @(47.0000 mm, 2.5000 mm): PCB Text 'BIKORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
+    @(47.0000 mm, 2.5000 mm): PCB Text 'AUTORA CAR PRO V4.3 OEM PnP (BOX X...' on B.Silkscreen
 [text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1100 mm)
     Rule: board setup constraints silk text thickness; Severity: warning
     @(22.1800 mm, 51.0000 mm): PCB Text 'IG1' on B.Silkscreen

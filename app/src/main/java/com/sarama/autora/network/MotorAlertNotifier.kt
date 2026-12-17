@@ -18,7 +18,7 @@ import com.sarama.autora.widget.MotorWidgetActionReceiver
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Pengelola notifikasi peringatan dan pengingat Bikora SmartKey.
+ * Pengelola notifikasi peringatan dan pengingat Autora SmartKey.
  * Menggunakan audio bawaan aplikasi langsung (res/raw), TIDAK mengambil nada dering sistem HP.
  */
 object MotorAlertNotifier {
@@ -94,7 +94,7 @@ object MotorAlertNotifier {
         removeLegacyChannels(manager)
         if (manager.getNotificationChannel(ALARM_CHANNEL_ID) != null) return
 
-        val soundUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_alarm)
+        val soundUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_alarm)
         val audioAttrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -119,7 +119,7 @@ object MotorAlertNotifier {
         removeLegacyChannels(manager)
         if (manager.getNotificationChannel(WARMUP_CHANNEL_ID) != null) return
 
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
         val audioAttrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -149,12 +149,12 @@ object MotorAlertNotifier {
 
         if (!hasNotificationPermission(context)) {
             // Putar langsung audio sirine bawaan aplikasi jika izin notifikasi belum aktif
-            BikoraBuiltinSoundPlayer.playAlarm(context)
+            AutoraBuiltinSoundPlayer.playAlarm(context)
             return
         }
 
         ensureAlarmChannel(context)
-        val soundUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_alarm)
+        val soundUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_alarm)
 
         val notification = NotificationCompat.Builder(context, ALARM_CHANNEL_ID)
             .setSmallIcon(com.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
@@ -188,12 +188,12 @@ object MotorAlertNotifier {
         HapticHelper.vibrateTick(context, strong = true)
 
         if (!hasNotificationPermission(context)) {
-            BikoraBuiltinSoundPlayer.playReminder(context)
+            AutoraBuiltinSoundPlayer.playReminder(context)
             return
         }
 
         ensureWarmUpChannel(context)
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
         val title = if (shutdownSucceeded) {
             "Pemanasan Selesai: $motorName"
@@ -231,7 +231,7 @@ object MotorAlertNotifier {
         removeLegacyChannels(manager)
         if (manager.getNotificationChannel(WALKAWAY_CHANNEL_ID) != null) return
 
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
         val audioAttrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -261,12 +261,12 @@ object MotorAlertNotifier {
         HapticHelper.vibrateAlertPattern(context)
 
         if (!hasNotificationPermission(context)) {
-            BikoraBuiltinSoundPlayer.playReminder(context)
+            AutoraBuiltinSoundPlayer.playReminder(context)
             return
         }
 
         ensureWalkAwayChannel(context)
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
         val notification = NotificationCompat.Builder(context, WALKAWAY_CHANNEL_ID)
             .setSmallIcon(com.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
@@ -294,7 +294,7 @@ object MotorAlertNotifier {
         removeLegacyChannels(manager)
         if (manager.getNotificationChannel(AUTOSTART_CHANNEL_ID) != null) return
 
-        val chirpUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
+        val chirpUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
         val audioAttrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -324,12 +324,12 @@ object MotorAlertNotifier {
         HapticHelper.vibrateTick(context, strong = turnedOn)
 
         if (!hasNotificationPermission(context)) {
-            BikoraBuiltinSoundPlayer.playChirp(context)
+            AutoraBuiltinSoundPlayer.playChirp(context)
             return
         }
 
         ensureAutoStartChannel(context)
-        val chirpUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
+        val chirpUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
 
         val title = if (turnedOn) {
             "Auto Start Hidup: $motorName"
@@ -368,7 +368,7 @@ object MotorAlertNotifier {
         removeLegacyChannels(manager)
         if (manager.getNotificationChannel(LOW_BATTERY_CHANNEL_ID) != null) return
 
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
         val audioAttrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -401,12 +401,12 @@ object MotorAlertNotifier {
         HapticHelper.vibrateAlertPattern(context)
 
         if (!hasNotificationPermission(context)) {
-            BikoraBuiltinSoundPlayer.playReminder(context)
+            AutoraBuiltinSoundPlayer.playReminder(context)
             return
         }
 
         ensureLowBatteryChannel(context)
-        val reminderUri = BikoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
+        val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
         val title = "Baterai HP Kritis ($batteryPct%): Siapkan Remote & Kunci Fisik!"
         val body = if (isIgnitionOn) {

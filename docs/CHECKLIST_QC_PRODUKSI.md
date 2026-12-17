@@ -1,4 +1,4 @@
-# SOP Flashing & Checklist QC Produksi — Bikora SmartKey
+# SOP Flashing & Checklist QC Produksi — Autora SmartKey
 
 Dokumen ini menjadi standar kerja produksi **satu firmware untuk semua unit** (`firmware/Sarama_SmartKey v5.5.2-sarama-ota`) agar setiap modul yang dikirim ke pembeli lulus pengujian kelistrikan, keamanan, dan koneksi.
 
@@ -36,7 +36,7 @@ Di [`firmware/Sarama_SmartKey/config.h`](../firmware/Sarama_SmartKey/config.h) c
 
 | Nilai Saklar | Kondisi Penggunaan | Perilaku Unit |
 | :--- | :--- | :--- |
-| **`false`** *(saat ini — belum cetak stiker Serial)* | Pemasangan mandiri tanpa stiker Serial per boks | Sandi Setup AP = `srmkey1234`, aplikasi Bikora otomatis mengisi Serial saat ketuk *Cek Perangkat*, pengguna tetap bisa mengganti Serial (6–20 karakter). |
+| **`false`** *(saat ini — belum cetak stiker Serial)* | Pemasangan mandiri tanpa stiker Serial per boks | Sandi Setup AP = `srmkey1234`, aplikasi Autora otomatis mengisi Serial saat ketuk *Cek Perangkat*, pengguna tetap bisa mengganti Serial (6–20 karakter). |
 | **`true`** *(saat produksi massal berstiker)* | Setiap boks/unit ditempel stiker/kartu Serial unik | Sandi Setup AP = **Serial unik unit itu sendiri** (13 karakter `SRM...`), endpoint `/setup/info` **tidak** mengirim plaintext Serial, dan submit `/setup/wifi` wajib memakai prefix Serial yang valid. |
 
 ### Alur Cetak Stiker (Saat Beralih ke `COMMERCIAL_LOCKED_SETUP_AP = true`)
@@ -69,7 +69,7 @@ Centang setiap poin di bawah ini untuk setiap modul yang selesai dirakit:
 
 - [ ] **1. Uji Power-On Bersih:** Nyalakan daya 12V → pastikan tidak ada relay berkedip (`D3`, `D5`, `D6`, `D7` OFF; `D4` diam).
 - [ ] **2. Uji Serial & A0 Baseline:** Buka Serial Monitor (`115200`) → ketik `status` → pastikan `A0 Base > 900`, `D2 Kontak: OFF`, `D0 Getar: LOW (ON)`.
-- [ ] **3. Uji Setup AP & Provisioning:** Sambungkan HP QC ke `SmartKey_Setup_XXXX` → ketuk *Cek Perangkat* di aplikasi Bikora → simpan Hotspot HP QC → dengar **2x beep pendek** → aplikasi terhubung via WebSocket (indikator hijau + RSSI tampil).
+- [ ] **3. Uji Setup AP & Provisioning:** Sambungkan HP QC ke `SmartKey_Setup_XXXX` → ketuk *Cek Perangkat* di aplikasi Autora → simpan Hotspot HP QC → dengar **2x beep pendek** → aplikasi terhubung via WebSocket (indikator hijau + RSSI tampil).
 - [ ] **4. Uji 5 Relay Output:** Dari aplikasi, uji bertahap: **Kontak ON/OFF** (`D6` + `D7`), **Starter** (`D5`), **Buka Jok** (`D3` pulsa 1 dtk), **Cari Motor** (`D4` 3×3 beep).
 - [ ] **5. Uji Mode Normal vs Mode Aman (D2):**
   - Mode Normal: beri sinyal HIGH ke `D2` → `D6` ON dan `D7` tetap OFF.

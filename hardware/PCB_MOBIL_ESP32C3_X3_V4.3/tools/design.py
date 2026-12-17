@@ -1,4 +1,4 @@
-"""Master design definition for BIKORA CAR PRO V4.3 OEM PnP (Box X3 Flagship, 94.0 x 68.5 mm).
+"""Master design definition for AUTORA CAR PRO V4.3 OEM PnP (Box X3 Flagship, 94.0 x 68.5 mm).
 
 Architecture (ESP32-C3 SuperMini + 8x Relay 15A + 2x AUX 500mA + VBAT Sensor):
   - Fits full-depth inside Box Hitam X3 (100 x 75 x 35 mm) with 4 round concave corner cutouts (R = 7.5 mm).
@@ -16,7 +16,7 @@ Architecture (ESP32-C3 SuperMini + 8x Relay 15A + 2x AUX 500mA + VBAT Sensor):
 """
 
 REVISION = "CAR-PRO-V4.3-X3"
-SCH_TITLE = "BIKORA CAR PRO V4.3 OEM PnP — Box X3 Flagship (8-Relay + 2-AUX + VBAT)"
+SCH_TITLE = "AUTORA CAR PRO V4.3 OEM PnP — Box X3 Flagship (8-Relay + 2-AUX + VBAT)"
 
 # Footprints
 FP_RELAY      = "Sarama:RELAY-TH_CMA51H-S-DCXX-C"

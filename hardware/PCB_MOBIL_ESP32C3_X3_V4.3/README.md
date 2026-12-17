@@ -1,6 +1,6 @@
-# PCB Bikora Car Smart Key Controller — BIKORA CAR PRO V4.3 X3 True Immobilizer (`ESP32-C3`, 8-Relay + `IMMO_CUT` + `IGN_SENSE` + `VBAT`, `94,0 × 68,5 mm`)
+# PCB Autora Car Smart Key Controller — AUTORA CAR PRO V4.3 X3 True Immobilizer (`ESP32-C3`, 8-Relay + `IMMO_CUT` + `IGN_SENSE` + `VBAT`, `94,0 × 68,5 mm`)
 
-Desain PCB flagship khusus **Mobil** **`BIKORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3-X3`) berbasis **`ESP32-C3 SuperMini`** berukuran presisi **`94,0 × 68,5 mm`** dengan **4 coakan bulat sudut (`R = 7,5 mm`)** agar masuk penuh ke dalam **Box Hitam X3 (`100 × 75 × 35 mm`)** dengan mode pemasangan **SMD-Up / Relay-Down** — saat tutup Box X3 dibuka, hanya tampak sisi SMD yang super bersih, LED indikator `PWR`, dan tombol `SW1 RESET` SMD.
+Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3-X3`) berbasis **`ESP32-C3 SuperMini`** berukuran presisi **`94,0 × 68,5 mm`** dengan **4 coakan bulat sudut (`R = 7,5 mm`)** agar masuk penuh ke dalam **Box Hitam X3 (`100 × 75 × 35 mm`)** dengan mode pemasangan **SMD-Up / Relay-Down** — saat tutup Box X3 dibuka, hanya tampak sisi SMD yang super bersih, LED indikator `PWR`, dan tombol `SW1 RESET` SMD.
 
 ---
 

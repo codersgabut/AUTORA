@@ -495,5 +495,5 @@ NETCLASSES = [
     ("Default",     0.22, 0.15, ["*"]),
 ]
 
-SCH_TITLE = "Sarama Smart Key Bikora Pro ESP32-C3 (Box X1 70x45mm)"
+SCH_TITLE = "Sarama Smart Key Autora Pro ESP32-C3 (Box X1 70x45mm)"
 REVISION = "PRO-V1.0-ESP32C3-X1"

@@ -5,7 +5,7 @@
     (title "Sarama Smart Key (Box X1 70x45mm) V3.1-X1-ECO")
     (date "2026-12-02")
     (rev "V3.1-X1-ECO")
-    (company "codersgabut / Bikora")
+    (company "codersgabut / Autora")
     (comment 1 "Box Hitam X1 (70x45mm) ECO | Buck TPS54302 + Sensor Getar SW-420/TLV7031 On-Board")
     (comment 2 "Firmware: Sarama_SmartKey v5.5.3-sarama-ota (config.h tanpa perubahan)")
   )

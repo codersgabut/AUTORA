@@ -22,6 +22,11 @@ class ApkUpdateInstallerTest {
         )
         assertTrue(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.63/Autora-v2.6.63.apk"
+            )
+        )
+        assertTrue(
+            ApkUpdateInstaller.isTrustedApkDownloadUrl(
                 "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.63/Autora-v2.6.63.apk"
             )
         )

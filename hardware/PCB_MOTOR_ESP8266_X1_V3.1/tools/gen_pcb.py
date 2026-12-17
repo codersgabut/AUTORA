@@ -385,7 +385,7 @@ def build_placed_board():
     tb = board.GetTitleBlock()
     tb.SetTitle(f"{SCH_TITLE} {REVISION}")
     tb.SetRevision(REVISION)
-    tb.SetCompany("codersgabut / Bikora")
+    tb.SetCompany("codersgabut / Autora")
     tb.SetDate("2026-12-02")
     tb.SetComment(0, "Box Hitam X1 (70x45mm) ECO | Buck TPS54302 + Sensor Getar SW-420/TLV7031 On-Board")
     tb.SetComment(1, "Firmware: Sarama_SmartKey v5.5.3-sarama-ota (config.h tanpa ubahan)")
@@ -514,7 +514,7 @@ def build_placed_board():
     add_silk(board, "+", 1.15, 16.82, size=0.65, thick=0.14)
     add_silk(board, "VIB", 10.2, 41.2, size=0.75, thick=0.14)
     add_silk(board, "ANT", 19.8, 30.7, size=0.9, thick=0.16, rot=90)
-    add_silk(board, "SARAMA SMARTKEY\nBIKORA V2.1 - 2026", 20.4, 30.7, size=0.80, thick=0.15, rot=90, layer=pcbnew.B_SilkS)
+    add_silk(board, "SARAMA SMARTKEY\nAUTORA V3.1 - 2026", 20.4, 30.7, size=0.80, thick=0.15, rot=90, layer=pcbnew.B_SilkS)
 
     overlaps = check_overlaps(board)
     board.Save(PCB_PATH)

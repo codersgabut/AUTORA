@@ -40,7 +40,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WarningAmber
-import com.sarama.autora.network.BikoraBuiltinSoundPlayer
+import com.sarama.autora.network.AutoraBuiltinSoundPlayer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -732,7 +732,7 @@ fun SettingsHubScreen(
                                 ) {
                                     FilledTonalButton(
                                         onClick = {
-                                            BikoraBuiltinSoundPlayer.playAlarm(context)
+                                            AutoraBuiltinSoundPlayer.playAlarm(context)
                                             Toast.makeText(
                                                 context,
                                                 "Memutar sirine alarm bawaan",
@@ -760,7 +760,7 @@ fun SettingsHubScreen(
                                     }
                                     OutlinedButton(
                                         onClick = {
-                                            BikoraBuiltinSoundPlayer.playReminder(context)
+                                            AutoraBuiltinSoundPlayer.playReminder(context)
                                             Toast.makeText(
                                                 context,
                                                 "Memutar nada pengingat bawaan",

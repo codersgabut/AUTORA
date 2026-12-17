@@ -1,4 +1,4 @@
-# Panduan Instalasi & Wiring Teknisi — Bikora SmartKey
+# Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
 **Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
 **Firmware:** `Sarama_SmartKey v5.5.2-sarama-ota`  
@@ -74,7 +74,7 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
 ## 4. Pengujian Cepat Teknisi Setelah Pemasangan
 
 1. Nyalakan aki → pastikan **tidak ada satu pun relay berkedip** saat modul menyala.
-2. Pastikan WiFi `SmartKey_Setup_XXXX` muncul, pasangkan dengan Hotspot HP test, dan verifikasi koneksi di aplikasi Bikora.
+2. Pastikan WiFi `SmartKey_Setup_XXXX` muncul, pasangkan dengan Hotspot HP test, dan verifikasi koneksi di aplikasi Autora.
 3. Uji **Mode Normal** dengan **Kunci Kontak Asli**: kontak menyala, standar samping turun harus memutus mesin, tombol starter stang menyalakan mesin normal.
 4. Uji **Mode Aman**:
    - Putar paksa kunci kontak asli → mesin **wajib tetap mati** dan sirine berbunyi 10 detik + notifikasi masuk ke HP.

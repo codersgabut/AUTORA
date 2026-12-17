@@ -218,7 +218,7 @@ fun IpNetworkScreen(
                             ) {
                                 Icon(
                                     painter = androidx.compose.ui.res.painterResource(
-                                        id = com.sarama.autora.ui.icons.BikoraUtilityIcons.WifiOta
+                                        id = com.sarama.autora.ui.icons.AutoraUtilityIcons.WifiOta
                                     ),
                                     contentDescription = "Bangunkan WiFi",
                                     modifier = Modifier.size(18.dp)
