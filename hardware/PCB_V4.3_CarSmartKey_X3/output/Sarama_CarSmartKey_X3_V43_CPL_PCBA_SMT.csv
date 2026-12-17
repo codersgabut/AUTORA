@@ -1,8 +1,7 @@
 Designator,Mid X,Mid Y,Layer,Rotation
 C2,19.5000mm,-7.7000mm,Bottom,0.0
 C2B,19.5000mm,-10.3000mm,Bottom,0.0
-C3A,53.5000mm,-7.7000mm,Bottom,0.0
-C3B,53.5000mm,-10.3000mm,Bottom,0.0
+C3A,53.5000mm,-9.0000mm,Bottom,0.0
 C3C,66.5000mm,-7.7000mm,Bottom,0.0
 C4,66.5000mm,-10.3000mm,Bottom,0.0
 C5,88.0000mm,-55.2000mm,Bottom,0.0
@@ -14,6 +13,7 @@ C13,62.5000mm,-41.5000mm,Bottom,0.0
 C14,62.5000mm,-46.5000mm,Bottom,0.0
 C15,80.5000mm,-30.2000mm,Bottom,0.0
 C16,59.0000mm,-29.8000mm,Bottom,0.0
+C17,80.5000mm,-35.6000mm,Bottom,0.0
 D1,33.0000mm,-64.0000mm,Bottom,180.0
 D2,24.5000mm,-64.0000mm,Bottom,180.0
 D3,69.5000mm,-37.0000mm,Bottom,180.0
@@ -21,12 +21,15 @@ D5,81.5000mm,-64.0000mm,Bottom,270.0
 D7,60.0000mm,-9.0000mm,Bottom,180.0
 D8,44.5000mm,-52.5000mm,Bottom,180.0
 D9,34.5000mm,-9.0000mm,Bottom,180.0
-D11,64.0000mm,-52.0000mm,Bottom,180.0
-D12,72.0000mm,-52.0000mm,Bottom,180.0
+D11,64.0000mm,-52.5000mm,Bottom,180.0
+D13,12.0000mm,-50.0000mm,Bottom,180.0
+D14,76.5000mm,-32.0000mm,Bottom,0.0
+D15,56.5000mm,-58.0000mm,Bottom,270.0
+D16,70.5000mm,-56.0000mm,Bottom,180.0
 F1,16.0000mm,-64.0000mm,Bottom,0.0
 L1,45.9000mm,-9.2000mm,Bottom,0.0
+PTC1,64.0000mm,-49.2000mm,Bottom,0.0
 Q1,68.5000mm,-43.5000mm,Bottom,0.0
-Q2,73.5000mm,-43.5000mm,Bottom,0.0
 R1,69.5000mm,-34.0000mm,Bottom,0.0
 R2,64.0000mm,-36.5000mm,Bottom,0.0
 R4,88.0000mm,-50.0000mm,Bottom,0.0
@@ -47,9 +50,10 @@ R30,59.0000mm,-27.2000mm,Bottom,0.0
 R31,62.5000mm,-44.0000mm,Bottom,0.0
 R32,80.5000mm,-22.0000mm,Bottom,0.0
 R33,68.5000mm,-47.5000mm,Bottom,0.0
-R34,73.5000mm,-47.5000mm,Bottom,0.0
 R35,80.5000mm,-25.0000mm,Bottom,0.0
 R36,80.5000mm,-27.6000mm,Bottom,0.0
+R37,19.5000mm,-50.0000mm,Bottom,0.0
+R38,80.5000mm,-33.0000mm,Bottom,0.0
 SW1,80.5000mm,-46.5000mm,Bottom,0.0
 U2,26.0000mm,-9.0000mm,Bottom,270.0
 U3A,54.0000mm,-42.3000mm,Bottom,0.0
@@ -57,3 +61,4 @@ U3B,35.5000mm,-42.3000mm,Bottom,0.0
 U4,44.5000mm,-64.0000mm,Bottom,270.0
 U5,57.5000mm,-64.0000mm,Bottom,270.0
 U7,70.5000mm,-64.0000mm,Bottom,270.0
+U8,18.0000mm,-40.0000mm,Bottom,270.0

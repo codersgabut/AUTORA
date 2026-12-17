@@ -22,9 +22,9 @@ Arsitektur 2-Sisi Cerdas (Tetap 1-Side Bottom SMT Murah di JLCPCB PCBA!):
       * Kapsul sensor getar SW2 (SW-420 berdiri Ø4.7x12mm < 13.9mm relay)
       * 14 pad kabel motor ringkas (jalur B+ 15A terhubung internal ke K1/K5/K6) + JP1 (RF433)
   - SISI BAWAH (Bottom / B.Cu — 100% SMD tipis <= 3.5 mm):
-      * Proteksi otomotif: F1 Fuse 2410 2A -> D2 SS34 -> D1 SMBJ15A -> U2 TPS54302 + L1 10uH -> D7 SS34
+      * Proteksi otomotif: F1 Fuse 2410 2A -> D2 SS310 (100V) -> D1 SMBJ15A -> U2 TPS54302 + L1 10uH -> D7 SS34
       * Sensor getar on-board: U6 TLV7031DBVR + RV1 TC33X 100k + R14/C10/C11 + R16/D8
-      * Driver & Input: ULN2003ADR, 2x PC817SC, Q1 MMBT3904, D5 M7, SW1 Omron B3U-3000P RESET, SJ1/R1/D3
+      * Driver & Input: ULN2003ADR, 2x PC817SC, Q1 MMBT3904, D5 M7, SW1 Omron B3U-3000P RESET, R17/C12 filter J_RST, SJ1/R1/D3
 
 Pinout MCU 100% identik dengan firmware `firmware/Sarama_SmartKey/config.h` (v5.5.3-sarama-ota):
   RST         <- SW1 Tombol RESET SMD tekan samping (Omron B3U-3000P, tepi kanan bawah)
@@ -44,6 +44,7 @@ Pinout MCU 100% identik dengan firmware `firmware/Sarama_SmartKey/config.h` (v5.
 # ---------------------------------------------------------------------------
 FP_R0805 = "Resistor_SMD:R_0805_2012Metric"
 FP_C0805 = "Capacitor_SMD:C_0805_2012Metric"
+FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 FP_LED0805 = "LED_SMD:LED_0805_2012Metric"
 FP_SOD123 = "Diode_SMD:D_SOD-123"
 FP_SMA = "Diode_SMD:D_SMA"
@@ -258,10 +259,10 @@ part("J_BTN2", "Connector_Generic:Conn_01x01", "KUNING (BTN2)", FP_WP1,
      desc="Kabel KUNING 2 (GND): ke sisi lain tombol starter fisik stang")
 
 part("J_RST", "Connector_Generic:Conn_01x01", "RESET (EXT)", FP_WP1,
-     {"1": "RST"},
+     {"1": "RST_EXT"},
      pcb=(67.0, 36.0, 0), sch=(25.4, 132.08), side="top", smt=False,
      mpn="Pad kabel 1.6mm (RESET eksternal — hubungkan sesaat ke GND/BTN2 untuk reset)",
-     desc="Pinout RESET eksternal sejajar di blok zig-zag kanan (hubungkan ke GND untuk reset WeMos)")
+     desc="Pinout RESET eksternal sejajar di blok zig-zag kanan (lewat filter RC R17/C12 ke RST WeMos)")
 
 # ===========================================================================
 # 2. BOTTOM SIDE (100% SMD <= 3.5 mm — 1-SIDE BOTTOM SMT PCBA DI JLCPCB!)
@@ -274,11 +275,11 @@ part("F1", "Device:Fuse", "2A 2410", FP_FUSE2410,
      lcsc="C5220732", mpn="JKSEMI 2410 T2A/250V (SMD 2410 / 6125)",
      desc="Sekring SMD 2410 2A khusus jalur logika/koil (kontak 15A langsung dr B+)")
 
-part("D2", "Device:D", "SS34", FP_SMA,
+part("D2", "Device:D", "SS310", FP_SMA,
      {"1": "+12V", "2": "+12V_F"},
      pcb=(51.4, 9.2, 0), sch=(63.50, 43.18), side="bot",
-     lcsc="C8678", mpn="SS34 (Schottky 3A 40V SMA, JLCPCB Basic)",
-     desc="Anti aki terbalik tanpa putus sekring")
+     lcsc="C14996", mpn="SS310 (Schottky 3A 100V SMA)",
+     desc="Anti aki terbalik rating 100V tanpa putus sekring")
 
 part("D1", "Device:D_Zener", "SMBJ15A", FP_SMB,
      {"1": "+12V", "2": "GND"},
@@ -299,11 +300,11 @@ part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
      lcsc="C436542", mpn="PSPMAA0603-100M-ANF (10uH 3A/7A sat Molded Shielded 7.1x6.6x3.0mm)",
      desc="Induktor daya shielded 10uH profil tipis 3.0mm untuk TPS54302 (rendah EMI WiFi/RF)")
 
-part("C2", "Device:C", "10uF/25V", FP_C0805,
+part("C2", "Device:C", "10uF/50V", FP_C1206,
      {"1": "+12V", "2": "GND"},
-     pcb=(44.0, 22.0, 0), sch=(104.14, 53.34), side="bot",
-     lcsc="C15850", mpn="10uF 25V X5R 0805 MLCC (Samsung CL21A106KAYNNNE, JLCPCB Basic)",
-     desc="Kapasitor keramik input TPS54302 tepat di dekat pin VIN & GND")
+     pcb=(44.0, 21.7, 0), sch=(104.14, 53.34), side="bot",
+     lcsc="C13585", mpn="10uF 50V X7R/X5R 1206 MLCC",
+     desc="Kapasitor keramik input 50V TPS54302 (aman terhadap clamping SMBJ15A ~24.4V)")
 
 part("C2B", "Device:C", "100nF", FP_C0805,
      {"1": "+12V", "2": "GND"},
@@ -547,15 +548,30 @@ part("C6", "Device:C", "100nF", FP_C0805,
      pcb=(13.6, 27.6, 0), sch=(127.0, 144.78), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)")
 
+# --- 2i. Filter ESD / Noise Pengapian Pad J_RST Eksternal (tanpa ganggu auto-reset USB WeMos) ---
+part("R17", "Device:R", "1k", FP_R0805,
+     {"1": "RST_EXT", "2": "RST"},
+     pcb=(61.0, 36.5, 90), sch=(38.10, 132.08), side="bot",
+     lcsc="C17513", mpn="1k 1% 0805 (JLCPCB Basic)",
+     desc="Resistor seri proteksi ESD/noise pengapian dari kabel reset eksternal J_RST")
+
+part("C12", "Device:C", "100nF", FP_C0805,
+     {"1": "RST_EXT", "2": "GND"},
+     pcb=(61.0, 40.2, 90), sch=(33.02, 139.70), side="bot",
+     lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
+     desc="Kapasitor filter noise pada sisi eksternal J_RST (aman terhadap auto-reset USB WeMos)")
+
 # ---------------------------------------------------------------------------
-# Netclass rules (JLCPCB 2-layer 1oz / 2oz friendly)
+# Netclass rules (JLCPCB 2-layer 1oz standar; jalur HighCurrent 1.2mm
+# + rekomendasi penebalan timah/kawat tembaga jika beban kontinu >5A)
 # ---------------------------------------------------------------------------
 NETCLASSES = [
     ("HighCurrent", 1.20, 0.18, ["B_PLUS", "KONTAK_NO"]),
-    ("Actuator",    0.65, 0.18, ["JOK_NO"]),
+    ("Actuator",    0.65, 0.18, ["JOK_NO", "BEEP_NO"]),
+    ("BuckSwitch",  0.40, 0.18, ["BUCK_SW", "+5V_BUCK"]),
     ("Power12V",    0.48, 0.18, ["+12V", "+12V_F"]),
-    ("RelaySignal", 0.45, 0.18, ["STARTER_*", "REM_*", "STANDAR_*"]),
-    ("Power5V",     0.40, 0.18, ["BEEP_NO", "+5V", "+5V_BUCK", "BUCK_SW", "+3V3", "GND"]),
+    ("RelaySignal", 0.35, 0.18, ["STARTER_*", "REM_*", "STANDAR_*"]),
+    ("Power5V",     0.40, 0.18, ["+5V", "+3V3", "GND"]),
     ("Coil",        0.30, 0.18, ["K_*_L"]),
     ("Default",     0.22, 0.18, ["*"]),
 ]

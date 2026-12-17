@@ -215,7 +215,7 @@
       },
       {
         "bus_width": 12,
-        "clearance": 0.25,
+        "clearance": 0.18,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -225,9 +225,26 @@
         "name": "Actuator",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 1.0,
+        "track_width": 0.8,
         "via_diameter": 0.8,
         "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.18,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "BuckSwitch",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.55,
+        "via_diameter": 0.7,
+        "via_drill": 0.35,
         "wire_width": 6
       },
       {
@@ -249,7 +266,7 @@
       },
       {
         "bus_width": 12,
-        "clearance": 0.25,
+        "clearance": 0.18,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -259,14 +276,14 @@
         "name": "HighCurrent",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 2.0,
+        "track_width": 1.4,
         "via_diameter": 0.8,
         "via_drill": 0.4,
         "wire_width": 6
       },
       {
         "bus_width": 12,
-        "clearance": 0.2,
+        "clearance": 0.18,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -276,7 +293,7 @@
         "name": "Power12V",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.55,
+        "track_width": 0.48,
         "via_diameter": 0.7,
         "via_drill": 0.35,
         "wire_width": 6
@@ -293,7 +310,7 @@
         "name": "Power5V",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.35,
+        "track_width": 0.4,
         "via_diameter": 0.7,
         "via_drill": 0.35,
         "wire_width": 6
@@ -355,6 +372,22 @@
         "pattern": "/BEEP_NO"
       },
       {
+        "netclass": "BuckSwitch",
+        "pattern": "BUCK_SW"
+      },
+      {
+        "netclass": "BuckSwitch",
+        "pattern": "/BUCK_SW"
+      },
+      {
+        "netclass": "BuckSwitch",
+        "pattern": "+5V_BUCK"
+      },
+      {
+        "netclass": "BuckSwitch",
+        "pattern": "/+5V_BUCK"
+      },
+      {
         "netclass": "RelaySignal",
         "pattern": "STARTER_*"
       },
@@ -401,22 +434,6 @@
       {
         "netclass": "Power5V",
         "pattern": "/+5V"
-      },
-      {
-        "netclass": "Power5V",
-        "pattern": "+5V_BUCK"
-      },
-      {
-        "netclass": "Power5V",
-        "pattern": "/+5V_BUCK"
-      },
-      {
-        "netclass": "Power5V",
-        "pattern": "BUCK_SW"
-      },
-      {
-        "netclass": "Power5V",
-        "pattern": "/BUCK_SW"
       },
       {
         "netclass": "Power5V",

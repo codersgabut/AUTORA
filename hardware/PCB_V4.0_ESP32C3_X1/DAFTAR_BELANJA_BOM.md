@@ -1,6 +1,6 @@
 # Daftar Belanja & BOM — Bikora PRO V1.0 (`ESP32-C3-X1`, Full 6-Relay, `LMR14020SDDA`, SMD `0805`)
 
-## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 41 Part SMD)
+## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 42 Part SMD)
 
 | Ref | Nilai / Tipe | Paket | Qty | LCSC | Keterangan |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -28,6 +28,7 @@
 | `R14` | `100 kΩ` 1% | 0805 | 1 | `C149504` | Pull-up hemat daya `SW-420` |
 | `R17` | **`220 kΩ`** 1% | 0805 | 1 | `C17519` | Pembagi atas ADC Aki 12V (`220k/33k`, rasio `3/23` identik, hemat 2× arus bocor) |
 | `R18` | **`33 kΩ`** 1% | 0805 | 1 | `C17630` | Pembagi bawah ADC Aki 12V (`GPIO1`) |
+| `R19` | **`470 Ω`** 1% | 0805 | 1 | `C17710` | Pembatas arus seri proteksi ESD/spike negatif input starter stang `GPIO0` |
 | `C2` | **`10 µF / 50V`** X7R/X5R MLCC | **1206** | 1 | `C13585` | Kapasitor keramik input 50V `LMR14020SDDA` (aman terhadap clamping `SMBJ18A` ~29V) |
 | `C3A, C3B, C3C` | `22 µF / 25V` X5R MLCC | 0805 | 3 | `C45783` | Output bulk MLCC `LMR14020SDDA` (`C3A, C3B`) + filter `+5V` setelah `D7` (`C3C`) |
 | `C2B, C4, C5, C6, C8, C10, C11, C12, C13` | `100 nF / 50V` X7R | 0805 | 9 | `C49678` | Bootstrap `LMR14020` (`C8`), decoupling lokal `U2`/`U1`/`JP1` (`C2B`,`C4`,`C13`), filter `GPIO0/1/3/SW-420` |

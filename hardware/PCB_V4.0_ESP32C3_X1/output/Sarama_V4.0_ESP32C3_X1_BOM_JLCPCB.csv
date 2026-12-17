@@ -48,3 +48,4 @@ PC817SC (OK-IN),U4,SMDIP-4_W9.53mm,C20612450,1,JLCPCB SMT (Bottom),Sharp/Everlig
 BAT54S,D10,SOT-23,C37704,1,JLCPCB SMT (Bottom),"BAT54S (Dual Series Schottky 30V 200mA SOT-23, JLCPCB Basic)",Klem proteksi overvoltage/ESD pin ADC GPIO1 (<=3.55V saat lonjakan load-dump 29V)
 3k3,R6,R_0805_2012Metric,C294703,1,JLCPCB SMT (Bottom),3.3k 1% 0805 (UNI-ROYAL),
 M7 (1N4007),D5,D_SMA,C95872,1,JLCPCB SMT (Bottom),"M7 (1N4007 SMD SMA 1A 1000V, JLCPCB Basic)",Isolasi tegangan tinggi input starter stang GPIO0
+470R,R19,R_0805_2012Metric,C17710,1,JLCPCB SMT (Bottom),470R 1% 0805 (JLCPCB Basic),Pembatas arus seri proteksi ESD/spike negatif input starter stang GPIO0 (saat ditekan ~0.82V)

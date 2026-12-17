@@ -1,6 +1,6 @@
 # PCB Bikora Smart Key Controller — BIKORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
 
-Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (41 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
+Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (42 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
 
 ---
 
@@ -38,8 +38,8 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 ---
 
 ## Cara Pesan PCBA di JLCPCB (1-Side Bottom SMT, SMD `0805`) & Perakitan
-1. Upload [`output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip`](output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **70 × 45 mm**, direkomendasikan **2 oz copper** untuk kapasitas penuh 15 A pada `B_PLUS`/`KONTAK_NO`).
-2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**41 komponen SMD (`0805` + `C2 1206` + `D10 BAT54S`)** — 0 MOSFET!).
+1. Upload [`output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip`](output/Sarama_V4.0_ESP32C3_X1_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **70 × 45 mm**; jalur `B_PLUS`/`KONTAK_NO` lebar `1,4 mm` — jika beban motor kontinu >7 A, tambahkan penebalan timah atau kawat tembaga tipis pada jalur daya saat penyolderan relay).
+2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_BOM_PCBA_SMT.csv) dan [`output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv`](output/Sarama_V4.0_ESP32C3_X1_CPL_PCBA_SMT.csv) (**42 komponen SMD (`0805` + `C2 1206` + `D10 BAT54S` + `R19 470Ω`)** — 0 MOSFET!).
 3. Solder manual di sisi Top:
    - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 JOK`, `K6 BEEP`).
    - **2×8 Female Header 2.54 mm** (untuk `ESP32-C3 SuperMini` di tengah-bawah, USB-C menghadap ke bawah; area antena keramik 2,4 GHz di sisi atas modul bebas copper pour).

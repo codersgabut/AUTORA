@@ -585,29 +585,68 @@ def import_ses_direct(board, ses_path):
 
 
 def add_thermal_and_stitching_vias(board, gnd_net):
+    import math
+    gnd_code = gnd_net.GetNetCode()
+
+    def _pt_seg_dist(px, py, x1, y1, x2, y2):
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 == 0:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    def _via_clear(vx, vy, via_r=0.30, min_clr=0.32):
+        for tr in board.GetTracks():
+            if tr.GetNetCode() == gnd_code:
+                continue
+            if isinstance(tr, pcbnew.PCB_VIA):
+                c = tr.GetPosition()
+                d = math.hypot(vx - c.x / 1e6, vy - c.y / 1e6) - tr.GetWidth() / 2e6 - via_r
+            else:
+                s, e = tr.GetStart(), tr.GetEnd()
+                d = _pt_seg_dist(vx, vy, s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6) - tr.GetWidth() / 2e6 - via_r
+            if d < min_clr:
+                return False
+        for fp in board.GetFootprints():
+            for pad in fp.Pads():
+                if pad.GetNetCode() == gnd_code:
+                    continue
+                bb = pad.GetBoundingBox()
+                cx = max(bb.GetLeft() / 1e6, min(vx, bb.GetRight() / 1e6))
+                cy = max(bb.GetTop() / 1e6, min(vy, bb.GetBottom() / 1e6))
+                if math.hypot(vx - cx, vy - cy) < via_r + min_clr:
+                    return False
+        return True
+
     # 4x thermal/GND vias under U2 (LMR14020SDDA PowerPAD at 40.8, 29.2)
     u2_thermal = [
         (40.1, 28.5), (41.5, 28.5),
         (40.1, 29.9), (41.5, 29.9),
     ]
-    # Strategic GND stitching vias around D1, U2/C2, C1, U6, JP1, and board perimeter (avoiding antenna keepout y=19.5..24.5)
+    # Candidate GND stitching vias around board perimeter & key blocks (avoiding antenna keepout y=19.5..24.5)
     stitch = [
         (58.6, 4.2), (56.0, 12.2), (46.5, 14.5),
         (37.5, 24.5), (43.5, 32.0), (48.0, 32.0),
         (58.0, 36.5), (58.0, 42.0), (35.0, 43.2),
         (25.5, 43.2), (16.5, 43.2), (8.5, 35.5),
         (8.5, 23.0), (8.5, 14.5), (18.5, 15.5),
-        (18.5, 3.2),
+        (18.5, 3.2), (4.5, 12.0), (4.5, 30.0),
+        (30.0, 43.2), (49.5, 43.2), (61.5, 41.5),
     ]
+    placed = 0
     for vx, vy in u2_thermal + stitch:
-        via = pcbnew.PCB_VIA(board)
-        via.SetPosition(pt(vx, vy))
-        via.SetViaType(pcbnew.VIATYPE_THROUGH)
-        via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
-        via.SetWidth(mm(0.60))
-        via.SetDrill(mm(0.30))
-        via.SetNet(gnd_net)
-        board.Add(via)
+        if _via_clear(vx, vy):
+            via = pcbnew.PCB_VIA(board)
+            via.SetPosition(pt(vx, vy))
+            via.SetViaType(pcbnew.VIATYPE_THROUGH)
+            via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+            via.SetWidth(mm(0.60))
+            via.SetDrill(mm(0.30))
+            via.SetNet(gnd_net)
+            board.Add(via)
+            placed += 1
+    print(f"Placed {placed} thermal/GND stitching vias (clearance-checked)")
 
 
 def finish_board(ses_path):
