@@ -154,6 +154,9 @@ fun SettingsHubScreen(
     onToggleAlarmNotification: (Boolean) -> Unit,
     onToggleWalkAwayAlert: (Boolean) -> Unit,
     onToggleVibrationSensor: (Boolean) -> Unit = {},
+    onSelectVibrationLevel: (Int) -> Unit = {},
+    onClearSecurityEventLog: () -> Unit = {},
+    onUpdateServiceReminder: (Boolean, String, Long, Int) -> Unit = { _, _, _, _ -> },
     onToggleHaptic: (Boolean) -> Unit,
     onToggleDarkTheme: (Boolean) -> Unit = {},
     onSelectThemeMode: (AppThemeMode) -> Unit = { mode -> onToggleDarkTheme(mode == AppThemeMode.DARK) },
@@ -781,6 +784,206 @@ fun SettingsHubScreen(
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "Sensitivitas Sensor Getar",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = when (uiState.vibrationSensitivityLevel) {
+                                            1 -> "Rendah (Parkir Ramai) — tahan getaran lalu lintas & knalpot"
+                                            3 -> "Tinggi (Parkir Sepi/Malam) — sangat peka terhadap sentuhan halus"
+                                            else -> "Normal (Standar OEM) — seimbang untuk parkir harian"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    val vibOptions = listOf(1 to "Rendah", 2 to "Normal", 3 to "Tinggi")
+                                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                        vibOptions.forEachIndexed { idx, (lv, label) ->
+                                            SegmentedButton(
+                                                selected = uiState.vibrationSensitivityLevel == lv,
+                                                enabled = uiState.isModuleConnected,
+                                                onClick = { onSelectVibrationLevel(lv) },
+                                                shape = SegmentedButtonDefaults.itemShape(
+                                                    index = idx,
+                                                    count = vibOptions.size
+                                                ),
+                                                label = {
+                                                    Text(
+                                                        text = label,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Pengingat Servis Berkala (terpisah Motor vs Mobil)
+                        val activeService = if (isCar) settings.carServiceReminder else settings.motorServiceReminder
+                        val serviceDaysLeft = activeService.daysRemaining()
+                        val serviceStatusText = when {
+                            serviceDaysLeft == null -> "Belum pernah dicatat — tekan tombol di bawah setelah servis terakhir."
+                            serviceDaysLeft < 0 -> "Terlambat ${-serviceDaysLeft} hari dari jadwal servis (${activeService.intervalDays} hari)."
+                            serviceDaysLeft == 0 -> "Jatuh tempo servis hari ini!"
+                            serviceDaysLeft <= 7 -> "Jadwal servis tinggal $serviceDaysLeft hari lagi."
+                            else -> "Sisa $serviceDaysLeft hari menuju jadwal servis berikutnya (${activeService.intervalDays} hari)."
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (isCar) "PENGINGAT SERVIS — AUTORA MOBIL" else "PENGINGAT SERVIS — AUTORA MOTOR",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        GroupedSettingsPanel {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = activeService.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = serviceStatusText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (serviceDaysLeft != null && serviceDaysLeft <= 7) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                val intervals = if (isCar) listOf(90, 120, 180, 365) else listOf(30, 60, 90, 120)
+                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                    intervals.forEachIndexed { idx, days ->
+                                        SegmentedButton(
+                                            selected = activeService.intervalDays == days,
+                                            onClick = {
+                                                onUpdateServiceReminder(
+                                                    isCar,
+                                                    activeService.label,
+                                                    activeService.lastServiceMs,
+                                                    days
+                                                )
+                                            },
+                                            shape = SegmentedButtonDefaults.itemShape(
+                                                index = idx,
+                                                count = intervals.size
+                                            ),
+                                            label = {
+                                                Text(
+                                                    text = "${days}h",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        onUpdateServiceReminder(
+                                            isCar,
+                                            activeService.label,
+                                            System.currentTimeMillis(),
+                                            activeService.intervalDays
+                                        )
+                                        Toast.makeText(
+                                            context,
+                                            "Jadwal servis dicatat mulai hari ini",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        text = "Tandai Sudah Servis Hari Ini",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+
+                        // Riwayat Keamanan (20 Kejadian Terakhir)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "RIWAYAT KEAMANAN",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        GroupedSettingsPanel {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val logs = settings.securityEventLog
+                                if (logs.isEmpty()) {
+                                    Text(
+                                        text = "Belum ada catatan kejadian keamanan.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    val timeFmt = remember {
+                                        java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.forLanguageTag("id-ID"))
+                                    }
+                                    logs.take(10).forEachIndexed { idx, entry ->
+                                        val sevColor = when (entry.severity) {
+                                            "ALERT" -> MaterialTheme.colorScheme.error
+                                            "WARN" -> warningTint
+                                            else -> securityTint
+                                        }
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = entry.vehicleLabel,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = sevColor
+                                                )
+                                                Text(
+                                                    text = timeFmt.format(java.util.Date(entry.timestampMs)),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = entry.title,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                        if (idx < logs.take(10).lastIndex) {
+                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            onClearSecurityEventLog()
+                                            Toast.makeText(context, "Riwayat keamanan dibersihkan", Toast.LENGTH_SHORT).show()
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize()
+                                    ) {
+                                        Text(
+                                            text = "Bersihkan Riwayat",
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
                                 }

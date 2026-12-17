@@ -290,7 +290,22 @@ void loop() {
       } else {
         battLowSinceMs = 0;
       }
+
+      // OEM Auto-Cutoff ACC anti-aki tekor: jika mode ACC-only dibiarkan >= 20 menit atau aki lemah (< 11.6V)
+      if (acHidup && !mesinHidup && startState == START_IDLE) {
+        if (acOnlyStartedMs == 0) {
+          acOnlyStartedMs = now;
+        } else if (batteryLowActive || elapsedSince(now, acOnlyStartedMs) >= 1200000UL) {
+          acOnlyStartedMs = 0;
+          SARAMA_LOGLN(F("[POWER] Auto-Cutoff ACC: batas 20 menit / aki lemah -> mematikan ACC agar aki tidak tekor."));
+          aksiAcOff();
+          pushedThisTick = true;
+        }
+      } else {
+        acOnlyStartedMs = 0;
+      }
     } else {
+      acOnlyStartedMs = 0;
       battLowSinceMs = 0;
       if (startState == START_IDLE) {
         if (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {

@@ -212,17 +212,25 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
 }
 
 void flushConfigNow() {
-  if (!eepromDirty) return;
+  if (!eepromDirty && !vibSensitivityDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
-  if (hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0) {
+  bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
+  if (!cfgChanged && !vibSensitivityDirty) {
     eepromDirty = false;
     return;
   }
-  EEPROM.put(0, cfg);
+  if (cfgChanged) {
+    EEPROM.put(0, cfg);
+    memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
+    hasLastCommittedCfg = true;
+  }
+  if (vibSensitivityDirty) {
+    EEPROM.write(EEPROM_EXT_VIB_ADDR, EEPROM_EXT_VIB_MAGIC);
+    EEPROM.write(EEPROM_EXT_VIB_ADDR + 1, vibSensitivityLevel);
+    vibSensitivityDirty = false;
+  }
   EEPROM.commit();
-  memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
-  hasLastCommittedCfg = true;
   eepromDirty = false;
 }
 
@@ -352,6 +360,15 @@ void loadConfig() {
     memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
     hasLastCommittedCfg = true;
   }
+
+  uint8_t extVibMagic = EEPROM.read(EEPROM_EXT_VIB_ADDR);
+  uint8_t extVibVal   = EEPROM.read(EEPROM_EXT_VIB_ADDR + 1);
+  if (extVibMagic == EEPROM_EXT_VIB_MAGIC && extVibVal >= 1 && extVibVal <= 3) {
+    vibSensitivityLevel = extVibVal;
+  } else {
+    vibSensitivityLevel = 2;
+  }
+  vibSensitivityDirty = false;
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel

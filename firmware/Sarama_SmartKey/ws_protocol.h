@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -45,6 +45,8 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     cfg.autoStartOn ? "true" : "false",
     cfg.silentMode ? "true" : "false",
     cfg.vibrationSensorOn ? "true" : "false",
+    (unsigned int)vibSensitivityLevel,
+    physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
     rssiVal,
@@ -350,6 +352,11 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/off"))    { actionRemotOff(); }
   else if (cmd.equalsIgnoreCase("fitur/getar/on"))         { actionGetarOn(); }
   else if (cmd.equalsIgnoreCase("fitur/getar/off"))        { actionGetarOff(); }
+  else if (startsWithIgnoreCase(cmd, "fitur/getar/level/")) {
+    int lv = cmd.substring(18).toInt();
+    if (lv >= 1 && lv <= 3) actionSetGetarLevel((uint8_t)lv);
+    else handled = false;
+  }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/on"))       { actionModeBengkelOn(); }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/off"))      { actionModeBengkelOff(); }
   else if (cmd.equalsIgnoreCase("mesin/pemanasan"))        { actionPemanasanStart(WARMUP_DEFAULT_MS); }

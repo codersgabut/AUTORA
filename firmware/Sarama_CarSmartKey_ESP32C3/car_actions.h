@@ -187,6 +187,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"immo_cut\":"        + String(immoCutActive ? "true" : "false") + ",";
   json += "\"ign_sense\":"       + String(ignSenseStable ? "true" : "false") + ",";
   json += "\"ign_tamper\":"      + String(ignTamperActive ? "true" : "false") + ",";
+  json += "\"vibLevel\":"        + String((unsigned int)vibSensitivityLevel) + ",";
   json += "\"starterCrankMs\":"  + String((unsigned int)cfg.durasiCrankMs) + ",";
   json += "\"fuelPumpDelayMs\":" + String((unsigned int)cfg.durasiEcuMs) + ",";
   json += "\"battV\":"           + String(cachedBatteryVolts, 2) + ",";
@@ -351,6 +352,9 @@ void aksiAcOn() {
   alarmRemBunyi   = false;
   if (!kontakHidup) {
     countPushNonRem = 1;
+    acOnlyStartedMs = millis();
+  } else {
+    acOnlyStartedMs = 0;
   }
   setRelayPin(PIN_AC, true);
   if (kontakHidup) {
@@ -362,6 +366,7 @@ void aksiAcOn() {
 
 void aksiAcOff() {
   acHidup         = false;
+  acOnlyStartedMs = 0;
   if (!kontakHidup) {
     countPushNonRem = 0;
   }
@@ -765,6 +770,17 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("fitur/senyap/off"))        { cfg.modeSilent = false; saveConfig(); bip(1, 120, 0, true); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/kunci_otomatis/on")) { cfg.autoLockRem = true; saveConfig(); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/kunci_otomatis/off")){ cfg.autoLockRem = false; saveConfig(); broadcastStatusAll(); }
+  else if (startsWithIgnoreCase(cmd, "fitur/getar/level/")) {
+    int lv = cmd.substring(18).toInt();
+    if (lv >= 1 && lv <= 3) {
+      vibSensitivityLevel = (uint8_t)lv;
+      saveConfig();
+      bip((uint8_t)lv);
+      broadcastStatusAll();
+    } else {
+      return CAR_CMD_UNKNOWN;
+    }
+  }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/on"))      { cfg.remoteRFAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/off"))     { cfg.remoteRFAktif = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/on"))      { cfg.modeProximity = true; saveConfig(); bip(2); broadcastStatusAll(); }

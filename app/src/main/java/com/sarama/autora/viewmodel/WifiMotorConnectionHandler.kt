@@ -3,6 +3,7 @@ package com.sarama.autora.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.sarama.autora.data.AppSettings
 import com.sarama.autora.data.MotorAction
+import com.sarama.autora.data.VehicleMode
 import com.sarama.autora.network.DynamicControlType
 import com.sarama.autora.network.EspHandshakeFetchResult
 import com.sarama.autora.network.EspHandshakeParser
@@ -256,6 +257,31 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 registerSmartStarterClick(incomingClicks, incomingProcessing)
             }
 
+            if (event.vibrationSensitivityLevel != null &&
+                event.vibrationSensitivityLevel != currentSettings.vibrationSensitivityLevel
+            ) {
+                repository.updateVibrationSensitivityLevel(event.vibrationSensitivityLevel)
+            }
+            val vehicleLogLabel = if (parsed?.vehicleType == "car" || currentSettings.vehicleMode == VehicleMode.CAR) {
+                "Autora - Mobil"
+            } else {
+                "Autora - Motor"
+            }
+            if (parsed != null && parsed.triggerAlertVibration) {
+                val alarmMsg = if (parsed.vehicleType == "car") {
+                    "Alarm Mobil aktif (pintu/getar/rem/tamper)"
+                } else {
+                    "Alarm Motor aktif (getar / paksa kunci fisik)"
+                }
+                repository.appendSecurityEvent(vehicleLogLabel, alarmMsg, "ALERT")
+            } else if (event.batteryOvercharge == true) {
+                val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
+                repository.appendSecurityEvent(vehicleLogLabel, "Tegangan pengisian berlebih$vStr (cek kiprok)", "ALERT")
+            } else if (event.batteryLow == true) {
+                val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
+                repository.appendSecurityEvent(vehicleLogLabel, "Tegangan aki rendah$vStr (mode hemat aktif)", "WARN")
+            }
+
             val isBlePush = event.ip == com.sarama.autora.network.MotorBleClient.BLE_HOST_LABEL
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
@@ -273,6 +299,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     moduleBatteryVolts = event.batteryVolts ?: current.moduleBatteryVolts,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
+                    physicalKeyOn = event.physicalKeyOn ?: parsed?.physicalKeyOn ?: current.physicalKeyOn,
+                    vibrationSensitivityLevel = event.vibrationSensitivityLevel ?: current.vibrationSensitivityLevel,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {
                         event.batteryOvercharge == true -> {

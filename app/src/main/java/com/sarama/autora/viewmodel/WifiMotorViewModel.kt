@@ -191,6 +191,8 @@ class WifiMotorViewModel(
             lastTriggeredActionId = local.lastTriggeredActionId,
             lastTriggeredActionNonce = local.lastTriggeredActionNonce,
             ignitionOn = local.ignitionOn,
+            physicalKeyOn = local.isModuleConnected && local.physicalKeyOn,
+            vibrationSensitivityLevel = local.vibrationSensitivityLevel ?: settings.vibrationSensitivityLevel,
             lockModeAman = local.lockModeAman,
             hasExtendedRemote = local.hasExtendedRemote,
             remoteFisikOn = local.remoteFisikOn,
@@ -758,6 +760,32 @@ class WifiMotorViewModel(
 
     fun setVibrationSensorEnabled(enabled: Boolean) {
         executeAction(if (enabled) MotorAction.VIBRATION_SENSOR_ON else MotorAction.VIBRATION_SENSOR_OFF)
+    }
+
+    fun setVibrationSensitivityLevel(level: Int) {
+        val safeLevel = level.coerceIn(1, 3)
+        transientState.update { it.copy(vibrationSensitivityLevel = safeLevel) }
+        viewModelScope.launch {
+            repository.updateVibrationSensitivityLevel(safeLevel)
+        }
+        val action = when (safeLevel) {
+            1 -> MotorAction.VIBRATION_LEVEL_LOW
+            3 -> MotorAction.VIBRATION_LEVEL_HIGH
+            else -> MotorAction.VIBRATION_LEVEL_NORMAL
+        }
+        executeAction(action)
+    }
+
+    fun clearSecurityEventLog() {
+        viewModelScope.launch {
+            repository.clearSecurityEventLog()
+        }
+    }
+
+    fun updateServiceReminder(isCar: Boolean, label: String, lastServiceMs: Long, intervalDays: Int) {
+        viewModelScope.launch {
+            repository.updateServiceReminder(isCar, label, lastServiceMs, intervalDays)
+        }
     }
 
     // --- Pemanasan Mesin & Lokasi Parkir ---

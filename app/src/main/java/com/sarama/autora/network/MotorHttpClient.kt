@@ -41,7 +41,9 @@ data class ModuleStatusBits(
     val hijackStage: Int = 0,
     val immoCutActive: Boolean = false,
     val ignTamperActive: Boolean = false,
-    val batteryVolts: Float = 0f
+    val batteryVolts: Float = 0f,
+    val vibrationSensitivityLevel: Int = 2,
+    val physicalKeyOn: Boolean = false
 )
 
 sealed class MotorCommandResult {
@@ -1153,7 +1155,11 @@ class MotorHttpClient(
                             hijackStage = hijackStage,
                             immoCutActive = optBool("immo_cut", false),
                             ignTamperActive = ignTamper,
-                            batteryVolts = optFloat("battV", 0f)
+                            batteryVolts = optFloat("battV", 0f),
+                            vibrationSensitivityLevel = ((map["vibLevel"] as? Number)?.toInt()
+                                ?: (map["vibLevel"] as? String)?.toIntOrNull()
+                                ?: 2).coerceIn(1, 3),
+                            physicalKeyOn = optBool("physicalKeyOn", false)
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

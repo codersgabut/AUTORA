@@ -567,6 +567,23 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     if (savesParkingSpot && repository.hasLocationPermission()) {
                         captureParkingSpotNow(silent = true)
                     }
+                    val logTitle = when (action) {
+                        MotorAction.MODE_AMAN -> "Mode Aman diaktifkan"
+                        MotorAction.MODE_NORMAL -> "Mode Normal dibuka"
+                        MotorAction.CAR_MODE_AMAN -> "Mode Aman Mobil diaktifkan"
+                        MotorAction.CAR_MODE_NORMAL -> "Mode Normal Mobil dibuka"
+                        MotorAction.DIRECT_START, MotorAction.ENGINE_START -> "Starter mesin dari aplikasi"
+                        MotorAction.CAR_ENGINE_START -> "Remote Start mesin mobil"
+                        MotorAction.VALET_ON, MotorAction.CAR_VALET_ON -> "Mode Bengkel diaktifkan"
+                        MotorAction.VALET_OFF, MotorAction.CAR_VALET_OFF -> "Mode Bengkel dinonaktifkan"
+                        else -> null
+                    }
+                    if (logTitle != null) {
+                        val vehLabel = if (action.isCarOnlyAction || prevSnapshot.isCarMode) "Autora - Mobil" else "Autora - Motor"
+                        viewModelScope.launch {
+                            repository.appendSecurityEvent(vehLabel, logTitle, "INFO")
+                        }
+                    }
                 }
                 is MotorCommandResult.Failure -> {
                     if (touchesIgnition && inFlightIgnitionSeq == myIgnitionSeq) inFlightIgnitionSeq = 0L

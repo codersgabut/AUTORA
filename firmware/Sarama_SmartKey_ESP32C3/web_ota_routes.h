@@ -802,6 +802,15 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
   else if (subCmd.equalsIgnoreCase("fitur/remote_rf/off"))                       { handleRemotOff(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/getar/on"))                            { handleGetarOn(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/getar/off"))                           { handleGetarOff(); return true; }
+  else if (startsWithIgnoreCase(subCmd, "fitur/getar/level/")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    int lv = subCmd.substring(18).toInt();
+    if (lv >= 1 && lv <= 3) {
+      actionSetGetarLevel((uint8_t)lv);
+    }
+    sendStatusResponse();
+    return true;
+  }
   else if (subCmd.equalsIgnoreCase("fitur/bengkel/on"))                          { handleBengkelOn(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/bengkel/off"))                         { handleBengkelOff(); return true; }
   else if (subCmd.equalsIgnoreCase("pencarian/bunyi"))                           { handleCariMotor(); return true; }

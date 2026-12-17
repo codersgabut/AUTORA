@@ -7,6 +7,8 @@
 
 static const int EEPROM_ANTIBEGAL_OFFSET = 256;
 static const uint8_t EEPROM_ANTIBEGAL_MAGIC = 0xAB;
+static const int EEPROM_VIB_LEVEL_OFFSET = 260;
+static const uint8_t EEPROM_VIB_LEVEL_MAGIC = 0xA5;
 
 void flushConfigNow() {
   if (!eepromDirty) return;
@@ -15,6 +17,8 @@ void flushConfigNow() {
   EEPROM.put(0, cfg);
   EEPROM.write(EEPROM_ANTIBEGAL_OFFSET, EEPROM_ANTIBEGAL_MAGIC);
   EEPROM.write(EEPROM_ANTIBEGAL_OFFSET + 1, antiBegalAktif ? 1 : 0);
+  EEPROM.write(EEPROM_VIB_LEVEL_OFFSET, EEPROM_VIB_LEVEL_MAGIC);
+  EEPROM.write(EEPROM_VIB_LEVEL_OFFSET + 1, vibSensitivityLevel);
   EEPROM.commit();
   eepromDirty = false;
 }
@@ -63,6 +67,7 @@ void loadConfig() {
     cfg.aux2Trigger    = 0;
     cfg.aux2BlockIgnOn = true;
     antiBegalAktif     = true;
+    vibSensitivityLevel = 2;
     eepromDirty        = true;
     flushConfigNow();
   } else {
@@ -70,6 +75,12 @@ void loadConfig() {
       antiBegalAktif = (EEPROM.read(EEPROM_ANTIBEGAL_OFFSET + 1) != 0);
     } else {
       antiBegalAktif = true;
+    }
+    if (EEPROM.read(EEPROM_VIB_LEVEL_OFFSET) == EEPROM_VIB_LEVEL_MAGIC) {
+      uint8_t lv = EEPROM.read(EEPROM_VIB_LEVEL_OFFSET + 1);
+      vibSensitivityLevel = (lv >= 1 && lv <= 3) ? lv : 2;
+    } else {
+      vibSensitivityLevel = 2;
     }
   }
 }

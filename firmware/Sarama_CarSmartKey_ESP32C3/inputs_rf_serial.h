@@ -297,8 +297,9 @@ void prosesInputFisikMobil(unsigned long now) {
       }
     } else if (getarAktif && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
       doorStartMs = 0;
+      const unsigned long vibHoldMs = (vibSensitivityLevel == 1) ? 160UL : ((vibSensitivityLevel == 3) ? 25UL : 60UL);
       if (vibStartMs == 0) vibStartMs = now;
-      else if (elapsedSince(now, vibStartMs) >= 60UL) {
+      else if (elapsedSince(now, vibStartMs) >= vibHoldMs) {
         vibStartMs = 0;
         triggerAlarmPintu(now, true);
       }

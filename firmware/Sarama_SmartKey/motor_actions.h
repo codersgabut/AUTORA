@@ -504,6 +504,19 @@ void actionGetarOff() {
   broadcastWsStatus();
 }
 
+void actionSetGetarLevel(uint8_t level) {
+  uint8_t clamped = (level < 1) ? 1 : ((level > 3) ? 3 : level);
+  if (vibSensitivityLevel == clamped) {
+    broadcastWsStatus();
+    return;
+  }
+  vibSensitivityLevel = clamped;
+  vibSensitivityDirty = true;
+  saveConfig();
+  queueBeep(clamped);
+  broadcastWsStatus();
+}
+
 void actionJarakPlus() {
   if (cfg.rssiThreshold <= AUTO_START_RSSI_MIN) {
     broadcastWsStatus();

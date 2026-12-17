@@ -129,6 +129,7 @@ internal fun CockpitFloatingOverlayStack(
     val showLowBattery = uiState.lowBatteryAlertMessage != null
     val showWalkAway = uiState.walkAwayAlertMessage != null
     val showAlarmVibration = uiState.alarmVibrationAlert != null
+    val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
     val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
     val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured
@@ -146,7 +147,7 @@ internal fun CockpitFloatingOverlayStack(
         lastFirmwareVersionLabel = "v${availableFirmware.currentVersion} → v${availableFirmware.targetVersion}"
     }
 
-    val hasAnyOverlayVisible = showAlarmVibration || showWarmUp || showHardwareMismatch ||
+    val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showWarmUp || showHardwareMismatch ||
         showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showFirmwareUpdate || showMissingSerial
 
     Column(
@@ -158,6 +159,21 @@ internal fun CockpitFloatingOverlayStack(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        AnimatedVisibility(
+            visible = showPhysicalKeyLeftOn,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_physical_key_left_on"
+        ) {
+            WalkAwayAlertBanner(
+                message = if (uiState.lockModeAman) {
+                    "Kunci kontak fisik masih di posisi ON saat Mode Aman. Putar ke OFF agar aman saat parkir."
+                } else {
+                    "Kunci kontak fisik masih di posisi ON (OEM Fail-Safe). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
+                },
+                onDismiss = {}
+            )
+        }
         AnimatedVisibility(
             visible = showAlarmVibration,
             enter = overlayEnterTransition(),

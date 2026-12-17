@@ -44,6 +44,8 @@ struct MobilConfig {
 MobilConfig cfg;
 bool eepromDirty = false;
 unsigned long eepromDirtySinceMs = 0;
+uint8_t vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)
+unsigned long acOnlyStartedMs = 0; // Timer Auto-Cutoff ACC anti-aki tekor (20 menit / aki lemah)
 
 // Objek server & periferal
 RCSwitch         mySwitch = RCSwitch();

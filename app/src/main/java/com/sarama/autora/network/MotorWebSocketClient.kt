@@ -57,7 +57,9 @@ sealed interface WsModuleEvent {
         val batteryOvercharge: Boolean? = null,
         val bleConnected: Boolean? = null,
         val valetModeOn: Boolean? = null,
-        val firmwareWarmupOn: Boolean? = null
+        val firmwareWarmupOn: Boolean? = null,
+        val vibrationSensitivityLevel: Int? = null,
+        val physicalKeyOn: Boolean? = null
     ) : WsModuleEvent
 
     data class HandshakePush(

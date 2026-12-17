@@ -807,6 +807,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         vibPulseCount = 0;
       }
 
+      const uint8_t reqVibPulses = (vibSensitivityLevel == 1) ? 3 : ((vibSensitivityLevel == 3) ? 1 : VIBRATION_REQUIRED_PULSES);
+      const unsigned long reqVibSustainedMs = (vibSensitivityLevel == 1) ? 220UL : ((vibSensitivityLevel == 3) ? 60UL : VIBRATION_SUSTAINED_MS);
       bool triggerVibrationAlarm = false;
       if (rawVibActive) {
         if (!vibLastActive || vibHighStartMs == 0) {
@@ -820,11 +822,11 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
               vibWindowStartMs = now;
             }
             vibPulseCount++;
-            if (vibPulseCount >= VIBRATION_REQUIRED_PULSES) {
+            if (vibPulseCount >= reqVibPulses) {
               triggerVibrationAlarm = true;
             }
           }
-          if (highDur >= VIBRATION_SUSTAINED_MS) {
+          if (highDur >= reqVibSustainedMs) {
             triggerVibrationAlarm = true;
           }
         }

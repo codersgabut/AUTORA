@@ -53,6 +53,11 @@ struct PersistState {
 PersistState cfg;
 PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
+static const int     EEPROM_EXT_VIB_ADDR  = 400;
+static const uint8_t EEPROM_EXT_VIB_MAGIC = 0xA5;
+uint8_t      vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)
+bool         vibSensitivityDirty = false;
+void         actionSetGetarLevel(uint8_t level);
 
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;

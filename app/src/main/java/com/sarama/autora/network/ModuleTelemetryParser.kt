@@ -44,6 +44,8 @@ internal object ModuleTelemetryParser {
         val bleConnected = bleConnectedOverride ?: (jsonObj["ble"] as? Boolean)
         val valetMode = jsonObj["bengkel"] as? Boolean
         val firmwareWarmup = (jsonObj["warmup"] as? Boolean) ?: (jsonObj["remote_start"] as? Boolean)
+        val vibLevel = (jsonObj["vibLevel"] as? Number)?.toInt()?.takeIf { it in 1..3 }
+        val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -70,7 +72,9 @@ internal object ModuleTelemetryParser {
                 batteryOvercharge = batteryOvercharge,
                 bleConnected = bleConnected,
                 valetModeOn = valetMode,
-                firmwareWarmupOn = firmwareWarmup
+                firmwareWarmupOn = firmwareWarmup,
+                vibrationSensitivityLevel = vibLevel,
+                physicalKeyOn = physicalKeyOn
             )
         )
     }
