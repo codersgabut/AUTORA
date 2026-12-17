@@ -210,6 +210,10 @@ def load_fp(fp_spec):
     if fp is None:
         raise RuntimeError(f"Footprint not found: {fp_spec} in {lib_path}")
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
+    if name == "TI_SO-PowerPAD-8":
+        fp.SetLocalClearance(0)
+        for p in fp.Pads():
+            p.SetLocalClearance(0)
     return fp
 
 
@@ -582,11 +586,63 @@ def import_ses_direct(board, ses_path):
     print(f"Imported {ntracks} track segments and {nvias} vias from {ses_path}")
 
 
+def add_u2_thermal_vias(board, gnd_net):
+    import math
+    gnd_code = gnd_net.GetNetCode()
+
+    def _pt_seg_dist(px, py, x1, y1, x2, y2):
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 == 0:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    def _via_clear(vx, vy, via_r=0.30, min_clr=0.32):
+        for tr in board.GetTracks():
+            if tr.GetNetCode() == gnd_code:
+                continue
+            if isinstance(tr, pcbnew.PCB_VIA):
+                c = tr.GetPosition()
+                d = math.hypot(vx - c.x / 1e6, vy - c.y / 1e6) - tr.GetWidth() / 2e6 - via_r
+            else:
+                s, e = tr.GetStart(), tr.GetEnd()
+                d = _pt_seg_dist(vx, vy, s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6) - tr.GetWidth() / 2e6 - via_r
+            if d < min_clr:
+                return False
+        for fp in board.GetFootprints():
+            for pad in fp.Pads():
+                if pad.GetNetCode() == gnd_code:
+                    continue
+                bb = pad.GetBoundingBox()
+                cx = max(bb.GetLeft() / 1e6, min(vx, bb.GetRight() / 1e6))
+                cy = max(bb.GetTop() / 1e6, min(vy, bb.GetBottom() / 1e6))
+                if math.hypot(vx - cx, vy - cy) < via_r + min_clr:
+                    return False
+        return True
+
+    # 4x thermal/GND vias under U2 (LMR14020SDDA PowerPAD at 26.0, 9.0)
+    placed = 0
+    for vx, vy in [(25.3, 8.3), (26.7, 8.3), (25.3, 9.7), (26.7, 9.7)]:
+        if _via_clear(vx, vy):
+            via = pcbnew.PCB_VIA(board)
+            via.SetPosition(pt(vx, vy))
+            via.SetViaType(pcbnew.VIATYPE_THROUGH)
+            via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+            via.SetWidth(mm(0.60))
+            via.SetDrill(mm(0.30))
+            via.SetNet(gnd_net)
+            board.Add(via)
+            placed += 1
+    print(f"Placed {placed} U2 PowerPAD thermal vias (clearance-checked)")
+
+
 def finish_board(ses_path):
     board = pcbnew.LoadBoard(PCB_PATH)
     import_ses_direct(board, ses_path)
 
     gnd = board.FindNet("GND")
+    add_u2_thermal_vias(board, gnd)
     add_gnd_zone(board, gnd, pcbnew.B_Cu, clearance=0.25)
     add_gnd_zone(board, gnd, pcbnew.F_Cu, clearance=0.25)
 

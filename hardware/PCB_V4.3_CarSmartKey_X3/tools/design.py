@@ -12,7 +12,7 @@ Architecture (ESP32-C3 SuperMini + 8x Relay 15A + 2x AUX 500mA + VBAT Sensor):
         - Q1 (AO3422 55V N-MOSFET + PTC1 500mA 30V + flyback D11) driving IMMO_CUT (-)
         - 4x Optocoupler PC817C (U4 REM, U5 PINTU + D15, U7 HBK/Netral + D16, U8 IGN_SENSE)
         - VBAT Sensor (100k/22k divider + 100nF + D14 BAT54S clamp on GPIO0 — Auto-Stop Cranking >13.2V)
-        - Buck XL1509-5.0E1 (4.5-40V -> 5V 2A, C3B 220uF/16V) + Fuse F1 2A + SMBJ18A TVS + SS310 100V diodes
+        - Buck TI LMR14020SDDA (4-40V -> 5.30V -> D7 -> ~4.98V, 2A, Iq=40uA) + L1 10uH 3A + Fuse F1 2A + SMBJ18A TVS + SS310 100V diodes
 """
 
 REVISION = "CAR-PRO-V4.3-X3"
@@ -28,7 +28,6 @@ FP_XH6_RA     = "Connector_JST:JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal"
 FP_XH3_RA     = "Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal"
 FP_TACT_SMD   = "Button_Switch_SMD:SW_SPST_PTS645"
 FP_CAP_RAD    = "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
-FP_CAP_RAD6   = "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
 
 # SMD Footprints (Bottom Side — 1-Side PCBA JLCPCB)
 FP_R0805      = "Resistor_SMD:R_0805_2012Metric"
@@ -41,6 +40,7 @@ FP_SMB        = "Diode_SMD:D_SMB"
 FP_SOD123     = "Diode_SMD:D_SOD-123"
 FP_SOT23      = "Package_TO_SOT_SMD:SOT-23"
 FP_SOIC8      = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+FP_SOP8_EP    = "Package_SO:TI_SO-PowerPAD-8"
 FP_SOIC16     = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
 FP_SOIC18W    = "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm"
 FP_IND_7X6    = "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm"
@@ -147,12 +147,6 @@ part("C1", "Device:C_Polarized", "330uF/35V", FP_CAP_RAD,
      mpn="Electrolytic 330uF 35V 105C Radial 8x12mm",
      desc="Elko Filter Input +12V Aki Mobil")
 
-part("C3B", "Device:C_Polarized", "220uF/16V", FP_CAP_RAD6,
-     {"1": "+5V_BUCK", "2": "GND"},
-     pcb=(22.0, 44.5, 0), sch=(170.18, 53.34), side="top", smt=False,
-     mpn="Electrolytic 220uF 16V 105C Low-ESR Radial 6.3x11mm",
-     desc="Elko Bulk Output +5V_BUCK wajib untuk kestabilan loop XL1509-5.0E1 (150kHz)")
-
 part("J_VIB", "Connector_Generic:Conn_01x03", "SW-420 (GETAR)", FP_SW420_HDR,
      {"1": "+3V3", "2": "GND", "3": "VIB_RAW"},
      pcb=(76.0, 38.5, 90), sch=(30.48, 254.00), side="top", smt=False,
@@ -232,12 +226,13 @@ part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      {"1": "+12V", "2": "GND"},
      pcb=(33.0, 64.0, 0), sch=(78.74, 53.34), side="bot", lcsc="C115342")
 
-# --- Buck XL1509-5.0E1 (SOP-8, 4.5-40V Fixed 5V 2A) in Relay Row 1 center corridor (Y = 9.0) ---
-part("U2", "Regulator_Switching:XL1509-3.3", "XL1509-5.0E1", FP_SOIC8,
-     {"1": "+12V", "2": "BUCK_SW", "3": "+5V_BUCK", "4": "GND",
-      "5": "GND", "6": "GND", "7": "GND", "8": "GND"},
-     pcb=(26.0, 9.0, 0), sch=(127.00, 45.72), side="bot", lcsc="C61063",
-     mpn="XLSEMI XL1509-5.0E1 (SOP-8, 4.5-40V, 5.0V Fixed 2A)")
+# --- Buck TI LMR14020SDDA (HSOIC-8 PowerPAD, 4-40V -> 5.30V -> D7 -> ~4.98V, 2A, Iq 40uA — identik Motor V4.0!) ---
+part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
+     {"1": "BUCK_BOOT", "2": "+12V", "3": "+12V", "4": "BUCK_RT",
+      "5": "BUCK_FB", "6": "BUCK_SS", "7": "GND", "8": "BUCK_SW", "9": "GND"},
+     pcb=(26.0, 9.0, 0), sch=(127.00, 45.72), side="bot", lcsc="C187824",
+     mpn="TI LMR14020SDDAR / LMR14020SDDA (HSOIC-8 PowerPAD, Marking DB2SP, 4-40V 2A Iq 40uA)",
+     desc="Buck converter ultra-hemat 40V-rated Iq 40uA identik PCB Motor V4.0")
 part("C2", "Device:C", "10uF/50V", FP_C1206,
      {"1": "+12V", "2": "GND"},
      pcb=(19.5, 7.7, 0), sch=(104.14, 53.34), side="bot", lcsc="C13585",
@@ -248,14 +243,39 @@ part("C2B", "Device:C", "100nF", FP_C0805,
 part("D9", "Device:D", "SS310", FP_SMA,
      {"1": "BUCK_SW", "2": "GND"},
      pcb=(34.5, 9.0, 0), sch=(142.24, 53.34), side="bot", lcsc="C14996",
-     mpn="SS310 (Schottky 3A 100V SMA)", desc="Catch diode 100V Buck XL1509-5.0E1 (margin ringing aman)")
-part("L1", "Device:L", "47uH 2A", FP_IND_7X6,
+     mpn="SS310 (Schottky 3A 100V SMA)", desc="Catch diode 100V Buck LMR14020SDDA (identik D2 & PCB Motor V4.0)")
+part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
      {"1": "BUCK_SW", "2": "+5V_BUCK"},
-     pcb=(45.9, 9.2, 0), sch=(152.40, 45.72), side="bot", lcsc="C167222",
-     mpn="CD75 / 7x7mm 47uH 2A SMD Shielded Inductor")
+     pcb=(45.9, 9.2, 0), sch=(152.40, 45.72), side="bot", lcsc="C436542",
+     mpn="10uH 3A SMD Shielded Inductor 7.3x6.6mm (SRP7028A / CD75)",
+     desc="Induktor daya 10uH 3A SMD identik PCB Motor V4.0 (optimal 490 kHz)")
+part("C8", "Device:C", "100nF", FP_C0805,
+     {"1": "BUCK_BOOT", "2": "BUCK_SW"},
+     pcb=(26.0, 18.0, 0), sch=(142.24, 40.64), side="bot", lcsc="C49678",
+     mpn="100nF 50V X7R 0805 (JLCPCB Basic)", desc="Kapasitor bootstrap LMR14020SDDA (BOOT-SW)")
+part("C9", "Device:C", "10nF", FP_C0805,
+     {"1": "BUCK_SS", "2": "GND"},
+     pcb=(18.0, 21.0, 0), sch=(111.76, 63.50), side="bot", lcsc="C1710",
+     mpn="10nF 50V X7R 0805 (JLCPCB Basic)", desc="Kapasitor soft-start LMR14020SDDA (t_SS ~2.5 ms)")
+part("R11", "Device:R", "51k", FP_R0805,
+     {"1": "BUCK_RT", "2": "GND"},
+     pcb=(14.0, 18.0, 0), sch=(104.14, 63.50), side="bot", lcsc="C17737",
+     mpn="51k 1% 0805 (UNI-ROYAL)", desc="Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)")
+part("R12", "Device:R", "91k", FP_R0805,
+     {"1": "+5V_BUCK", "2": "BUCK_FB"},
+     pcb=(38.0, 18.0, 0), sch=(162.56, 60.96), side="bot", lcsc="C17866",
+     mpn="91k 1% 0805 (UNI-ROYAL)", desc="Feedback atas LMR14020SDDA (91k/15k -> 5.30V -> ~4.98V setelah D7)")
+part("R13", "Device:R", "15k", FP_R0805,
+     {"1": "BUCK_FB", "2": "GND"},
+     pcb=(34.0, 21.0, 0), sch=(172.72, 60.96), side="bot", lcsc="C17471",
+     mpn="15k 1% 0805 (JLCPCB Basic)", desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
      pcb=(53.5, 9.0, 0), sch=(162.56, 45.72), side="bot", lcsc="C45783")
+part("C3B", "Device:C", "22uF/25V", FP_C0805,
+     {"1": "+5V_BUCK", "2": "GND"},
+     pcb=(54.0, 18.0, 0), sch=(170.18, 45.72), side="bot", lcsc="C45783",
+     mpn="22uF 25V X5R 0805 MLCC (JLCPCB Basic)", desc="Kapasitor output paralel LMR14020SDDA (anti kering)")
 part("D7", "Device:D", "SS34", FP_SMA,
      {"1": "+5V", "2": "+5V_BUCK"},
      pcb=(60.0, 9.0, 0), sch=(185.42, 43.18), side="bot", lcsc="C8678")
@@ -497,7 +517,7 @@ part("C6", "Device:C", "100nF", FP_C0805,
 # Netclasses (2-Layer 1oz standar + penebalan timah/kawat pada POWER_HIGH jika beban >8A)
 NETCLASSES = [
     ("POWER_HIGH", 2.00, 0.22, ["B_PLUS", "KONTAK_OUT", "ACC_OUT", "IG2_OUT", "STARTER_OUT"]),
-    ("POWER_MED",  0.70, 0.18, [
+    ("POWER_MED",  0.55, 0.18, [
         "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "SEIN_OUT", "BUZZER_OUT",
         "CL_UL_NC", "CL_UL_COM", "CL_UL_NO", "CL_LK_NC", "CL_LK_COM", "CL_LK_NO",
         "IMMO_CUT_OUT", "IMMO_DRAIN",

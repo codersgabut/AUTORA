@@ -2,10 +2,13 @@ Designator,Mid X,Mid Y,Layer,Rotation
 C2,19.5000mm,-7.7000mm,Bottom,0.0
 C2B,19.5000mm,-10.3000mm,Bottom,0.0
 C3A,53.5000mm,-9.0000mm,Bottom,0.0
+C3B,54.0000mm,-18.0000mm,Bottom,0.0
 C3C,66.5000mm,-7.7000mm,Bottom,0.0
 C4,66.5000mm,-10.3000mm,Bottom,0.0
 C5,88.0000mm,-55.2000mm,Bottom,0.0
 C6,64.0000mm,-39.0000mm,Bottom,0.0
+C8,26.0000mm,-18.0000mm,Bottom,0.0
+C9,18.0000mm,-21.0000mm,Bottom,0.0
 C10,32.7000mm,-27.2000mm,Bottom,0.0
 C11,49.8000mm,-54.6000mm,Bottom,0.0
 C12,57.8000mm,-54.6000mm,Bottom,0.0
@@ -34,6 +37,9 @@ R1,69.5000mm,-34.0000mm,Bottom,0.0
 R2,64.0000mm,-36.5000mm,Bottom,0.0
 R4,88.0000mm,-50.0000mm,Bottom,0.0
 R5,88.0000mm,-52.6000mm,Bottom,0.0
+R11,14.0000mm,-18.0000mm,Bottom,0.0
+R12,38.0000mm,-18.0000mm,Bottom,0.0
+R13,34.0000mm,-21.0000mm,Bottom,0.0
 R14,19.5000mm,-26.2000mm,Bottom,0.0
 R15,19.5000mm,-28.8000mm,Bottom,0.0
 R16,38.5000mm,-52.0000mm,Bottom,0.0
@@ -55,7 +61,7 @@ R36,80.5000mm,-27.6000mm,Bottom,0.0
 R37,19.5000mm,-50.0000mm,Bottom,0.0
 R38,80.5000mm,-33.0000mm,Bottom,0.0
 SW1,80.5000mm,-46.5000mm,Bottom,0.0
-U2,26.0000mm,-9.0000mm,Bottom,270.0
+U2,26.0000mm,-9.0000mm,Bottom,0.0
 U3A,54.0000mm,-42.3000mm,Bottom,0.0
 U3B,35.5000mm,-42.3000mm,Bottom,0.0
 U4,44.5000mm,-64.0000mm,Bottom,270.0

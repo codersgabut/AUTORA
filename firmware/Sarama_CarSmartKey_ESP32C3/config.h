@@ -77,7 +77,7 @@ static const float BATTERY_DIVIDER_RATIO       = (100.0f + 22.0f) / 22.0f; // 5.
 // ============================================================================
 // 3. PARAMETER TIMING, VOLTASE AKI & PROXIMITY
 // ============================================================================
-static const float BATTERY_DIODE_DROP_V        = 0.30f;
+static const float BATTERY_DIODE_DROP_V        = 0.48f; // Kompensasi Vf Schottky 100V D2 SS310
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
 static const float BATTERY_LOW_WARN_V          = 11.60f;
 static const float BATTERY_OVERCHARGE_V        = 14.80f;
