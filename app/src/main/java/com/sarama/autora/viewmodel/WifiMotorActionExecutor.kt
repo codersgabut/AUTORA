@@ -579,7 +579,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         else -> null
                     }
                     if (logTitle != null) {
-                        val vehLabel = if (action.isCarOnlyAction || prevSnapshot.isCarMode) "Autora - Mobil" else "Autora - Motor"
+                        val vehLabel = if (action.isCarOnlyAction || isCarModeActive) "Autora - Mobil" else "Autora - Motor"
                         viewModelScope.launch {
                             repository.appendSecurityEvent(vehLabel, logTitle, "INFO")
                         }

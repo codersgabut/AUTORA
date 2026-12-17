@@ -1297,16 +1297,16 @@ class WifiMotorRepository(
     }
 
     suspend fun updateVibrationSensitivityLevel(level: Int) =
-        settingsDataStore.updateVibrationSensitivityLevel(level)
+        settingsStore.updateVibrationSensitivityLevel(level)
 
     suspend fun appendSecurityEvent(vehicleLabel: String, title: String, severity: String = "INFO") =
-        settingsDataStore.appendSecurityEvent(vehicleLabel, title, severity)
+        settingsStore.appendSecurityEvent(vehicleLabel, title, severity)
 
     suspend fun clearSecurityEventLog() =
-        settingsDataStore.clearSecurityEventLog()
+        settingsStore.clearSecurityEventLog()
 
     suspend fun updateServiceReminder(isCar: Boolean, label: String, lastServiceMs: Long, intervalDays: Int) =
-        settingsDataStore.updateServiceReminder(isCar, label, lastServiceMs, intervalDays)
+        settingsStore.updateServiceReminder(isCar, label, lastServiceMs, intervalDays)
 
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
