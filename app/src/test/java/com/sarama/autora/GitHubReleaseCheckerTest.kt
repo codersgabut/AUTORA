@@ -33,16 +33,16 @@ class GitHubReleaseCheckerTest {
             {
               "tag_name": "v3.3.13-release",
               "name": "Bikora v3.3.13-release",
-              "html_url": "https://github.com/codersgabut/Bikora-Releases/releases/tag/v3.3.13-release",
+              "html_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v3.3.13-release",
               "published_at": "2026-12-04T10:00:00Z",
               "assets": [
                 {
                   "name": "Bikora-v3.3.13-release.apk",
-                  "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v3.3.13-release/Bikora-v3.3.13-release.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v3.3.13-release/Bikora-v3.3.13-release.apk"
                 },
                 {
                   "name": "Sarama_SmartKey-v3.3.13-release-ota.bin",
-                  "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v3.3.13-release/Sarama_SmartKey-v3.3.13-release-ota.bin"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v3.3.13-release/Sarama_SmartKey-v3.3.13-release-ota.bin"
                 }
               ]
             }
@@ -54,7 +54,7 @@ class GitHubReleaseCheckerTest {
         assertEquals("v3.3.13-release", info.tagName)
         assertEquals("3.3.13", info.normalizedVersion)
         assertEquals("Bikora v3.3.13-release", info.title)
-        assertEquals("https://github.com/codersgabut/Bikora-Releases/releases/tag/v3.3.13-release", info.releaseUrl)
+        assertEquals("https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v3.3.13-release", info.releaseUrl)
         assertEquals("Bikora-v3.3.13-release.apk", info.apkAssetName)
         assertEquals("Sarama_SmartKey-v3.3.13-release-ota.bin", info.firmwareAssetName)
     }
@@ -70,17 +70,17 @@ class GitHubReleaseCheckerTest {
         assertEquals(
             "v3.3.14-release",
             GitHubReleaseChecker.extractTagFromReleaseRedirect(
-                "https://github.com/codersgabut/Bikora-Releases/releases/tag/v3.3.14-release"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v3.3.14-release"
             )
         )
         assertNull(
             GitHubReleaseChecker.extractTagFromReleaseRedirect(
-                "https://github.com/codersgabut/Bikora-Releases/releases"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases"
             )
         )
         assertNull(
             GitHubReleaseChecker.extractTagFromReleaseRedirect(
-                "https://github.com/codersgabut/Bikora-Releases/releases/tag/../evil"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/../evil"
             )
         )
     }
@@ -119,12 +119,12 @@ class GitHubReleaseCheckerTest {
             {
               "tag_name": "v2.5.1",
               "name": "Bikora v2.5.1",
-              "html_url": "https://github.com/codersgabut/Bikora-Releases/releases/tag/v2.5.1",
+              "html_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v2.5.1",
               "assets": [
-                { "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v2.5.1/Bikora-v2.5.1.apk" },
-                { "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v2.5.1/Sarama_CarSmartKey-ESP32C3-v2.5.1-ota.bin" },
-                { "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v2.5.1/Sarama_SmartKey-ESP32C3-v2.5.1-ota.bin" },
-                { "browser_download_url": "https://github.com/codersgabut/Bikora-Releases/releases/download/v2.5.1/Sarama_SmartKey-v2.5.1-ota.bin" }
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.5.1/Bikora-v2.5.1.apk" },
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.5.1/Sarama_CarSmartKey-ESP32C3-v2.5.1-ota.bin" },
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.5.1/Sarama_SmartKey-ESP32C3-v2.5.1-ota.bin" },
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.5.1/Sarama_SmartKey-v2.5.1-ota.bin" }
               ]
             }
         """.trimIndent()
@@ -233,19 +233,19 @@ class GitHubReleaseCheckerTest {
             {
               "tag_name": "v2.6.57",
               "name": "Autora v2.6.57",
-              "html_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/tag/v2.6.57",
+              "html_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v2.6.57",
               "assets": [
                 {
                   "name": "Autora-debug.apk",
-                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-debug.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.57/Autora-debug.apk"
                 },
                 {
                   "name": "Bikora-v2.6.57.apk",
-                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Bikora-v2.6.57.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.57/Bikora-v2.6.57.apk"
                 },
                 {
                   "name": "Autora-v2.6.57.apk",
-                  "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk"
+                  "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk"
                 }
               ]
             }
@@ -253,7 +253,7 @@ class GitHubReleaseCheckerTest {
         val parsed = GitHubReleaseChecker.parseLatestReleaseJson(json)!!
         assertEquals("Autora-v2.6.57.apk", parsed.apkAssetName)
         assertEquals(
-            "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk",
+            "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk",
             parsed.apkDownloadUrl
         )
     }
@@ -265,11 +265,11 @@ class GitHubReleaseCheckerTest {
             {
               "tag_name": "v2.6.43",
               "name": "Bikora v2.6.43",
-              "html_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/tag/v2.6.43",
+              "html_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v2.6.43",
               "body": "Release APK & firmware OTA.\n\n### Info Build\n- **Firmware WeMos (ESP8266):** `3.0.0`\n- **Firmware ESP32-C3 Motor (Box X1):** `3.0.1`\n- **Firmware ESP32-C3 Mobil (Box X3):** `3.1.0`\n\n### Checksums\n$longPadding",
               "assets": [
-                { "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.43/Bikora-v2.6.43.apk" },
-                { "browser_download_url": "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.43/Sarama_SmartKey-v2.6.43-ota.bin" }
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.43/Bikora-v2.6.43.apk" },
+                { "browser_download_url": "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.43/Sarama_SmartKey-v2.6.43-ota.bin" }
               ]
             }
         """.trimIndent()

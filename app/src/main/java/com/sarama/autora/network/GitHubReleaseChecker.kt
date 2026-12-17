@@ -44,9 +44,7 @@ object GitHubReleaseChecker {
     private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases"
     private val RELEASE_REPOS = listOf(
         "codersgabut-smartkey/Autora-Releases",
-        "codersgabut-smartkey/Bikora-Releases",
-        "codersgabut-smartkey/autora",
-        "codersgabut/Bikora-Releases"
+        "codersgabut-smartkey/autora"
     )
 
     private fun isAllowedGitHubHost(host: String): Boolean {

@@ -23,9 +23,7 @@ sealed interface ApkInstallLaunchResult {
 object ApkUpdateInstaller {
     private val TRUSTED_DOWNLOAD_PREFIXES = listOf(
         "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/",
-        "https://github.com/codersgabut-smartkey/autora/releases/download/",
-        "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/",
-        "https://github.com/codersgabut/Bikora-Releases/releases/download/"
+        "https://github.com/codersgabut-smartkey/autora/releases/download/"
     )
     private const val UPDATES_DIR_NAME = "updates"
     private const val MIN_VALID_APK_BYTES = 100L * 1024L

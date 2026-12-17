@@ -12,22 +12,17 @@ class ApkUpdateInstallerTest {
     fun isTrustedApkDownloadUrl_acceptsOnlyOfficialReleaseApks() {
         assertTrue(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut/Bikora-Releases/releases/download/v3.3.14-release/Bikora-v3.3.14-release.apk"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.64/Autora-v2.6.64.apk"
             )
         )
         assertTrue(
+            ApkUpdateInstaller.isTrustedApkDownloadUrl(
+                "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.64/Autora-v2.6.64.apk"
+            )
+        )
+        assertFalse(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
                 "https://github.com/codersgabut-smartkey/Bikora-Releases/releases/download/v2.6.57/Autora-v2.6.57.apk"
-            )
-        )
-        assertTrue(
-            ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.63/Autora-v2.6.63.apk"
-            )
-        )
-        assertTrue(
-            ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut-smartkey/autora/releases/download/v2.6.63/Autora-v2.6.63.apk"
             )
         )
         assertFalse(
@@ -37,7 +32,7 @@ class ApkUpdateInstallerTest {
         )
         assertFalse(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "http://github.com/codersgabut/Bikora-Releases/releases/download/v3.3.14-release/Bikora-v3.3.14-release.apk"
+                "http://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.64/Autora-v2.6.64.apk"
             )
         )
         assertFalse(
@@ -47,12 +42,12 @@ class ApkUpdateInstallerTest {
         )
         assertFalse(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut/Bikora-Releases/releases/download/v3.3.14-release/firmware.bin"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.64/firmware.bin"
             )
         )
         assertFalse(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
-                "https://github.com/codersgabut/Bikora-Releases/releases/download/../../evil.apk"
+                "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/../../evil.apk"
             )
         )
     }
