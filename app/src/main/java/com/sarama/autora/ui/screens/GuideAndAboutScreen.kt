@@ -810,10 +810,10 @@ fun GuideAndAboutScreen(
                                             if (latestRelease != null) {
                                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                                                 val fwStatusTitle = when {
-                                                    connectedVariant == null -> "Perangkat Kendaraan (Belum Terhubung)"
-                                                    isFwUpToDate -> "Perangkat Sudah Versi Terbaru ($targetFwLabel)"
-                                                    fwAssetForConnected != null -> "Pembaruan Perangkat Tersedia ($targetFwLabel)"
-                                                    else -> "Pembaruan Belum Tersedia untuk ${connectedVariant.productSeries}"
+                                                    connectedVariant == null -> "Firmware Perangkat (Belum Terhubung)"
+                                                    isFwUpToDate -> "Firmware Perangkat Sudah Terbaru ($targetFwLabel)"
+                                                    fwAssetForConnected != null -> "Pembaruan Firmware Tersedia ($targetFwLabel)"
+                                                    else -> "Pembaruan Firmware Belum Tersedia untuk ${connectedVariant.productSeries}"
                                                 }
                                                 val fwStatusColor = when {
                                                     connectedVariant == null -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -829,10 +829,10 @@ fun GuideAndAboutScreen(
                                                 )
                                                 Text(
                                                     text = when {
-                                                        connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan pembaruan khusus seri perangkat Anda secara otomatis."
-                                                        isFwUpToDate -> "Perangkat ${connectedVariant.displayLabel} sudah menggunakan versi terbaru ($targetFwLabel)."
-                                                        fwAssetForConnected != null -> "Siap diperbarui untuk ${connectedVariant.displayLabel}."
-                                                        else -> "Rilis ${latestRelease.tagName} belum menyertakan pembaruan untuk seri perangkat ini."
+                                                        connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan firmware khusus seri perangkat Anda secara otomatis."
+                                                        isFwUpToDate -> "Firmware ${connectedVariant.displayLabel} sudah menggunakan versi terbaru ($targetFwLabel)."
+                                                        fwAssetForConnected != null -> "Firmware $targetFwLabel siap diperbarui untuk ${connectedVariant.displayLabel}."
+                                                        else -> "Rilis ${latestRelease.tagName} belum menyertakan berkas firmware untuk seri perangkat ini."
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurface
@@ -847,7 +847,7 @@ fun GuideAndAboutScreen(
                                                             .testTag("btn_update_firmware_unified")
                                                     ) {
                                                         Text(
-                                                            text = "Perbarui Perangkat ($targetFwLabel)",
+                                                            text = "Perbarui Firmware ($targetFwLabel)",
                                                             style = MaterialTheme.typography.labelMedium
                                                         )
                                                     }

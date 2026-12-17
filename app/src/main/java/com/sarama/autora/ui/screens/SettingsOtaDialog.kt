@@ -639,7 +639,7 @@ internal fun OtaFirmwareDialog(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Pembaruan Resmi Otomatis",
+                                        text = "Pembaruan Firmware Resmi",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -673,7 +673,7 @@ internal fun OtaFirmwareDialog(
                                                         if (res is com.sarama.autora.network.ReleaseCheckResult.Error || release == null) {
                                                             onlineRelease = null
                                                             onlineStatusNote = (res as? com.sarama.autora.network.ReleaseCheckResult.Error)?.message
-                                                                ?: "Gagal memeriksa pembaruan."
+                                                                ?: "Gagal memeriksa pembaruan firmware."
                                                             onlineStatusIsError = true
                                                         } else {
                                                             val targetFwVer = release.firmwareVersionFor(connectedVariant)
@@ -685,19 +685,19 @@ internal fun OtaFirmwareDialog(
                                                                 if (asset != null) {
                                                                     onlineRelease = release
                                                                     onlineStatusNote = if (effectiveVer != null) {
-                                                                        "Tersedia pembaruan v$effectiveVer → $targetFwTag."
+                                                                        "Tersedia firmware baru v$effectiveVer → $targetFwTag."
                                                                     } else {
-                                                                        "Tersedia pembaruan $targetFwTag."
+                                                                        "Tersedia firmware baru $targetFwTag."
                                                                     }
                                                                     onlineStatusIsError = false
                                                                 } else {
                                                                     onlineRelease = null
-                                                                    onlineStatusNote = "Rilis ${release.tagName} belum menyertakan berkas untuk ${connectedVariant.displayLabel}."
+                                                                    onlineStatusNote = "Rilis ${release.tagName} belum menyertakan berkas firmware untuk ${connectedVariant.displayLabel}."
                                                                     onlineStatusIsError = true
                                                                 }
                                                             } else {
                                                                 onlineRelease = null
-                                                                onlineStatusNote = "Sudah menggunakan versi terbaru ($targetFwTag)."
+                                                                onlineStatusNote = "Firmware perangkat sudah versi terbaru ($targetFwTag)."
                                                                 onlineStatusIsError = false
                                                             }
                                                         }
@@ -714,7 +714,7 @@ internal fun OtaFirmwareDialog(
                                                 .testTag("btn_check_online_ota_bin")
                                         ) {
                                             Text(
-                                                text = if (isCheckingOnline) "Memeriksa rilis..." else "Periksa Pembaruan",
+                                                text = if (isCheckingOnline) "Memeriksa firmware..." else "Periksa Pembaruan Firmware",
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -723,6 +723,9 @@ internal fun OtaFirmwareDialog(
                                         val matchedAsset = onlineRelease?.firmwareFor(connectedVariant)
                                         if (matchedAsset != null) {
                                             val (assetName, assetUrl) = matchedAsset
+                                            val targetFwLabel = onlineRelease?.firmwareVersionFor(connectedVariant)
+                                                ?.let { "v$it" }
+                                                ?: onlineRelease?.tagName.orEmpty()
                                             FilledTonalButton(
                                                 onClick = {
                                                     isDownloadingOnline = true
@@ -738,11 +741,11 @@ internal fun OtaFirmwareDialog(
                                                             dl.onSuccess { bytes ->
                                                                 applyValidatedFirmware(assetName, bytes)
                                                                 if (localReadError == null) {
-                                                                    onlineStatusNote = "Unduhan selesai dan terverifikasi."
+                                                                    onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi."
                                                                     onlineStatusIsError = false
                                                                 }
                                                             }.onFailure { err ->
-                                                                onlineStatusNote = err.message ?: "Gagal mengunduh berkas pembaruan."
+                                                                onlineStatusNote = err.message ?: "Gagal mengunduh berkas firmware."
                                                                 onlineStatusIsError = true
                                                             }
                                                         } finally {
@@ -759,9 +762,9 @@ internal fun OtaFirmwareDialog(
                                             ) {
                                                 Text(
                                                     text = if (isDownloadingOnline) {
-                                                        "Mengunduh ${(downloadProgress * 100).toInt()}%..."
+                                                        "Mengunduh Firmware $targetFwLabel (${(downloadProgress * 100).toInt()}%)..."
                                                     } else {
-                                                        "Unduh ${onlineRelease?.tagName.orEmpty()}"
+                                                        "Unduh Firmware $targetFwLabel"
                                                     },
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
