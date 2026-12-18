@@ -171,6 +171,7 @@ fun GuideAndAboutScreen(
             settings = uiState?.settings,
             title = "Verifikasi Pembaruan Perangkat",
             subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
+            requireFallbackWhenNoCredential = true,
             onAuthorized = {
                 onResetOtaState()
                 showOtaDialog = true

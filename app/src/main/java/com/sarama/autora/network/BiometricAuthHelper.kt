@@ -365,7 +365,7 @@ object BiometricAuthHelper {
             hasPinOrPattern -> {
                 onFallbackToAppLockDialog()
             }
-            hasAppLock && canUseDeviceBiometric -> {
+            (hasAppLock || requireFallbackWhenNoCredential) && canUseDeviceBiometric -> {
                 authenticateWithDeviceCredential(
                     context = context,
                     title = title,

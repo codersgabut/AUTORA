@@ -30,11 +30,9 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.OfflineBolt
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Shield
 import android.widget.Toast
@@ -121,6 +119,11 @@ private enum class ProtectedSettingsAction(
         featureName = "Pendaftaran Remote Fisik",
         promptSubtitle = "Konfirmasi pemilik sebelum mengubah data remote fisik",
         actionButtonLabel = "Lanjutkan"
+    ),
+    STARTER_CALIBRATION(
+        featureName = "Setelan Starter & Pompa",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengubah durasi starter & jeda pompa",
+        actionButtonLabel = "Verifikasi & Buka"
     ),
     OTA_UPDATE(
         featureName = "Pembaruan Perangkat",
@@ -295,6 +298,10 @@ fun SettingsHubScreen(
     fun openProtectedAction(action: ProtectedSettingsAction) {
         when (action) {
             ProtectedSettingsAction.RF_PAIRING -> showRfPairingDialog = true
+            ProtectedSettingsAction.STARTER_CALIBRATION -> {
+                onClearStarterCalibrationStatus()
+                showStarterCalDialog = true
+            }
             ProtectedSettingsAction.OTA_UPDATE -> {
                 onResetOtaState()
                 showOtaDialog = true
@@ -479,8 +486,7 @@ fun SettingsHubScreen(
                                 badgeColor = if (uiState.isModuleConnected) onlineTint else MaterialTheme.colorScheme.onSurfaceVariant,
                                 testTag = "tile_starter_calibration",
                                 onClick = {
-                                    onClearStarterCalibrationStatus()
-                                    showStarterCalDialog = true
+                                    requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
                                 }
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

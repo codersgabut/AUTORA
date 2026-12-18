@@ -2,7 +2,6 @@ package com.sarama.autora
 
 import com.sarama.autora.data.AppSettings
 import com.sarama.autora.data.LocalCryptoHelper
-import com.sarama.autora.data.MotorAction
 import com.sarama.autora.network.EspHandshakeParser
 import com.sarama.autora.network.LocalInterfaceCidr
 import com.sarama.autora.network.LocalIpScanner

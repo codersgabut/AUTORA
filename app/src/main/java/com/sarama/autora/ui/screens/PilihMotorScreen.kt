@@ -68,8 +68,6 @@ import com.sarama.autora.ui.components.SaramaPageHeader
 import com.sarama.autora.ui.components.SaramaSectionLabel
 import com.sarama.autora.ui.components.SaramaSurfaceCard
 import com.sarama.autora.ui.theme.JetBrainsMonoFamily
-import com.sarama.autora.ui.theme.StatusOnline
-import com.sarama.autora.ui.theme.StatusOnlineLight
 import com.sarama.autora.ui.theme.isCockpitDarkTheme
 import com.sarama.autora.viewmodel.WifiMotorUiState
 

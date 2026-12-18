@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -342,22 +341,10 @@ internal fun OwnerSecurityAuthGateDialog(
                     }
                 } else {
                     Text(
-                        text = "Perangkat ini belum mengaktifkan kunci biometrik, PIN, maupun pola aplikasi. Demi keamanan maksimal, buat kunci aplikasi terlebih dahulu di menu Keamanan.",
+                        text = "Untuk membuka atau mengubah $featureName, perangkat atau aplikasi wajib memiliki pengaman (PIN, Pola, Sidik Jari, atau Kunci Layar HP). Atur kunci terlebih dahulu agar tidak dapat diubah tanpa izin.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedButton(
-                        onClick = {
-                            onDismiss()
-                            onOpenPinSettings()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_rf_gate_setup_pin")
-                    ) {
-                        Text("Atur Kunci Aplikasi Sekarang")
-                    }
                 }
             }
         },
@@ -374,24 +361,17 @@ internal fun OwnerSecurityAuthGateDialog(
                         Text(if (isVerifying) "Memeriksa..." else actionButtonLabel)
                     }
                 }
-                !hasAnyCredential && biometricLockEnabled -> {
+                !hasAnyCredential -> {
                     Button(
-                        onClick = onOpenPinSettings,
+                        onClick = {
+                            onDismiss()
+                            onOpenPinSettings()
+                        },
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("btn_rf_gate_setup_pin")
                     ) {
-                        Text("Atur PIN / Pola")
-                    }
-                }
-                !hasAnyCredential -> {
-                    Button(
-                        onClick = onVerified,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_rf_gate_continue")
-                    ) {
-                        Text("Lanjut Buka")
+                        Text(if (biometricLockEnabled) "Atur PIN / Pola" else "Atur Kunci Aplikasi")
                     }
                 }
             }

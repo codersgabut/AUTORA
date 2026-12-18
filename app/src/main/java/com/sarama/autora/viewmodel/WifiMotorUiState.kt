@@ -2,7 +2,6 @@ package com.sarama.autora.viewmodel
 
 import androidx.compose.runtime.Immutable
 import com.sarama.autora.data.AppSettings
-import com.sarama.autora.data.MotorAction
 import com.sarama.autora.data.MotorEntity
 import com.sarama.autora.network.DiscoveredHost
 import com.sarama.autora.network.EspHandshakeConfig
