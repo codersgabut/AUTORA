@@ -69,6 +69,10 @@ enum class MotorAction(
     VIBRATION_LEVEL_LOW("Getar Rendah", "fitur/getar/level/1"),
     VIBRATION_LEVEL_NORMAL("Getar Normal", "fitur/getar/level/2"),
     VIBRATION_LEVEL_HIGH("Getar Tinggi", "fitur/getar/level/3"),
+    ANTI_BEGAL_KEY_OFF("Anti-Begal Kunci OFF", "fitur/anti_begal_kunci/0"),
+    ANTI_BEGAL_KEY_10S("Anti-Begal Kunci 10 dtk", "fitur/anti_begal_kunci/10"),
+    ANTI_BEGAL_KEY_15S("Anti-Begal Kunci 15 dtk", "fitur/anti_begal_kunci/15"),
+    ANTI_BEGAL_KEY_20S("Anti-Begal Kunci 20 dtk", "fitur/anti_begal_kunci/20"),
     VALET_ON("Mode Bengkel ON", "fitur/bengkel/on"),
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
     WARMUP_START("Pemanasan Mesin", "mesin/pemanasan"),
@@ -128,6 +132,10 @@ enum class MotorAction(
             this == SOUND ||
             this == VIBRATION_SENSOR_ON ||
             this == VIBRATION_SENSOR_OFF ||
+            this == ANTI_BEGAL_KEY_OFF ||
+            this == ANTI_BEGAL_KEY_10S ||
+            this == ANTI_BEGAL_KEY_15S ||
+            this == ANTI_BEGAL_KEY_20S ||
             this == VALET_ON ||
             this == VALET_OFF ||
             this == WARMUP_START ||

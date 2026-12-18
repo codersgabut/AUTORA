@@ -392,6 +392,103 @@ void updateTimersAndSafety(unsigned long now) {
     broadcastWsStatus();
   }
 
+  // Proteksi Anti-Begal Kunci Fisik & Auto-Lock Kunci Tertinggal (10 / 15 / 20 detik)
+  {
+    const bool bleAuthedNow = bleClientConnected && bleClientAuthed;
+    const bool ownerPhoneConnected = (WiFi.status() == WL_CONNECTED) || bleAuthedNow;
+    if (ownerPhoneConnected) {
+      rfUnlockedThisTrip = false;
+      emergencyPinTripActive = false;
+    }
+
+    const bool keyProtectionActive =
+      (antiBegalKeySec > 0) &&
+      kontakOn &&
+      physicalKeyOwnsKontak &&
+      !rfAuthorizedStart &&
+      !rfUnlockedThisTrip &&
+      !emergencyPinTripActive &&
+      !bengkelModeActive &&
+      !inSetupApMode &&
+      !otaUpdateAuthorized &&
+      !otaUploadSeen;
+
+    if (keyProtectionActive && !ownerPhoneConnected) {
+      if (keyAntiBegalStartedMs == 0) {
+        keyAntiBegalStartedMs = now;
+      }
+      const unsigned long timeoutMs = (unsigned long)antiBegalKeySec * 1000UL;
+      const unsigned long warnSpanMs = (timeoutMs >= 15000UL) ? 5000UL : 4000UL;
+      const unsigned long warnStartMs = (timeoutMs > warnSpanMs) ? (timeoutMs - warnSpanMs) : 0UL;
+      const unsigned long lostMs = elapsedSince(now, keyAntiBegalStartedMs);
+
+      if (lostMs >= timeoutMs) {
+        keyAntiBegalStartedMs = 0;
+        keyAntiBegalWarnActive = false;
+        keyAntiBegalWarnPulse = false;
+        keyOffAutoLockArmed = false;
+        failSafeTriggered = true;
+        applyModeAman(false);
+        flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak mereset immobilizer
+        // Aktifkan sirine/klakson alarm 10 dtk saat mesin diputus paksa (anti-begal)
+        alarmTriggered = true;
+        alarmTriggeredMs = now;
+        alarmLastBlinkMs = now;
+        alarmHornPulse = true;
+        setRelay(PIN_RELAY_BEEP, true);
+        SARAMA_LOG(F("[ANTI-BEGAL KUNCI] Sinyal HP terputus "));
+        SARAMA_LOG((unsigned int)antiBegalKeySec);
+        SARAMA_LOGLN(F(" dtk saat kunci fisik ON -> matikan mesin, kunci Mode Aman & bunyikan alarm!"));
+        if (!sleepModeActive) {
+          broadcastWsStatus();
+        }
+      } else if (lostMs >= warnStartMs) {
+        if (!keyAntiBegalWarnActive) {
+          keyAntiBegalWarnActive = true;
+          keyAntiBegalWarnLastMs = now;
+          keyAntiBegalWarnPulse = true;
+          if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+              !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
+            setRelay(PIN_RELAY_BEEP, true);
+          }
+        } else if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+                   !hotspotCountdownWarnActive && !bleAntiBegalWarnActive &&
+                   elapsedSince(now, keyAntiBegalWarnLastMs) >= HOTSPOT_LOSS_WARN_BLINK_MS) {
+          keyAntiBegalWarnLastMs = now;
+          keyAntiBegalWarnPulse = !keyAntiBegalWarnPulse;
+          setRelay(PIN_RELAY_BEEP, keyAntiBegalWarnPulse);
+        }
+      }
+    } else {
+      keyAntiBegalStartedMs = 0;
+      if (keyAntiBegalWarnActive) {
+        keyAntiBegalWarnActive = false;
+        keyAntiBegalWarnPulse = false;
+        if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+            !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
+          setRelay(PIN_RELAY_BEEP, false);
+        }
+      }
+    }
+
+    // Auto-Lock saat kunci fisik baru diputar OFF tanpa koneksi HP (mencegah kunci tertinggal / selesai perjalanan darurat PIN)
+    if (keyOffAutoLockArmed) {
+      if ((!keyOffAutoLockForce && antiBegalKeySec == 0) || cfg.modeAman || kontakOn || bengkelModeActive ||
+          ownerPhoneConnected || inSetupApMode || otaUpdateAuthorized || otaUploadSeen) {
+        keyOffAutoLockArmed = false;
+        keyOffAutoLockForce = false;
+        keyOffAutoLockAtMs = 0;
+      } else if (elapsedSince(now, keyOffAutoLockAtMs) >= 10000UL) {
+        keyOffAutoLockArmed = false;
+        keyOffAutoLockForce = false;
+        keyOffAutoLockAtMs = 0;
+        applyModeAman(true);
+        flushConfigNow();
+        SARAMA_LOGLN(F("[AUTO-LOCK KUNCI] Kunci fisik OFF tanpa koneksi HP >= 10 dtk -> otomatis kunci Mode Aman!"));
+      }
+    }
+  }
+
   updateBeepTimer(now);
 }
 
@@ -480,26 +577,33 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         if (kontakOn) {
           actionKontakOff();
         }
+        if ((antiBegalKeySec > 0 || emergencyPinTripActive) && !cfg.modeAman && !bengkelModeActive) {
+          keyOffAutoLockArmed = true;
+          keyOffAutoLockForce = emergencyPinTripActive;
+          keyOffAutoLockAtMs = now;
+        }
+        emergencyPinTripActive = false;
       }
     }
   }
 
   // 2. Tombol Starter Fisik A0 (Diam >900, Ditekan <350)
   //    - Di Mode Normal: 100% murni standar pabrik (hanya memutar starter saat kontak ON; tidak ada 3x klik).
-  //    - Di Mode Aman: Fitur SmartKey 3x Cepat Terproteksi (Nyalakan Kontak & Matikan Motor).
+  //    - Di Mode Aman: Fitur SmartKey 3x Cepat Terproteksi & PIN Darurat 4 Digit (tahan 4 detik).
   bool rfHoldInProgress = (rfStartStopLastPacketMs != 0 && !rfStartStopHoldFired) ||
                           (rfLockLastPacketMs != 0 && !rfLockHoldSleepFired) ||
                           (rfUnlockLastPacketMs != 0 && !rfUnlockHoldWakeFired);
 
-  // Izinkan polling A0 saat Kontak ON meskipun WiFi dalam Mode Hemat (agar starter fisik standar pabrik tetap jalan setelah kunci D2 ON / RF unlock)
+  // Izinkan polling A0 saat Kontak ON, Mode Aman, atau PIN Darurat aktif (termasuk saat Mode Hemat Daya agar pemilik tetap bisa membuka darurat)
   bool needPollA0 = (!rfHoldInProgress || physicalStarterOwnsCrank) &&
-                    (kontakOn || (!sleepModeActive && (cfg.modeAman || smartKeyStarterActive)));
+                    (kontakOn || ((!sleepModeActive || emergencyPinEnabled) && (cfg.modeAman || smartKeyStarterActive)));
 
+  unsigned long starterPollIntervalMs = (sleepModeActive && !kontakOn && !emergPinEntryActive) ? 120UL : PHYSICAL_STARTER_POLL_MS;
   if (!needPollA0) {
     physicalStarterLastRaw = false;
     physicalStarterStable = false;
     starterClickCount = 0;
-  } else if (elapsedSince(now, lastStarterA0PollMs) >= PHYSICAL_STARTER_POLL_MS) {
+  } else if (elapsedSince(now, lastStarterA0PollMs) >= starterPollIntervalMs) {
     lastStarterA0PollMs = now;
     int rawA0 = analogRead(PIN_STARTER_FISIK);
     bool rawPressed = physicalStarterLastRaw ? (rawA0 < starterA0ReleaseThreshold)
@@ -516,9 +620,19 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         // === TOMBOL BARU SAJA DITEKAN (PRESS EVENT) ===
         starterLastPressMs = now;
 
+        // --- MODE INPUT PIN DARURAT (4 DIGIT VIA TOMBOL STARTER) ---
+        if (emergPinEntryActive) {
+          if (!emergPinWaitEnterRelease) {
+            if (emergPinCurrentClicks < 9) {
+              emergPinCurrentClicks++;
+            }
+            emergPinLastActivityMs = now;
+            emergPinLastReleaseMs = 0;
+          }
+        }
         // --- MODE NORMAL (MURNI STANDAR PABRIK) ---
         // Jika sedang di Mode Normal dan bukan sesi SmartKey: tombol starter murni untuk memutar dinamo starter 1x
-        if (!cfg.modeAman && !smartKeyStarterActive) {
+        else if (!cfg.modeAman && !smartKeyStarterActive) {
           if (kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
             starterPreDelayActive = false;
@@ -586,6 +700,16 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         // === TOMBOL DILEPAS (RELEASE EVENT) ===
         starterLastReleaseMs = now;
 
+        if (emergPinEntryActive) {
+          if (emergPinWaitEnterRelease) {
+            emergPinWaitEnterRelease = false;
+            emergPinLastActivityMs = now;
+          } else if (emergPinCurrentClicks > 0) {
+            emergPinLastReleaseMs = now;
+            emergPinLastActivityMs = now;
+          }
+        }
+
         // Jika tombol dilepas saat starter dinamo sedang memutar
         if (physicalStarterOwnsCrank) {
           stopStarterOutputKeepKontak();
@@ -593,6 +717,87 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             broadcastWsStatus();
           }
         }
+      }
+    }
+
+    // --- PIN DARURAT TOMBOL STARTER: Tahan 4 detik saat Mode Aman & Kontak OFF ---
+    if (emergencyPinEnabled && cfg.modeAman && !kontakOn && !emergPinEntryActive &&
+        physicalStarterStable && starterLastPressMs > 0 &&
+        elapsedSince(now, starterLastPressMs) >= 4000UL) {
+      starterClickCount = 0;
+      if (emergPinLockedUntilMs != 0 && (long)(now - emergPinLockedUntilMs) < 0) {
+        starterLastPressMs = now;
+        forceFastBeepCount(4, 60UL, 60UL);
+        SARAMA_LOGLN(F("[PIN_DARURAT] Terkunci sementara 5 menit karena salah 3x."));
+      } else {
+        if (emergPinLockedUntilMs != 0) {
+          emergPinLockedUntilMs = 0;
+          emergPinFailCount = 0;
+        }
+        emergPinEntryActive = true;
+        emergPinWaitEnterRelease = true;
+        emergPinDigitIdx = 0;
+        emergPinCurrentClicks = 0;
+        emergPinLastActivityMs = now;
+        emergPinLastReleaseMs = 0;
+        forceLongBeepCount(1); // 1x beep panjang tanda siap input digit 1
+        SARAMA_LOGLN(F("[PIN_DARURAT] Mode input PIN aktif (4 digit 1..5)."));
+      }
+    }
+
+    // Evaluasi jeda antar-digit PIN (1,4 dtk setelah klik dilepas) & timeout sesi (25 dtk)
+    if (emergPinEntryActive) {
+      if (!cfg.modeAman || kontakOn || !emergencyPinEnabled) {
+        emergPinEntryActive = false;
+        emergPinWaitEnterRelease = false;
+        emergPinDigitIdx = 0;
+        emergPinCurrentClicks = 0;
+      } else if (!emergPinWaitEnterRelease && !physicalStarterStable &&
+                 emergPinCurrentClicks > 0 && emergPinLastReleaseMs > 0 &&
+                 elapsedSince(now, emergPinLastReleaseMs) >= 1400UL) {
+        emergPinEntered[emergPinDigitIdx] = emergPinCurrentClicks;
+        emergPinDigitIdx++;
+        emergPinCurrentClicks = 0;
+        emergPinLastReleaseMs = 0;
+        emergPinLastActivityMs = now;
+
+        if (emergPinDigitIdx < 4) {
+          forceBeepCount(1); // Konfirmasi digit diterima
+        } else {
+          emergPinEntryActive = false;
+          emergPinWaitEnterRelease = false;
+          emergPinDigitIdx = 0;
+          uint8_t diff = 0;
+          for (uint8_t i = 0; i < 4; i++) {
+            diff |= (uint8_t)(emergPinEntered[i] ^ emergencyPin[i]);
+          }
+          if (diff == 0) {
+            emergPinFailCount = 0;
+            emergPinLockedUntilMs = 0;
+            emergencyPinTripActive = true;
+            failSafeTriggered = true;
+            actionModeNormal();
+            forceBeepCount(2); // 2x beep konfirmasi PIN benar (termasuk saat Mode Senyap)
+            SARAMA_LOGLN(F("[PIN_DARURAT] PIN BENAR -> Mode Normal darurat aktif untuk 1 perjalanan!"));
+          } else {
+            emergPinFailCount++;
+            if (emergPinFailCount >= 3) {
+              emergPinLockedUntilMs = now + 300000UL; // Lockout 5 menit
+              forceFastBeepCount(5, 60UL, 60UL);
+              SARAMA_LOGLN(F("[PIN_DARURAT] Salah 3x -> terkunci sementara 5 menit!"));
+            } else {
+              forceFastBeepCount(3, 60UL, 60UL);
+              SARAMA_LOGLN(F("[PIN_DARURAT] PIN salah!"));
+            }
+          }
+        }
+      } else if (elapsedSince(now, emergPinLastActivityMs) >= 25000UL) {
+        emergPinEntryActive = false;
+        emergPinWaitEnterRelease = false;
+        emergPinDigitIdx = 0;
+        emergPinCurrentClicks = 0;
+        forceFastBeepCount(2, 60UL, 60UL);
+        SARAMA_LOGLN(F("[PIN_DARURAT] Timeout input PIN dibatalkan."));
       }
     }
 
@@ -692,7 +897,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     if (elapsedSince(now, alarmTriggeredMs) >= MODE_AMAN_ALARM_MS) {
       alarmTriggered = false;
       alarmHornPulse = false;
-      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive) {
+      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       if (!sleepModeActive) {
@@ -733,7 +938,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   }
   vibPrevAlarmTriggered = alarmTriggered;
 
-  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || jokActive;
+  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || keyAntiBegalWarnActive || jokActive;
   if (audioOrRelayBusy) {
     vibLastAudioActiveMs = now;
   } else if (vibLastAudioActiveMs != 0 && elapsedSince(now, vibLastAudioActiveMs) >= VIBRATION_POST_QUIET_MS) {

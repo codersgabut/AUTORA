@@ -60,7 +60,7 @@ inline void stopFinderSequenceCompletely() {
     beepRemaining = 0;
     beepIsHigh = false;
     activeBeepOnMs = BEEP_ON_MS;
-    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
       setRelay(PIN_RELAY_BEEP, false);
     }
   }
@@ -99,6 +99,18 @@ void allRelaysOffSafe() {
   hotspotCountdownWarnActive = false;
   hotspotWarnPulse           = false;
   bleAntiBegalWarnActive     = false;
+  keyAntiBegalWarnActive     = false;
+  keyAntiBegalWarnPulse      = false;
+  keyAntiBegalStartedMs      = 0;
+  keyOffAutoLockArmed        = false;
+  keyOffAutoLockForce        = false;
+  keyOffAutoLockAtMs         = 0;
+  rfUnlockedThisTrip         = false;
+  emergencyPinTripActive     = false;
+  emergPinEntryActive        = false;
+  emergPinWaitEnterRelease   = false;
+  emergPinDigitIdx           = 0;
+  emergPinCurrentClicks      = 0;
   jokActive                  = false;
   dsPhase                    = DS_IDLE;
 }
@@ -212,11 +224,11 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
 }
 
 void flushConfigNow() {
-  if (!eepromDirty && !vibSensitivityDirty) return;
+  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
   bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
-  if (!cfgChanged && !vibSensitivityDirty) {
+  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) {
     eepromDirty = false;
     return;
   }
@@ -229,6 +241,19 @@ void flushConfigNow() {
     EEPROM.write(EEPROM_EXT_VIB_ADDR, EEPROM_EXT_VIB_MAGIC);
     EEPROM.write(EEPROM_EXT_VIB_ADDR + 1, vibSensitivityLevel);
     vibSensitivityDirty = false;
+  }
+  if (antiBegalKeyDirty) {
+    EEPROM.write(EEPROM_EXT_ANTIBEGAL_ADDR, EEPROM_EXT_ANTIBEGAL_MAGIC);
+    EEPROM.write(EEPROM_EXT_ANTIBEGAL_ADDR + 1, antiBegalKeySec);
+    antiBegalKeyDirty = false;
+  }
+  if (emergencyPinDirty) {
+    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR, EEPROM_EXT_EMERG_PIN_MAGIC);
+    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 1, emergencyPinEnabled ? 1 : 0);
+    for (uint8_t i = 0; i < 4; i++) {
+      EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, emergencyPin[i]);
+    }
+    emergencyPinDirty = false;
   }
   EEPROM.commit();
   eepromDirty = false;
@@ -369,6 +394,36 @@ void loadConfig() {
     vibSensitivityLevel = 2;
   }
   vibSensitivityDirty = false;
+
+  uint8_t extAbMagic = EEPROM.read(EEPROM_EXT_ANTIBEGAL_ADDR);
+  uint8_t extAbVal   = EEPROM.read(EEPROM_EXT_ANTIBEGAL_ADDR + 1);
+  if (extAbMagic == EEPROM_EXT_ANTIBEGAL_MAGIC && (extAbVal == 0 || extAbVal == 10 || extAbVal == 15 || extAbVal == 20)) {
+    antiBegalKeySec = extAbVal;
+  } else {
+    antiBegalKeySec = 0;
+  }
+  antiBegalKeyDirty = false;
+
+  uint8_t extPinMagic = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR);
+  uint8_t extPinEn    = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 1);
+  bool pinValid = (extPinMagic == EEPROM_EXT_EMERG_PIN_MAGIC) && (extPinEn == 1);
+  if (pinValid) {
+    for (uint8_t i = 0; i < 4; i++) {
+      uint8_t d = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i);
+      if (d < 1 || d > 5) {
+        pinValid = false;
+        break;
+      }
+      emergencyPin[i] = d;
+    }
+  }
+  if (pinValid) {
+    emergencyPinEnabled = true;
+  } else {
+    emergencyPinEnabled = false;
+    memset(emergencyPin, 0, sizeof(emergencyPin));
+  }
+  emergencyPinDirty = false;
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel
@@ -474,7 +529,7 @@ void updateBeepTimer(unsigned long now) {
       activeBeepOnMs = BEEP_ON_MS;
       activeBeepGapMs = BEEP_GAP_MS;
     }
-    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
       // Failsafe keras: pastikan pin buzzer selalu OFF saat idle agar mustahil nyangkut bunyi panjang
       setRelay(PIN_RELAY_BEEP, false);
     }

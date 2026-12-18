@@ -1299,6 +1299,12 @@ class WifiMotorRepository(
     suspend fun updateVibrationSensitivityLevel(level: Int) =
         settingsStore.updateVibrationSensitivityLevel(level)
 
+    suspend fun updateAntiBegalKeySec(sec: Int) =
+        settingsStore.updateAntiBegalKeySec(sec)
+
+    suspend fun updateEmergencyPinSet(enabled: Boolean) =
+        settingsStore.updateEmergencyPinSet(enabled)
+
     suspend fun appendSecurityEvent(vehicleLabel: String, title: String, severity: String = "INFO") =
         settingsStore.appendSecurityEvent(vehicleLabel, title, severity)
 

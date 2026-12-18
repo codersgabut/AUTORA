@@ -59,6 +59,21 @@ uint8_t      vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Ti
 bool         vibSensitivityDirty = false;
 void         actionSetGetarLevel(uint8_t level);
 
+static const int     EEPROM_EXT_ANTIBEGAL_ADDR  = 404;
+static const uint8_t EEPROM_EXT_ANTIBEGAL_MAGIC = 0xA6;
+uint8_t      antiBegalKeySec     = 0; // 0=Mati, 10=Cepat (10 dtk), 15=Ideal (15 dtk), 20=Toleran (20 dtk)
+bool         antiBegalKeyDirty   = false;
+uint8_t      sanitizeAntiBegalKeySec(int sec);
+void         actionSetAntiBegalKeySec(uint8_t sec);
+
+static const int     EEPROM_EXT_EMERG_PIN_ADDR  = 408;
+static const uint8_t EEPROM_EXT_EMERG_PIN_MAGIC = 0xA7;
+bool         emergencyPinEnabled = false; // Default OFF sampai pemilik mengatur PIN 4 digit (1..5) di Aplikasi
+uint8_t      emergencyPin[4]     = { 0, 0, 0, 0 };
+bool         emergencyPinDirty   = false;
+bool         actionSetEmergencyPin(const char* digits4);
+void         actionDisableEmergencyPin();
+
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;
 bool engineStartedInCycle       = false;
@@ -83,6 +98,12 @@ bool fastReconnectTried         = false;
 uint8_t wifiReconnectFailStreak = 0;
 bool hotspotCountdownWarnActive = false;
 bool hotspotWarnPulse           = false;
+bool keyAntiBegalWarnActive     = false;
+bool keyAntiBegalWarnPulse      = false;
+bool keyOffAutoLockArmed        = false;
+bool keyOffAutoLockForce        = false;
+bool rfUnlockedThisTrip         = false;
+bool emergencyPinTripActive     = false;
 bool failSafeTriggered          = false;
 bool wsServerRunning            = false;
 bool mdnsRunning                = false;
@@ -111,6 +132,9 @@ bool          alarmHornPulse          = false;
 unsigned long eepromDirtySinceMs      = 0;
 unsigned long lastTelemetryPushMs     = 0;
 unsigned long hotspotWarnLastBlinkMs  = 0;
+unsigned long keyAntiBegalStartedMs   = 0;
+unsigned long keyAntiBegalWarnLastMs  = 0;
+unsigned long keyOffAutoLockAtMs      = 0;
 unsigned long otaRebootAtMs           = 0;
 unsigned long otaRebootDeadlineMs     = 0;
 unsigned long otaBeepFinishedAtMs     = 0;
@@ -177,6 +201,17 @@ unsigned long starterLastPressMs       = 0;
 unsigned long starterLastReleaseMs     = 0;
 unsigned long kontakTurnedOnAtMs       = 0;
 bool          smartKeyStarterActive    = false;
+
+// --- PIN Darurat 4 Digit via Tombol Starter (Tahan 4 dtk saat Mode Aman & Kontak OFF) ---
+bool          emergPinEntryActive      = false;
+bool          emergPinWaitEnterRelease = false;
+uint8_t       emergPinDigitIdx         = 0;
+uint8_t       emergPinCurrentClicks    = 0;
+uint8_t       emergPinEntered[4]       = { 0, 0, 0, 0 };
+uint8_t       emergPinFailCount        = 0;
+unsigned long emergPinLastActivityMs   = 0;
+unsigned long emergPinLastReleaseMs    = 0;
+unsigned long emergPinLockedUntilMs    = 0;
 
 // --- Diagnostik Live Sensor Getar D0 (GPIO16) ---
 bool          vibDiagCanMonitor        = false;

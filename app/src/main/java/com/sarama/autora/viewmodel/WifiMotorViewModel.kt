@@ -15,6 +15,7 @@ import com.sarama.autora.data.WifiMotorRepository
 import com.sarama.autora.network.DynamicFeatureItem
 import com.sarama.autora.network.EspHandshakeConfig
 import com.sarama.autora.network.EspHandshakeParser
+import com.sarama.autora.network.MotorCommandResult
 import com.sarama.autora.network.NetworkValidator
 import com.sarama.autora.service.DiscoveryPhase
 import com.sarama.autora.service.MotorDiscoveryService
@@ -193,6 +194,8 @@ class WifiMotorViewModel(
             ignitionOn = local.ignitionOn,
             physicalKeyOn = local.isModuleConnected && local.physicalKeyOn,
             vibrationSensitivityLevel = local.vibrationSensitivityLevel ?: settings.vibrationSensitivityLevel,
+            antiBegalKeySec = local.antiBegalKeySec ?: settings.antiBegalKeySec,
+            emergencyPinSet = local.emergencyPinSet ?: settings.emergencyPinSet,
             lockModeAman = local.lockModeAman,
             hasExtendedRemote = local.hasExtendedRemote,
             remoteFisikOn = local.remoteFisikOn,
@@ -774,6 +777,56 @@ class WifiMotorViewModel(
             else -> MotorAction.VIBRATION_LEVEL_NORMAL
         }
         executeAction(action)
+    }
+
+    fun setAntiBegalKeySec(sec: Int) {
+        val safeSec = com.sarama.autora.data.SettingsDataStore.normalizeAntiBegalKeySec(sec)
+        transientState.update { it.copy(antiBegalKeySec = safeSec) }
+        viewModelScope.launch {
+            repository.updateAntiBegalKeySec(safeSec)
+        }
+        val action = when (safeSec) {
+            10 -> MotorAction.ANTI_BEGAL_KEY_10S
+            15 -> MotorAction.ANTI_BEGAL_KEY_15S
+            20 -> MotorAction.ANTI_BEGAL_KEY_20S
+            else -> MotorAction.ANTI_BEGAL_KEY_OFF
+        }
+        executeAction(action)
+    }
+
+    fun setEmergencyPin(pin4: String) {
+        val clean = pin4.trim()
+        if (clean.length != 4 || !clean.all { it in '1'..'5' }) {
+            emitCommandFeedback("PIN darurat harus 4 digit angka 1 sampai 5.", isError = true)
+            return
+        }
+        viewModelScope.launch {
+            when (val res = repository.sendRawCommand("fitur/pin_darurat/set/$clean")) {
+                is MotorCommandResult.Success -> {
+                    transientState.update { it.copy(emergencyPinSet = true) }
+                    repository.updateEmergencyPinSet(true)
+                    emitCommandFeedback("PIN Darurat 4 digit tersimpan aman di modul motor.", isError = false)
+                }
+                is MotorCommandResult.Failure -> {
+                    emitCommandFeedback("Gagal menyimpan PIN Darurat: ${res.message}", isError = true)
+                }
+            }
+        }
+    }
+
+    fun disableEmergencyPin() {
+        viewModelScope.launch {
+            when (val res = repository.sendRawCommand("fitur/pin_darurat/off")) {
+                is MotorCommandResult.Success -> {
+                    transientState.update { it.copy(emergencyPinSet = false) }
+                    repository.updateEmergencyPinSet(false)
+                    emitCommandFeedback("PIN Darurat dinonaktifkan.", isError = false)
+                }
+                is MotorCommandResult.Failure -> {
+                    emitCommandFeedback("Gagal menonaktifkan PIN Darurat: ${res.message}", isError = true)
+                }
+            }
+        }
     }
 
     fun clearSecurityEventLog() {

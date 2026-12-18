@@ -865,6 +865,33 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
     sendStatusResponse();
     return true;
   }
+  else if (startsWithIgnoreCase(subCmd, "fitur/anti_begal_kunci/")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    int sec = subCmd.substring(23).toInt();
+    if (sec == 0 || sec == 10 || sec == 15 || sec == 20) {
+      actionSetAntiBegalKeySec((uint8_t)sec);
+    }
+    sendStatusResponse();
+    return true;
+  }
+  else if (startsWithIgnoreCase(subCmd, "fitur/pin_darurat/set/")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    String pinArg = subCmd.substring(22);
+    pinArg.trim();
+    if (pinArg.length() == 4 && actionSetEmergencyPin(pinArg.c_str())) {
+      sendStatusResponse();
+    } else {
+      server.sendHeader(F("Connection"), F("close"));
+      server.send(400, F("text/plain"), F("PIN darurat harus 4 digit angka 1-5."));
+    }
+    return true;
+  }
+  else if (subCmd.equalsIgnoreCase("fitur/pin_darurat/off")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    actionDisableEmergencyPin();
+    sendStatusResponse();
+    return true;
+  }
   else if (subCmd.equalsIgnoreCase("fitur/bengkel/on"))                          { handleBengkelOn(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/bengkel/off"))                         { handleBengkelOff(); return true; }
   else if (subCmd.equalsIgnoreCase("pencarian/bunyi"))                           { handleCariMotor(); return true; }

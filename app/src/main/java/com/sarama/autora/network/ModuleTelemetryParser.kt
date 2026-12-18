@@ -45,6 +45,9 @@ internal object ModuleTelemetryParser {
         val valetMode = jsonObj["bengkel"] as? Boolean
         val firmwareWarmup = (jsonObj["warmup"] as? Boolean) ?: (jsonObj["remote_start"] as? Boolean)
         val vibLevel = (jsonObj["vibLevel"] as? Number)?.toInt()?.takeIf { it in 1..3 }
+        val antiBegalKeySec = (jsonObj["antiBegalKeySec"] as? Number)?.toInt()
+            ?.takeIf { it == 0 || it == 10 || it == 15 || it == 20 }
+        val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
 
         return ParsedStatusPush(
@@ -74,6 +77,8 @@ internal object ModuleTelemetryParser {
                 valetModeOn = valetMode,
                 firmwareWarmupOn = firmwareWarmup,
                 vibrationSensitivityLevel = vibLevel,
+                antiBegalKeySec = antiBegalKeySec,
+                emergencyPinSet = emergencyPinSet,
                 physicalKeyOn = physicalKeyOn
             )
         )

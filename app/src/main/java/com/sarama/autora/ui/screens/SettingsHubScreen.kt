@@ -155,6 +155,9 @@ fun SettingsHubScreen(
     onToggleWalkAwayAlert: (Boolean) -> Unit,
     onToggleVibrationSensor: (Boolean) -> Unit = {},
     onSelectVibrationLevel: (Int) -> Unit = {},
+    onSelectAntiBegalKeySec: (Int) -> Unit = {},
+    onSetEmergencyPin: (String) -> Unit = {},
+    onDisableEmergencyPin: () -> Unit = {},
     onClearSecurityEventLog: () -> Unit = {},
     onUpdateServiceReminder: (Boolean, String, Long, Int) -> Unit = { _, _, _, _ -> },
     onToggleHaptic: (Boolean) -> Unit,
@@ -196,6 +199,7 @@ fun SettingsHubScreen(
     var pendingAuthAction by remember { mutableStateOf<ProtectedSettingsAction?>(null) }
     var showRfPairingDialog by remember { mutableStateOf(false) }
     var showStarterCalDialog by remember { mutableStateOf(false) }
+    var showEmergencyPinDialog by remember { mutableStateOf(false) }
     var categoryHistoryRaw by rememberSaveable { mutableStateOf(SettingsCategory.CONNECTION.name) }
     val categoryHistory = remember(categoryHistoryRaw) {
         categoryHistoryRaw.split(',')
@@ -826,6 +830,146 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 }
+                                if (!isCar) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "Anti-Begal Kunci Fisik & Kunci Tertinggal",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = when (uiState.antiBegalKeySec) {
+                                                10 -> "10 Detik (Cepat — Disarankan): mesin otomatis mati, terkunci & bunyi alarm sebelum begal jauh (±50–100m). Peringatan bunyi mulai detik ke-6. Kunci tertinggal juga terkunci otomatis."
+                                                15 -> "15 Detik (Ideal): seimbang antara cepat hentikan begal & toleransi kedip sinyal, peringatan mulai detik ke-10. Kunci tertinggal juga terkunci otomatis."
+                                                20 -> "20 Detik (Toleran): beri waktu lebih lega untuk menepi jika baterai HP habis tiba-tiba, peringatan mulai detik ke-15. Kunci tertinggal juga terkunci otomatis."
+                                                else -> "Nonaktif: kunci fisik tetap menyala walau sinyal HP putus (standar pabrik, cocok saat motor dipinjam keluarga)."
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        val antiBegalOptions = listOf(
+                                            0 to "Mati",
+                                            10 to "10 dtk",
+                                            15 to "15 dtk",
+                                            20 to "20 dtk"
+                                        )
+                                        SingleChoiceSegmentedButtonRow(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("anti_begal_key_selector")
+                                        ) {
+                                            antiBegalOptions.forEachIndexed { idx, (sec, label) ->
+                                                SegmentedButton(
+                                                    selected = uiState.antiBegalKeySec == sec,
+                                                    enabled = uiState.isModuleConnected,
+                                                    onClick = { onSelectAntiBegalKeySec(sec) },
+                                                    modifier = Modifier.testTag("anti_begal_key_opt_$sec"),
+                                                    shape = SegmentedButtonDefaults.itemShape(
+                                                        index = idx,
+                                                        count = antiBegalOptions.size
+                                                    ),
+                                                    label = {
+                                                        Text(
+                                                            text = label,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        if (uiState.antiBegalKeySec > 0) {
+                                            Text(
+                                                text = "Tips: aktifkan Mode Bengkel saat motor diservis atau dipinjam keluarga agar mesin tidak mati.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "PIN Darurat Tombol Starter",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (uiState.emergencyPinSet) {
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = if (uiState.emergencyPinSet) "Aktif" else "Belum diatur",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (uiState.emergencyPinSet) {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = if (uiState.emergencyPinSet) {
+                                                "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai & remote tidak dibawa, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
+                                            } else {
+                                                "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            FilledTonalButton(
+                                                onClick = { showEmergencyPinDialog = true },
+                                                enabled = uiState.isModuleConnected,
+                                                shape = SettingsBtnShape,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("emerg_pin_configure_button")
+                                            ) {
+                                                Text(
+                                                    text = if (uiState.emergencyPinSet) "Ubah PIN" else "Atur PIN",
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            if (uiState.emergencyPinSet) {
+                                                OutlinedButton(
+                                                    onClick = onDisableEmergencyPin,
+                                                    enabled = uiState.isModuleConnected,
+                                                    shape = SettingsBtnShape,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .testTag("emerg_pin_disable_button")
+                                                ) {
+                                                    Text(
+                                                        text = "Nonaktifkan",
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -1394,6 +1538,18 @@ fun SettingsHubScreen(
                     showStarterCalDialog = false
                 }
             }
+        )
+    }
+
+    if (showEmergencyPinDialog) {
+        EmergencyPinDialog(
+            isAlreadySet = uiState.emergencyPinSet,
+            isModuleConnected = uiState.isModuleConnected,
+            onConfirmPin = { pin4 ->
+                showEmergencyPinDialog = false
+                onSetEmergencyPin(pin4)
+            },
+            onDismiss = { showEmergencyPinDialog = false }
         )
     }
 }

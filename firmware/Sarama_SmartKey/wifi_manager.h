@@ -373,10 +373,10 @@ void updateWifiStation(unsigned long now) {
       hotspotCountdownWarnActive = true;
       hotspotWarnLastBlinkMs = now;
       hotspotWarnPulse = true;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, true);
       }
-    } else if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+    } else if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive &&
                (elapsedSince(now, hotspotWarnLastBlinkMs) >= HOTSPOT_LOSS_WARN_BLINK_MS)) {
       hotspotWarnLastBlinkMs = now;
       hotspotWarnPulse = !hotspotWarnPulse;
@@ -385,7 +385,7 @@ void updateWifiStation(unsigned long now) {
   } else if (hotspotCountdownWarnActive) {
     hotspotCountdownWarnActive = false;
     hotspotWarnPulse = false;
-    if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
+    if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive) {
       setRelay(PIN_RELAY_BEEP, false);
     }
   }
@@ -404,7 +404,7 @@ void updateWifiStation(unsigned long now) {
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn);

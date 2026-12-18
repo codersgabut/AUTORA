@@ -59,6 +59,8 @@ sealed interface WsModuleEvent {
         val valetModeOn: Boolean? = null,
         val firmwareWarmupOn: Boolean? = null,
         val vibrationSensitivityLevel: Int? = null,
+        val antiBegalKeySec: Int? = null,
+        val emergencyPinSet: Boolean? = null,
         val physicalKeyOn: Boolean? = null
     ) : WsModuleEvent
 

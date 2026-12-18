@@ -124,6 +124,8 @@ data class AppSettings(
     val dismissedAppUpdateTag: String = "",
     val dismissedFirmwareUpdateKey: String = "",
     val vibrationSensitivityLevel: Int = 2,
+    val antiBegalKeySec: Int = 0,
+    val emergencyPinSet: Boolean = false,
     val securityEventLog: List<SecurityEventEntry> = emptyList(),
     val motorServiceReminder: ServiceReminderInfo = ServiceReminderInfo.defaultMotor(),
     val carServiceReminder: ServiceReminderInfo = ServiceReminderInfo.defaultCar()
@@ -304,6 +306,8 @@ class SettingsDataStore(private val context: Context) {
         val DISMISSED_APP_UPDATE_TAG = stringPreferencesKey("dismissed_app_update_tag")
         val DISMISSED_FIRMWARE_UPDATE_KEY = stringPreferencesKey("dismissed_firmware_update_key")
         val VIBRATION_SENSITIVITY_LEVEL = intPreferencesKey("vibration_sensitivity_level")
+        val ANTI_BEGAL_KEY_SEC = intPreferencesKey("anti_begal_key_sec")
+        val EMERGENCY_PIN_SET = booleanPreferencesKey("emergency_pin_set")
         val SECURITY_EVENT_LOG = stringPreferencesKey("security_event_log")
         val MOTOR_SERVICE_REMINDER = stringPreferencesKey("motor_service_reminder")
         val CAR_SERVICE_REMINDER = stringPreferencesKey("car_service_reminder")
@@ -414,6 +418,8 @@ class SettingsDataStore(private val context: Context) {
             dismissedAppUpdateTag = prefs[Keys.DISMISSED_APP_UPDATE_TAG] ?: "",
             dismissedFirmwareUpdateKey = prefs[Keys.DISMISSED_FIRMWARE_UPDATE_KEY] ?: "",
             vibrationSensitivityLevel = (prefs[Keys.VIBRATION_SENSITIVITY_LEVEL] ?: 2).coerceIn(1, 3),
+            antiBegalKeySec = normalizeAntiBegalKeySec(prefs[Keys.ANTI_BEGAL_KEY_SEC] ?: 0),
+            emergencyPinSet = prefs[Keys.EMERGENCY_PIN_SET] ?: false,
             securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG]),
             motorServiceReminder = ServiceReminderInfo.fromStored(
                 prefs[Keys.MOTOR_SERVICE_REMINDER],
@@ -812,6 +818,27 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateVibrationSensitivityLevel(level: Int) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.VIBRATION_SENSITIVITY_LEVEL] = level.coerceIn(1, 3)
+        }
+    }
+
+    suspend fun updateAntiBegalKeySec(sec: Int) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.ANTI_BEGAL_KEY_SEC] = normalizeAntiBegalKeySec(sec)
+        }
+    }
+
+    suspend fun updateEmergencyPinSet(enabled: Boolean) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.EMERGENCY_PIN_SET] = enabled
+        }
+    }
+
+    companion object {
+        fun normalizeAntiBegalKeySec(sec: Int): Int = when {
+            sec <= 0 -> 0
+            sec <= 12 -> 10
+            sec <= 17 -> 15
+            else -> 20
         }
     }
 

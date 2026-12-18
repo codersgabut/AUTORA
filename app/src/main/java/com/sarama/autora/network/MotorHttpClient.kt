@@ -43,6 +43,8 @@ data class ModuleStatusBits(
     val ignTamperActive: Boolean = false,
     val batteryVolts: Float = 0f,
     val vibrationSensitivityLevel: Int = 2,
+    val antiBegalKeySec: Int = 0,
+    val emergencyPinSet: Boolean = false,
     val physicalKeyOn: Boolean = false
 )
 
@@ -1159,6 +1161,10 @@ class MotorHttpClient(
                             vibrationSensitivityLevel = ((map["vibLevel"] as? Number)?.toInt()
                                 ?: (map["vibLevel"] as? String)?.toIntOrNull()
                                 ?: 2).coerceIn(1, 3),
+                            antiBegalKeySec = ((map["antiBegalKeySec"] as? Number)?.toInt()
+                                ?: (map["antiBegalKeySec"] as? String)?.toIntOrNull()
+                                ?: 0),
+                            emergencyPinSet = optBool("emergPinSet", false),
                             physicalKeyOn = optBool("physicalKeyOn", false)
                         )
                     }

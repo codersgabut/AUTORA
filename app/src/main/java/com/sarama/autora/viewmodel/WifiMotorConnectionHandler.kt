@@ -262,6 +262,16 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             ) {
                 repository.updateVibrationSensitivityLevel(event.vibrationSensitivityLevel)
             }
+            if (event.antiBegalKeySec != null &&
+                event.antiBegalKeySec != currentSettings.antiBegalKeySec
+            ) {
+                repository.updateAntiBegalKeySec(event.antiBegalKeySec)
+            }
+            if (event.emergencyPinSet != null &&
+                event.emergencyPinSet != currentSettings.emergencyPinSet
+            ) {
+                repository.updateEmergencyPinSet(event.emergencyPinSet)
+            }
             val vehicleLogLabel = if (parsed?.vehicleType == "car" || currentSettings.vehicleMode == VehicleMode.CAR) {
                 "Autora - Mobil"
             } else {
@@ -301,6 +311,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
                     physicalKeyOn = event.physicalKeyOn ?: parsed?.physicalKeyOn ?: current.physicalKeyOn,
                     vibrationSensitivityLevel = event.vibrationSensitivityLevel ?: current.vibrationSensitivityLevel,
+                    antiBegalKeySec = event.antiBegalKeySec ?: current.antiBegalKeySec,
+                    emergencyPinSet = event.emergencyPinSet ?: current.emergencyPinSet,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {
                         event.batteryOvercharge == true -> {

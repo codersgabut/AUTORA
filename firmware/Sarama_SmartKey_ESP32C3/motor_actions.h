@@ -200,6 +200,18 @@ void applyModeAman(bool withBeep) {
   warmupEndAtMs = 0;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
+  keyAntiBegalStartedMs = 0;
+  keyAntiBegalWarnActive = false;
+  keyAntiBegalWarnPulse = false;
+  keyOffAutoLockArmed = false;
+  keyOffAutoLockForce = false;
+  keyOffAutoLockAtMs = 0;
+  rfUnlockedThisTrip = false;
+  emergencyPinTripActive = false;
+  emergPinEntryActive = false;
+  emergPinWaitEnterRelease = false;
+  emergPinDigitIdx = 0;
+  emergPinCurrentClicks = 0;
   starterOwnerWsClient = -1;
   if (cfg.modeAman && !kontakOn && dsPhase == DS_IDLE && !starterOn && !starterPreDelayActive && !alarmTriggered) {
     // Mode Aman sudah aktif dan motor sudah mati — perintah ke-2 diblokir
@@ -556,6 +568,73 @@ void actionSetGetarLevel(uint8_t level) {
   vibSensitivityDirty = true;
   saveConfig();
   queueBeep(clamped);
+  broadcastWsStatus();
+}
+
+uint8_t sanitizeAntiBegalKeySec(int sec) {
+  if (sec <= 0) return 0;
+  if (sec <= 12) return 10;
+  if (sec <= 17) return 15;
+  return 20;
+}
+
+void actionSetAntiBegalKeySec(uint8_t sec) {
+  uint8_t normalized = sanitizeAntiBegalKeySec((int)sec);
+  keyAntiBegalStartedMs = 0;
+  keyAntiBegalWarnActive = false;
+  keyAntiBegalWarnPulse = false;
+  keyOffAutoLockArmed = false;
+  keyOffAutoLockAtMs = 0;
+  if (antiBegalKeySec == normalized) {
+    broadcastWsStatus();
+    return;
+  }
+  antiBegalKeySec = normalized;
+  antiBegalKeyDirty = true;
+  saveConfig();
+  queueBeep(normalized == 0 ? 1 : 2);
+  broadcastWsStatus();
+}
+
+bool actionSetEmergencyPin(const char* digits4) {
+  if (digits4 == nullptr || strlen(digits4) != 4) return false;
+  uint8_t parsed[4];
+  for (uint8_t i = 0; i < 4; i++) {
+    if (digits4[i] < '1' || digits4[i] > '5') return false;
+    parsed[i] = (uint8_t)(digits4[i] - '0');
+  }
+  memcpy(emergencyPin, parsed, 4);
+  emergencyPinEnabled = true;
+  emergencyPinDirty = true;
+  emergPinEntryActive = false;
+  emergPinWaitEnterRelease = false;
+  emergPinDigitIdx = 0;
+  emergPinCurrentClicks = 0;
+  emergPinFailCount = 0;
+  emergPinLockedUntilMs = 0;
+  saveConfig();
+  flushConfigNow();
+  queueBeep(2);
+  SARAMA_LOGLN(F("[PIN_DARURAT] PIN Darurat 4 digit berhasil disimpan."));
+  broadcastWsStatus();
+  return true;
+}
+
+void actionDisableEmergencyPin() {
+  emergencyPinEnabled = false;
+  memset(emergencyPin, 0, sizeof(emergencyPin));
+  emergencyPinDirty = true;
+  emergencyPinTripActive = false;
+  emergPinEntryActive = false;
+  emergPinWaitEnterRelease = false;
+  emergPinDigitIdx = 0;
+  emergPinCurrentClicks = 0;
+  emergPinFailCount = 0;
+  emergPinLockedUntilMs = 0;
+  saveConfig();
+  flushConfigNow();
+  queueBeep(1);
+  SARAMA_LOGLN(F("[PIN_DARURAT] PIN Darurat dinonaktifkan."));
   broadcastWsStatus();
 }
 
