@@ -179,7 +179,11 @@ fun DashboardScreen(
             val requiresFingerprintStart = action.isEngineStartAction ||
                 action == MotorAction.IGNITION_ON ||
                 action == MotorAction.STARTER_PRESS ||
-                action == MotorAction.CAR_KONTAK_ON
+                action == MotorAction.CAR_KONTAK_ON ||
+                action == MotorAction.CAR_UNLOCK ||
+                action == MotorAction.SEAT ||
+                action == MotorAction.MODE_NORMAL ||
+                action == MotorAction.CAR_MODE_NORMAL
             val requiresManualNeutralCheck = action.isEngineStartAction ||
                 action == MotorAction.STARTER_PRESS
             val executeFinal = {

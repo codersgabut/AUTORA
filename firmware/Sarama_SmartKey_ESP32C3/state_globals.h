@@ -179,12 +179,20 @@ unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
 uint8_t       authFailCount                                       = 0;
 unsigned long authLockedUntilMs                                   = 0;
 
+static inline bool hasAuthenticatedWsClient() {
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    if (wsClientSessionAuthed[i]) return true;
+  }
+  return false;
+}
+
 // --- Direct Start, Pemanasan Native, Mode Bengkel & OEM Auto-Relock ---
 enum DirectStartPhase { DS_IDLE, DS_WAIT_PUMP, DS_CRANKING };
 DirectStartPhase dsPhase   = DS_IDLE;
 unsigned long    dsTimerMs = 0;
 
-bool             bengkelModeActive   = false;
+bool             bengkelModeActive    = false;
+unsigned long    bengkelModeStartedMs = 0;
 bool             warmupActive        = false;
 unsigned long    warmupEndAtMs       = 0;
 bool             autoRelockArmed     = false;

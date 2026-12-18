@@ -645,7 +645,7 @@ void updateAutoStartRssi(unsigned long now) {
     if (smoothRssi >= cfg.rssiThreshold) {
       awayCount = 0;
       autoDeadbandTicks = 0;
-      if (!kontakOn && !alarmTriggered && dsPhase == DS_IDLE && autoStartReady) {
+      if (!kontakOn && !alarmTriggered && dsPhase == DS_IDLE && autoStartReady && hasAuthenticatedWsClient()) {
         nearCount++;
         if (nearCount >= 2) {
           nearCount = 0;

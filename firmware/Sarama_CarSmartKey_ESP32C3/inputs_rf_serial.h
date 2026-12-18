@@ -129,21 +129,24 @@ void prosesInputFisikMobil(unsigned long now) {
         tombolEmergencyStopFired = false;
         if (remStable) {
           // Emergency Override Pemilik saat HP habis baterai di jalan:
-          // Saat Anti-Begal tahap peringatan/sirine, injak rem + tekan tombol Push Start 3x dalam 4 dtk untuk membatalkan
-          if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN) {
+          // Wajib menepi & tarik rem tangan + injak rem kaki + tekan tombol Push Start 5x dalam 5 dtk saat Tahap 1 (HIJACK_WARN)
+          if (hijackStage == HIJACK_WARN && handbrakeStable) {
             if (hijackOverrideClicks == 0 || elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
               hijackOverrideClicks  = 1;
               hijackOverrideFirstMs = now;
             } else {
               hijackOverrideClicks++;
             }
-            if (hijackOverrideClicks >= 3) {
+            if (hijackOverrideClicks >= 5) {
               hijackDismissedThisTrip = true;
               resetAntiBegalState(true);
               bip(2, 80, 80, true);
-              SARAMA_LOGLN(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem + 3x Push Start)."));
+              SARAMA_LOGLN(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem Tangan + Rem Kaki + 5x Push Start)."));
               broadcastStatusAll();
             }
+          } else if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN) {
+            // Abaikan klik override saat mobil masih melaju / sudah masuk tahap sirine penuh
+            SARAMA_LOGLN(F("[ANTI-BEGAL] Override ditolak: wajib menepi & aktifkan rem tangan saat Tahap 1."));
           } else if (!mesinHidup && startState == START_IDLE) {
             aksiStartMesin(false);
           } else if (handbrakeStable) {
@@ -287,7 +290,7 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
-  if (pintuTerkunci && !mesinHidup && !alarmPintuAktif && !bengkelModeActive) {
+  if ((pintuTerkunci || cfg.modeAman) && !mesinHidup && !alarmPintuAktif && !bengkelModeActive) {
     if (pintuBuka) {
       vibStartMs = 0;
       if (doorStartMs == 0) doorStartMs = now;
@@ -429,7 +432,7 @@ void prosesProximityWiFi() {
     wifiAwayTicks = 0;
     return;
   }
-  if (siapBukaProximity && rssi >= cfg.rssiBuka) {
+  if (siapBukaProximity && rssi >= cfg.rssiBuka && hasAuthenticatedWsClient()) {
     wifiAwayTicks = 0;
     if (++wifiNearTicks >= 2) {
       wifiNearTicks = 0;

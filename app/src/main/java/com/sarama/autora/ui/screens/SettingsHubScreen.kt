@@ -134,6 +134,31 @@ private enum class ProtectedSettingsAction(
         featureName = "Keamanan Bawaan HP",
         promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan buka kunci via keamanan HP",
         actionButtonLabel = "Verifikasi & Nonaktifkan"
+    ),
+    EMERGENCY_PIN_CONFIG(
+        featureName = "PIN Darurat Starter",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengatur atau mengubah PIN darurat starter",
+        actionButtonLabel = "Lanjutkan"
+    ),
+    EMERGENCY_PIN_DISABLE(
+        featureName = "Nonaktifkan PIN Darurat",
+        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan PIN darurat starter",
+        actionButtonLabel = "Verifikasi & Nonaktifkan"
+    ),
+    DISABLE_ANTI_BEGAL(
+        featureName = "Nonaktifkan Anti-Begal",
+        promptSubtitle = "Konfirmasi pemilik sebelum mematikan fitur Anti-Begal kunci fisik",
+        actionButtonLabel = "Verifikasi & Matikan"
+    ),
+    DISABLE_VIBRATION_SENSOR(
+        featureName = "Nonaktifkan Sensor Getar",
+        promptSubtitle = "Konfirmasi pemilik sebelum mematikan sensor getar mobil",
+        actionButtonLabel = "Verifikasi & Matikan"
+    ),
+    CHANGE_AUTO_LOCK_DELAY(
+        featureName = "Jeda Kunci Otomatis",
+        promptSubtitle = "Konfirmasi pemilik sebelum memperpanjang jeda kunci otomatis aplikasi",
+        actionButtonLabel = "Verifikasi & Ubah"
     )
 }
 
@@ -197,6 +222,7 @@ fun SettingsHubScreen(
     val biometricAvailability = bioCaps.availability
     var showOtaDialog by remember { mutableStateOf(false) }
     var pendingAuthAction by remember { mutableStateOf<ProtectedSettingsAction?>(null) }
+    var pendingAutoLockDelay by remember { mutableStateOf<AutoLockDelay?>(null) }
     var showRfPairingDialog by remember { mutableStateOf(false) }
     var showStarterCalDialog by remember { mutableStateOf(false) }
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
@@ -247,6 +273,22 @@ fun SettingsHubScreen(
             }
             ProtectedSettingsAction.DISABLE_DEVICE_AUTH -> {
                 onToggleFingerprintUnlock(false)
+            }
+            ProtectedSettingsAction.EMERGENCY_PIN_CONFIG -> {
+                showEmergencyPinDialog = true
+            }
+            ProtectedSettingsAction.EMERGENCY_PIN_DISABLE -> {
+                onDisableEmergencyPin()
+            }
+            ProtectedSettingsAction.DISABLE_ANTI_BEGAL -> {
+                onSelectAntiBegalKeySec(0)
+            }
+            ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR -> {
+                onToggleVibrationSensor(false)
+            }
+            ProtectedSettingsAction.CHANGE_AUTO_LOCK_DELAY -> {
+                pendingAutoLockDelay?.let { onSelectAutoLockDelay(it) }
+                pendingAutoLockDelay = null
             }
         }
     }
@@ -568,7 +610,15 @@ fun SettingsHubScreen(
                                                         selected = settings.autoLockDelay == delayOption,
                                                         onClick = {
                                                             HapticHelper.vibrateTick(context, strong = false)
-                                                            onSelectAutoLockDelay(delayOption)
+                                                            if (delayOption.delayMs > settings.autoLockDelay.delayMs &&
+                                                                settings.requireAppPin &&
+                                                                settings.hasAnyAppLockCredential
+                                                            ) {
+                                                                pendingAutoLockDelay = delayOption
+                                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_AUTO_LOCK_DELAY)
+                                                            } else {
+                                                                onSelectAutoLockDelay(delayOption)
+                                                            }
                                                         },
                                                         shape = SegmentedButtonDefaults.itemShape(
                                                             index = idx,
@@ -724,7 +774,13 @@ fun SettingsHubScreen(
                                         checked = settings.vibrationSensorEnabled,
                                         hardwareLocked = !uiState.isModuleConnected,
                                         testTag = "switch_vibration_sensor",
-                                        onCheckedChange = onToggleVibrationSensor
+                                        onCheckedChange = { enabled ->
+                                            if (!enabled && settings.vibrationSensorEnabled) {
+                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR)
+                                            } else {
+                                                onToggleVibrationSensor(enabled)
+                                            }
+                                        }
                                     )
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -864,7 +920,13 @@ fun SettingsHubScreen(
                                                 SegmentedButton(
                                                     selected = uiState.antiBegalKeySec == sec,
                                                     enabled = uiState.isModuleConnected,
-                                                    onClick = { onSelectAntiBegalKeySec(sec) },
+                                                    onClick = {
+                                                        if (sec == 0 && uiState.antiBegalKeySec > 0) {
+                                                            requestProtectedAccess(ProtectedSettingsAction.DISABLE_ANTI_BEGAL)
+                                                        } else {
+                                                            onSelectAntiBegalKeySec(sec)
+                                                        }
+                                                    },
                                                     modifier = Modifier.testTag("anti_begal_key_opt_$sec"),
                                                     shape = SegmentedButtonDefaults.itemShape(
                                                         index = idx,
@@ -938,7 +1000,9 @@ fun SettingsHubScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             FilledTonalButton(
-                                                onClick = { showEmergencyPinDialog = true },
+                                                onClick = {
+                                                    requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                                },
                                                 enabled = uiState.isModuleConnected,
                                                 shape = SettingsBtnShape,
                                                 modifier = Modifier
@@ -953,7 +1017,9 @@ fun SettingsHubScreen(
                                             }
                                             if (uiState.emergencyPinSet) {
                                                 OutlinedButton(
-                                                    onClick = onDisableEmergencyPin,
+                                                    onClick = {
+                                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
+                                                    },
                                                     enabled = uiState.isModuleConnected,
                                                     shape = SettingsBtnShape,
                                                     modifier = Modifier
@@ -1504,7 +1570,10 @@ fun SettingsHubScreen(
                 openProtectedAction(action)
             },
             onOpenPinSettings = onOpenPasswordScreen,
-            onDismiss = { pendingAuthAction = null }
+            onDismiss = {
+                pendingAuthAction = null
+                pendingAutoLockDelay = null
+            }
         )
     }
 

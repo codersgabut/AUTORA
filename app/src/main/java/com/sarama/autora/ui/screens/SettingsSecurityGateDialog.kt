@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.sarama.autora.data.AppLockMethod
 import com.sarama.autora.ui.components.PatternLockPad
 import com.sarama.autora.ui.components.PatternPadFeedback
+import com.sarama.autora.ui.components.SecureScreenEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ internal fun OwnerSecurityAuthGateDialog(
     onOpenPinSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    SecureScreenEffect(enabled = true)
     val isDark = isCockpitDarkTheme()
     val dangerTint = if (isDark) StatusDanger else StatusDangerLight
     val scope = rememberCoroutineScope()

@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.14"
+#define FIRMWARE_VERSION         "3.0.15"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -101,6 +101,7 @@ const unsigned long WARMUP_DEFAULT_MS          = 180000UL;    // Default pemanas
 const unsigned long WARMUP_MIN_MS              = 30000UL;     // Minimum 30 detik
 const unsigned long WARMUP_MAX_MS              = 600000UL;    // Maksimum 10 menit
 const unsigned long AUTO_RELOCK_IDLE_MS        = 45000UL;     // OEM Re-Arm: auto-lock kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
+const unsigned long BENGKEL_AUTO_OFF_MS        = 14400000UL;  // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak OFF)
 const unsigned long JOK_PULSE_MS               = 1000UL;
 const unsigned long MODE_AMAN_ALARM_MS         = 10000UL;
 const unsigned long ALARM_ON_MS                = 180UL;

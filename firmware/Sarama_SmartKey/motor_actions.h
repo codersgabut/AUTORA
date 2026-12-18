@@ -184,6 +184,7 @@ void applyModeAman(bool withBeep) {
   autoStartReady = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
+  bengkelModeStartedMs = 0;
   warmupActive = false;
   warmupEndAtMs = 0;
   autoRelockArmed = false;
@@ -234,6 +235,7 @@ void applyModeAman(bool withBeep) {
     }
   }
   saveConfig();
+  flushConfigNow(); // Simpan Mode Aman instan agar cabut-pasang aki tidak mereset ke Mode Normal
   broadcastWsStatus();
 }
 
@@ -689,6 +691,7 @@ void actionModeBengkelOn() {
     return;
   }
   bengkelModeActive = true;
+  bengkelModeStartedMs = millis();
   clearActiveAlarmIfAny();
   autoStartReady = false;
   autoStartLockedAway = false;
@@ -705,7 +708,7 @@ void actionModeBengkelOn() {
     physicalKeyChangedMs = millis();
   }
   queueBeep(2);
-  Serial.println(F("[BENGKEL] Mode Bengkel/Valet AKTIF (sensor getar, auto-start & failsafe hotspot nonaktif sementara)."));
+  Serial.println(F("[BENGKEL] Mode Bengkel/Valet AKTIF (auto-nonaktif setelah 4 jam idle)."));
   broadcastWsStatus();
 }
 
@@ -715,6 +718,7 @@ void actionModeBengkelOff() {
     return;
   }
   bengkelModeActive = false;
+  bengkelModeStartedMs = 0;
   queueBeep(1);
   Serial.println(F("[BENGKEL] Mode Bengkel/Valet NONAKTIF (proteksi normal aktif kembali)."));
   broadcastWsStatus();

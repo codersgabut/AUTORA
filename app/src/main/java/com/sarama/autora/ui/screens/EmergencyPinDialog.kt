@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sarama.autora.ui.components.SecureScreenEffect
 
 @Composable
 internal fun EmergencyPinDialog(
@@ -45,6 +46,7 @@ internal fun EmergencyPinDialog(
     onConfirmPin: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    SecureScreenEffect(enabled = true)
     var pinDigits by remember { mutableStateOf("") }
 
     AlertDialog(

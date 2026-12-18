@@ -515,6 +515,16 @@ void updateTimersAndSafety(unsigned long now) {
     }
   }
 
+  // Auto-nonaktif Mode Bengkel/Valet setelah 4 jam idle (kontak/starter OFF) agar tidak lupa dimatikan
+  if (bengkelModeActive) {
+    if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
+      bengkelModeStartedMs = now;
+    } else if (bengkelModeStartedMs != 0 && elapsedSince(now, bengkelModeStartedMs) >= BENGKEL_AUTO_OFF_MS) {
+      Serial.println(F("[BENGKEL] Batas 4 jam idle tercapai -> Mode Bengkel otomatis dinonaktifkan."));
+      actionModeBengkelOff();
+    }
+  }
+
   updateBeepTimer(now);
 }
 
@@ -695,9 +705,10 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
               starterClickCount = 0;
               starterLastReleaseMs = 0;
 
-              // OPSI 2 TERPROTEKSI: Wajib ada HP Pemilik DEKAT motor (Hotspot tersambung + RSSI >= -78 dBm) atau Remote RF
+              // OPSI 2 TERPROTEKSI: Wajib sesi Aplikasi terverifikasi (WS HMAC) & dekat motor atau Remote RF
               int currentRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -127;
               bool phoneNearby = (WiFi.status() == WL_CONNECTED) &&
+                                 hasAuthenticatedWsClient() &&
                                  (currentRssi < 0) &&
                                  (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
               bool isAuthorized = phoneNearby || rfAuthorizedStart;

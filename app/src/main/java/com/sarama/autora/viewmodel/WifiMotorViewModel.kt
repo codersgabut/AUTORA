@@ -266,24 +266,38 @@ class WifiMotorViewModel(
         viewModelScope.launch {
             repository.ensureDefaultMotorsSeeded()
             val savedSettings = repository.getSettingsOnce()
+            val initiallyUnlocked = !(savedSettings.requireAppPin && savedSettings.hasAnyAppLockCredential)
+            repository.updateAppLockSessionState(unlocked = initiallyUnlocked)
+            val nowElapsedMs = SystemClock.elapsedRealtime()
             val nowWallMs = System.currentTimeMillis()
-            if (savedSettings.lockoutUntilWallMs > nowWallMs) {
-                val remainingMs = (savedSettings.lockoutUntilWallMs - nowWallMs)
-                    .coerceIn(0L, LOCKOUT_DURATION_MS)
+            val elapsedRemainingMs = if (savedSettings.lockoutUntilElapsedMs > nowElapsedMs &&
+                (savedSettings.lockoutUntilElapsedMs - nowElapsedMs) <= LOCKOUT_DURATION_MS
+            ) {
+                savedSettings.lockoutUntilElapsedMs - nowElapsedMs
+            } else {
+                0L
+            }
+            val wallRemainingMs = if (savedSettings.lockoutUntilWallMs > nowWallMs) {
+                (savedSettings.lockoutUntilWallMs - nowWallMs).coerceIn(0L, LOCKOUT_DURATION_MS)
+            } else {
+                0L
+            }
+            val remainingMs = maxOf(elapsedRemainingMs, wallRemainingMs)
+            if (remainingMs > 0L) {
                 transientState.update {
                     it.copy(
                         lockFailedAttempts = 0,
-                        lockoutUntilElapsedMs = SystemClock.elapsedRealtime() + remainingMs
+                        lockoutUntilElapsedMs = nowElapsedMs + remainingMs
                     )
                 }
             } else if (savedSettings.lockFailedAttempts > 0) {
                 val clampedAttempts = savedSettings.lockFailedAttempts.coerceIn(0, MAX_LOCK_ATTEMPTS - 1)
                 transientState.update { it.copy(lockFailedAttempts = clampedAttempts) }
-                if (savedSettings.lockoutUntilWallMs > 0L) {
-                    repository.updateAppLockoutState(clampedAttempts, 0L)
+                if (savedSettings.lockoutUntilWallMs > 0L || savedSettings.lockoutUntilElapsedMs > 0L) {
+                    repository.updateAppLockoutState(clampedAttempts, 0L, 0L)
                 }
-            } else if (savedSettings.lockoutUntilWallMs > 0L) {
-                repository.updateAppLockoutState(0, 0L)
+            } else if (savedSettings.lockoutUntilWallMs > 0L || savedSettings.lockoutUntilElapsedMs > 0L) {
+                repository.updateAppLockoutState(0, 0L, 0L)
             }
             refreshLocalNetworkNow()
         }
@@ -517,7 +531,12 @@ class WifiMotorViewModel(
                 lastBackgroundedAtElapsedMs = 0L
                 lockAppIfProtected()
             } else {
-                lastBackgroundedAtElapsedMs = SystemClock.elapsedRealtime()
+                val bgAt = SystemClock.elapsedRealtime()
+                lastBackgroundedAtElapsedMs = bgAt
+                repository.updateAppLockSessionState(
+                    unlocked = transientState.value.pinUnlockedSession,
+                    backgroundedAtElapsedMs = bgAt
+                )
             }
         } else {
             lastBackgroundedAtElapsedMs = 0L
@@ -534,6 +553,11 @@ class WifiMotorViewModel(
             val elapsed = SystemClock.elapsedRealtime() - bgAt
             if (elapsed >= settings.autoLockDelay.delayMs) {
                 lockAppIfProtected()
+            } else {
+                repository.updateAppLockSessionState(
+                    unlocked = transientState.value.pinUnlockedSession,
+                    backgroundedAtElapsedMs = 0L
+                )
             }
         }
     }
@@ -542,6 +566,7 @@ class WifiMotorViewModel(
         val settings = uiState.value.settings
         if (settings.requireAppPin && settings.hasAnyAppLockCredential) {
             lastBackgroundedAtElapsedMs = 0L
+            repository.updateAppLockSessionState(unlocked = false)
             transientState.update {
                 if (it.pinUnlockedSession) it.copy(pinUnlockedSession = false) else it
             }
@@ -1295,6 +1320,7 @@ class WifiMotorViewModel(
         if (enabled) {
             transientState.update { it.copy(pinUnlockedSession = true) }
         }
+        repository.updateAppLockSessionState(unlocked = true)
         viewModelScope.launch { repository.updateRequireAppPin(enabled) }
     }
 
@@ -1309,6 +1335,7 @@ class WifiMotorViewModel(
         val shouldDisableLock = !enabled && !uiState.value.settings.hasAppPin && !uiState.value.settings.hasAppPattern
         if (shouldActivateLock) {
             transientState.update { it.copy(pinUnlockedSession = true) }
+            repository.updateAppLockSessionState(unlocked = true)
         }
         viewModelScope.launch {
             repository.updateFingerprintUnlock(enabled)
@@ -1355,10 +1382,21 @@ class WifiMotorViewModel(
     private fun isCurrentlyLockedOut(): Boolean {
         val nowElapsed = SystemClock.elapsedRealtime()
         if (nowElapsed < transientState.value.lockoutUntilElapsedMs) return true
+        val persistedElapsed = uiState.value.settings.lockoutUntilElapsedMs
+        val elapsedRem = if (persistedElapsed > nowElapsed && (persistedElapsed - nowElapsed) <= LOCKOUT_DURATION_MS) {
+            persistedElapsed - nowElapsed
+        } else {
+            0L
+        }
         val persistedLockoutWallMs = uiState.value.settings.lockoutUntilWallMs
         val nowWall = System.currentTimeMillis()
-        if (persistedLockoutWallMs > nowWall) {
-            val remaining = (persistedLockoutWallMs - nowWall).coerceIn(0L, LOCKOUT_DURATION_MS)
+        val wallRem = if (persistedLockoutWallMs > nowWall) {
+            (persistedLockoutWallMs - nowWall).coerceIn(0L, LOCKOUT_DURATION_MS)
+        } else {
+            0L
+        }
+        val remaining = maxOf(elapsedRem, wallRem)
+        if (remaining > 0L) {
             transientState.update { it.copy(lockoutUntilElapsedMs = nowElapsed + remaining) }
             return true
         }
@@ -1384,12 +1422,22 @@ class WifiMotorViewModel(
         } else {
             0L
         }
+        val persistedLockoutElapsedMs = if (updated.lockoutUntilElapsedMs > nowElapsedMs) {
+            updated.lockoutUntilElapsedMs
+        } else {
+            0L
+        }
         viewModelScope.launch {
-            repository.updateAppLockoutState(updated.lockFailedAttempts, persistedLockoutWallMs)
+            repository.updateAppLockoutState(
+                updated.lockFailedAttempts,
+                persistedLockoutWallMs,
+                persistedLockoutElapsedMs
+            )
         }
     }
 
     private fun markAppUnlocked() {
+        repository.updateAppLockSessionState(unlocked = true)
         transientState.update {
             it.copy(
                 pinUnlockedSession = true,
@@ -1398,7 +1446,7 @@ class WifiMotorViewModel(
             )
         }
         viewModelScope.launch {
-            repository.updateAppLockoutState(0, 0L)
+            repository.updateAppLockoutState(0, 0L, 0L)
         }
         quickReconnect(autoFallbackScan = false)
     }
@@ -1465,7 +1513,7 @@ class WifiMotorViewModel(
                     repository.updateAppPin(enteredPin, requireOnLaunch)
                 }
                 transientState.update { it.copy(lockFailedAttempts = 0, lockoutUntilElapsedMs = 0L) }
-                repository.updateAppLockoutState(0, 0L)
+                repository.updateAppLockoutState(0, 0L, 0L)
             } else {
                 recordFailedLockAttempt()
             }
@@ -1489,7 +1537,7 @@ class WifiMotorViewModel(
                     repository.updateAppPattern(enteredPattern, requireOnLaunch)
                 }
                 transientState.update { it.copy(lockFailedAttempts = 0, lockoutUntilElapsedMs = 0L) }
-                repository.updateAppLockoutState(0, 0L)
+                repository.updateAppLockoutState(0, 0L, 0L)
             } else {
                 recordFailedLockAttempt()
             }

@@ -120,6 +120,7 @@ data class AppSettings(
     val fuelPumpDelayMs: Int = DEFAULT_FUEL_PUMP_DELAY_MS,
     val lockFailedAttempts: Int = 0,
     val lockoutUntilWallMs: Long = 0L,
+    val lockoutUntilElapsedMs: Long = 0L,
     val keystoreRecoveryNeeded: Boolean = false,
     val dismissedAppUpdateTag: String = "",
     val dismissedFirmwareUpdateKey: String = "",
@@ -303,6 +304,7 @@ class SettingsDataStore(private val context: Context) {
         val FUEL_PUMP_DELAY_MS = intPreferencesKey("fuel_pump_delay_ms")
         val LOCK_FAILED_ATTEMPTS = intPreferencesKey("lock_failed_attempts")
         val LOCKOUT_UNTIL_WALL_MS = longPreferencesKey("lockout_until_wall_ms")
+        val LOCKOUT_UNTIL_ELAPSED_MS = longPreferencesKey("lockout_until_elapsed_ms")
         val DISMISSED_APP_UPDATE_TAG = stringPreferencesKey("dismissed_app_update_tag")
         val DISMISSED_FIRMWARE_UPDATE_KEY = stringPreferencesKey("dismissed_firmware_update_key")
         val VIBRATION_SENSITIVITY_LEVEL = intPreferencesKey("vibration_sensitivity_level")
@@ -414,6 +416,7 @@ class SettingsDataStore(private val context: Context) {
                 .coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS),
             lockFailedAttempts = (prefs[Keys.LOCK_FAILED_ATTEMPTS] ?: 0).coerceAtLeast(0),
             lockoutUntilWallMs = (prefs[Keys.LOCKOUT_UNTIL_WALL_MS] ?: 0L).coerceAtLeast(0L),
+            lockoutUntilElapsedMs = (prefs[Keys.LOCKOUT_UNTIL_ELAPSED_MS] ?: 0L).coerceAtLeast(0L),
             keystoreRecoveryNeeded = keystoreRecoveryNeeded,
             dismissedAppUpdateTag = prefs[Keys.DISMISSED_APP_UPDATE_TAG] ?: "",
             dismissedFirmwareUpdateKey = prefs[Keys.DISMISSED_FIRMWARE_UPDATE_KEY] ?: "",
@@ -456,8 +459,10 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun updateDeviceSerial(serial: String) {
         val clean = serial.trim()
+        val encrypted = LocalCryptoHelper.encryptAtRest(clean)
+        if (clean.isNotEmpty() && encrypted.isEmpty()) return
         context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.DEVICE_SERIAL] = LocalCryptoHelper.encryptAtRest(clean)
+            prefs[Keys.DEVICE_SERIAL] = encrypted
         }
     }
 
@@ -468,13 +473,16 @@ class SettingsDataStore(private val context: Context) {
         autoIpMode: Boolean? = null
     ) {
         val cleanSerial = serial.trim()
+        val encryptedSerial = LocalCryptoHelper.encryptAtRest(cleanSerial)
         context.wifiMotorDataStore.edit { prefs ->
             if (autoIpMode != null) {
                 prefs[Keys.AUTO_IP_MODE] = autoIpMode
             }
             prefs[Keys.ACTIVE_IP] = ip.trim()
             prefs[Keys.ACTIVE_PORT] = port.coerceIn(1, 65535)
-            prefs[Keys.DEVICE_SERIAL] = LocalCryptoHelper.encryptAtRest(cleanSerial)
+            if (cleanSerial.isEmpty() || encryptedSerial.isNotEmpty()) {
+                prefs[Keys.DEVICE_SERIAL] = encryptedSerial
+            }
         }
     }
 
@@ -789,10 +797,15 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateAppLockoutState(failedAttempts: Int, lockoutUntilWallMs: Long) {
+    suspend fun updateAppLockoutState(
+        failedAttempts: Int,
+        lockoutUntilWallMs: Long,
+        lockoutUntilElapsedMs: Long = 0L
+    ) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.LOCK_FAILED_ATTEMPTS] = failedAttempts.coerceAtLeast(0)
             prefs[Keys.LOCKOUT_UNTIL_WALL_MS] = lockoutUntilWallMs.coerceAtLeast(0L)
+            prefs[Keys.LOCKOUT_UNTIL_ELAPSED_MS] = lockoutUntilElapsedMs.coerceAtLeast(0L)
         }
     }
 

@@ -277,6 +277,7 @@ void loadConfig() {
   EEPROM.get(0, cfg);
   bool changed = false;
 
+  bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC || cfg.magic == EEPROM_MAGIC_V4);
   bool crcValid = (cfg.magic == EEPROM_MAGIC) && (cfg.crc16 == computePersistStateCrc16(cfg));
 
   if (!crcValid) {
@@ -313,7 +314,8 @@ void loadConfig() {
       cfg.fuelPumpDelayMs   = legacyV4.fuelPumpDelayMs;
       cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
     } else {
-      cfg.modeAman      = false;
+      // Fail-secure: unit yang sudah pernah terpakai namun CRC korup otomatis terkunci Mode Aman
+      cfg.modeAman      = hadExistingMagic;
       cfg.silentMode    = false;
       cfg.remoteFisikOn = true;
       cfg.autoStartOn   = false;

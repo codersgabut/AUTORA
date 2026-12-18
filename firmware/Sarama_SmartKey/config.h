@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.16"
+#define FIRMWARE_VERSION         "3.0.17"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -73,6 +73,7 @@ const unsigned long WIFI_PS_MED_AFTER_MS       = 3600000UL;   // Interval tidur 
 const unsigned long WIFI_PS_LONG_AFTER_MS      = 7200000UL;   // Interval tidur panjang (18 dtk, duty cycle ~10%) setelah 2 jam terputus
 const unsigned long WIFI_PS_WAKE_WINDOW_MS     = 18000UL;     // Jendela koneksi penuh 18 dtk saat SSID Hotspot terdeteksi agar WPA2 + DHCP tuntas stabil
 const unsigned long AUTO_RELOCK_IDLE_MS        = 45000UL;     // OEM Re-Arm: auto-lock kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
+const unsigned long BENGKEL_AUTO_OFF_MS        = 14400000UL;  // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak OFF)
 const unsigned long MAX_STARTER_MS             = 8000UL;      // Pengaman darurat cut-off maksimal starter (8 dtk jika WiFi putus saat tombol ditekan)
 const unsigned long BYPASS_PRE_STARTER_MS      = 180UL;       // Jeda bypass Rem+Standar sebelum Starter crank
 const unsigned long FUEL_PUMP_DELAY_MS         = 2500UL;      // Default jeda 2,5 detik pompa bensin injeksi (dapat dikalibrasi 0..4000ms di EEPROM)

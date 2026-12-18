@@ -82,6 +82,7 @@ import com.sarama.autora.ui.components.PatternGridIcon
 import com.sarama.autora.ui.components.PatternLockPad
 import com.sarama.autora.ui.components.PatternPadFeedback
 import com.sarama.autora.ui.components.SaramaPageHeader
+import com.sarama.autora.ui.components.SecureScreenEffect
 import com.sarama.autora.viewmodel.WifiMotorUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +96,7 @@ fun PasswordScreen(
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null
 ) {
+    SecureScreenEffect(enabled = true)
     val context = LocalContext.current
     val existingPin = uiState.settings.appPin
     val existingPattern = uiState.settings.appPattern
@@ -780,6 +782,7 @@ fun SerialScreen(
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null
 ) {
+    SecureScreenEffect(enabled = true)
     val context = LocalContext.current
     val effectiveActiveSerial = uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
         ?: uiState.settings.deviceSerial

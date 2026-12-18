@@ -378,6 +378,16 @@ void loop() {
   prosesRemoteRF(now);
   prosesInputFisikMobil(now);
 
+  // Auto-nonaktif Mode Bengkel/Valet jika lupa dimatikan setelah 4 jam idle (kontak & mesin OFF)
+  if (bengkelModeActive) {
+    if (kontakHidup || mesinHidup || acHidup || startState != START_IDLE) {
+      bengkelModeStartedMs = now;
+    } else if (bengkelModeStartedMs != 0 && elapsedSince(now, bengkelModeStartedMs) >= BENGKEL_AUTO_OFF_MS) {
+      SARAMA_LOGLN(F("[BENGKEL] Batas 4 jam idle tercapai -> Mode Bengkel otomatis dinonaktifkan."));
+      aksiModeBengkel(false);
+    }
+  }
+
   if (eepromDirty && elapsedSince(now, eepromDirtySinceMs) >= EEPROM_DEBOUNCE_MS) {
     flushConfigNow();
   }

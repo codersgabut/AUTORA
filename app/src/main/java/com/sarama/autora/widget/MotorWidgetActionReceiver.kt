@@ -104,7 +104,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     pushWidgetStatus("Kunci Aplikasi Aktif", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
-                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
+                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
                     pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }

@@ -1027,19 +1027,23 @@ class FloatingControlService : Service() {
     ) {
         if (isDismissing) return
         val vName = if (isCarModeActive()) "mobil" else "motor"
-        val isStartOrIgnition = action.isEngineStartAction ||
+        val isFingerprintProtectedAction = action.isEngineStartAction ||
             action == MotorAction.STARTER_PRESS ||
             action == MotorAction.IGNITION_ON ||
-            action == MotorAction.CAR_KONTAK_ON
+            action == MotorAction.CAR_KONTAK_ON ||
+            action == MotorAction.CAR_UNLOCK ||
+            action == MotorAction.SEAT ||
+            action == MotorAction.MODE_NORMAL ||
+            action == MotorAction.CAR_MODE_NORMAL
         val isShutdownAction = action == MotorAction.IGNITION_OFF ||
             action == MotorAction.CAR_ENGINE_STOP ||
             action == MotorAction.CAR_KONTAK_OFF ||
             action == MotorAction.STARTER_RELEASE
-        if (currentSettings.fingerprintMotorControlEnabled && isStartOrIgnition) {
+        if (currentSettings.fingerprintMotorControlEnabled && isFingerprintProtectedAction) {
             if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "SIDIK JARI",
-                detail = "Nyalakan $vName lewat Sidik Jari di aplikasi",
+                detail = "Akses $vName butuh Sidik Jari di aplikasi",
                 kind = FeedbackKind.FAILURE,
                 isProcessing = false,
                 autoReturnToReady = true
@@ -1062,10 +1066,12 @@ class FloatingControlService : Service() {
             )
             return
         }
+        val repoForLock = (application as WifiMotorApp).repository
         val appLockEnforced = currentSettings.requireAppPin && currentSettings.hasAnyAppLockCredential
         if (appLockEnforced && !isShutdownAction) {
             val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-            if (km?.isKeyguardLocked == true) {
+            val isAppSessionLocked = repoForLock.isAppLockCurrentlyLocked(currentSettings)
+            if (km?.isKeyguardLocked == true || isAppSessionLocked) {
                 if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "TERKUNCI",

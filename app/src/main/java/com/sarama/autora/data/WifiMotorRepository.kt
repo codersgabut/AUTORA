@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.SystemClock
 import com.sarama.autora.network.DiscoveredHost
 import com.sarama.autora.network.DynamicFeatureItem
 import com.sarama.autora.network.EspHandshakeConfig
@@ -86,6 +87,32 @@ class WifiMotorRepository(
 
     @Volatile
     private var hasCachedSelectedMotor: Boolean = false
+
+    @Volatile
+    private var appSessionUnlocked: Boolean = false
+
+    @Volatile
+    private var appBackgroundedAtElapsedMs: Long = 0L
+
+    fun updateAppLockSessionState(unlocked: Boolean, backgroundedAtElapsedMs: Long = 0L) {
+        appSessionUnlocked = unlocked
+        appBackgroundedAtElapsedMs = if (unlocked) backgroundedAtElapsedMs.coerceAtLeast(0L) else 0L
+    }
+
+    fun isAppLockCurrentlyLocked(
+        settings: AppSettings,
+        nowElapsedMs: Long = SystemClock.elapsedRealtime()
+    ): Boolean {
+        if (!settings.requireAppPin || !settings.hasAnyAppLockCredential) return false
+        if (!appSessionUnlocked) return true
+        val bgAt = appBackgroundedAtElapsedMs
+        if (bgAt > 0L && (nowElapsedMs - bgAt) >= settings.autoLockDelay.delayMs) {
+            appSessionUnlocked = false
+            appBackgroundedAtElapsedMs = 0L
+            return true
+        }
+        return false
+    }
 
     private val commandRunner = WifiMotorCommandRunner(
         httpClient = httpClient,
@@ -1229,12 +1256,17 @@ class WifiMotorRepository(
         MotorAlertNotifier.notifyAutoStartEvent(context, motorName, turnedOn)
     }
 
-    suspend fun updateAppLockoutState(failedAttempts: Int, lockoutUntilWallMs: Long) {
+    suspend fun updateAppLockoutState(
+        failedAttempts: Int,
+        lockoutUntilWallMs: Long,
+        lockoutUntilElapsedMs: Long = 0L
+    ) {
         cachedSettings = cachedSettings?.copy(
             lockFailedAttempts = failedAttempts.coerceAtLeast(0),
-            lockoutUntilWallMs = lockoutUntilWallMs.coerceAtLeast(0L)
+            lockoutUntilWallMs = lockoutUntilWallMs.coerceAtLeast(0L),
+            lockoutUntilElapsedMs = lockoutUntilElapsedMs.coerceAtLeast(0L)
         )
-        settingsStore.updateAppLockoutState(failedAttempts, lockoutUntilWallMs)
+        settingsStore.updateAppLockoutState(failedAttempts, lockoutUntilWallMs, lockoutUntilElapsedMs)
     }
 
     fun notifyLowBatterySafeguard(motorName: String, batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {

@@ -33,6 +33,7 @@ void loadConfig() {
   EEPROM.begin(512);
   EEPROM.get(0, cfg);
   uint16_t expectedCrc = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
+  bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC);
   if (cfg.magic != EEPROM_MAGIC || cfg.crc16 != expectedCrc) {
     memset(&cfg, 0, sizeof(cfg));
     cfg.magic = EEPROM_MAGIC;
@@ -46,7 +47,8 @@ void loadConfig() {
     } else {
       generateFactorySerial(cfg.deviceSerial, sizeof(cfg.deviceSerial));
     }
-    cfg.modeAman      = false;
+    // Fail-secure: unit yang sudah pernah terpakai namun CRC korup otomatis terkunci Mode Aman
+    cfg.modeAman      = hadExistingMagic;
     cfg.modeSilent    = false;
     cfg.remoteRFAktif = true;
     cfg.autoLockRem   = true;
@@ -82,6 +84,12 @@ void loadConfig() {
     } else {
       vibSensitivityLevel = 2;
     }
+  }
+  // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM, pastikan status terkunci & alarm pintu/getar langsung siaga
+  if (cfg.modeAman) {
+    pintuTerkunci      = true;
+    siapBukaProximity  = true;
+    siapKunciProximity = false;
   }
 }
 

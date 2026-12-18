@@ -277,14 +277,18 @@ void resetAntiBegalState(bool stopSirenAndHazard = true) {
 void setModeAman(bool aktif) {
   cfg.modeAman = aktif;
   if (aktif) {
-    bengkelModeActive  = false;
-    remoteStartActive  = false;
-    remoteStartEndAtMs = 0;
+    bengkelModeActive    = false;
+    bengkelModeStartedMs = 0;
+    remoteStartActive    = false;
+    remoteStartEndAtMs   = 0;
   } else {
     ignTamperActive = false;
   }
   syncHiddenImmoCutoff();
   saveConfig();
+  if (aktif) {
+    flushConfigNow(); // Simpan Mode Aman instan ke EEPROM agar cabut-pasang aki tidak mengembalikan ke Mode Normal
+  }
 }
 
 void mulaiPulsaPintu(uint8_t pin) {
@@ -638,7 +642,8 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
 
 void aksiModeBengkel(bool aktif) {
   if (aktif) {
-    bengkelModeActive = true;
+    bengkelModeActive    = true;
+    bengkelModeStartedMs = millis();
     alarmPintuAktif     = false;
     alarmPintuStartedMs = 0;
     alarmRemAktif     = false;
@@ -651,9 +656,10 @@ void aksiModeBengkel(bool aktif) {
     }
     syncHiddenImmoCutoff();
     bip(2, 100, 100);
-    SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet Mobil AKTIF (proximity, alarm pintu/getar/rem nonaktif sementara)."));
+    SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet Mobil AKTIF (auto-nonaktif setelah 4 jam idle)."));
   } else {
-    bengkelModeActive = false;
+    bengkelModeActive    = false;
+    bengkelModeStartedMs = 0;
     bip(1, 120, 0);
     SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet Mobil NONAKTIF."));
   }

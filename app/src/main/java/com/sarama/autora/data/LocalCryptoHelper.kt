@@ -104,16 +104,21 @@ object LocalCryptoHelper {
     fun encryptAtRest(plain: String): String {
         if (plain.isEmpty()) return ""
         if (isEncryptedAtRest(plain)) return plain
-        val key = getOrCreateKeystoreSecretKey() ?: return plain
-        return runCatching {
-            val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key)
-            val iv = cipher.iv
-            val cipherBytes = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
-            val ivB64 = Base64.getEncoder().encodeToString(iv)
-            val ctB64 = Base64.getEncoder().encodeToString(cipherBytes)
-            "$AES_GCM_PREFIX$ivB64$$ctB64"
-        }.getOrElse { plain }
+        if (!isAndroidKeystoreAvailable()) return plain
+
+        val firstKey = getOrCreateKeystoreSecretKey()
+        if (firstKey != null) {
+            encryptWithKey(plain, firstKey)?.let { return it }
+        }
+
+        // Retry once after deleting a potentially invalidated/corrupted Keystore alias.
+        deleteKeystoreKeyQuietly()
+        val freshKey = getOrCreateKeystoreSecretKey()
+        if (freshKey != null) {
+            encryptWithKey(plain, freshKey)?.let { return it }
+        }
+        // Fail closed on Android devices with AndroidKeyStore so secrets are never silently saved in plaintext.
+        return ""
     }
 
     data class DecryptResult(
@@ -139,6 +144,32 @@ object LocalCryptoHelper {
     }
 
     fun decryptAtRest(stored: String): String = decryptAtRestDetailed(stored).value
+
+    private fun isAndroidKeystoreAvailable(): Boolean = runCatching {
+        KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER)
+        true
+    }.getOrDefault(false)
+
+    private fun encryptWithKey(plain: String, key: SecretKey): String? = runCatching {
+        val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        val iv = cipher.iv
+        val cipherBytes = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        val ivB64 = Base64.getEncoder().encodeToString(iv)
+        val ctB64 = Base64.getEncoder().encodeToString(cipherBytes)
+        "$AES_GCM_PREFIX$ivB64$$ctB64"
+    }.getOrNull()
+
+    @Synchronized
+    private fun deleteKeystoreKeyQuietly() {
+        runCatching {
+            val ks = KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER)
+            ks.load(null)
+            if (ks.containsAlias(KEYSTORE_ALIAS)) {
+                ks.deleteEntry(KEYSTORE_ALIAS)
+            }
+        }
+    }
 
     private fun derivePbkdf2(chars: CharArray, salt: ByteArray): ByteArray {
         val spec = PBEKeySpec(chars, salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BITS)

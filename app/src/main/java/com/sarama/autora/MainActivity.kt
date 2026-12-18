@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sarama.autora.network.HapticHelper
 import com.sarama.autora.ui.components.CockpitAdaptiveBackground
 import com.sarama.autora.ui.components.PinLockOverlay
+import com.sarama.autora.ui.components.SecureScreenEffect
 import com.sarama.autora.ui.theme.WifiMotorTheme
 import com.sarama.autora.viewmodel.WifiMotorViewModel
 
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
                         backgroundDimLevel = uiState.settings.backgroundDimLevel
                     )
                 } else if (!uiState.isPinUnlocked) {
+                    SecureScreenEffect(enabled = true)
                     PinLockOverlay(
                         darkTheme = effectiveDarkTheme,
                         customBackgroundPath = uiState.settings.customBackgroundPath,

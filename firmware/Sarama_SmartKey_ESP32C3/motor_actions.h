@@ -196,6 +196,7 @@ void applyModeAman(bool withBeep) {
   autoStartReady = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
+  bengkelModeStartedMs = 0;
   warmupActive = false;
   warmupEndAtMs = 0;
   autoRelockArmed = false;
@@ -247,6 +248,7 @@ void applyModeAman(bool withBeep) {
     }
   }
   saveConfig();
+  flushConfigNow(); // Simpan Mode Aman instan agar cabut-pasang aki tidak mereset ke Mode Normal
   broadcastWsStatus();
 }
 
@@ -712,6 +714,7 @@ void actionModeBengkelOn() {
     return;
   }
   bengkelModeActive = true;
+  bengkelModeStartedMs = millis();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   clearActiveAlarmIfAny();
@@ -728,7 +731,7 @@ void actionModeBengkelOn() {
     physicalKeyChangedMs = millis();
   }
   queueBeep(2);
-  SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet AKTIF (sensor getar, BLE/WiFi proximity & failsafe nonaktif sementara)."));
+  SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet AKTIF (auto-nonaktif setelah 4 jam idle)."));
   broadcastWsStatus();
 }
 
@@ -738,6 +741,7 @@ void actionModeBengkelOff() {
     return;
   }
   bengkelModeActive = false;
+  bengkelModeStartedMs = 0;
   queueBeep(1);
   SARAMA_LOGLN(F("[BENGKEL] Mode Bengkel/Valet NONAKTIF (proteksi normal aktif kembali)."));
   broadcastWsStatus();
