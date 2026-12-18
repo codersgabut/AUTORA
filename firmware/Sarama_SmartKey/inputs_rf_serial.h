@@ -395,10 +395,17 @@ void updateTimersAndSafety(unsigned long now) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
     } else if (elapsedSince(now, autoRelockStartedMs) >= AUTO_RELOCK_IDLE_MS) {
+      bool wasEmergencyPinTrip = emergencyPinTripActive;
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
       Serial.println(F("[OEM RE-ARM] 45 dtk tanpa kontak ON setelah Unlock -> Auto-Lock kembali ke Mode Aman!"));
-      applyModeAman(true);
+      if (wasEmergencyPinTrip) {
+        applyModeAman(false);
+        flushConfigNow();
+        forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
+      } else {
+        applyModeAman(true);
+      }
     }
   }
 
@@ -413,6 +420,7 @@ void updateTimersAndSafety(unsigned long now) {
     const bool ownerPhoneConnected = (WiFi.status() == WL_CONNECTED);
     if (ownerPhoneConnected) {
       rfUnlockedThisTrip = false;
+      emergencyPinTripActive = false;
     }
 
     const bool keyProtectionActive =
@@ -490,11 +498,18 @@ void updateTimersAndSafety(unsigned long now) {
         keyOffAutoLockForce = false;
         keyOffAutoLockAtMs = 0;
       } else if (elapsedSince(now, keyOffAutoLockAtMs) >= 10000UL) {
+        bool wasEmergencyPinTrip = keyOffAutoLockForce;
         keyOffAutoLockArmed = false;
         keyOffAutoLockForce = false;
         keyOffAutoLockAtMs = 0;
-        applyModeAman(true);
-        flushConfigNow();
+        if (wasEmergencyPinTrip) {
+          applyModeAman(false);
+          flushConfigNow();
+          forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
+        } else {
+          applyModeAman(true);
+          flushConfigNow();
+        }
         Serial.println(F("[AUTO-LOCK KUNCI] Kunci fisik OFF tanpa koneksi HP >= 10 dtk -> otomatis kunci Mode Aman!"));
       }
     }
