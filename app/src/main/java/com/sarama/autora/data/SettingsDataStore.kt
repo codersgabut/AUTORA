@@ -127,9 +127,7 @@ data class AppSettings(
     val vibrationSensitivityLevel: Int = 2,
     val antiBegalKeySec: Int = 0,
     val emergencyPinSet: Boolean = false,
-    val securityEventLog: List<SecurityEventEntry> = emptyList(),
-    val motorServiceReminder: ServiceReminderInfo = ServiceReminderInfo.defaultMotor(),
-    val carServiceReminder: ServiceReminderInfo = ServiceReminderInfo.defaultCar()
+    val securityEventLog: List<SecurityEventEntry> = emptyList()
 ) {
     val hasValidSerial: Boolean
         get() = deviceSerial.length >= 6
@@ -209,42 +207,6 @@ data class SecurityEventEntry(
     }
 }
 
-@Immutable
-data class ServiceReminderInfo(
-    val label: String,
-    val lastServiceMs: Long = 0L,
-    val intervalDays: Int = 90
-) {
-    fun nextDueMs(): Long = if (lastServiceMs > 0L) lastServiceMs + (intervalDays.coerceIn(7, 730) * 86_400_000L) else 0L
-
-    fun daysRemaining(nowMs: Long = System.currentTimeMillis()): Int? {
-        if (lastServiceMs <= 0L) return null
-        val diffMs = nextDueMs() - nowMs
-        return kotlin.math.ceil(diffMs.toDouble() / 86_400_000.0).toInt()
-    }
-
-    fun toStored(): String {
-        val cleanLabel = label.replace("|", "/").replace("\n", " ").trim().take(48).ifEmpty { "Ganti Oli & Servis" }
-        return "$cleanLabel|${lastServiceMs.coerceAtLeast(0L)}|${intervalDays.coerceIn(7, 730)}"
-    }
-
-    companion object {
-        fun defaultMotor() = ServiceReminderInfo(label = "Ganti Oli & Servis Motor", lastServiceMs = 0L, intervalDays = 60)
-        fun defaultCar() = ServiceReminderInfo(label = "Ganti Oli & Servis Mobil", lastServiceMs = 0L, intervalDays = 180)
-
-        fun fromStored(raw: String?, fallback: ServiceReminderInfo): ServiceReminderInfo {
-            if (raw.isNullOrBlank()) return fallback
-            val parts = raw.split("|", limit = 3)
-            if (parts.size < 3) return fallback
-            return ServiceReminderInfo(
-                label = parts[0].ifBlank { fallback.label },
-                lastServiceMs = parts[1].toLongOrNull()?.coerceAtLeast(0L) ?: fallback.lastServiceMs,
-                intervalDays = parts[2].toIntOrNull()?.coerceIn(7, 730) ?: fallback.intervalDays
-            )
-        }
-    }
-}
-
 class SettingsDataStore(private val context: Context) {
     private object Keys {
         val ACTIVE_IP = stringPreferencesKey("active_ip")
@@ -311,8 +273,6 @@ class SettingsDataStore(private val context: Context) {
         val ANTI_BEGAL_KEY_SEC = intPreferencesKey("anti_begal_key_sec")
         val EMERGENCY_PIN_SET = booleanPreferencesKey("emergency_pin_set")
         val SECURITY_EVENT_LOG = stringPreferencesKey("security_event_log")
-        val MOTOR_SERVICE_REMINDER = stringPreferencesKey("motor_service_reminder")
-        val CAR_SERVICE_REMINDER = stringPreferencesKey("car_service_reminder")
     }
 
     val settingsFlow: Flow<AppSettings> = context.wifiMotorDataStore.data
@@ -423,15 +383,7 @@ class SettingsDataStore(private val context: Context) {
             vibrationSensitivityLevel = (prefs[Keys.VIBRATION_SENSITIVITY_LEVEL] ?: 2).coerceIn(1, 3),
             antiBegalKeySec = normalizeAntiBegalKeySec(prefs[Keys.ANTI_BEGAL_KEY_SEC] ?: 0),
             emergencyPinSet = prefs[Keys.EMERGENCY_PIN_SET] ?: false,
-            securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG]),
-            motorServiceReminder = ServiceReminderInfo.fromStored(
-                prefs[Keys.MOTOR_SERVICE_REMINDER],
-                ServiceReminderInfo.defaultMotor()
-            ),
-            carServiceReminder = ServiceReminderInfo.fromStored(
-                prefs[Keys.CAR_SERVICE_REMINDER],
-                ServiceReminderInfo.defaultCar()
-            )
+            securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG])
         )
     }
 
@@ -889,26 +841,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun clearSecurityEventLog() {
         context.wifiMotorDataStore.edit { prefs ->
             prefs.remove(Keys.SECURITY_EVENT_LOG)
-        }
-    }
-
-    suspend fun updateServiceReminder(
-        isCar: Boolean,
-        label: String,
-        lastServiceMs: Long,
-        intervalDays: Int
-    ) {
-        val info = ServiceReminderInfo(
-            label = label.ifBlank { if (isCar) "Ganti Oli & Servis Mobil" else "Ganti Oli & Servis Motor" },
-            lastServiceMs = lastServiceMs.coerceAtLeast(0L),
-            intervalDays = intervalDays.coerceIn(7, 730)
-        )
-        context.wifiMotorDataStore.edit { prefs ->
-            if (isCar) {
-                prefs[Keys.CAR_SERVICE_REMINDER] = info.toStored()
-            } else {
-                prefs[Keys.MOTOR_SERVICE_REMINDER] = info.toStored()
-            }
         }
     }
 

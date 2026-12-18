@@ -1075,7 +1075,6 @@ internal fun WifiMotorAppRoot(
                                 onSetEmergencyPin = viewModel::setEmergencyPin,
                                 onDisableEmergencyPin = viewModel::disableEmergencyPin,
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,
-                                onUpdateServiceReminder = viewModel::updateServiceReminder,
                                 onToggleHaptic = viewModel::toggleHaptic,
                                 onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onSelectThemeMode = viewModel::setThemeMode,

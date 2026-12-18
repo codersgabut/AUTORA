@@ -44,7 +44,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ### 1. Aplikasi Android (`Autora` — `com.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
-- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Perawatan Berkala, Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
+- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start, perintah suara, dan kontrol goyang (Shake).
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
 - **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, Widget Layar Utama, Kontrol Goyang (Shake), dan Perintah Suara Offline Bahasa Indonesia.

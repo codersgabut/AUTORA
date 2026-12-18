@@ -1347,9 +1347,6 @@ class WifiMotorRepository(
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
 
-    suspend fun updateServiceReminder(isCar: Boolean, label: String, lastServiceMs: Long, intervalDays: Int) =
-        settingsStore.updateServiceReminder(isCar, label, lastServiceMs, intervalDays)
-
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
     }

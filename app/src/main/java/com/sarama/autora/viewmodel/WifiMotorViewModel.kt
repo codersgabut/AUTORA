@@ -860,12 +860,6 @@ class WifiMotorViewModel(
         }
     }
 
-    fun updateServiceReminder(isCar: Boolean, label: String, lastServiceMs: Long, intervalDays: Int) {
-        viewModelScope.launch {
-            repository.updateServiceReminder(isCar, label, lastServiceMs, intervalDays)
-        }
-    }
-
     // --- Pemanasan Mesin & Lokasi Parkir ---
     fun startWarmUpTimer(durationMinutes: Int) = performStartWarmUpTimer(durationMinutes)
     fun extendWarmUpTimer(extraMinutes: Int = 1) = performExtendWarmUpTimer(extraMinutes)
