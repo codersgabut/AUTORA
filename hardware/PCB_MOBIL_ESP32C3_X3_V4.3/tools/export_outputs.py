@@ -47,6 +47,8 @@ def export_bom():
                     desc = items[0][1]
                     if len(items) > 1 and items[0][0].startswith("K"):
                         desc = "Relay 12V SPDT 15A (ON/IG1, ACC, IG2/AC, START, UNLOCK, LOCK, SIRINE, SEIN)"
+                    elif len(items) > 1 and val == "PC817SC":
+                        desc = "Isolasi Optocoupler Input Mobil (U4 REM, U5 PINTU, U7 HBK, U8 IGN_SENSE)"
                     asm = "JLCPCB SMT (Bottom)" if is_smt else ("Jumper Tembaga PCB (Bottom)" if items[0][0].startswith("SJ") else "Manual (Top THT/Modul)")
                     w.writerow([val, refs, fp_short, lcsc, len(items), asm, mpn, desc])
         print("Wrote", path, f"({len(groups)} unique lines)")
@@ -58,6 +60,7 @@ def export_bom():
 def export_jlcpcb_smt_cpl(raw_pos_csv):
     rot_offsets = {
         "SOIC-8_3.9x4.9mm_P1.27mm": -90,
+        "TI_SO-PowerPAD-8": -90,
         "SOIC-16_3.9x9.9mm_P1.27mm": -90,
         "SOIC-18W_7.5x11.6mm_P1.27mm": -90,
         "SMDIP-4_W9.53mm": -90,
@@ -91,6 +94,7 @@ def export_jlcpcb_smt_cpl(raw_pos_csv):
             w.writerow([ref, f"{px:.4f}mm", f"{py:.4f}mm", side, f"{rot:.1f}"])
             rows_written += 1
     print("Wrote", out_cpl, f"({rows_written} SMD parts)")
+    print("  NOTE: Always verify Pin-1 & polarity of U2/U3A/U3B/U4/U5/U7/U8/U9/Q1/D1/D2/D5/D7/D8/D9/D11/D13/D14/D15/D16/D17 in JLCPCB 3D Preview before checkout.")
 
 
 def export_gerbers():
@@ -183,6 +187,9 @@ def export_visuals_and_docs():
 def main():
     os.makedirs(OUT, exist_ok=True)
     export_bom()
+    if "--bom-only" in sys.argv:
+        print("BOM-ONLY EXPORT COMPLETE in", OUT)
+        return
     export_gerbers()
     export_easyeda_zip()
     export_visuals_and_docs()

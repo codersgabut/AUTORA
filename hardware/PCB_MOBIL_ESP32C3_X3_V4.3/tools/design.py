@@ -8,15 +8,15 @@ Architecture (ESP32-C3 SuperMini + 8x Relay 15A + 2x AUX 500mA + VBAT Sensor):
         locking connectors (22 pins total, flush with bottom edge Y = 68.5 mm).
       * Bottom side (1-Side PCBA JLCPCB — faces UP when opening Box X3 lid):
         - SW1 (SMD tactile RESET button, immediately accessible when lid is opened)
-        - U3A (74HC595D SOIC-16) + U3B (ULN2803A SOIC-18W) driving all 8 relays (boot-safe RC /MR reset)
+        - U3A (74HC595D SOIC-16) + U3B (ULN2803A SOIC-18W) driving all 8 relays (boot-safe /OE delay via U9 SN74LVC1G14 + R31/C14/D17)
         - Q1 (AO3422 55V N-MOSFET + PTC1 500mA 30V + flyback D11) driving IMMO_CUT (-)
         - 4x Optocoupler PC817C (U4 REM, U5 PINTU + D15, U7 HBK/Netral + D16, U8 IGN_SENSE)
-        - VBAT Sensor (100k/22k divider + 100nF + D14 BAT54S clamp on GPIO0 — Auto-Stop Cranking >13.2V)
+        - VBAT Sensor (220k/33k divider + 100nF + D14 BAT54S clamp on GPIO0 — Auto-Stop Cranking >13.4V)
         - Buck TI LMR14020SDDA (4-40V -> 5.30V -> D7 -> ~4.98V, 2A, Iq=40uA) + L1 10uH 3A + Fuse F1 2A + SMBJ18A TVS + SS310 100V diodes
 """
 
 REVISION = "CAR-PRO-V4.3-X3"
-SCH_TITLE = "AUTORA CAR PRO V4.3 OEM PnP — Box X3 Flagship (8-Relay + 2-AUX + VBAT)"
+SCH_TITLE = "AUTORA CAR PRO V4.3 OEM PnP — Box X3 Flagship (8-Relay + IMMO_CUT + IGN_SENSE + VBAT)"
 
 # Footprints
 FP_RELAY      = "Sarama:RELAY-TH_CMA51H-S-DCXX-C"
@@ -39,6 +39,7 @@ FP_SMA        = "Diode_SMD:D_SMA"
 FP_SMB        = "Diode_SMD:D_SMB"
 FP_SOD123     = "Diode_SMD:D_SOD-123"
 FP_SOT23      = "Package_TO_SOT_SMD:SOT-23"
+FP_SOT23_5    = "Package_TO_SOT_SMD:SOT-23-5"
 FP_SOIC8      = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 FP_SOP8_EP    = "Package_SO:TI_SO-PowerPAD-8"
 FP_SOIC16     = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
@@ -118,10 +119,10 @@ part("U1", "Sarama:ESP32-C3-SuperMini", "ESP32-C3 SuperMini", FP_ESP32C3,
          "4":  "SR_CLK",        # GPIO8  (74HC595 SHCP Clock — strapping HIGH via 10k pull-up)
          "5":  "RESET_BTN",     # GPIO9  (SW1 SMD RESET button)
          "6":  "RF_DATA",       # GPIO10 (RX500 433MHz Data)
-         "7":  "IMMO_DRV",      # GPIO20 (Q1 AO3400A + PTC1 500mA -> IMMO_CUT - Gembok 2 Fuel Pump/ECU)
+         "7":  "IMMO_DRV",      # GPIO20 (Q1 AO3422 55V + PTC1 500mA -> IMMO_CUT - Gembok 2 Fuel Pump/ECU)
          "8":  "IGN_SENS",      # GPIO21 (Optocoupler U8 PC817SC -> Deteksi Jumper +12V IG1)
          # Right column (bottom->top counter-clockwise per DIP footprint: GPIO0..4, 3V3, GND, 5V)
-         "9":  "VBAT_ADC",      # GPIO0  (ADC1_CH0 Sensor Voltase Aki 100k/22k)
+         "9":  "VBAT_ADC",      # GPIO0  (ADC1_CH0 Sensor Voltase Aki 220k/33k, identik Motor V4.0)
          "10": "BTN_SENS",      # GPIO1  (Tombol Push Start-Stop)
          "11": "SR_DATA",       # GPIO2  (74HC595 DS Data — strapping HIGH via 10k pull-up)
          "12": "REM_SENS",      # GPIO3  (Optocoupler U4 Rem Kaki)
@@ -210,8 +211,8 @@ part("J_BTN", "Connector_Generic:Conn_01x03", "XH2.54-3P BTN", FP_XH3_RA,
 # --- Tactile RESET Button SMD (Accessible immediately when opening Box X3 lid!) ---
 part("SW1", "Switch:SW_Push", "RESET (SMD)", FP_TACT_SMD,
      {"1": "RESET_BTN", "2": "GND"},
-     pcb=(80.5, 46.5, 0), sch=(25.40, 279.40), side="bot", lcsc="C318884",
-     mpn="Tactile Switch SMD 6x6mm (PTS645 / TS-1187A)",
+     pcb=(80.5, 46.5, 0), sch=(25.40, 279.40), side="bot", lcsc="C42416254",
+     mpn="SHOU HAN SH-6X6X5H-TP (Tactile Switch SMD 6x6x5.0mm Gull-Wing, PTS645 footprint)",
      desc="Tombol Reset Wi-Fi / Setup AP (Sisi SMD, akses langsung saat tutup box dibuka)")
 
 # --- Input Protection (F1, D2, D1) under J_PWR plastic body (Y = 64.0, 100% THT-free!) ---
@@ -220,11 +221,12 @@ part("F1", "Device:Fuse", "2A 2410", FP_FUSE2410,
      pcb=(16.0, 64.0, 0), sch=(48.26, 43.18), side="bot", lcsc="C5220732")
 part("D2", "Device:D", "SS310", FP_SMA,
      {"1": "+12V", "2": "+12V_F"},
-     pcb=(24.5, 64.0, 0), sch=(63.50, 43.18), side="bot", lcsc="C14996",
+     pcb=(24.5, 64.0, 0), sch=(63.50, 43.18), side="bot", lcsc="C7420364",
      mpn="SS310 (Schottky 3A 100V SMA)", desc="Dioda anti aki terbalik rating 100V")
 part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      {"1": "+12V", "2": "GND"},
-     pcb=(33.0, 64.0, 0), sch=(78.74, 53.34), side="bot", lcsc="C115342")
+     pcb=(33.0, 64.0, 0), sch=(78.74, 53.34), side="bot", lcsc="C2443378",
+     mpn="TSC SMBJ18A (TVS 18V 600W Unidirectional SMB)", desc="TVS proteksi lonjakan tegangan aki / load-dump")
 
 # --- Buck TI LMR14020SDDA (HSOIC-8 PowerPAD, 4-40V -> 5.30V -> D7 -> ~4.98V, 2A, Iq 40uA — identik Motor V4.0!) ---
 part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
@@ -242,7 +244,7 @@ part("C2B", "Device:C", "100nF", FP_C0805,
      pcb=(19.5, 10.3, 0), sch=(111.76, 53.34), side="bot", lcsc="C49678")
 part("D9", "Device:D", "SS310", FP_SMA,
      {"1": "BUCK_SW", "2": "GND"},
-     pcb=(34.5, 9.0, 0), sch=(142.24, 53.34), side="bot", lcsc="C14996",
+     pcb=(34.5, 9.0, 0), sch=(142.24, 53.34), side="bot", lcsc="C7420364",
      mpn="SS310 (Schottky 3A 100V SMA)", desc="Catch diode 100V Buck LMR14020SDDA (identik D2 & PCB Motor V4.0)")
 part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
      {"1": "BUCK_SW", "2": "+5V_BUCK"},
@@ -252,7 +254,7 @@ part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
 part("C8", "Device:C", "100nF", FP_C0805,
      {"1": "BUCK_BOOT", "2": "BUCK_SW"},
      pcb=(26.0, 18.0, 0), sch=(142.24, 40.64), side="bot", lcsc="C49678",
-     mpn="100nF 50V X7R 0805 (JLCPCB Basic)", desc="Kapasitor bootstrap LMR14020SDDA (BOOT-SW)")
+     desc="Kapasitor bootstrap LMR14020SDDA (BOOT-SW)")
 part("C9", "Device:C", "10nF", FP_C0805,
      {"1": "BUCK_SS", "2": "GND"},
      pcb=(18.0, 21.0, 0), sch=(111.76, 63.50), side="bot", lcsc="C1710",
@@ -267,15 +269,15 @@ part("R12", "Device:R", "91k", FP_R0805,
      mpn="91k 1% 0805 (UNI-ROYAL)", desc="Feedback atas LMR14020SDDA (91k/15k -> 5.30V -> ~4.98V setelah D7)")
 part("R13", "Device:R", "15k", FP_R0805,
      {"1": "BUCK_FB", "2": "GND"},
-     pcb=(34.0, 21.0, 0), sch=(172.72, 60.96), side="bot", lcsc="C17471",
-     mpn="15k 1% 0805 (JLCPCB Basic)", desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
+     pcb=(34.0, 21.0, 0), sch=(172.72, 60.96), side="bot", lcsc="C17475",
+     mpn="15k 1% 0805 (UNI-ROYAL 0805W8F1502T5E, JLCPCB Basic)", desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
      pcb=(53.5, 9.0, 0), sch=(162.56, 45.72), side="bot", lcsc="C45783")
 part("C3B", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
      pcb=(54.0, 18.0, 0), sch=(170.18, 45.72), side="bot", lcsc="C45783",
-     mpn="22uF 25V X5R 0805 MLCC (JLCPCB Basic)", desc="Kapasitor output paralel LMR14020SDDA (anti kering)")
+     desc="Kapasitor output paralel LMR14020SDDA (anti kering)")
 part("D7", "Device:D", "SS34", FP_SMA,
      {"1": "+5V", "2": "+5V_BUCK"},
      pcb=(60.0, 9.0, 0), sch=(185.42, 43.18), side="bot", lcsc="C8678")
@@ -306,10 +308,10 @@ part("U3A", "74xx:74HC595", "74HC595D", FP_SOIC16,
          "7":  "DRV_IG2",      # QH -> K8 IG2/AC
          "8":  "GND",          # GND
          "9":  "NC",           # QH'
-         "10": "SR_MR",        # /MR (RC Power-On Reset -> 0x00 at boot!)
+         "10": "+3V3",         # /MR (inactive; boot-safe gating handled cleanly by /OE Schmitt delay)
          "11": "SR_CLK",       # SHCP (GPIO8 + 10k pull-up)
          "12": "SR_LATCH",     # STCP (GPIO7 + 10k pull-down)
-         "13": "GND",          # /OE (enabled)
+         "13": "SR_OE",        # /OE (HIGH ~480ms at power-up via U9 SN74LVC1G14 -> 0 relay glitch!)
          "14": "SR_DATA",      # DS   (GPIO2 + 10k pull-up)
          "15": "DRV_KONTAK",   # QA -> K1 ON/IG1
          "16": "+3V3",         # VCC
@@ -328,17 +330,28 @@ part("U3B", "Transistor_Array:ULN2803A", "ULN2803A", FP_SOIC18W,
      pcb=(35.5, 42.3, 90), sch=(226.06, 129.54), side="bot", lcsc="C110443",
      mpn="ULN2803AG (SOIC-18W, 8-Ch 500mA Darlington Relay Driver)")
 
-# 74HC595 Decoupling, RC Power-On Reset (/MR), & Strapping Pull-Ups (GPIO2/GPIO8 HIGH at boot!)
+# 74HC595 Decoupling, Boot-Safe /OE Delay (U9 SN74LVC1G14 + R31 33k + C14 22uF + D17 1N4148W), & Strapping Pull-Ups
 part("C13", "Device:C", "100nF", FP_C0805,
      {"1": "+3V3", "2": "GND"},
      pcb=(62.5, 41.5, 0), sch=(193.04, 104.14), side="bot", lcsc="C49678")
-part("R31", "Device:R", "10k", FP_R0805,
-     {"1": "+3V3", "2": "SR_MR"},
-     pcb=(62.5, 44.0, 0), sch=(180.34, 114.30), side="bot", lcsc="C17414",
-     desc="RC Power-On Reset /MR 74HC595 (auto-clear 0x00)")
-part("C14", "Device:C", "100nF", FP_C0805,
-     {"1": "SR_MR", "2": "GND"},
-     pcb=(62.5, 46.5, 0), sch=(180.34, 121.92), side="bot", lcsc="C49678")
+part("R31", "Device:R", "33k", FP_R0805,
+     {"1": "+3V3", "2": "SR_OE_RC"},
+     pcb=(62.5, 44.0, 0), sch=(180.34, 114.30), side="bot", lcsc="C17633",
+     desc="Resistor delay /OE 74HC595 (33k x 22uF -> ~480ms tahan output Hi-Z saat ESP32 boot)")
+part("C14", "Device:C", "22uF/25V", FP_C0805,
+     {"1": "SR_OE_RC", "2": "GND"},
+     pcb=(62.5, 46.5, 0), sch=(180.34, 121.92), side="bot", lcsc="C45783",
+     desc="Kapasitor timing delay /OE 74HC595 (anti klik relay saat power-up)")
+part("D17", "Device:D", "1N4148W", FP_SOD123,
+     {"1": "+3V3", "2": "SR_OE_RC"},
+     pcb=(51.8, 48.4, 0), sch=(167.64, 114.30), side="bot", lcsc="C81598",
+     mpn="1N4148W (SOD-123, JLCPCB Basic)",
+     desc="Dioda fast-discharge C14 saat +3V3 turun/brownout agar delay /OE selalu reset penuh")
+part("U9", "Sarama:SN74LVC1G14", "SN74LVC1G14DBVR", FP_SOT23_5,
+     {"1": "NC", "2": "SR_OE_RC", "3": "GND", "4": "SR_OE", "5": "+3V3"},
+     pcb=(57.2, 48.4, 0), sch=(167.64, 124.46), side="bot", lcsc="C7835",
+     mpn="TI SN74LVC1G14DBVR (Single Schmitt-Trigger Inverter SOT-23-5)",
+     desc="Inverter Schmitt-trigger pembentuk pulsa /OE 74HC595 tajam (<5ns) 0-glitch saat boot")
 part("R23", "Device:R", "10k", FP_R0805,
      {"1": "+3V3", "2": "SR_DATA"},
      pcb=(80.5, 16.0, 0), sch=(180.34, 134.62), side="bot", lcsc="C17414",
@@ -355,23 +368,23 @@ part("R32", "Device:R", "10k", FP_R0805,
 # --- Gembok 2 IMMO_CUT (-) Driver (Q1 AO3422 55V + R33 10k + PTC1 500mA/30V + D11 M7 Flyback) ---
 part("Q1", "Device:Q_NMOS_GSD", "AO3422", FP_SOT23,
      {"1": "IMMO_DRV", "2": "GND", "3": "IMMO_DRAIN"},
-     pcb=(68.5, 43.5, 0), sch=(215.90, 213.36), side="bot", lcsc="C43902",
-     mpn="AO3422 (SOT-23 N-MOSFET 55V 2.1A Logic-Level)", desc="Driver Gembok 2 IMMO_CUT (-) Relay Eksternal NO Fuel Pump/ECU (rating 55V aman load-dump)")
+     pcb=(68.5, 43.5, 0), sch=(215.90, 213.36), side="bot", lcsc="C37130",
+     mpn="AOS AO3422 (SOT-23 N-MOSFET 55V 2.1A Logic-Level)", desc="Driver Gembok 2 IMMO_CUT (-) Relay Eksternal NO Fuel Pump/ECU (rating 55V aman load-dump)")
 part("R33", "Device:R", "10k", FP_R0805,
      {"1": "IMMO_DRV", "2": "GND"},
      pcb=(68.5, 47.5, 0), sch=(203.20, 213.36), side="bot", lcsc="C17414",
      desc="Pull-down Gate Q1 (0-glitch OFF saat boot)")
 part("PTC1", "Device:Polyfuse", "500mA 30V 1206", FP_PTC1206,
      {"1": "IMMO_DRAIN", "2": "IMMO_CUT_OUT"},
-     pcb=(64.0, 49.2, 0), sch=(222.25, 213.36), side="bot", lcsc="C369156",
-     mpn="PTC Resettable Fuse 500mA 30V (1206)", desc="Proteksi arus lebih / korslet +12V pada jalur IMMO_CUT (rating 30V > clamping SMBJ18A)")
+     pcb=(64.0, 49.2, 0), sch=(222.25, 213.36), side="bot", lcsc="C883126",
+     mpn="BHFUSE BSMD1206-050-30V (PTC 500mA Hold 30V 1206)", desc="Proteksi arus lebih / korslet +12V pada jalur IMMO_CUT (500mA hold aman untuk koil relay otomotif 150-200mA)")
 part("D11", "Device:D", "M7", FP_SMA,
      {"1": "+12V", "2": "IMMO_CUT_OUT"},
      pcb=(64.0, 52.5, 0), sch=(228.60, 213.36), side="bot", lcsc="C95872",
      desc="Flyback diode proteksi koil Relay Eksternal NO IMMO_CUT")
 
 # --- Deteksi Jumper Paksa IGN_SENSE (+12V -> U8 PC817SC -> GPIO21 Active-LOW) ---
-part("U8", "Isolator:PC817", "PC817SC (IGN_SENSE)", FP_OPTO_SMD,
+part("U8", "Isolator:PC817", "PC817SC", FP_OPTO_SMD,
      {"1": "IGN_LED_A", "2": "GND", "3": "GND", "4": "IGN_SENS"},
      pcb=(18.0, 40.0, 0), sch=(215.90, 241.30), side="bot", lcsc="C20612450",
      mpn="Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler)", desc="Isolasi Optocoupler Deteksi Jumper +12V IG1")
@@ -392,27 +405,27 @@ part("C17", "Device:C", "100nF", FP_C0805,
      pcb=(80.5, 35.6, 0), sch=(236.22, 246.38), side="bot", lcsc="C49678",
      desc="Filter noise optocoupler IGN_SENSE")
 
-# --- Sensor Voltase Aki VBAT (100k / 22k + 100nF + D14 BAT54S -> GPIO0 ADC1_CH0, only 0.1mA standby!) ---
-part("R35", "Device:R", "100k", FP_R0805,
+# --- Sensor Voltase Aki VBAT (220k / 33k + 100nF + D14 BAT54S -> GPIO0 ADC1_CH0, only 0.05mA standby, identik Motor V4.0!) ---
+part("R35", "Device:R", "220k", FP_R0805,
      {"1": "+12V", "2": "VBAT_ADC"},
-     pcb=(80.5, 25.0, 0), sch=(104.14, 114.30), side="bot", lcsc="C17407",
-     desc="Pembagi tegangan atas VBAT (100k, hemat daya 0.1mA)")
-part("R36", "Device:R", "22k", FP_R0805,
+     pcb=(80.5, 25.0, 0), sch=(104.14, 114.30), side="bot", lcsc="C17556",
+     desc="Pembagi tegangan atas VBAT (220k, hemat daya 0.05mA, tanpa clipping ADC hingga 18V)")
+part("R36", "Device:R", "33k", FP_R0805,
      {"1": "VBAT_ADC", "2": "GND"},
-     pcb=(80.5, 27.6, 0), sch=(104.14, 124.46), side="bot", lcsc="C17560",
-     desc="Pembagi tegangan bawah VBAT (22k -> 15V = 2.70V ADC)")
+     pcb=(80.5, 27.6, 0), sch=(104.14, 124.46), side="bot", lcsc="C17633",
+     desc="Pembagi tegangan bawah VBAT (33k -> 15.0V = 1.96V ADC, 16.0V = 2.09V ADC)")
 part("C15", "Device:C", "100nF", FP_C0805,
      {"1": "VBAT_ADC", "2": "GND"},
      pcb=(80.5, 30.2, 0), sch=(114.30, 124.46), side="bot", lcsc="C49678",
      desc="Filter noise ADC sensor VBAT")
 part("D14", "Device:D_Schottky_Dual_Series_AKC", "BAT54S", FP_SOT23,
      {"1": "GND", "2": "+3V3", "3": "VBAT_ADC"},
-     pcb=(76.5, 32.0, 0), sch=(121.92, 124.46), side="bot", lcsc="C37704",
-     mpn="BAT54S (Dual Series Schottky 30V 200mA SOT-23, JLCPCB Basic)",
+     pcb=(76.5, 32.0, 0), sch=(121.92, 124.46), side="bot", lcsc="C7420333",
+     mpn="BAT54S (Dual Series Schottky 30V 200mA SOT-23)",
      desc="Klem proteksi overvoltage/ESD pin ADC GPIO0 (<=3.55V saat load-dump 29.2V)")
 
 # --- 3x Optocoupler PC817SC SMD (U4 REM, U5 PINTU, U7 HBK) under bottom connector bodies (Y = 64.0) ---
-part("U4", "Isolator:PC817", "PC817SC (REM)", FP_OPTO_SMD,
+part("U4", "Isolator:PC817", "PC817SC", FP_OPTO_SMD,
      {"1": "REM_LED_A", "2": "GND", "3": "GND", "4": "REM_RAW"},
      pcb=(44.5, 64.0, 0), sch=(73.66, 86.36), side="bot", lcsc="C20612450",
      mpn="Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler)", desc="Isolasi Optocoupler Switch Rem (+12V)")
@@ -434,7 +447,7 @@ part("C11", "Device:C", "100nF", FP_C0805,
      {"1": "REM_SENS", "2": "GND"},
      pcb=(49.8, 54.6, 0), sch=(101.60, 93.98), side="bot", lcsc="C49678")
 
-part("U5", "Isolator:PC817", "PC817SC (PINTU)", FP_OPTO_SMD,
+part("U5", "Isolator:PC817", "PC817SC", FP_OPTO_SMD,
      {"1": "DOOR_LED_A", "2": "DOOR_IN", "3": "GND", "4": "DOOR_RAW"},
      pcb=(57.5, 64.0, 0), sch=(73.66, 114.30), side="bot", lcsc="C20612450",
      mpn="Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler)", desc="Isolasi Optocoupler Switch Pintu (GND)")
@@ -456,7 +469,7 @@ part("C12", "Device:C", "100nF", FP_C0805,
      {"1": "DOOR_SENS", "2": "GND"},
      pcb=(57.8, 54.6, 0), sch=(101.60, 121.92), side="bot", lcsc="C49678")
 
-part("U7", "Isolator:PC817", "PC817SC (HBK)", FP_OPTO_SMD,
+part("U7", "Isolator:PC817", "PC817SC", FP_OPTO_SMD,
      {"1": "HBK_LED_A", "2": "HBK_IN_EXT", "3": "GND", "4": "HBK_RAW"},
      pcb=(70.5, 64.0, 0), sch=(73.66, 139.70), side="bot", lcsc="C20612450",
      mpn="Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler)", desc="Isolasi Optocoupler Rem Tangan / Netral (GND, Low-Power 0.8mA)")
@@ -496,15 +509,15 @@ part("C5", "Device:C", "100nF", FP_C0805,
 # --- RF 433MHz Level-Shifter & RC Filter (R14 2k2 / R15 3k3 -> 3.00V @5V, C10) in Relay Row 2 center corridor ---
 part("R14", "Device:R", "2k2", FP_R0805,
      {"1": "RF_IN", "2": "RF_DATA"},
-     pcb=(19.5, 26.2, 0), sch=(48.26, 218.44), side="bot", lcsc="C17520",
-     mpn="2.2k 1% 0805 (JLCPCB Basic)")
+     pcb=(19.5, 26.2, 0), sch=(48.26, 218.44), side="bot", lcsc="C17520")
 part("R15", "Device:R", "3k3", FP_R0805,
      {"1": "RF_DATA", "2": "GND"},
      pcb=(19.5, 28.8, 0), sch=(58.42, 226.06), side="bot", lcsc="C294703",
      mpn="3.3k 1% 0805 (UNI-ROYAL)")
 part("C10", "Device:C", "1nF", FP_C0805,
      {"1": "RF_DATA", "2": "GND"},
-     pcb=(32.7, 27.2, 0), sch=(68.58, 226.06), side="bot", lcsc="C1588")
+     pcb=(32.7, 27.2, 0), sch=(68.58, 226.06), side="bot", lcsc="C46653",
+     mpn="Samsung CL21B102KBCNNNC (1nF 50V X7R 0805, JLCPCB Basic)")
 
 # --- SW-420 Filter (R2, C6) ---
 part("R2", "Device:R", "1k", FP_R0805,
@@ -514,11 +527,12 @@ part("C6", "Device:C", "100nF", FP_C0805,
      {"1": "VIB_IN", "2": "GND"},
      pcb=(64.0, 39.0, 0), sch=(58.42, 261.62), side="bot", lcsc="C49678")
 
-# Netclasses (2-Layer 1oz standar + penebalan timah/kawat pada POWER_HIGH jika beban >8A)
+# Netclasses (2-Layer 1oz standar + duplikasi Top+Bottom 2x via stitching di gen_pcb.py, solder mask tetap tertutup rapi!)
 NETCLASSES = [
     ("POWER_HIGH", 2.00, 0.22, ["B_PLUS", "KONTAK_OUT", "ACC_OUT", "IG2_OUT", "STARTER_OUT"]),
+    ("POWER_SEIN", 1.40, 0.22, ["SEIN_OUT"]),
     ("POWER_MED",  0.55, 0.18, [
-        "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "SEIN_OUT", "BUZZER_OUT",
+        "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "BUZZER_OUT",
         "CL_UL_NC", "CL_UL_COM", "CL_UL_NO", "CL_LK_NC", "CL_LK_COM", "CL_LK_NO",
         "IMMO_CUT_OUT", "IMMO_DRAIN",
     ]),

@@ -59,11 +59,11 @@ static const uint8_t PIN_SEIN      = 6;   // QG -> K7 SEIN     (Kabel Coklat)
 static const uint8_t PIN_IG2       = 7;   // QH -> K8 IG2 / AC (Kabel Hijau)
 
 // Opsi 1 True Immobilizer: Dedicated Gembok 2 (IMMO_CUT -) & Deteksi Jumper Paksa (IGN_SENSE)
-static const uint8_t PIN_IMMO_CUT  = 20;  // GPIO20 -> Q1 AO3400A + PTC1 500mA -> Relay Eksternal NO Fuel Pump/ECU (0-glitch saat boot)
+static const uint8_t PIN_IMMO_CUT  = 20;  // GPIO20 -> Q1 AO3422 (55V) + PTC1 500mA -> Relay Eksternal NO Fuel Pump/ECU (0-glitch saat boot)
 static const uint8_t PIN_IGN_SENSE = 21;  // GPIO21 <- Optocoupler U8 PC817SC Deteksi Jumper +12V IG1 (Active-LOW)
 
 // Input & Sensor Mobil (Semua Pin Mandiri — 0 Shared ADC!)
-static const uint8_t PIN_BATTERY_ADC = 0; // GPIO0 (ADC1_CH0) <- Pembagi aki 100k/22k + 100nF (0.1mA)
+static const uint8_t PIN_BATTERY_ADC = 0; // GPIO0 (ADC1_CH0) <- Pembagi aki 220k/33k + 100nF + BAT54S (0.05mA, identik Motor V4.0)
 static const uint8_t PIN_TOMBOL      = 1; // GPIO1 (ADC1_CH1) <- Tombol Push Start/Stop (D5 + 10k)
 static const uint8_t PIN_REM         = 3; // GPIO3 <- Optocoupler U4 PC817C Rem Kaki (Active-LOW)
 static const uint8_t PIN_SENSOR      = 4; // GPIO4 <- Optocoupler U5 PC817C Pintu    (Active-LOW)
@@ -72,7 +72,7 @@ static const uint8_t PIN_VIB         = 6; // GPIO6 <- Modul Sensor Getar SW-420 
 static const uint8_t PIN_RESET_BTN   = 9; // GPIO9 <- Tombol RESET SMD (SW1 sisi atas SMD, Active-LOW)
 static const uint8_t PIN_RF_RX       = 10;// GPIO10 <- Receiver RF 433MHz RX500 (Direct-Plug JP1)
 
-static const float BATTERY_DIVIDER_RATIO       = (100.0f + 22.0f) / 22.0f; // 5.5455x (15V = 2.70V ADC)
+static const float BATTERY_DIVIDER_RATIO       = (220.0f + 33.0f) / 33.0f; // 7.6667x (15V = 1.96V ADC, bebas clipping hingga 18V)
 
 // ============================================================================
 // 3. PARAMETER TIMING, VOLTASE AKI & PROXIMITY

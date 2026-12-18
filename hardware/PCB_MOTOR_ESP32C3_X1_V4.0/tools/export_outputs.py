@@ -182,9 +182,13 @@ def export_visuals_and_docs():
 def main():
     os.makedirs(OUT, exist_ok=True)
     export_bom()
+    if "--bom-only" in sys.argv:
+        print("BOM-ONLY EXPORT COMPLETE in", OUT)
+        return
     export_gerbers()
     export_easyeda_zip()
     export_visuals_and_docs()
+    print("NOTE: Verify Bottom-side IC/diode/trimpot orientation in JLCPCB 3D PCBA preview before ordering.")
     print("ALL EXPORTS COMPLETE in", OUT)
 
 

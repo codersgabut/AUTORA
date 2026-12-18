@@ -16,7 +16,7 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
   Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 220k / R18 33k + C12 100nF dr +12V)
   Pin 11 (GPIO2)  -> NC (cadangan)
   Pin 12 (GPIO3)  <- OK-IN PC817SC (sensor kunci kontak PINK, pull-down 10k + 100nF)
-  Pin 13 (GPIO4)  <- U6 LMV358AIDR Dual Op-Amp (SW-420 on-board: diam=LOW, getar=HIGH, push-pull)
+  Pin 13 (GPIO4)  <- U6 LMV358IDR/AIDR Dual Op-Amp (SW-420 on-board: diam=LOW, getar=HIGH, push-pull)
   Pin 14 (3V3)    -> +3V3
   Pin 15 (GND)    -> GND
   Pin 16 (5V)     <- +5V (dr LMR14020SDDA 5.30V -> D7 SS34 -> ~4.98V, Iq 40uA)
@@ -137,7 +137,7 @@ part("JP1", "Connector_Generic:Conn_01x04", "RF433 (RX500 Direct-Plug)", FP_HDR4
      lcsc="C2337", mpn="Pin Header 1x4 2.54mm (Direct Plug-In RX500: 1=GND, 2=DO, 3=DO, 4=+5V)",
      desc="Slot tancap langsung tanpa kabel modul RF 433 MHz RX500 (23.5x9mm berdiri, tinggi 9mm)")
 
-# --- 15 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (IDENTIK 100% dengan PCB_V3.1_X1!) ---
+# --- 15 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (Drop-in 15 kabel fungsi identik PCB_V3.1_X1; ikuti label silkscreen per pad) ---
 part("J_BAT", "Connector_Generic:Conn_01x01", "MERAH (B+12V)", FP_WP1,
      {"1": "B_PLUS"}, pcb=(63.6, 9.0, 0), sch=(30.48, 43.18), side="top", smt=False,
      mpn="Pad kabel 1.6mm (MERAH - +12V Aki via Sekring Luar 15A)",
@@ -226,13 +226,13 @@ part("F1", "Device:Fuse", "2A 2410", FP_FUSE2410,
 part("D2", "Device:D", "SS310", FP_SMA,
      {"1": "+12V", "2": "+12V_F"},
      pcb=(52.1, 9.2, 0), sch=(63.50, 43.18), side="bot",
-     lcsc="C14996", mpn="SS310 (Schottky 3A 100V SMA)",
+     lcsc="C7420364", mpn="SS310 (Schottky 3A 100V SMA)",
      desc="Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS D1)")
 
 part("D1", "Device:D_Zener", "SMBJ18A", FP_SMB,
      {"1": "+12V", "2": "GND"},
      pcb=(58.6, 7.35, 90), sch=(78.74, 53.34), side="bot",
-     lcsc="C115342", mpn="SMBJ18A (TVS Otomotif 600W 18VWM SMB)",
+     lcsc="C2443378", mpn="Taiwan Semiconductor SMBJ18A (TVS Otomotif 600W 18VWM SMB)",
      desc="TVS 18V 600W tepat setelah D2 SS310 untuk menjepit lonjakan otomotif sebelum U2")
 
 # --- 2b. Buck Converter 12V -> 5.30V (TI LMR14020SDDA / DB2SP, 4-40V 2A, Iq 40uA Ultra-Hemat!) ---
@@ -246,7 +246,7 @@ part("U2", "Sarama:LMR14020SDDA", "LMR14020SDDA", FP_SOP8_EP,
 part("D9", "Device:D", "SS310", FP_SMA,
      {"1": "BUCK_SW", "2": "GND"},
      pcb=(39.8, 21.4, 90), sch=(142.24, 58.42), side="bot",
-     lcsc="C14996", mpn="SS310 (Schottky 3A 100V SMA, Catch Diode LMR14020)",
+     lcsc="C7420364", mpn="SS310 (Schottky 3A 100V SMA)",
      desc="Dioda catch Schottky 3A 100V untuk LMR14020SDDA (margin ringing tinggi & sama dengan D2)")
 
 part("L1", "Device:L", "10uH 3A", FP_IND_7X6,
@@ -282,7 +282,7 @@ part("R12", "Device:R", "91k", FP_R0805,
 part("R13", "Device:R", "15k", FP_R0805,
      {"1": "BUCK_FB", "2": "GND"},
      pcb=(42.2, 43.0, 0), sch=(172.72, 60.96), side="bot",
-     lcsc="C17471", mpn="15k 1% 0805 (JLCPCB Basic)",
+     lcsc="C17475", mpn="15k 1% 0805 (UNI-ROYAL 0805W8F1502T5E, JLCPCB Basic)",
      desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 
 part("C2", "Device:C", "10uF/50V", FP_C1206,
@@ -333,21 +333,28 @@ part("C13", "Device:C", "100nF", FP_C0805,
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
      desc="Decoupling lokal +5V tepat di dekat slot JP1 RX500 RF 433 MHz")
 
-# --- 2c. Sensor Getar On-Board (SW-420 Berbaring + LMV358AIDR SOIC-8 + Trimpot SMD TC33X 50k -> GPIO4) ---
-# LMV358AIDR: Iq ~140 uA (70 uA/ch), filter EMI internal, -40..125C, output push-pull (tanpa R15).
-# Pinout SOIC-8 identik LM393DR (drop-in juga untuk LMV358IDR). Ch1 -> GPIO4 VIB, Ch2 -> LED D8.
-part("U6", "Amplifier_Operational:LM2904", "LMV358AIDR", FP_SOIC8,
+# --- 2c. Sensor Getar On-Board (SW-420 Berbaring + LMV358IDR/AIDR SOIC-8 + R20 33k + Trimpot SMD TC33X 50k -> GPIO4) ---
+# LMV358IDR (C63813, drop-in LMV358AIDR): output push-pull (tanpa R15), V_ICR = 0 .. V+-1.0V (~2.3V).
+# R20 (33k) seri di atas RV1 (50k) membatasi VIB_REF ke 0..1.99V agar 100% berada dalam V_ICR (0 dead-zone!).
+# Ch1 (pin 1/2/3) -> GPIO4 VIB, Ch2 (pin 5/6/7) -> LED D8 (via R16 470R agar menyala terang).
+part("U6", "Amplifier_Operational:LM2904", "LMV358IDR", FP_SOIC8,
      {"1": "VIB", "2": "VIB_REF", "3": "VIB_SENS", "4": "GND",
       "5": "VIB_REF", "6": "VIB_SENS", "7": "VIB_LED_L", "8": "+3V3"},
-     pcb=(12.2, 31.8, 0), sch=(127.00, 215.90), side="bot",
-     lcsc="C492434", mpn="TI LMV358AIDR / LMV358A (SOIC-8 Dual Op-Amp, EMI filter, 125C; drop-in LMV358IDR)",
-     desc="Komparator/op-amp hemat daya LMV358AIDR (Iq ~140 uA, push-pull tanpa pull-up; Ch1->GPIO4, Ch2->LED D8)")
+     pcb=(12.2, 31.8, 0), sch=(132.08, 213.36), side="bot",
+     lcsc="C63813", mpn="TI LMV358IDR (SOIC-8 Dual Op-Amp, rail-to-rail out; drop-in LMV358AIDR)",
+     desc="Komparator/op-amp hemat daya LMV358IDR (push-pull tanpa pull-up; Ch1->GPIO4, Ch2->LED D8)")
+
+part("R20", "Device:R", "33k", FP_R0805,
+     {"1": "+3V3", "2": "VIB_REF_TOP"},
+     pcb=(13.2, 37.8, 90), sch=(111.76, 213.36), side="bot",
+     lcsc="C17633", mpn="33k 1% 0805 (UNI-ROYAL 0805W8F3302T5E, JLCPCB Basic)",
+     desc="Pembatas batas atas trimpot RV1 (VIB_REF 0..1.99V -> 100% di dalam V_ICR LMV358, bebas dead-zone)")
 
 part("RV1", "Device:R_Potentiometer_Trim", "50k SENS", FP_TRIMPOT,
-     {"1": "+3V3", "2": "VIB_REF", "3": "GND"},
-     pcb=(17.2, 36.6, 180), sch=(111.76, 226.06), side="bot",
-     lcsc="C115091", mpn="Trimpot SMD 50k (TC33X / 3314 3x3mm, kode 503)",
-     desc="Trimpot SMD 50k penyetel sensitivitas getar on-board")
+     {"1": "VIB_REF_TOP", "2": "VIB_REF", "3": "GND"},
+     pcb=(17.2, 36.6, 180), sch=(111.76, 228.60), side="bot",
+     lcsc="C913246", mpn="Bourns TC33X-2-503E (Trimpot SMD 50k 3.8x3.6mm, kode 503)",
+     desc="Trimpot SMD 50k penyetel sensitivitas getar on-board (0..1.99V via R20 33k)")
 
 part("R14", "Device:R", "100k", FP_R0805,
      {"1": "+3V3", "2": "VIB_SENS"},
@@ -363,21 +370,21 @@ part("C10", "Device:C", "100nF", FP_C0805,
 
 part("C11", "Device:C", "100nF", FP_C0805,
      {"1": "+3V3", "2": "GND"},
-     pcb=(17.8, 32.6, 90), sch=(127.00, 231.14), side="bot",
+     pcb=(17.8, 32.6, 90), sch=(127.00, 248.92), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)",
-     desc="Decoupling +3V3 dekat LMV358AIDR")
+     desc="Decoupling +3V3 dekat LMV358IDR")
 
-part("R16", "Device:R", "2k2", FP_R0805,
+part("R16", "Device:R", "470R", FP_R0805,
      {"1": "+3V3", "2": "VIB_LED"},
-     pcb=(18.5, 42.5, 0), sch=(144.78, 215.90), side="bot",
-     lcsc="C17520", mpn="2.2k 1% 0805 (JLCPCB Basic)",
-     desc="Resistor LED indikator getar D8")
+     pcb=(18.5, 42.5, 0), sch=(157.48, 233.68), side="bot",
+     lcsc="C17710", mpn="470R 1% 0805 (JLCPCB Basic)",
+     desc="Resistor LED indikator getar D8 (~1 mA pada KT-0805G, sama dengan R19)")
 
 part("D8", "Device:LED", "HIJAU VIB", FP_LED0805,
      {"1": "VIB_LED_L", "2": "VIB_LED"},
-     pcb=(16.8, 39.8, 0), sch=(154.94, 215.90), side="bot",
+     pcb=(16.8, 39.8, 0), sch=(167.64, 233.68), side="bot",
      lcsc="C2297", mpn="LED Hijau 0805 (JLCPCB Basic)",
-     desc="LED indikator getar (0 mA saat diam, aktif via LMV358A Ch2)")
+     desc="LED indikator getar (0 mA saat diam, aktif via LMV358 Ch2)")
 
 # --- 2d. Driver Relay ULN2003ADR (5 jalur langsung dari GPIO5,6,7,20,21 — tanpa OK-BEEP & Q1!) ---
 part("U3", "Transistor_Array:ULN2003", "ULN2003ADR", FP_SOIC16,
@@ -423,13 +430,13 @@ part("C5", "Device:C", "100nF", FP_C0805,
 part("R17", "Device:R", "220k", FP_R0805,
      {"1": "+12V", "2": "BATT_ADC"},
      pcb=(24.2, 9.6, 0), sch=(165.10, 147.32), side="bot",
-     lcsc="C17519", mpn="220k 1% 0805",
+     lcsc="C17556", mpn="220k 1% 0805 (UNI-ROYAL 0805W8F2203T5E, JLCPCB Basic)",
      desc="Pembagi atas sensor voltase aki 12V (15V -> 1.96V ke GPIO1; hemat 2x arus bocor)")
 
 part("R18", "Device:R", "33k", FP_R0805,
      {"1": "BATT_ADC", "2": "GND"},
      pcb=(29.0, 9.6, 0), sch=(182.88, 154.94), side="bot",
-     lcsc="C17630", mpn="33k 1% 0805",
+     lcsc="C17633", mpn="33k 1% 0805 (UNI-ROYAL 0805W8F3302T5E, JLCPCB Basic)",
      desc="Pembagi bawah sensor voltase aki 12V (rasio 33/253 = 15/115 identik)")
 
 part("C12", "Device:C", "100nF", FP_C0805,
@@ -441,7 +448,7 @@ part("C12", "Device:C", "100nF", FP_C0805,
 part("D10", "Device:D_Schottky_Dual_Series_AKC", "BAT54S", FP_SOT23,
      {"1": "GND", "2": "+3V3", "3": "BATT_ADC"},
      pcb=(30.2, 15.8, 0), sch=(203.20, 154.94), side="bot",
-     lcsc="C37704", mpn="BAT54S (Dual Series Schottky 30V 200mA SOT-23, JLCPCB Basic)",
+     lcsc="C7420333", mpn="BAT54S (Dual Series Schottky 30V 200mA SOT-23)",
      desc="Klem proteksi overvoltage/ESD pin ADC GPIO1 (<=3.55V saat lonjakan load-dump 29V)")
 
 # --- 2g. Pembagi RF433 (GPIO10) ---
@@ -482,7 +489,8 @@ part("C6", "Device:C", "100nF", FP_C0805,
 
 # ---------------------------------------------------------------------------
 # Netclass rules (JLCPCB 2-layer 1oz standar; jalur HighCurrent 1.4mm
-# + rekomendasi penebalan timah/kawat tembaga jika beban kontinu >7A)
+# digandakan paralel Top+Bottom via gen_pcb.py --finish -> efektif 2.8mm
+# dengan solder mask tetap tertutup rapih tanpa buka mask!)
 # ---------------------------------------------------------------------------
 NETCLASSES = [
     ("HighCurrent", 1.40, 0.18, ["B_PLUS", "KONTAK_NO"]),
