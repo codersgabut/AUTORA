@@ -397,7 +397,7 @@ internal fun MotorEditorDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Kunci Sentral (Kunci/Buka Pintu), Interlock Rem, Sensor Pintu, AC & Audio (ACC), Lampu Hazard, dan Sirine Mobil aktif otomatis.",
+                            text = "Kunci Sentral (Kunci/Buka Pintu), Pengaman Rem, Sensor Pintu, AC & Audio (ACC), Lampu Hazard, dan Sirene Mobil aktif otomatis.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)

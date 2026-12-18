@@ -116,7 +116,7 @@ enum class MenuLayoutStyle(
         description = "Tampilan minimalis melayang dengan bilah Kunci | Hidupkan | Buka dan kartu status cepat"
     ),
     SPORT_HUD(
-        label = "Panel Telemetri",
+        label = "Panel Informasi",
         badge = "Sport",
         description = "Panel informasi 3 kolom (Aki, Sinyal, Status), tampilan siku tegas, dan geser untuk menghidupkan mesin"
     ),

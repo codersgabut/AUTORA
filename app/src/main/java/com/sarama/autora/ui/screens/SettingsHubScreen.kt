@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WarningAmber
-import com.sarama.autora.network.AutoraBuiltinSoundPlayer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -257,6 +256,8 @@ fun SettingsHubScreen(
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
+    var themeModeExpanded by remember { mutableStateOf(false) }
+    var navMenuPositionExpanded by remember { mutableStateOf(false) }
     var categoryHistoryRaw by rememberSaveable { mutableStateOf(SettingsCategory.CONNECTION.name) }
     val categoryHistory = remember(categoryHistoryRaw) {
         categoryHistoryRaw.split(',')
@@ -287,6 +288,8 @@ fun SettingsHubScreen(
             } else if (event == Lifecycle.Event.ON_STOP) {
                 vibSensitivityExpanded = false
                 antiBegalExpanded = false
+                themeModeExpanded = false
+                navMenuPositionExpanded = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -493,9 +496,9 @@ fun SettingsHubScreen(
                             SettingsNavRow(
                                 title = "Daftarkan 4 Tombol Remote",
                                 subtitle = if (uiState.isModuleConnected) {
-                                    "Dilindungi Biometrik/PIN • Pastikan Mode Normal & Kontak mati"
+                                    "Dilindungi verifikasi pemilik • Pastikan Mode Normal & Kontak mati"
                                 } else {
-                                    "Hubungkan $vehicleLower dulu • Dilindungi Biometrik/PIN"
+                                    "Hubungkan $vehicleLower dulu • Dilindungi verifikasi pemilik"
                                 },
                                 icon = Icons.Filled.SettingsRemote,
                                 iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
@@ -855,70 +858,6 @@ fun SettingsHubScreen(
                                         }
                                     )
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            AutoraBuiltinSoundPlayer.playAlarm(context)
-                                            Toast.makeText(
-                                                context,
-                                                "Memutar sirine alarm bawaan",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("btn_test_alarm_sound")
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.NotificationsActive,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Uji Sirene",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            AutoraBuiltinSoundPlayer.playReminder(context)
-                                            Toast.makeText(
-                                                context,
-                                                "Memutar nada pengingat bawaan",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("btn_test_reminder_sound")
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.WarningAmber,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Uji Pengingat",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
                                 if (settings.vibrationSensorEnabled) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val vibLevelName = when (uiState.vibrationSensitivityLevel) {
@@ -977,7 +916,7 @@ fun SettingsHubScreen(
                                                     text = when (uiState.vibrationSensitivityLevel) {
                                                         1 -> "Rendah (Parkir Ramai) — tahan getaran lalu lintas & knalpot"
                                                         3 -> "Tinggi (Parkir Sepi/Malam) — sangat peka terhadap sentuhan halus"
-                                                        else -> "Normal (Standar OEM) — seimbang untuk parkir harian"
+                                                        else -> "Normal (Standar Pabrik) — seimbang untuk parkir harian"
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1457,10 +1396,18 @@ fun SettingsHubScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            themeModeExpanded = !themeModeExpanded
+                                        }
+                                        .padding(vertical = 4.dp)
+                                        .testTag("theme_mode_toggle"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
@@ -1477,40 +1424,55 @@ fun SettingsHubScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = settings.themeMode.description,
+                                            text = "Saat ini: ${settings.themeMode.label}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    Icon(
+                                        imageVector = if (themeModeExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = if (themeModeExpanded) "Tutup pilihan tema ${settings.themeMode.label}" else "Buka pilihan tema ${settings.themeMode.label}",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
-                                SingleChoiceSegmentedButtonRow(
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    AppThemeMode.entries.forEachIndexed { index, mode ->
-                                        SegmentedButton(
-                                            shape = SegmentedButtonDefaults.itemShape(
-                                                index = index,
-                                                count = AppThemeMode.entries.size
-                                            ),
-                                            selected = settings.themeMode == mode,
-                                            onClick = {
-                                                HapticHelper.vibrateTick(context, strong = false)
-                                                onSelectThemeMode(mode)
-                                            },
-                                            icon = {},
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("theme_mode_${mode.name.lowercase()}"),
-                                            label = {
-                                                Text(
-                                                    text = mode.label,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis
+                                AnimatedVisibility(visible = themeModeExpanded) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = settings.themeMode.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        SingleChoiceSegmentedButtonRow(
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            AppThemeMode.entries.forEachIndexed { index, mode ->
+                                                SegmentedButton(
+                                                    shape = SegmentedButtonDefaults.itemShape(
+                                                        index = index,
+                                                        count = AppThemeMode.entries.size
+                                                    ),
+                                                    selected = settings.themeMode == mode,
+                                                    onClick = {
+                                                        HapticHelper.vibrateTick(context, strong = false)
+                                                        onSelectThemeMode(mode)
+                                                    },
+                                                    icon = {},
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("theme_mode_${mode.name.lowercase()}"),
+                                                    label = {
+                                                        Text(
+                                                            text = mode.label,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
                                                 )
                                             }
-                                        )
+                                        }
                                     }
                                 }
                             }
@@ -1519,10 +1481,18 @@ fun SettingsHubScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            navMenuPositionExpanded = !navMenuPositionExpanded
+                                        }
+                                        .padding(vertical = 4.dp)
+                                        .testTag("nav_pos_toggle"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
@@ -1539,40 +1509,55 @@ fun SettingsHubScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = settings.navMenuPosition.description,
+                                            text = "Saat ini: ${settings.navMenuPosition.label}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    Icon(
+                                        imageVector = if (navMenuPositionExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = if (navMenuPositionExpanded) "Tutup pilihan posisi menu ${settings.navMenuPosition.label}" else "Buka pilihan posisi menu ${settings.navMenuPosition.label}",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
-                                SingleChoiceSegmentedButtonRow(
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    NavMenuPosition.entries.forEachIndexed { index, position ->
-                                        SegmentedButton(
-                                            shape = SegmentedButtonDefaults.itemShape(
-                                                index = index,
-                                                count = NavMenuPosition.entries.size
-                                            ),
-                                            selected = settings.navMenuPosition == position,
-                                            onClick = {
-                                                HapticHelper.vibrateTick(context, strong = false)
-                                                onSelectNavMenuPosition(position)
-                                            },
-                                            icon = {},
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("nav_pos_${position.name.lowercase()}"),
-                                            label = {
-                                                Text(
-                                                    text = position.label,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis
+                                AnimatedVisibility(visible = navMenuPositionExpanded) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = settings.navMenuPosition.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        SingleChoiceSegmentedButtonRow(
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            NavMenuPosition.entries.forEachIndexed { index, position ->
+                                                SegmentedButton(
+                                                    shape = SegmentedButtonDefaults.itemShape(
+                                                        index = index,
+                                                        count = NavMenuPosition.entries.size
+                                                    ),
+                                                    selected = settings.navMenuPosition == position,
+                                                    onClick = {
+                                                        HapticHelper.vibrateTick(context, strong = false)
+                                                        onSelectNavMenuPosition(position)
+                                                    },
+                                                    icon = {},
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("nav_pos_${position.name.lowercase()}"),
+                                                    label = {
+                                                        Text(
+                                                            text = position.label,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
                                                 )
                                             }
-                                        )
+                                        }
                                     }
                                 }
                             }

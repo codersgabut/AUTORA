@@ -67,7 +67,7 @@ internal val usageGuideSteps = listOf(
             "Otomatis Dekat (Auto-Start): saat Mode Normal dan HP terhubung, cukup mendekat agar kontak menyala lalu mesin distarter otomatis; saat menjauh mesin mati otomatis.",
             "Starter Fisik 3x Klik (Mode Aman): tekan tombol starter stang 3x cepat saat HP pemilik dekat untuk menyalakan kontak, lalu tekan 1x lagi untuk starter. Tekan 3x cepat lagi saat mesin hidup untuk mematikan mesin & mengunci Mode Aman.",
             "Mode Bengkel: aktifkan saat menitipkan motor di bengkel atau tempat cuci agar motor dapat dinyalakan dengan kunci fisik tanpa harus meninggalkan HP atau remote Anda.",
-            "Remote Fisik 4 Tombol: Tombol 1 = Kunci Mode Aman / 2x tekan cepat saat mesin hidup = Sirine Anti-Begal (10 dtk) / tahan 2–3 dtk = Hemat Daya; Tombol 2 = Buka Mode Normal / tahan 2–3 dtk = Bangunkan Koneksi HP; Tombol 3 = Cari Motor; Tombol 4 = Hidup/Mati Mesin (tahan 2–3 dtk) atau Ganti HP (3x cepat + tahan tombol ke-4).",
+            "Remote Fisik 4 Tombol: Tombol 1 = Kunci Mode Aman / 2x tekan cepat saat mesin hidup = Sirene Anti-Begal (10 dtk) / tahan 2–3 dtk = Hemat Daya; Tombol 2 = Buka Mode Normal / tahan 2–3 dtk = Bangunkan Koneksi HP; Tombol 3 = Cari Motor; Tombol 4 = Hidup/Mati Mesin (tahan 2–3 dtk) atau Ganti HP (3x cepat + tahan tombol ke-4).",
             "Pendaftaran 4 tombol remote fisik tersedia tanpa kabel di Setelan → Perangkat → Daftarkan 4 Tombol Remote."
         )
     ),
@@ -80,7 +80,7 @@ internal val usageGuideSteps = listOf(
         points = listOf(
             "Ganti HP / Ganti Hotspot (2 Cara): saat HP lama masih terhubung lewat Hotspot HP (Mode Normal & kontak mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi. Jika HP lama tidak tersedia, tekan Tombol 4 Remote Fisik 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga terdengar 4x bunyi pendek agar \"SmartKey_Setup_XXXX\" aktif kembali.",
             "Kunci Otomatis 45 Detik: jika motor sudah dibuka ke Mode Normal namun kontak tidak dinyalakan selama 45 detik, sistem otomatis mengunci kembali ke Mode Aman.",
-            "Mode Aman mengunci starter serta melindungi kunci kontak fisik dan getaran bodi dengan sirine alarm saat motor ditinggal parkir.",
+            "Mode Aman mengunci starter serta melindungi kunci kontak fisik dan getaran bodi dengan sirene alarm saat motor ditinggal parkir.",
             "Mode Hemat Daya: aktif lewat tombol Hemat Daya di kokpit, tahan Tombol 1 Remote Fisik 2–3 detik saat kontak mati, atau otomatis setelah 12 jam parkir. Syarat keamanan: minimal 1 tombol Remote Fisik wajib sudah terdaftar agar motor selalu dapat dibangunkan kembali.",
             "Bangun dari Mode Hemat Daya: tahan Tombol 2 Remote Fisik 2–3 detik hingga terdengar 2x bunyi pendek agar koneksi HP aktif kembali."
         )

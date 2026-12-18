@@ -555,7 +555,7 @@ internal fun CockpitHeroStageCard(
                                 .padding(horizontal = 6.dp, vertical = 3.5.dp)
                         ) {
                             Text(
-                                text = String.format(Locale.US, "DROP %.1fV", crankMin),
+                                text = String.format(Locale.US, "TURUN %.1fV", crankMin),
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,

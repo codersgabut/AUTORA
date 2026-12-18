@@ -169,7 +169,7 @@ internal fun CockpitFloatingOverlayStack(
                 message = if (uiState.lockModeAman) {
                     "Kunci kontak fisik masih di posisi ON saat Mode Aman. Putar ke OFF agar aman saat parkir."
                 } else {
-                    "Kunci kontak fisik masih di posisi ON (OEM Fail-Safe). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
+                    "Kunci kontak fisik masih di posisi ON (pengaman). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
                 },
                 onDismiss = {}
             )
