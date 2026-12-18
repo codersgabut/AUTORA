@@ -276,6 +276,11 @@ void updateWifiStation(unsigned long now) {
     return;
   }
 
+  const bool engineBusy = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE);
+  if (engineBusy) {
+    lastConnectedActivityMs = now;
+  }
+
   // Jangan pernah membangunkan radio WiFi dengan SSID kosong bila Setup AP sudah ditutup atau modul belum diprovisioning
   if (setupApIdleClosed || !cfg.wifiProvisioned || strlen(activeWifiSsid()) == 0) {
     return;
@@ -413,7 +418,8 @@ void updateWifiStation(unsigned long now) {
   }
 
   // 12 jam idle tanpa perangkat (saat Kontak OFF & Tombol 2 UNLOCK RF sudah dipairing untuk membangunkan WiFi) -> otomatis kunci Mode Aman & masuk Mode Hemat Aki
-  if (!kontakOn &&
+  if (!engineBusy &&
+      !alarmTriggered &&
       !bengkelModeActive &&
       cfg.rfNormal != 0 &&
       (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {

@@ -271,6 +271,26 @@ void updateWifiStation(unsigned long now) {
     return;
   }
 
+  const bool bleAuthedActive = bleClientConnected && bleClientAuthed;
+  const bool engineBusy = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE);
+  const bool wifiConnectedNow = (WiFi.getMode() != WIFI_OFF) && (WiFi.status() == WL_CONNECTED);
+  if (engineBusy || bleAuthedActive || wifiConnectedNow) {
+    lastConnectedActivityMs = now;
+  }
+
+  // 12 jam idle tanpa aktivitas (Kontak OFF, BLE & WiFi tidak terhubung, bukan Mode Bengkel, & RF UNLOCK sudah dipairing)
+  // Dicek sebelum guard wifiRadioParkedOff/batteryLowActive agar tetap terpicu walau radio WiFi sudah diparkir di menit ke-3.
+  if (!engineBusy &&
+      !bleAuthedActive &&
+      !alarmTriggered &&
+      !bengkelModeActive &&
+      !wifiConnectedNow &&
+      cfg.rfNormal != 0 &&
+      (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
+    enterPowerSaveSleep();
+    return;
+  }
+
   // Jangan pernah membangunkan radio WiFi dengan SSID kosong bila Setup AP sudah ditutup atau modul belum diprovisioning
   if (setupApIdleClosed || !cfg.wifiProvisioned || strlen(activeWifiSsid()) == 0) {
     return;
@@ -370,7 +390,6 @@ void updateWifiStation(unsigned long now) {
 
   // Peringatan buzzer cepat pada 4 detik terakhir (detik 6..10) jika kontak masih ON dari kontrol WiFi App
   // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote RF, BLE terautentikasi, atau Mode Bengkel)
-  const bool bleAuthedActive = bleClientConnected && bleClientAuthed;
   bool wifiOwnedIgnition = kontakOn && !rfAuthorizedStart && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive;
   if (hotspotEverConnected &&
       !failSafeTriggered &&
@@ -418,16 +437,6 @@ void updateWifiStation(unsigned long now) {
       applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn);
       autoStartLockedAway = shouldAutoRearmOnReturn;
     }
-  }
-
-  // 12 jam idle tanpa perangkat (saat Kontak OFF & Tombol 2 UNLOCK RF sudah dipairing)
-  if (!kontakOn &&
-      !bleAuthedActive &&
-      !bengkelModeActive &&
-      cfg.rfNormal != 0 &&
-      (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
-    enterPowerSaveSleep();
-    return;
   }
 
   unsigned long idleDisconnectedMs = elapsedSince(now, lastConnectedActivityMs);

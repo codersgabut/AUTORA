@@ -312,7 +312,8 @@ void processBleCommand(String cmd, unsigned long now) {
     return;
   }
 
-  // Sesi BLE sudah terautentikasi HMAC -> eksekusi perintah dengan prefix Serial internal
+  // Sesi BLE sudah terautentikasi HMAC -> perbarui aktivitas terakhir & eksekusi perintah
+  lastConnectedActivityMs = now;
   String baseCmd = cmd;
   int bleAckSep = baseCmd.indexOf('|');
   if (bleAckSep >= 0) {
@@ -398,6 +399,10 @@ void updateBleService(unsigned long now) {
   connAt = bleConnectedAtMs;
   discAt = bleDisconnectedAtMs;
   portEXIT_CRITICAL(&bleMux);
+
+  if (bleAuthedNow) {
+    lastConnectedActivityMs = now;
+  }
 
   if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && bikoraBleServer != nullptr && unauthConnHandle != 0xFFFF) {
     const char* err = "{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi BLE habis.\"}";
