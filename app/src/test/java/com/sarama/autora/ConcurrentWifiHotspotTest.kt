@@ -165,4 +165,57 @@ class ConcurrentWifiHotspotTest {
             ) == "10.9.0.2"
         )
     }
+
+    @Test
+    fun parseIpNeighLines_prioritizesEsp32C3AndReachableEntries() {
+        val lines = listOf(
+            "10.152.208.15 dev ap0 lladdr aa:bb:cc:dd:ee:ff STALE",
+            "10.152.208.22 dev ap0 lladdr 34:85:18:11:22:33 STALE",
+            "10.152.208.35 dev ap0 lladdr 64:e8:33:44:55:66 REACHABLE",
+            "10.152.208.40 dev ap0 lladdr 11:22:33:44:55:66 REACHABLE",
+            "10.152.208.99 dev ap0 FAILED"
+        )
+        val parsed = LocalIpScanner.parseIpNeighLines(
+            lines = lines,
+            ownIps = setOf("10.152.208.1"),
+            allowedSubnets = setOf("10.152.208")
+        )
+        assertEquals(4, parsed.size)
+        // ESP32-C3 REACHABLE must rank #1, followed by ESP32-C3 STALE, then generic REACHABLE
+        assertEquals("10.152.208.35", parsed[0].ip)
+        assertTrue(parsed[0].isEspressif && parsed[0].isReachable)
+        assertEquals("10.152.208.22", parsed[1].ip)
+        assertTrue(parsed[1].isEspressif && !parsed[1].isReachable)
+        assertEquals("10.152.208.40", parsed[2].ip)
+        assertFalse(parsed[2].isEspressif)
+        assertTrue(parsed[2].isReachable)
+    }
+
+    @Test
+    fun parseDiscoveryReply_extractsVehicleTypeAndRejectsSpoofedIpMismatch() {
+        val carReply = com.sarama.autora.network.UdpDiscoveryHelper.parseDiscoveryReply(
+            rawPayload = """{"ok":true,"device":"Sarama_CarSmartKey_C3","host":"SaramaCarSmartKey","port":80,"vehicleType":"car","ip":"10.152.208.77"}""",
+            senderIp = "10.152.208.77",
+            latencyMs = 42L,
+            ownIps = setOf("10.152.208.1")
+        )
+        assertEquals("car", carReply?.vehicleType)
+        assertEquals("Sarama_CarSmartKey_C3", carReply?.deviceName)
+
+        val motorReply = com.sarama.autora.network.UdpDiscoveryHelper.parseDiscoveryReply(
+            rawPayload = """{"ok":true,"device":"Autora_SmartKey_C3","host":"SaramaSmartKeyC3","port":80}""",
+            senderIp = "10.152.208.88",
+            latencyMs = 35L,
+            ownIps = setOf("10.152.208.1")
+        )
+        assertEquals("motor", motorReply?.vehicleType)
+
+        val spoofedReply = com.sarama.autora.network.UdpDiscoveryHelper.parseDiscoveryReply(
+            rawPayload = """{"ok":true,"device":"Sarama_CarSmartKey_C3","host":"SaramaCarSmartKey","port":80,"vehicleType":"car","ip":"10.152.208.99"}""",
+            senderIp = "10.152.208.77",
+            latencyMs = 42L,
+            ownIps = setOf("10.152.208.1")
+        )
+        assertNull(spoofedReply)
+    }
 }

@@ -5,8 +5,11 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
@@ -185,12 +188,31 @@ class MdnsDiscoveryHelper(private val context: Context) {
 
             try {
                 val startMs = System.currentTimeMillis()
-                val primaryTimeout = (timeoutMs * 6L / 10L).coerceAtLeast(250L)
-                val secondaryTimeout = (timeoutMs - primaryTimeout).coerceAtLeast(250L)
-                val resolvedHost = withTimeoutOrNull(primaryTimeout) {
-                    discoverAndResolveFirst(nsdManager, SERVICE_TYPE, requireKeywordMatch = false)
-                } ?: withTimeoutOrNull(secondaryTimeout) {
-                    discoverAndResolveFirst(nsdManager, HTTP_SERVICE_TYPE, requireKeywordMatch = true)
+                val effectiveTimeout = timeoutMs.coerceAtLeast(250L)
+                val resolvedHost = withTimeoutOrNull(effectiveTimeout) {
+                    coroutineScope {
+                        val firstHit = CompletableDeferred<DiscoveredHost?>()
+                        val saramaJob = async {
+                            val hit = discoverAndResolveFirst(nsdManager, SERVICE_TYPE, requireKeywordMatch = false)
+                            if (hit != null) firstHit.complete(hit)
+                            hit
+                        }
+                        val httpJob = async {
+                            val hit = discoverAndResolveFirst(nsdManager, HTTP_SERVICE_TYPE, requireKeywordMatch = true)
+                            if (hit != null) firstHit.complete(hit)
+                            hit
+                        }
+                        val watcher = async {
+                            val a = runCatching { saramaJob.await() }.getOrNull()
+                            val b = runCatching { httpJob.await() }.getOrNull()
+                            firstHit.complete(a ?: b)
+                        }
+                        val winner = firstHit.await()
+                        saramaJob.cancel()
+                        httpJob.cancel()
+                        watcher.cancel()
+                        winner
+                    }
                 } ?: return@withContext null
 
                 val latency = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)

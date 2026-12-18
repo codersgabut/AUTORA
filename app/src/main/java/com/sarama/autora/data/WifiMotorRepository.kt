@@ -868,13 +868,17 @@ class WifiMotorRepository(
         port: Int,
         excludeIps: Set<String> = emptySet(),
         priorityIps: List<String> = emptyList(),
-        lastConnectedIp: String = ""
+        lastConnectedIp: String = "",
+        timeoutMs: Int = 300,
+        fullHotspotSweep: Boolean = false
     ): Flow<IpScanProgress> = ipScanner.scanSubnet(
         subnetPrefix = subnetPrefix,
         port = port,
         excludeIps = excludeIps,
         priorityIps = priorityIps,
-        lastConnectedIp = lastConnectedIp
+        lastConnectedIp = lastConnectedIp,
+        timeoutMs = timeoutMs,
+        fullHotspotSweep = fullHotspotSweep
     )
 
     private suspend fun resolveTarget(
@@ -999,7 +1003,7 @@ class WifiMotorRepository(
         return ipScanner.probeSingleHost(
             ip = discovered.ip,
             port = discovered.port,
-            timeoutMs = 450,
+            timeoutMs = 300,
             isLastConnected = false
         ) ?: discovered
     }

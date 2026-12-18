@@ -62,7 +62,7 @@ class UdpDiscoveryHelper(private val context: Context) {
         val multicastLock = acquireMulticastLockBestEffort()
         try {
             val hotspotBindIp = snapshot.hotspotIp?.takeIf {
-                snapshot.isConcurrentWifiAndHotspot && NetworkValidator.isPrivateLanIp(it) && !it.startsWith("127.")
+                snapshot.isHotspotActive && NetworkValidator.isPrivateLanIp(it) && !it.startsWith("127.")
             }
             if (hotspotBindIp != null) {
                 val hotspotPrefix = hotspotBindIp.split(".").take(3).joinToString(".")
@@ -192,7 +192,7 @@ class UdpDiscoveryHelper(private val context: Context) {
             val deadlineMs = startMs + timeoutMs.coerceIn(250L, 2500L)
 
             sendDiscoveryBurst(socket, probeBytes, targets)
-            var secondBurstSent = false
+            var burstsSent = 1
 
             val recvBuffer = ByteArray(512)
             val packet = DatagramPacket(recvBuffer, recvBuffer.size)
@@ -202,18 +202,20 @@ class UdpDiscoveryHelper(private val context: Context) {
                 val remaining = deadlineMs - now
                 if (remaining <= 0L) break
 
-                if (!secondBurstSent && (now - startMs) >= BURST_INTERVAL_MS && (!stopOnFirst || discovered.isEmpty())) {
-                    secondBurstSent = true
+                val elapsed = now - startMs
+                val nextBurstAt = burstsSent * BURST_INTERVAL_MS
+                if (burstsSent < MAX_BURSTS && elapsed >= nextBurstAt && (!stopOnFirst || discovered.isEmpty())) {
+                    burstsSent++
                     sendDiscoveryBurst(socket, probeBytes, targets)
                 }
 
-                val sliceMs = if (!secondBurstSent) {
-                    minOf(remaining, (BURST_INTERVAL_MS - (now - startMs)).coerceAtLeast(40L))
+                val sliceMs = if (burstsSent < MAX_BURSTS && (!stopOnFirst || discovered.isEmpty())) {
+                    minOf(remaining, ((burstsSent * BURST_INTERVAL_MS) - (SystemClock.elapsedRealtime() - startMs)).coerceAtLeast(30L))
                 } else {
-                    minOf(remaining, 180L)
+                    minOf(remaining, 140L)
                 }
 
-                socket.soTimeout = sliceMs.toInt().coerceIn(30, 350)
+                socket.soTimeout = sliceMs.toInt().coerceIn(25, 300)
                 packet.length = recvBuffer.size
 
                 try {
@@ -299,7 +301,8 @@ class UdpDiscoveryHelper(private val context: Context) {
         const val DISCOVERY_PORT = 4210
         const val DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1"
         const val DEFAULT_TIMEOUT_MS = 600L
-        const val BURST_INTERVAL_MS = 180L
+        const val BURST_INTERVAL_MS = 120L
+        const val MAX_BURSTS = 3
 
         private val CELLULAR_OR_TUNNEL_PREFIXES = listOf(
             "rmnet", "ccmni", "pdp", "seth_lte", "v4-rmnet",
@@ -382,8 +385,22 @@ class UdpDiscoveryHelper(private val context: Context) {
             val combinedIdentity = "$deviceName $hostName".lowercase()
             val isRecognizedModule = combinedIdentity.contains("sarama") ||
                 combinedIdentity.contains("bikora") ||
-                combinedIdentity.contains("smartkey")
+                combinedIdentity.contains("smartkey") ||
+                combinedIdentity.contains("autora")
             if (!isRecognizedModule) return null
+
+            val claimedIp = (parsed["ip"] as? String)?.trim().orEmpty()
+            if (claimedIp.isNotEmpty() && NetworkValidator.isValidIpv4(claimedIp) && claimedIp != cleanIp) {
+                return null
+            }
+
+            val rawVehicleType = (parsed["vehicleType"] as? String)?.trim()?.lowercase().orEmpty()
+            val resolvedVehicleType = when {
+                rawVehicleType == "car" -> "car"
+                rawVehicleType == "motor" -> "motor"
+                combinedIdentity.contains("carsmartkey") || combinedIdentity.contains("car_") -> "car"
+                else -> "motor"
+            }
 
             val rawPort = (parsed["port"] as? Number)?.toInt() ?: 80
             val validPort = if (NetworkValidator.isValidPort(rawPort)) rawPort else 80
@@ -393,7 +410,9 @@ class UdpDiscoveryHelper(private val context: Context) {
                 port = validPort,
                 latencyMs = latencyMs.coerceAtLeast(1L),
                 isGateway = cleanIp.endsWith(".1"),
-                isLastConnected = cleanIp == lastConnectedIp
+                isLastConnected = cleanIp == lastConnectedIp,
+                vehicleType = resolvedVehicleType,
+                deviceName = deviceName.ifBlank { hostName }
             )
         }
     }

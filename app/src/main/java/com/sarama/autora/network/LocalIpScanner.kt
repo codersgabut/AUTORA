@@ -56,14 +56,17 @@ data class DiscoveredHost(
     val port: Int,
     val latencyMs: Long,
     val isGateway: Boolean,
-    val isLastConnected: Boolean = false
+    val isLastConnected: Boolean = false,
+    val vehicleType: String = "",
+    val deviceName: String = ""
 )
 
 @Immutable
 data class ArpNeighborEntry(
     val ip: String,
     val mac: String,
-    val isEspressif: Boolean
+    val isEspressif: Boolean,
+    val isReachable: Boolean = false
 )
 
 @Immutable
@@ -231,25 +234,31 @@ class LocalIpScanner(private val context: Context) {
             }
         }
 
-        // Source 2: `ip neigh show` fallback (works on many Android 11+ devices where /proc/net/arp is restricted)
-        if (merged.isEmpty()) {
-            runCatching {
-                val process = ProcessBuilder("ip", "neigh", "show")
-                    .redirectErrorStream(true)
-                    .start()
-                val outputLines = process.inputStream.bufferedReader().use { it.readLines() }
-                runCatching { process.waitFor(500L, java.util.concurrent.TimeUnit.MILLISECONDS) }
-                runCatching { process.destroy() }
-                val entries = parseIpNeighLines(
-                    lines = outputLines,
-                    ownIps = ownIps,
-                    allowedSubnets = allowedSubnets
-                )
-                entries.forEach { merged.putIfAbsent(it.ip, it) }
+        // Source 2: `ip neigh show` (always merge so stale/foreign /proc/net/arp rows never hide fresh Hotspot clients)
+        runCatching {
+            val process = ProcessBuilder("ip", "neigh", "show")
+                .redirectErrorStream(true)
+                .start()
+            val outputLines = process.inputStream.bufferedReader().use { it.readLines() }
+            runCatching { process.waitFor(450L, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            runCatching { process.destroy() }
+            val entries = parseIpNeighLines(
+                lines = outputLines,
+                ownIps = ownIps,
+                allowedSubnets = allowedSubnets
+            )
+            entries.forEach { entry ->
+                val existing = merged[entry.ip]
+                if (existing == null || (entry.isReachable && !existing.isReachable)) {
+                    merged[entry.ip] = entry
+                }
             }
         }
 
-        return merged.values.sortedByDescending { it.isEspressif }
+        return merged.values.sortedWith(
+            compareByDescending<ArpNeighborEntry> { it.isEspressif }
+                .thenByDescending { it.isReachable }
+        )
     }
 
     private fun readArpClients(
@@ -282,7 +291,8 @@ class LocalIpScanner(private val context: Context) {
         excludeIps: Set<String> = emptySet(),
         priorityIps: List<String> = emptyList(),
         lastConnectedIp: String = "",
-        timeoutMs: Int = 360
+        timeoutMs: Int = 300,
+        fullHotspotSweep: Boolean = false
     ): Flow<IpScanProgress> = flow {
         val cleanPrefix = subnetPrefix.trim().trimEnd('.')
         if (!NetworkValidator.isValidPort(port) || !NetworkValidator.isPrivateLanIp("$cleanPrefix.1")) {
@@ -298,19 +308,26 @@ class LocalIpScanner(private val context: Context) {
             return@flow
         }
 
-        // Targeted fast probe only (ARP clients, last connected IP, active IP, gateway .1, AP 192.168.4.1).
-        // Brute-force /24 HTTP sweeping is intentionally retired in favor of UDP broadcast, mDNS, and BLE.
-        val targets = buildList {
+        val fastTargets = buildList {
             addAll(priorityIps)
             if (lastConnectedIp.isNotBlank()) add(lastConnectedIp)
             add("$cleanPrefix.1")
-            add("192.168.4.1")
+            if (cleanPrefix != "192.168.4") add("192.168.4.1")
         }
             .map { it.trim() }
             .filter { NetworkValidator.isPrivateLanIp(it) && !excludeIps.contains(it) }
             .distinct()
 
-        val total = targets.size.coerceAtLeast(1)
+        val sweepTargets = if (fullHotspotSweep) {
+            val fastSet = fastTargets.toHashSet()
+            (2..254)
+                .map { "$cleanPrefix.$it" }
+                .filter { !fastSet.contains(it) && !excludeIps.contains(it) && NetworkValidator.isPrivateLanIp(it) }
+        } else {
+            emptyList()
+        }
+
+        val total = (fastTargets.size + sweepTargets.size).coerceAtLeast(1)
         emit(
             IpScanProgress(
                 scannedCount = 0,
@@ -321,33 +338,78 @@ class LocalIpScanner(private val context: Context) {
             )
         )
 
-        val semaphore = Semaphore(16)
-        val probeTimeout = timeoutMs.coerceIn(220, 600)
-        val hits = coroutineScope {
-            targets.map { ip ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        probeHost(
-                            ip = ip,
-                            port = port,
-                            timeoutMs = probeTimeout,
-                            isGateway = ip.endsWith(".1"),
-                            isLastConnected = ip == lastConnectedIp
-                        )
-                    }
-                }
-            }.awaitAll().filterNotNull()
-        }.sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
+        val accumulatedHits = linkedMapOf<String, DiscoveredHost>()
+        var scannedSoFar = 0
 
-        emit(
-            IpScanProgress(
-                scannedCount = total,
-                totalCount = total,
-                discoveredHosts = hits,
-                isFinished = true,
-                subnetLabel = "$cleanPrefix.*"
+        if (fastTargets.isNotEmpty()) {
+            val fastSemaphore = Semaphore(16)
+            val fastTimeout = timeoutMs.coerceIn(180, 500)
+            val fastHits = coroutineScope {
+                fastTargets.map { ip ->
+                    async(Dispatchers.IO) {
+                        fastSemaphore.withPermit {
+                            probeHost(
+                                ip = ip,
+                                port = port,
+                                timeoutMs = fastTimeout,
+                                isGateway = ip.endsWith(".1"),
+                                isLastConnected = ip == lastConnectedIp
+                            )
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+            fastHits.forEach { accumulatedHits[it.ip] = it }
+            scannedSoFar += fastTargets.size
+            val sortedHits = accumulatedHits.values
+                .sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
+            emit(
+                IpScanProgress(
+                    scannedCount = scannedSoFar,
+                    totalCount = total,
+                    discoveredHosts = sortedHits,
+                    isFinished = sweepTargets.isEmpty(),
+                    subnetLabel = "$cleanPrefix.*"
+                )
             )
-        )
+            if (sweepTargets.isEmpty()) return@flow
+        }
+
+        // Streaming Hotspot /24 sweep fallback (used when ARP/UDP/mDNS are blocked on Android 11+).
+        // 48 concurrent short-timeout TCP connects complete a full /24 in ~1.0–1.2 seconds.
+        val sweepSemaphore = Semaphore(SWEEP_CONCURRENCY)
+        val sweepTimeout = timeoutMs.coerceIn(150, 220)
+        val chunks = sweepTargets.chunked(SWEEP_BATCH_SIZE)
+        for ((index, batch) in chunks.withIndex()) {
+            val batchHits = coroutineScope {
+                batch.map { ip ->
+                    async(Dispatchers.IO) {
+                        sweepSemaphore.withPermit {
+                            probeHost(
+                                ip = ip,
+                                port = port,
+                                timeoutMs = sweepTimeout,
+                                isGateway = ip.endsWith(".1"),
+                                isLastConnected = ip == lastConnectedIp
+                            )
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+            batchHits.forEach { accumulatedHits[it.ip] = it }
+            scannedSoFar += batch.size
+            val isLast = index == chunks.lastIndex
+            emit(
+                IpScanProgress(
+                    scannedCount = scannedSoFar,
+                    totalCount = total,
+                    discoveredHosts = accumulatedHits.values
+                        .sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs }),
+                    isFinished = isLast,
+                    subnetLabel = "$cleanPrefix.*"
+                )
+            )
+        }
     }.flowOn(Dispatchers.IO)
 
     private fun probeHost(
@@ -376,7 +438,10 @@ class LocalIpScanner(private val context: Context) {
     }
 
     companion object {
-        // Common Espressif (ESP8266 / Wemos D1 Mini / ESP32) MAC OUI prefixes
+        private const val SWEEP_CONCURRENCY = 48
+        private const val SWEEP_BATCH_SIZE = 48
+
+        // Common Espressif (ESP8266 / Wemos D1 Mini / ESP32 / ESP32-C3 / ESP32-S3) MAC OUI prefixes
         private val ESPRESSIF_MAC_PREFIXES = listOf(
             "84:cc:a8:", "84:f3:eb:", "24:6f:28:", "24:0a:c4:",
             "a4:cf:12:", "dc:4f:22:", "ec:fa:bc:", "bc:dd:c2:",
@@ -384,7 +449,20 @@ class LocalIpScanner(private val context: Context) {
             "40:f5:20:", "cc:50:e3:", "68:c6:3a:", "2c:f4:32:",
             "3c:71:bf:", "b4:e6:2d:", "f4:cf:a2:", "18:fe:34:",
             "a0:20:a6:", "60:01:94:", "50:02:91:", "98:f4:ab:",
-            "e0:98:06:", "d8:f1:5b:", "ac:d0:74:", "c4:4f:33:"
+            "e0:98:06:", "d8:f1:5b:", "ac:d0:74:", "c4:4f:33:",
+            // ESP32-C3 / ESP32-S3 & newer Espressif batches
+            "34:85:18:", "7c:df:a1:", "10:97:bd:", "64:e8:33:",
+            "ec:da:3b:", "fc:e8:c0:", "48:27:e2:", "70:04:1d:",
+            "f0:9e:9e:", "1c:69:20:", "54:32:04:", "9c:9e:6e:",
+            "dc:da:0c:", "a0:dd:6c:", "08:3a:8d:", "08:d1:f9:",
+            "30:c6:f7:", "40:22:d8:", "78:21:84:", "94:b9:7e:",
+            "b0:a7:32:", "c0:49:ef:", "cc:db:a7:", "d4:d4:da:",
+            "e0:5a:1b:", "e8:6b:ea:", "f4:12:fa:", "10:06:1c:",
+            "24:dc:c3:", "34:b7:da:", "3c:84:27:", "44:17:93:",
+            "58:bf:25:", "60:55:f9:", "68:b6:b3:", "7c:87:ce:",
+            "80:64:6f:", "84:fc:e6:", "90:38:0c:", "98:cd:ac:",
+            "a4:e5:7c:", "b8:d6:1a:", "bc:ff:4d:", "c8:f0:9e:",
+            "d8:bc:38:", "ec:62:60:", "fc:f5:c4:"
         )
 
         private val MAC_ADDRESS_REGEX = Regex("^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
@@ -609,9 +687,24 @@ class LocalIpScanner(private val context: Context) {
                 if (mac == "00:00:00:00:00:00" || !MAC_ADDRESS_REGEX.matches(mac)) return@forEach
                 val ipPrefix = extractPrefix(ip)
                 if (allowedSubnets.isNotEmpty() && ipPrefix !in allowedSubnets) return@forEach
-                results.putIfAbsent(ip, ArpNeighborEntry(ip = ip, mac = mac, isEspressif = isEspressifMac(mac)))
+                val isReachable = upperLine.contains("REACHABLE") ||
+                    upperLine.contains("DELAY") ||
+                    upperLine.contains("PROBE")
+                val entry = ArpNeighborEntry(
+                    ip = ip,
+                    mac = mac,
+                    isEspressif = isEspressifMac(mac),
+                    isReachable = isReachable
+                )
+                val existing = results[ip]
+                if (existing == null || (isReachable && !existing.isReachable)) {
+                    results[ip] = entry
+                }
             }
-            return results.values.sortedByDescending { it.isEspressif }
+            return results.values.sortedWith(
+                compareByDescending<ArpNeighborEntry> { it.isEspressif }
+                    .thenByDescending { it.isReachable }
+            )
         }
     }
 }

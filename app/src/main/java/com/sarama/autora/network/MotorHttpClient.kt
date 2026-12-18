@@ -180,6 +180,7 @@ class MotorHttpClient(
     private sealed interface NonceFetchResult {
         data class Ok(val nonce: String) : NonceFetchResult
         data object LegacyUnsupported : NonceFetchResult
+        data class AuthOrServerFailure(val statusCode: Int, val latencyMs: Long) : NonceFetchResult
         data class NetworkFailure(val latencyMs: Long) : NonceFetchResult
     }
 
@@ -200,7 +201,11 @@ class MotorHttpClient(
         val startMs = System.currentTimeMillis()
         return try {
             client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return NonceFetchResult.LegacyUnsupported
+                val latency = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
+                if (resp.code == 404) return NonceFetchResult.LegacyUnsupported
+                if (!resp.isSuccessful) {
+                    return NonceFetchResult.AuthOrServerFailure(resp.code, latency)
+                }
                 val headerNonce = resp.header("X-Next-Nonce")?.trim().orEmpty()
                 if (headerNonce.length == 32) {
                     return NonceFetchResult.Ok(headerNonce)
@@ -210,13 +215,13 @@ class MotorHttpClient(
                 if (jsonNonce.length == 32) {
                     NonceFetchResult.Ok(jsonNonce)
                 } else {
-                    NonceFetchResult.LegacyUnsupported
+                    NonceFetchResult.AuthOrServerFailure(resp.code, latency)
                 }
             }
         } catch (_: IOException) {
             NonceFetchResult.NetworkFailure((System.currentTimeMillis() - startMs).coerceAtLeast(1L))
         } catch (_: Exception) {
-            NonceFetchResult.LegacyUnsupported
+            NonceFetchResult.AuthOrServerFailure(0, (System.currentTimeMillis() - startMs).coerceAtLeast(1L))
         }
     }
 
@@ -258,6 +263,12 @@ class MotorHttpClient(
         var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
             is NonceFetchResult.Ok -> fetched.nonce
             NonceFetchResult.LegacyUnsupported -> return null
+            is NonceFetchResult.AuthOrServerFailure -> return MotorCommandResult.Failure(
+                message = "Perangkat menolak sesi keamanan.",
+                statusCode = fetched.statusCode,
+                latencyMs = fetched.latencyMs,
+                url = hmacUrl.toString()
+            )
             is NonceFetchResult.NetworkFailure -> return MotorCommandResult.Failure(
                 message = "Koneksi ke perangkat terputus: waktu sambung habis.",
                 latencyMs = fetched.latencyMs,
@@ -282,8 +293,13 @@ class MotorHttpClient(
                         httpNonceCache[hostKey] = it
                     }
                     if (response.code == 404) {
-                        // Firmware lama belum mendukung /cmd/ HMAC -> fallback ke jalur legacy
-                        return null
+                        // Host sudah memberi nonce /auth/nonce, jadi jangan bocorkan Serial via fallback URL lama
+                        return MotorCommandResult.Failure(
+                            message = "Perintah tidak didukung atau perangkat tidak cocok.",
+                            statusCode = 404,
+                            latencyMs = latency,
+                            url = hmacUrl.toString()
+                        )
                     }
                     if (response.code == 401 && attempt == 0) {
                         // Nonce mungkin kedaluwarsa/reset -> ambil nonce segar dari header atau /auth/nonce lalu coba 1x lagi
@@ -337,7 +353,11 @@ class MotorHttpClient(
                 )
             }
         }
-        return null
+        return MotorCommandResult.Failure(
+            message = "Sesi keamanan ditolak, silakan sambungkan ulang.",
+            statusCode = 401,
+            url = hmacUrl.toString()
+        )
     }
 
     suspend fun sendModuleCommand(
@@ -381,6 +401,18 @@ class MotorHttpClient(
             )
             if (hmacResult != null) {
                 return@withContext hmacResult
+            }
+            // Jangan kirim plaintext Serial di URL lama sebelum host terbukti modul Autora asli
+            val genuineCheck = fetchProvisioningInfo(
+                ip = cleanIp,
+                port = port,
+                timeoutMs = timeoutMs.coerceAtMost(700)
+            )
+            if (genuineCheck.isFailure) {
+                return@withContext MotorCommandResult.Failure(
+                    message = "Perangkat di jaringan tidak dikenali sebagai perangkat Autora.",
+                    statusCode = 404
+                )
             }
         }
 

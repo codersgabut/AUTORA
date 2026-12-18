@@ -1350,7 +1350,9 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                         port = motor?.port ?: settings.activePort,
                         excludeIps = snapshot.ownIps,
                         priorityIps = candidates.map { it.first },
-                        lastConnectedIp = settings.lastConnectedIp
+                        lastConnectedIp = settings.lastConnectedIp,
+                        timeoutMs = 200,
+                        fullHotspotSweep = true
                     ).collect { progress ->
                         if (!sweepFound) {
                             for (host in progress.discoveredHosts) {

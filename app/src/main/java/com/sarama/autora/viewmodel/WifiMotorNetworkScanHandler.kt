@@ -8,11 +8,23 @@ import com.sarama.autora.network.DiscoveredHost
 import com.sarama.autora.network.LocalNetworkSnapshot
 import com.sarama.autora.network.MotorCommandResult
 import com.sarama.autora.network.NetworkValidator
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+
+private fun DiscoveredHost.matchesActiveVehicleMode(isCarMode: Boolean): Boolean {
+    if (vehicleType.isBlank()) return true
+    return if (isCarMode) vehicleType.equals("car", ignoreCase = true)
+    else vehicleType.equals("motor", ignoreCase = true)
+}
 
 internal fun WifiMotorViewModel.buildReconnectCandidates(
     settings: AppSettings,
@@ -59,31 +71,28 @@ internal fun WifiMotorViewModel.performStartSubnetScan(
     scanJob = viewModelScope.launch {
         val snapshot = refreshLocalNetworkNow()
         val settings = uiState.value.settings
+        val isCarMode = uiState.value.isCarMode
         val targetPrefix = customPrefix?.trim()?.takeIf { it.isNotEmpty() }
             ?: snapshot.subnetPrefix
             ?: settings.lastConnectedIp.takeIf { it.isNotBlank() }?.split(".")?.take(3)?.joinToString(".")
             ?: settings.activeIp.split(".").take(3).joinToString(".")
 
-        val udpDiscoveredHosts = if (snapshot.hasLocalLan) {
-            repository.discoverUdpModules(snapshot = snapshot, timeoutMs = 400L, stopOnFirst = false)
-        } else {
-            emptyList()
-        }
-        val verifiedHosts = linkedMapOf<String, DiscoveredHost>()
-        val checkedIps = mutableSetOf<String>()
-        udpDiscoveredHosts
-            .filter { it.ip.startsWith("$targetPrefix.") }
-            .forEach { host ->
-                verifiedHosts[host.ip] = host
-                checkedIps.add(host.ip)
-            }
-
         val priorityIps = buildList {
-            addAll(verifiedHosts.keys)
+            // Prioritaskan klien ARP Hotspot (ESP32-C3 / ESP8266 paling atas) + IP tersimpan
+            addAll(snapshot.arpCandidateIps.filter { it.startsWith("$targetPrefix.") })
             if (settings.lastConnectedIp.isNotBlank()) add(settings.lastConnectedIp)
             add(settings.activeIp)
             snapshot.suggestedGatewayIp?.let { add(it) }
-        }.distinct()
+        }.filter { NetworkValidator.isPrivateLanIp(it) && !snapshot.ownIps.contains(it) }.distinct()
+
+        val verifiedHosts = linkedMapOf<String, DiscoveredHost>()
+        val checkedIps = ConcurrentHashMap.newKeySet<String>()
+
+        fun sortedDiscovered(): List<DiscoveredHost> = verifiedHosts.values.sortedWith(
+            compareByDescending<DiscoveredHost> { it.matchesActiveVehicleMode(isCarMode) }
+                .thenByDescending { it.isLastConnected }
+                .thenBy { it.latencyMs }
+        )
 
         var didAutoBind = false
         transientState.update {
@@ -93,25 +102,62 @@ internal fun WifiMotorViewModel.performStartSubnetScan(
                     scannedCount = 0,
                     totalCount = priorityIps.size.coerceAtLeast(1),
                     subnetLabel = "$targetPrefix.*",
-                    discoveredHosts = verifiedHosts.values.toList(),
-                    statusNote = "Mencari perangkat motor di jaringan sekitar..."
+                    discoveredHosts = emptyList(),
+                    statusNote = "Mencari perangkat kendaraan di Hotspot HP..."
                 )
             )
         }
+
+        // Jalankan UDP Broadcast & pemindaian subnet secara paralel agar jauh lebih cepat
+        val udpHosts = if (snapshot.hasLocalLan) {
+            repository.discoverUdpModules(snapshot = snapshot, timeoutMs = 450L, stopOnFirst = false)
+        } else {
+            emptyList()
+        }
+        udpHosts.forEach { host ->
+            if (checkedIps.add(host.ip)) {
+                verifiedHosts[host.ip] = host
+            }
+        }
+        if (verifiedHosts.isNotEmpty()) {
+            val instantList = sortedDiscovered()
+            if (autoBindFirstResult && !didAutoBind) {
+                val first = instantList.first()
+                didAutoBind = true
+                repository.updateActiveIpAndPort(first.ip, first.port)
+                executeAction(MotorAction.STATUS)
+            }
+            transientState.update {
+                it.copy(
+                    scanState = it.scanState.copy(
+                        discoveredHosts = instantList,
+                        statusNote = "Ditemukan ${instantList.size} perangkat — melengkapi pemindaian..."
+                    )
+                )
+            }
+        }
+
         repository.scanSubnet(
             subnetPrefix = targetPrefix,
             port = port,
             excludeIps = snapshot.ownIps,
-            priorityIps = priorityIps,
-            lastConnectedIp = settings.lastConnectedIp
+            priorityIps = (verifiedHosts.keys + priorityIps).distinct(),
+            lastConnectedIp = settings.lastConnectedIp,
+            timeoutMs = 240,
+            fullHotspotSweep = snapshot.hasLocalLan
         ).collect { progress ->
             val uncheckedCandidates = progress.discoveredHosts.filter { checkedIps.add(it.ip) }
             if (uncheckedCandidates.isNotEmpty()) {
                 val newlyVerified = coroutineScope {
                     uncheckedCandidates.map { candidate ->
                         async {
-                            if (repository.isGenuineSmartKeyModule(candidate.ip, candidate.port, timeoutMs = 750)) {
-                                candidate
+                            val info = repository.fetchSetupApInfo(candidate.ip, candidate.port, timeoutMs = 600).getOrNull()
+                            if (info != null) {
+                                val detectedType = if (info.deviceName.contains("Car", ignoreCase = true)) "car" else "motor"
+                                candidate.copy(
+                                    vehicleType = detectedType,
+                                    deviceName = info.deviceName
+                                )
                             } else {
                                 null
                             }
@@ -123,8 +169,7 @@ internal fun WifiMotorViewModel.performStartSubnetScan(
                 }
             }
 
-            val filteredList = verifiedHosts.values
-                .sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs })
+            val filteredList = sortedDiscovered()
 
             if (autoBindFirstResult && !didAutoBind && filteredList.isNotEmpty()) {
                 val first = filteredList.first()
@@ -143,9 +188,9 @@ internal fun WifiMotorViewModel.performStartSubnetScan(
                         discoveredHosts = filteredList,
                         statusNote = if (progress.isFinished) {
                             if (filteredList.isEmpty()) {
-                                "Pencarian selesai — belum ada perangkat motor yang aktif."
+                                "Pencarian selesai — belum ada perangkat kendaraan yang aktif."
                             } else {
-                                "Ditemukan ${filteredList.size} perangkat motor aktif."
+                                "Ditemukan ${filteredList.size} perangkat kendaraan aktif."
                             }
                         } else {
                             "Mencari perangkat (${progress.scannedCount}/${progress.totalCount})..."
@@ -212,7 +257,7 @@ internal suspend fun WifiMotorViewModel.performForegroundHotspotAutoDetectCycle(
     lastObservedArpClients = snapshot.arpCandidateIps
 
     val now = System.currentTimeMillis()
-    val cooldownElapsed = now - lastForegroundAutoScanAtMs >= 30_000L
+    val cooldownElapsed = now - lastForegroundAutoScanAtMs >= 20_000L
     if (prefixChanged || arpChanged || (forceScan && cooldownElapsed && snapshot.isHotspotActive)) {
         lastForegroundAutoScanAtMs = now
         autoScanAndSaveModuleIp(silent = true)
@@ -267,152 +312,218 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
             }
         }.filter { NetworkValidator.isPrivateLanIp(it) && !snapshot.ownIps.contains(it) }.distinct()
 
+        val isCarMode = uiState.value.isCarMode
+        val vehicleWord = if (isCarMode) "mobil" else "motor"
+
         transientState.update {
             it.copy(
-                connectionState = ConnectionBannerState.Sending("Mencari perangkat motor di Hotspot HP..."),
+                connectionState = ConnectionBannerState.Sending("Mencari perangkat $vehicleWord di Hotspot HP..."),
                 scanState = ScanUiState(
                     isScanning = true,
                     scannedCount = 0,
                     totalCount = priorityIps.size.coerceAtLeast(1),
                     subnetLabel = "$primaryPrefix.*",
                     discoveredHosts = emptyList(),
-                    statusNote = "Memeriksa perangkat di Hotspot HP...",
+                    statusNote = "Memindai paralel UDP, ARP & mDNS di Hotspot HP...",
                     autoSavedIp = null
                 )
             )
         }
 
-        var foundAndSaved = false
+        val winnerMutex = Mutex()
+        var winnerHost: DiscoveredHost? = null
+        var winnerResult: MotorCommandResult.Success? = null
+        val fallbackMutex = Mutex()
         var fallbackHttpCandidate: DiscoveredHost? = null
-        val savedTrustedIps = if (snapshot.isHotspotActive) {
-            setOf(settings.lastConnectedIp, settings.activeIp).filter { it.isNotBlank() }.toSet()
-        } else {
-            emptySet()
-        }
+        val checkedIps = ConcurrentHashMap.newKeySet<String>()
+        val foundSignal = AtomicBoolean(false)
 
-        // Phase 1: Cek instan klien ARP Hotspot (Espressif MAC) & IP terakhir (<100-350ms, tanpa tunggu timeout mDNS)
-        for (ip in priorityIps) {
-            val host = repository.probeSingleHost(ip, port, timeoutMs = 350, isLastConnected = ip == settings.lastConnectedIp)
-            if (host != null) {
-                val isTrustedOrVerified = ip in savedTrustedIps ||
-                    repository.isGenuineSmartKeyModule(ip, port, timeoutMs = 600)
-                if (!isTrustedOrVerified) continue
-                val cmdResult = probeStatusFlexible(ip, port)
-                if (cmdResult is MotorCommandResult.Success) {
-                    saveVerifiedIpToDataStore(ip, port, cmdResult, silent = silent)
-                    foundAndSaved = true
-                    break
-                } else if (cmdResult is MotorCommandResult.Failure &&
-                    cmdResult.statusCode in 400..499 &&
-                    fallbackHttpCandidate == null &&
-                    (ip !in savedTrustedIps || repository.fetchSetupApInfo(ip, port, timeoutMs = 700).isSuccess)
+        suspend fun recordFallbackIfBetter(host: DiscoveredHost) {
+            fallbackMutex.withLock {
+                val existing = fallbackHttpCandidate
+                if (existing == null ||
+                    (host.matchesActiveVehicleMode(isCarMode) && !existing.matchesActiveVehicleMode(isCarMode))
                 ) {
                     fallbackHttpCandidate = host
                 }
             }
         }
-        if (foundAndSaved) return@launch
 
-        // Phase 2: Pencarian instan UDP Broadcast lokal (langsung menemukan perangkat meski subnet Hotspot berubah acak)
-        val udpHosts = repository.discoverUdpModules(
-            snapshot = snapshot,
-            timeoutMs = 600L,
-            stopOnFirst = false
-        )
-        for (udpHost in udpHosts) {
-            if (priorityIps.contains(udpHost.ip)) continue
-            val cmdResult = probeStatusFlexible(udpHost.ip, udpHost.port)
+        suspend fun verifyAndTryClaim(candidate: DiscoveredHost, alreadyVerified: Boolean): Boolean {
+            if (foundSignal.get()) return false
+            if (!checkedIps.add(candidate.ip)) return false
+            val verifiedOk = alreadyVerified ||
+                repository.isGenuineSmartKeyModule(candidate.ip, candidate.port, timeoutMs = 550)
+            if (!verifiedOk) return false
+            val cmdResult = probeStatusFlexible(candidate.ip, candidate.port)
             if (cmdResult is MotorCommandResult.Success) {
-                saveVerifiedIpToDataStore(udpHost.ip, udpHost.port, cmdResult, silent = silent)
-                foundAndSaved = true
-                break
-            } else if (cmdResult is MotorCommandResult.Failure &&
-                cmdResult.statusCode in 400..499 &&
-                fallbackHttpCandidate == null
-            ) {
-                fallbackHttpCandidate = udpHost
+                return winnerMutex.withLock {
+                    if (!foundSignal.get()) {
+                        foundSignal.set(true)
+                        winnerHost = candidate
+                        winnerResult = cmdResult
+                        true
+                    } else {
+                        false
+                    }
+                }
+            } else if (cmdResult is MotorCommandResult.Failure && cmdResult.statusCode in 400..499) {
+                recordFallbackIfBetter(candidate)
             }
+            return false
         }
-        if (foundAndSaved) return@launch
 
-        // Phase 3: Resolusi cepat mDNS (_sarama._tcp. & _http._tcp.)
-        val mdnsHost = repository.discoverMdnsModule(500L)
-        if (mdnsHost != null && !priorityIps.contains(mdnsHost.ip) && udpHosts.none { it.ip == mdnsHost.ip }) {
-            if (repository.isGenuineSmartKeyModule(mdnsHost.ip, mdnsHost.port, timeoutMs = 600)) {
-                val cmdResult = probeStatusFlexible(mdnsHost.ip, mdnsHost.port)
-                if (cmdResult is MotorCommandResult.Success) {
-                    saveVerifiedIpToDataStore(mdnsHost.ip, mdnsHost.port, cmdResult, silent = silent)
-                    foundAndSaved = true
-                } else if (cmdResult is MotorCommandResult.Failure && cmdResult.statusCode in 400..499 && fallbackHttpCandidate == null) {
-                    fallbackHttpCandidate = mdnsHost
+        // Stage 1: Balapan paralel instan — ARP/IP tersimpan + UDP Broadcast + mDNS sekaligus (< 100–600 ms)
+        coroutineScope {
+            val firstWinner = CompletableDeferred<Boolean>()
+            val stage1Jobs = mutableListOf<kotlinx.coroutines.Job>()
+
+            // 1a. Probe paralel semua IP prioritas (ARP Espressif & IP tersimpan pada subnet aktif)
+            if (priorityIps.isNotEmpty()) {
+                stage1Jobs += launch {
+                    coroutineScope {
+                        priorityIps.map { ip ->
+                            async {
+                                if (foundSignal.get()) return@async
+                                val host = repository.probeSingleHost(
+                                    ip = ip,
+                                    port = port,
+                                    timeoutMs = 280,
+                                    isLastConnected = ip == settings.lastConnectedIp
+                                ) ?: return@async
+                                if (verifyAndTryClaim(host, alreadyVerified = false)) {
+                                    firstWinner.complete(true)
+                                }
+                            }
+                        }.awaitAll()
+                    }
                 }
             }
-        }
-        if (foundAndSaved) return@launch
 
-        // Phase 4: Probe terarah pada setiap subnet Hotspot lokal (ARP, IP terakhir, gateway .1 & AP 192.168.4.1)
-        for (targetPrefix in subnetsToScan) {
-            if (foundAndSaved) break
-            transientState.update {
-                it.copy(
-                    scanState = it.scanState.copy(
-                        subnetLabel = "$targetPrefix.*",
-                        statusNote = "Mencari perangkat motor di Hotspot HP..."
+            // 1b. UDP Broadcast terarah ke Hotspot (langsung menembus subnet acak Android 11+ & filter tipe kendaraan)
+            if (snapshot.hasLocalLan) {
+                stage1Jobs += launch {
+                    val udpHosts = repository.discoverUdpModules(
+                        snapshot = snapshot,
+                        timeoutMs = 550L,
+                        stopOnFirst = false
+                    ).sortedWith(
+                        compareByDescending<DiscoveredHost> { it.matchesActiveVehicleMode(isCarMode) }
+                            .thenByDescending { it.isLastConnected }
+                            .thenBy { it.latencyMs }
                     )
-                )
+                    for (udpHost in udpHosts) {
+                        if (foundSignal.get()) break
+                        if (verifyAndTryClaim(udpHost, alreadyVerified = true)) {
+                            firstWinner.complete(true)
+                            break
+                        }
+                    }
+                }
             }
 
-            val testedHosts = mutableSetOf<String>().apply {
-                addAll(priorityIps)
-                udpHosts.forEach { add(it.ip) }
-                mdnsHost?.ip?.let { add(it) }
+            // 1c. mDNS paralel (_sarama._tcp. & _http._tcp.)
+            if (snapshot.hasLocalLan) {
+                stage1Jobs += launch {
+                    val mdnsHost = repository.discoverMdnsModule(550L) ?: return@launch
+                    if (!foundSignal.get() && verifyAndTryClaim(mdnsHost, alreadyVerified = false)) {
+                        firstWinner.complete(true)
+                    }
+                }
             }
-            val verifiedInSweep = linkedMapOf<String, DiscoveredHost>()
-            repository.scanSubnet(
-                subnetPrefix = targetPrefix,
-                port = port,
-                excludeIps = snapshot.ownIps,
-                priorityIps = priorityIps.filter { it.startsWith("$targetPrefix.") },
-                lastConnectedIp = settings.lastConnectedIp
-            ).collect { progress ->
-                val newlyDiscovered = progress.discoveredHosts
+
+            val watcher = launch {
+                stage1Jobs.forEach { it.join() }
+                firstWinner.complete(foundSignal.get())
+            }
+
+            val hitInStage1 = firstWinner.await()
+            stage1Jobs.forEach { it.cancel() }
+            watcher.cancel()
+            hitInStage1
+        }
+
+        val stage1Winner = winnerHost
+        val stage1Result = winnerResult
+        if (stage1Winner != null && stage1Result != null) {
+            saveVerifiedIpToDataStore(stage1Winner.ip, stage1Winner.port, stage1Result, silent = silent)
+            return@launch
+        }
+
+        var foundAndSaved = false
+
+        // Stage 2: Smart Streaming /24 Hotspot Sweep (hanya bila Stage 1 meleset akibat SELinux blokir ARP & UDP drop)
+        val verifiedInSweep = ConcurrentHashMap<String, DiscoveredHost>()
+        if (snapshot.hasLocalLan) {
+            for (targetPrefix in subnetsToScan) {
+                if (foundAndSaved) break
                 transientState.update {
                     it.copy(
                         scanState = it.scanState.copy(
-                            scannedCount = progress.scannedCount,
-                            totalCount = progress.totalCount,
-                            discoveredHosts = verifiedInSweep.values.toList(),
-                            statusNote = if (progress.isFinished) {
-                                it.scanState.statusNote
-                            } else {
-                                "Mencari perangkat (${progress.scannedCount}/${progress.totalCount})..."
-                            }
+                            subnetLabel = "$targetPrefix.*",
+                            statusNote = "Memindai cepat subnet Hotspot ($targetPrefix.*)..."
                         )
                     )
                 }
 
-                if (!foundAndSaved) {
-                    for (host in newlyDiscovered) {
-                        if (!testedHosts.add(host.ip)) continue
-                        // Security: verify /setup/info (no secret Serial sent) before sending Serial to unknown LAN hosts
-                        if (!repository.isGenuineSmartKeyModule(host.ip, host.port, timeoutMs = 650)) continue
-                        val cmdResult = probeStatusFlexible(host.ip, host.port)
-                        if (cmdResult is MotorCommandResult.Success) {
-                            verifiedInSweep[host.ip] = host
-                            saveVerifiedIpToDataStore(host.ip, host.port, cmdResult, silent = silent)
-                            foundAndSaved = true
-                            scanJob?.cancel()
-                            break
-                        } else if (cmdResult is MotorCommandResult.Failure &&
-                            cmdResult.statusCode in 400..499
-                        ) {
-                            verifiedInSweep[host.ip] = host
-                            if (fallbackHttpCandidate == null) {
-                                fallbackHttpCandidate = host
+                coroutineScope {
+                    val sweepJob = launch {
+                        val sweepScope = this
+                        repository.scanSubnet(
+                            subnetPrefix = targetPrefix,
+                            port = port,
+                            excludeIps = snapshot.ownIps,
+                            priorityIps = priorityIps.filter { it.startsWith("$targetPrefix.") },
+                            lastConnectedIp = settings.lastConnectedIp,
+                            timeoutMs = 200,
+                            fullHotspotSweep = true
+                        ).collect { progress ->
+                            val newCandidates = progress.discoveredHosts.filter { !checkedIps.contains(it.ip) }
+                            if (newCandidates.isNotEmpty() && !foundSignal.get()) {
+                                coroutineScope {
+                                    newCandidates.map { host ->
+                                        async {
+                                            if (verifyAndTryClaim(host, alreadyVerified = false)) {
+                                                verifiedInSweep[host.ip] = host
+                                            }
+                                        }
+                                    }.awaitAll()
+                                }
+                                if (foundSignal.get()) {
+                                    foundAndSaved = true
+                                }
+                            }
+
+                            transientState.update {
+                                it.copy(
+                                    scanState = it.scanState.copy(
+                                        scannedCount = progress.scannedCount,
+                                        totalCount = progress.totalCount,
+                                        discoveredHosts = verifiedInSweep.values.toList(),
+                                        statusNote = if (progress.isFinished || foundAndSaved) {
+                                            it.scanState.statusNote
+                                        } else {
+                                            "Memindai Hotspot (${progress.scannedCount}/${progress.totalCount})..."
+                                        }
+                                    )
+                                )
+                            }
+                            if (foundAndSaved) {
+                                sweepScope.cancel()
                             }
                         }
                     }
+                    sweepJob.join()
                 }
+            }
+        }
+
+        if (foundAndSaved) {
+            val wHost = winnerHost
+            val wRes = winnerResult
+            if (wHost != null && wRes != null) {
+                saveVerifiedIpToDataStore(wHost.ip, wHost.port, wRes, silent = silent)
+                return@launch
             }
         }
 
@@ -455,17 +566,17 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
                 it.copy(
                     connectionState = ConnectionBannerState.Offline(
                         if (silent) {
-                            "Menunggu perangkat motor di Hotspot HP..."
+                            "Menunggu perangkat $vehicleWord di Hotspot HP..."
                         } else {
-                            "Perangkat motor belum ditemukan di Hotspot HP."
+                            "Perangkat $vehicleWord belum ditemukan di Hotspot HP."
                         }
                     ),
                     scanState = it.scanState.copy(
                         isScanning = false,
                         statusNote = if (silent) {
-                            "Pencarian otomatis aktif — menunggu perangkat motor menyala."
+                            "Pencarian otomatis aktif — menunggu perangkat $vehicleWord menyala."
                         } else {
-                            "Selesai: Perangkat motor belum ditemukan."
+                            "Selesai: Perangkat $vehicleWord belum ditemukan."
                         }
                     )
                 )

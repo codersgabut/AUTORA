@@ -752,7 +752,9 @@ class MotorDiscoveryService : Service() {
                         port = port,
                         excludeIps = snapshot.ownIps,
                         priorityIps = arpCandidates + savedCandidates,
-                        lastConnectedIp = lastConnectedIp
+                        lastConnectedIp = lastConnectedIp,
+                        timeoutMs = 200,
+                        fullHotspotSweep = snapshot.isHotspotActive
                     ).collect { progress ->
                         for (host in progress.discoveredHosts) {
                             if (!tested.add(host.ip)) continue
