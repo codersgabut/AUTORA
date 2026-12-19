@@ -1133,6 +1133,7 @@ internal fun WifiMotorAppRoot(
                                 onToggleVibrationSensor = viewModel::setVibrationSensorEnabled,
                                 onSelectVibrationLevel = viewModel::setVibrationSensitivityLevel,
                                 onSelectAntiBegalKeySec = viewModel::setAntiBegalKeySec,
+                                onSelectRfAllowNoPhone = viewModel::setRfAllowNoPhone,
                                 onSetEmergencyPin = viewModel::setEmergencyPin,
                                 onDisableEmergencyPin = viewModel::disableEmergencyPin,
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,

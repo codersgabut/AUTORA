@@ -47,6 +47,7 @@ internal object ModuleTelemetryParser {
         val vibLevel = (jsonObj["vibLevel"] as? Number)?.toInt()?.takeIf { it in 1..3 }
         val antiBegalKeySec = (jsonObj["antiBegalKeySec"] as? Number)?.toInt()
             ?.takeIf { it == 0 || it == 10 || it == 15 || it == 20 }
+        val rfAllowNoPhone = (jsonObj["rfAllowNoPhone"] as? Boolean) ?: (jsonObj["rf_tanpa_hp"] as? Boolean)
         val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
 
@@ -78,6 +79,7 @@ internal object ModuleTelemetryParser {
                 firmwareWarmupOn = firmwareWarmup,
                 vibrationSensitivityLevel = vibLevel,
                 antiBegalKeySec = antiBegalKeySec,
+                rfAllowNoPhone = rfAllowNoPhone,
                 emergencyPinSet = emergencyPinSet,
                 physicalKeyOn = physicalKeyOn
             )

@@ -44,6 +44,7 @@ data class ModuleStatusBits(
     val batteryVolts: Float = 0f,
     val vibrationSensitivityLevel: Int = 2,
     val antiBegalKeySec: Int = 0,
+    val rfAllowNoPhone: Boolean = false,
     val emergencyPinSet: Boolean = false,
     val physicalKeyOn: Boolean = false
 )
@@ -1196,6 +1197,7 @@ class MotorHttpClient(
                             antiBegalKeySec = ((map["antiBegalKeySec"] as? Number)?.toInt()
                                 ?: (map["antiBegalKeySec"] as? String)?.toIntOrNull()
                                 ?: 0),
+                            rfAllowNoPhone = optBoolOr("rfAllowNoPhone", "rf_tanpa_hp", default = false),
                             emergencyPinSet = optBool("emergPinSet", false),
                             physicalKeyOn = optBool("physicalKeyOn", false)
                         )
@@ -1259,6 +1261,33 @@ class MotorHttpClient(
                 )
             }
             return null
+        }
+
+        fun parseRfAllowNoPhoneFromRawJson(rawBody: String): Boolean? {
+            val trimmed = rawBody.trim()
+            if (!trimmed.startsWith("{")) return null
+            val map = runCatching { SimpleJsonParser.parse(trimmed) as? Map<*, *> }.getOrNull() ?: return null
+            val raw = if (map.containsKey("rfAllowNoPhone")) {
+                map["rfAllowNoPhone"]
+            } else if (map.containsKey("rf_tanpa_hp")) {
+                map["rf_tanpa_hp"]
+            } else {
+                return null
+            }
+            return when (raw) {
+                is Boolean -> raw
+                is String -> when {
+                    raw.equals("true", ignoreCase = true) || raw == "1" -> true
+                    raw.equals("false", ignoreCase = true) || raw == "0" -> false
+                    else -> null
+                }
+                is Number -> when (raw.toInt()) {
+                    1 -> true
+                    0 -> false
+                    else -> null
+                }
+                else -> null
+            }
         }
     }
 }

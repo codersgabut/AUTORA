@@ -60,6 +60,7 @@ sealed interface WsModuleEvent {
         val firmwareWarmupOn: Boolean? = null,
         val vibrationSensitivityLevel: Int? = null,
         val antiBegalKeySec: Int? = null,
+        val rfAllowNoPhone: Boolean? = null,
         val emergencyPinSet: Boolean? = null,
         val physicalKeyOn: Boolean? = null
     ) : WsModuleEvent

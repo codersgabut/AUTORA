@@ -184,4 +184,54 @@ class SaramaSecurityProtocolTest {
         assertEquals(4, com.sarama.autora.ui.navigation.destinationsForMenuLayout(com.sarama.autora.data.MenuLayoutStyle.SPORT_HUD).size)
         assertEquals(4, com.sarama.autora.ui.navigation.destinationsForMenuLayout(com.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN).size)
     }
+
+    @Test
+    fun `rfAllowNoPhone defaults to false and parses across HTTP and WS telemetry`() {
+        assertFalse(com.sarama.autora.data.AppSettings().rfAllowNoPhone)
+        assertEquals("fitur/rf_tanpa_hp/on", com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_ON.encodedCommand)
+        assertEquals("fitur/rf_tanpa_hp/off", com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.encodedCommand)
+        assertFalse(com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_ON.isCarOnlyAction)
+        assertFalse(com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_ON.isMotorOnlyAction)
+        assertFalse(com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isCarOnlyAction)
+        assertFalse(com.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isMotorOnlyAction)
+
+        val omittedJson = """{"type":"status","vehicleType":"motor","kontak":false,"modeAman":true}"""
+        assertFalse(MotorHttpClient.parseModuleResponse(omittedJson)?.rfAllowNoPhone ?: true)
+
+        val enabledMotorJson = """{"type":"status","vehicleType":"motor","kontak":false,"modeAman":true,"rfAllowNoPhone":true}"""
+        assertTrue(MotorHttpClient.parseModuleResponse(enabledMotorJson)?.rfAllowNoPhone == true)
+
+        val enabledCarJson = """{"type":"status","vehicleType":"car","terkunci":true,"rf_aktif":true,"rfAllowNoPhone":false}"""
+        assertFalse(MotorHttpClient.parseModuleResponse(enabledCarJson)?.rfAllowNoPhone ?: true)
+
+        val wsEnabled = com.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = mapOf("type" to "status", "code" to "01010", "rfAllowNoPhone" to true),
+            rawPayload = enabledMotorJson,
+            ip = "192.168.43.100",
+            wsPort = 81
+        )
+        assertEquals(true, wsEnabled.statusPush.rfAllowNoPhone)
+
+        val wsOmitted = com.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = mapOf("type" to "status", "code" to "01010"),
+            rawPayload = omittedJson,
+            ip = "192.168.43.100",
+            wsPort = 81
+        )
+        assertEquals(null, wsOmitted.statusPush.rfAllowNoPhone)
+
+        val wsSnakeCase = com.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = mapOf("type" to "status", "code" to "01010", "rf_tanpa_hp" to true),
+            rawPayload = """{"type":"status","kontak":false,"rf_tanpa_hp":true}""",
+            ip = "192.168.43.100",
+            wsPort = 81
+        )
+        assertEquals(true, wsSnakeCase.statusPush.rfAllowNoPhone)
+
+        assertEquals(null, MotorHttpClient.parseRfAllowNoPhoneFromRawJson(omittedJson))
+        assertEquals(null, MotorHttpClient.parseRfAllowNoPhoneFromRawJson("<html><title>01010</title></html>"))
+        assertEquals(true, MotorHttpClient.parseRfAllowNoPhoneFromRawJson(enabledMotorJson))
+        assertEquals(false, MotorHttpClient.parseRfAllowNoPhoneFromRawJson(enabledCarJson))
+        assertEquals(true, MotorHttpClient.parseRfAllowNoPhoneFromRawJson("""{"type":"status","rf_tanpa_hp":true}"""))
+    }
 }

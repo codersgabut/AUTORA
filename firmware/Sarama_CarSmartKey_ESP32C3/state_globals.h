@@ -110,6 +110,7 @@ bool     siapAlarmRem            = true;
 bool     bengkelModeActive       = false;
 unsigned long bengkelModeStartedMs = 0;
 bool     antiBegalAktif          = true;   // Disimpan terpisah di EEPROM offset 256 agar tidak merusak struct lama saat OTA
+bool     rfAllowNoPhone          = false;  // Disimpan terpisah di EEPROM offset 264; default false (wajib HP BLE dekat)
 enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3 };
 HijackStage   hijackStage                = HIJACK_IDLE;
 bool          hijackDoorOpenedDuringDrive = false;

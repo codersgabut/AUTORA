@@ -39,6 +39,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,6 +133,9 @@ internal fun CockpitFloatingOverlayStack(
     val showWalkAway = uiState.walkAwayAlertMessage != null
     val showAlarmVibration = uiState.alarmVibrationAlert != null
     val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
+    val showRfNoPhoneWarning = uiState.isModuleConnected &&
+        uiState.rfAllowNoPhone &&
+        uiState.resolvedConnectedOtaVariant != com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
     val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
     val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured
@@ -147,7 +153,7 @@ internal fun CockpitFloatingOverlayStack(
         lastFirmwareVersionLabel = "v${availableFirmware.currentVersion} → v${availableFirmware.targetVersion}"
     }
 
-    val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showWarmUp || showHardwareMismatch ||
+    val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showRfNoPhoneWarning || showWarmUp || showHardwareMismatch ||
         showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showFirmwareUpdate || showMissingSerial
 
     Column(
@@ -172,6 +178,16 @@ internal fun CockpitFloatingOverlayStack(
                     "Kunci kontak fisik masih di posisi ON (pengaman). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
                 },
                 onDismiss = {}
+            )
+        }
+        AnimatedVisibility(
+            visible = showRfNoPhoneWarning,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_rf_no_phone_warning"
+        ) {
+            RfNoPhoneActiveBanner(
+                onRestoreRequirePhone = { onExecuteAction(MotorAction.RF_ALLOW_NO_PHONE_OFF) }
             )
         }
         AnimatedVisibility(
@@ -673,6 +689,74 @@ internal fun MissingSerialOverlayBanner(
                 contentDescription = null,
                 tint = accent
             )
+        }
+    }
+}
+
+@Composable
+internal fun RfNoPhoneActiveBanner(
+    onRestoreRequirePhone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = OverlayBannerShape,
+        color = MaterialTheme.colorScheme.errorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("banner_rf_no_phone_active")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = "Peringatan mode Remote Tanpa HP aktif",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Remote Tanpa HP Aktif",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = "Kembalikan ke Wajib HP setelah selesai.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                )
+            }
+            FilledTonalButton(
+                onClick = onRestoreRequirePhone,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("banner_rf_restore_phone_btn")
+            ) {
+                Text(
+                    text = "Wajibkan HP",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }

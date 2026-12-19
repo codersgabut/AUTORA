@@ -74,6 +74,12 @@ bool         emergencyPinDirty   = false;
 bool         actionSetEmergencyPin(const char* digits4);
 void         actionDisableEmergencyPin();
 
+static const int     EEPROM_EXT_RF_NOPHONE_ADDR  = 416;
+static const uint8_t EEPROM_EXT_RF_NOPHONE_MAGIC = 0xA8;
+bool         rfAllowNoPhone      = false; // Default false: wajib HP (BLE terautentikasi dekat) untuk RF Unlock/Start
+bool         rfAllowNoPhoneDirty = false;
+void         actionSetRfAllowNoPhone(bool allow);
+
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;
 bool engineStartedInCycle       = false;

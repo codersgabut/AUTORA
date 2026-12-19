@@ -73,6 +73,8 @@ enum class MotorAction(
     ANTI_BEGAL_KEY_10S("Anti-Begal Kunci 10 dtk", "fitur/anti_begal_kunci/10"),
     ANTI_BEGAL_KEY_15S("Anti-Begal Kunci 15 dtk", "fitur/anti_begal_kunci/15"),
     ANTI_BEGAL_KEY_20S("Anti-Begal Kunci 20 dtk", "fitur/anti_begal_kunci/20"),
+    RF_ALLOW_NO_PHONE_ON("Remote Fisik Tanpa HP", "fitur/rf_tanpa_hp/on"),
+    RF_ALLOW_NO_PHONE_OFF("Remote Fisik Wajib HP", "fitur/rf_tanpa_hp/off"),
     VALET_ON("Mode Bengkel ON", "fitur/bengkel/on"),
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
     WARMUP_START("Pemanasan Mesin", "mesin/pemanasan"),

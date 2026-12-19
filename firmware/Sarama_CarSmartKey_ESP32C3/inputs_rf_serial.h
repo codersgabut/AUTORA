@@ -357,8 +357,9 @@ void prosesRemoteRF(unsigned long now) {
   if (!cfg.remoteRFAktif) return;
 
   // Anti-replay: RF 433MHz static code hanya boleh unlock/start jika BLE terautentikasi
-  // terhubung dekat ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
-  const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
+  // terhubung dekat, ATAU opsi runtime rfAllowNoPhone diaktifkan pemilik di aplikasi,
+  // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
+  const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
 
   if (cfg.rfMesin != 0 && val == cfg.rfMesin) {
     if (rfMesinLastPkt == 0) {

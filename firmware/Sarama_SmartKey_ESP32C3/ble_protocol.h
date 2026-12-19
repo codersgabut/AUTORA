@@ -170,11 +170,11 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[500];
+  static char bleStatusBuf[560];
   int len = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -186,6 +186,7 @@ void notifyBleStatus() {
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
+    rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",

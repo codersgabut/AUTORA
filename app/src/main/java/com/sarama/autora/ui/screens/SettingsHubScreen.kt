@@ -169,6 +169,11 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah pengaturan Anti-Begal",
         actionButtonLabel = "Verifikasi & Buka"
     ),
+    ALLOW_RF_WITHOUT_PHONE(
+        featureName = "Izinkan Remote Tanpa HP",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote fisik membuka & menyalakan kendaraan tanpa HP terhubung",
+        actionButtonLabel = "Verifikasi & Izinkan"
+    ),
     DISABLE_SAFE_HOLD(
         featureName = "Pengaman Tahan Tombol",
         promptSubtitle = "Konfirmasi pemilik sebelum mematikan pengaman tahan tombol",
@@ -210,6 +215,7 @@ fun SettingsHubScreen(
     onToggleVibrationSensor: (Boolean) -> Unit = {},
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
+    onSelectRfAllowNoPhone: (Boolean) -> Unit = {},
     onSetEmergencyPin: (String) -> Unit = {},
     onDisableEmergencyPin: () -> Unit = {},
     onClearSecurityEventLog: () -> Unit = {},
@@ -256,6 +262,7 @@ fun SettingsHubScreen(
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
+    var rfAllowNoPhoneExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
     var navMenuPositionExpanded by remember { mutableStateOf(false) }
     var categoryHistoryRaw by rememberSaveable { mutableStateOf(SettingsCategory.CONNECTION.name) }
@@ -288,6 +295,7 @@ fun SettingsHubScreen(
             } else if (event == Lifecycle.Event.ON_STOP) {
                 vibSensitivityExpanded = false
                 antiBegalExpanded = false
+                rfAllowNoPhoneExpanded = false
                 themeModeExpanded = false
                 navMenuPositionExpanded = false
             }
@@ -334,6 +342,9 @@ fun SettingsHubScreen(
             }
             ProtectedSettingsAction.OPEN_ANTI_BEGAL -> {
                 antiBegalExpanded = true
+            }
+            ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE -> {
+                onSelectRfAllowNoPhone(true)
             }
             ProtectedSettingsAction.DISABLE_SAFE_HOLD -> {
                 onToggleSafeHoldButtons(false)
@@ -1133,6 +1144,147 @@ fun SettingsHubScreen(
                                                         text = "Nonaktifkan",
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                val showRfNoPhoneOption = isCar ||
+                                    uiState.resolvedConnectedOtaVariant != com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
+                                if (showRfNoPhoneOption) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    val rfModeSummary = if (uiState.rfAllowNoPhone) {
+                                        "Boleh Tanpa HP"
+                                    } else {
+                                        "Wajib HP (Paling Aman)"
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { rfAllowNoPhoneExpanded = !rfAllowNoPhoneExpanded }
+                                                .padding(vertical = 4.dp)
+                                                .testTag("rf_no_phone_toggle"),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "Akses Remote Fisik",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = if (uiState.rfAllowNoPhone) {
+                                                            MaterialTheme.colorScheme.errorContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primaryContainer
+                                                        }
+                                                    ) {
+                                                        Text(
+                                                            text = if (uiState.rfAllowNoPhone) "Sementara" else "Paling Aman",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = if (uiState.rfAllowNoPhone) {
+                                                                MaterialTheme.colorScheme.onErrorContainer
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                                            },
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = "Saat ini: $rfModeSummary",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Icon(
+                                                imageVector = if (rfAllowNoPhoneExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                                contentDescription = if (rfAllowNoPhoneExpanded) "Tutup pengaturan Akses Remote Fisik $rfModeSummary" else "Buka pengaturan Akses Remote Fisik $rfModeSummary",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        AnimatedVisibility(visible = rfAllowNoPhoneExpanded) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text(
+                                                    text = if (uiState.rfAllowNoPhone) {
+                                                        "Remote fisik bisa membuka kunci & menyalakan kendaraan walau HP tidak dibawa atau baterai habis. Perhatian: sinyal remote biasa berisiko disalin orang lain — gunakan sementara lalu kembalikan ke Wajib HP."
+                                                    } else {
+                                                        "Paling aman (bawaan pabrik): tombol Buka Kunci & Start pada remote fisik hanya bekerja saat HP Anda dekat kendaraan dan Bluetooth (BLE) tersambung (WiFi saja tidak dihitung). Tombol Kunci tetap selalu aktif."
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = if (uiState.rfAllowNoPhone) {
+                                                        MaterialTheme.colorScheme.error
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
+                                                if (!isCar) {
+                                                    Text(
+                                                        text = "Catatan: PIN Darurat tombol starter tetap aktif terpisah sebagai cadangan terakhir.",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                                val rfModeOptions = listOf(
+                                                    false to "Wajib HP",
+                                                    true to "Boleh Tanpa HP"
+                                                )
+                                                SingleChoiceSegmentedButtonRow(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("rf_no_phone_selector")
+                                                ) {
+                                                    rfModeOptions.forEachIndexed { idx, (allowNoPhone, label) ->
+                                                        SegmentedButton(
+                                                            selected = uiState.rfAllowNoPhone == allowNoPhone,
+                                                            enabled = uiState.isModuleConnected,
+                                                            onClick = {
+                                                                if (allowNoPhone && !uiState.rfAllowNoPhone) {
+                                                                    requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
+                                                                } else if (!allowNoPhone && uiState.rfAllowNoPhone) {
+                                                                    onSelectRfAllowNoPhone(false)
+                                                                }
+                                                            },
+                                                            modifier = Modifier.testTag(
+                                                                if (allowNoPhone) "rf_no_phone_opt_on" else "rf_no_phone_opt_off"
+                                                            ),
+                                                            shape = SegmentedButtonDefaults.itemShape(
+                                                                index = idx,
+                                                                count = rfModeOptions.size
+                                                            ),
+                                                            label = {
+                                                                Text(
+                                                                    text = label,
+                                                                    style = MaterialTheme.typography.labelMedium,
+                                                                    maxLines = 1,
+                                                                    softWrap = false,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                                if (!uiState.isModuleConnected) {
+                                                    Text(
+                                                        text = "Hubungkan kendaraan untuk mengubah pilihan ini.",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
                                             }

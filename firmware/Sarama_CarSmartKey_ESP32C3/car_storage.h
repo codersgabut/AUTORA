@@ -9,6 +9,8 @@ static const int EEPROM_ANTIBEGAL_OFFSET = 256;
 static const uint8_t EEPROM_ANTIBEGAL_MAGIC = 0xAB;
 static const int EEPROM_VIB_LEVEL_OFFSET = 260;
 static const uint8_t EEPROM_VIB_LEVEL_MAGIC = 0xA5;
+static const int EEPROM_RF_NOPHONE_OFFSET = 264;
+static const uint8_t EEPROM_RF_NOPHONE_MAGIC = 0xA7;
 
 void flushConfigNow() {
   if (!eepromDirty) return;
@@ -19,6 +21,8 @@ void flushConfigNow() {
   EEPROM.write(EEPROM_ANTIBEGAL_OFFSET + 1, antiBegalAktif ? 1 : 0);
   EEPROM.write(EEPROM_VIB_LEVEL_OFFSET, EEPROM_VIB_LEVEL_MAGIC);
   EEPROM.write(EEPROM_VIB_LEVEL_OFFSET + 1, vibSensitivityLevel);
+  EEPROM.write(EEPROM_RF_NOPHONE_OFFSET, EEPROM_RF_NOPHONE_MAGIC);
+  EEPROM.write(EEPROM_RF_NOPHONE_OFFSET + 1, rfAllowNoPhone ? 1 : 0);
   EEPROM.commit();
   eepromDirty = false;
 }
@@ -70,6 +74,7 @@ void loadConfig() {
     cfg.aux2BlockIgnOn = true;
     antiBegalAktif     = true;
     vibSensitivityLevel = 2;
+    rfAllowNoPhone     = false;
     eepromDirty        = true;
     flushConfigNow();
   } else {
@@ -83,6 +88,12 @@ void loadConfig() {
       vibSensitivityLevel = (lv >= 1 && lv <= 3) ? lv : 2;
     } else {
       vibSensitivityLevel = 2;
+    }
+    if (EEPROM.read(EEPROM_RF_NOPHONE_OFFSET) == EEPROM_RF_NOPHONE_MAGIC) {
+      uint8_t v = EEPROM.read(EEPROM_RF_NOPHONE_OFFSET + 1);
+      rfAllowNoPhone = (v == 1);
+    } else {
+      rfAllowNoPhone = false;
     }
   }
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM, pastikan status terkunci & alarm pintu/getar langsung siaga

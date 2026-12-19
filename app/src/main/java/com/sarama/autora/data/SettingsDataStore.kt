@@ -126,6 +126,7 @@ data class AppSettings(
     val dismissedFirmwareUpdateKey: String = "",
     val vibrationSensitivityLevel: Int = 2,
     val antiBegalKeySec: Int = 0,
+    val rfAllowNoPhone: Boolean = false,
     val emergencyPinSet: Boolean = false,
     val securityEventLog: List<SecurityEventEntry> = emptyList()
 ) {
@@ -271,6 +272,7 @@ class SettingsDataStore(private val context: Context) {
         val DISMISSED_FIRMWARE_UPDATE_KEY = stringPreferencesKey("dismissed_firmware_update_key")
         val VIBRATION_SENSITIVITY_LEVEL = intPreferencesKey("vibration_sensitivity_level")
         val ANTI_BEGAL_KEY_SEC = intPreferencesKey("anti_begal_key_sec")
+        val RF_ALLOW_NO_PHONE = booleanPreferencesKey("rf_allow_no_phone")
         val EMERGENCY_PIN_SET = booleanPreferencesKey("emergency_pin_set")
         val SECURITY_EVENT_LOG = stringPreferencesKey("security_event_log")
     }
@@ -382,6 +384,7 @@ class SettingsDataStore(private val context: Context) {
             dismissedFirmwareUpdateKey = prefs[Keys.DISMISSED_FIRMWARE_UPDATE_KEY] ?: "",
             vibrationSensitivityLevel = (prefs[Keys.VIBRATION_SENSITIVITY_LEVEL] ?: 2).coerceIn(1, 3),
             antiBegalKeySec = normalizeAntiBegalKeySec(prefs[Keys.ANTI_BEGAL_KEY_SEC] ?: 0),
+            rfAllowNoPhone = prefs[Keys.RF_ALLOW_NO_PHONE] ?: false,
             emergencyPinSet = prefs[Keys.EMERGENCY_PIN_SET] ?: false,
             securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG])
         )
@@ -789,6 +792,12 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateAntiBegalKeySec(sec: Int) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.ANTI_BEGAL_KEY_SEC] = normalizeAntiBegalKeySec(sec)
+        }
+    }
+
+    suspend fun updateRfAllowNoPhone(allow: Boolean) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.RF_ALLOW_NO_PHONE] = allow
         }
     }
 

@@ -1338,6 +1338,9 @@ class WifiMotorRepository(
     suspend fun updateAntiBegalKeySec(sec: Int) =
         settingsStore.updateAntiBegalKeySec(sec)
 
+    suspend fun updateRfAllowNoPhone(allow: Boolean) =
+        settingsStore.updateRfAllowNoPhone(allow)
+
     suspend fun updateEmergencyPinSet(enabled: Boolean) =
         settingsStore.updateEmergencyPinSet(enabled)
 

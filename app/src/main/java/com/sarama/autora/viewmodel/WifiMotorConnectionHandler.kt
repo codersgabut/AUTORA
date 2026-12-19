@@ -267,6 +267,11 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             ) {
                 repository.updateAntiBegalKeySec(event.antiBegalKeySec)
             }
+            if (event.rfAllowNoPhone != null &&
+                event.rfAllowNoPhone != currentSettings.rfAllowNoPhone
+            ) {
+                repository.updateRfAllowNoPhone(event.rfAllowNoPhone)
+            }
             if (event.emergencyPinSet != null &&
                 event.emergencyPinSet != currentSettings.emergencyPinSet
             ) {
@@ -312,6 +317,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     physicalKeyOn = event.physicalKeyOn ?: parsed?.physicalKeyOn ?: current.physicalKeyOn,
                     vibrationSensitivityLevel = event.vibrationSensitivityLevel ?: current.vibrationSensitivityLevel,
                     antiBegalKeySec = event.antiBegalKeySec ?: current.antiBegalKeySec,
+                    rfAllowNoPhone = event.rfAllowNoPhone ?: current.rfAllowNoPhone,
                     emergencyPinSet = event.emergencyPinSet ?: current.emergencyPinSet,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {

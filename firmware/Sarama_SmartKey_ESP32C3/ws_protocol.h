@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -47,6 +47,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
+    rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
@@ -167,7 +168,7 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[600];
+      static char wsBroadcastBuf[660];
       size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr);
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -186,7 +187,7 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientVerified[num]) return;
-  static char wsReplyBuf[600];
+  static char wsReplyBuf[660];
   String safeAck = sanitizeAckIdToken(ackId);
   size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr);
   if (payloadLen > 0) {
@@ -384,6 +385,8 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     if (sec == 0 || sec == 10 || sec == 15 || sec == 20) actionSetAntiBegalKeySec((uint8_t)sec);
     else handled = false;
   }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); }
   else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {
     String pinArg = cmd.substring(22);
     pinArg.trim();

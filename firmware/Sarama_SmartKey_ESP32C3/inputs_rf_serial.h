@@ -155,7 +155,7 @@ void updateRf433Receiver(unsigned long now) {
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
             actionKontakOff();
           } else {
-            const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
+            const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
             if (rfSensitiveAllowed) {
               actionLangsungHidupFromRf();
             } else {
@@ -237,12 +237,16 @@ void updateRf433Receiver(unsigned long now) {
       rfUnlockHoldWakeFired   = false;
       SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK) diterima: "));
       SARAMA_LOGLN(code);
-      const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
+      const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
       if (rfSensitiveAllowed) {
         actionModeNormal();
         if (WiFi.status() != WL_CONNECTED) {
           // Cegah timer failsafe 10 detik putus hotspot mengunci ulang secara otomatis setelah pengguna membuka kunci via Tombol 2
           failSafeTriggered = true;
+          if (rfAllowNoPhone) {
+            // Mode Boleh Tanpa HP: tandai perjalanan sah via remote fisik agar Anti-Begal Kunci Fisik tidak mematikan mesin
+            rfUnlockedThisTrip = true;
+          }
         }
       } else {
         SARAMA_LOGLN(F("[RF] Anti-replay: UNLOCK via RF statis ditolak tanpa BLE terautentikasi dekat."));

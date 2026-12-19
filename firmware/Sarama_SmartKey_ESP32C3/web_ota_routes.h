@@ -820,6 +820,32 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
     sendStatusResponse();
     return true;
   }
+  else if (subCmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    actionSetRfAllowNoPhone(true);
+    char jsonBuf[660];
+    size_t len = formatWsStatusJson(jsonBuf, sizeof(jsonBuf), nullptr);
+    if (len > 0) {
+      server.sendHeader(F("Connection"), F("close"));
+      server.send(200, F("application/json"), jsonBuf);
+    } else {
+      sendStatusResponse();
+    }
+    return true;
+  }
+  else if (subCmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    actionSetRfAllowNoPhone(false);
+    char jsonBuf[660];
+    size_t len = formatWsStatusJson(jsonBuf, sizeof(jsonBuf), nullptr);
+    if (len > 0) {
+      server.sendHeader(F("Connection"), F("close"));
+      server.send(200, F("application/json"), jsonBuf);
+    } else {
+      sendStatusResponse();
+    }
+    return true;
+  }
   else if (startsWithIgnoreCase(subCmd, "fitur/pin_darurat/set/")) {
     if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
     String pinArg = subCmd.substring(22);

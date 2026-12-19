@@ -224,11 +224,11 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
 }
 
 void flushConfigNow() {
-  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) return;
+  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
   bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
-  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) {
+  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) {
     eepromDirty = false;
     return;
   }
@@ -254,6 +254,11 @@ void flushConfigNow() {
       EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, emergencyPin[i]);
     }
     emergencyPinDirty = false;
+  }
+  if (rfAllowNoPhoneDirty) {
+    EEPROM.write(EEPROM_EXT_RF_NOPHONE_ADDR, EEPROM_EXT_RF_NOPHONE_MAGIC);
+    EEPROM.write(EEPROM_EXT_RF_NOPHONE_ADDR + 1, rfAllowNoPhone ? 1 : 0);
+    rfAllowNoPhoneDirty = false;
   }
   EEPROM.commit();
   eepromDirty = false;
@@ -426,6 +431,15 @@ void loadConfig() {
     memset(emergencyPin, 0, sizeof(emergencyPin));
   }
   emergencyPinDirty = false;
+
+  uint8_t extRfMagic = EEPROM.read(EEPROM_EXT_RF_NOPHONE_ADDR);
+  uint8_t extRfVal   = EEPROM.read(EEPROM_EXT_RF_NOPHONE_ADDR + 1);
+  if (extRfMagic == EEPROM_EXT_RF_NOPHONE_MAGIC && (extRfVal == 0 || extRfVal == 1)) {
+    rfAllowNoPhone = (extRfVal == 1);
+  } else {
+    rfAllowNoPhone = false;
+  }
+  rfAllowNoPhoneDirty = false;
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel

@@ -325,7 +325,7 @@ void wakeFromPowerSaveSleep() {
     return;
   }
   stopFinderSequenceCompletely();
-  bool canDisarmModeAman = RF_STATIC_ALLOW_UNLOCK_START || (bleClientConnected && bleClientAuthed);
+  bool canDisarmModeAman = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
   sleepModeActive = false;
   if (canDisarmModeAman) {
     cfg.modeAman = false;
@@ -595,6 +595,19 @@ void actionSetAntiBegalKeySec(uint8_t sec) {
   antiBegalKeyDirty = true;
   saveConfig();
   queueBeep(normalized == 0 ? 1 : 2);
+  broadcastWsStatus();
+}
+
+void actionSetRfAllowNoPhone(bool allow) {
+  if (rfAllowNoPhone == allow) {
+    broadcastWsStatus();
+    return;
+  }
+  rfAllowNoPhone = allow;
+  rfAllowNoPhoneDirty = true;
+  saveConfig();
+  flushConfigNow();
+  queueBeep(allow ? 2 : 1);
   broadcastWsStatus();
 }
 

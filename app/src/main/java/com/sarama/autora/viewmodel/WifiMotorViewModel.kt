@@ -195,6 +195,7 @@ class WifiMotorViewModel(
             physicalKeyOn = local.isModuleConnected && local.physicalKeyOn,
             vibrationSensitivityLevel = local.vibrationSensitivityLevel ?: settings.vibrationSensitivityLevel,
             antiBegalKeySec = local.antiBegalKeySec ?: settings.antiBegalKeySec,
+            rfAllowNoPhone = local.rfAllowNoPhone ?: settings.rfAllowNoPhone,
             emergencyPinSet = local.emergencyPinSet ?: settings.emergencyPinSet,
             lockModeAman = local.lockModeAman,
             hasExtendedRemote = local.hasExtendedRemote,
@@ -615,7 +616,13 @@ class WifiMotorViewModel(
     fun commitDynamicSlider(item: DynamicFeatureItem, value: Float) =
         performCommitDynamicSlider(item, value)
 
-    fun executeAction(action: MotorAction) = performExecuteAction(action)
+    fun executeAction(action: MotorAction) {
+        when (action) {
+            MotorAction.RF_ALLOW_NO_PHONE_ON -> setRfAllowNoPhone(true)
+            MotorAction.RF_ALLOW_NO_PHONE_OFF -> setRfAllowNoPhone(false)
+            else -> performExecuteAction(action)
+        }
+    }
 
     fun toggleIgnition() {
         val current = transientState.value
@@ -817,6 +824,39 @@ class WifiMotorViewModel(
             else -> MotorAction.ANTI_BEGAL_KEY_OFF
         }
         executeAction(action)
+    }
+
+    fun setRfAllowNoPhone(allow: Boolean) {
+        val cmd = if (allow) {
+            MotorAction.RF_ALLOW_NO_PHONE_ON.encodedCommand
+        } else {
+            MotorAction.RF_ALLOW_NO_PHONE_OFF.encodedCommand
+        }
+        viewModelScope.launch {
+            when (val res = repository.sendRawCommand(cmd)) {
+                is MotorCommandResult.Success -> {
+                    val confirmed = com.sarama.autora.network.MotorHttpClient.parseRfAllowNoPhoneFromRawJson(res.rawBody)
+                    if (confirmed != null) {
+                        transientState.update { it.copy(rfAllowNoPhone = confirmed) }
+                        repository.updateRfAllowNoPhone(confirmed)
+                        val msg = if (confirmed) {
+                            "Remote Fisik kini Boleh Tanpa HP (sementara). Kembalikan ke Wajib HP setelah selesai."
+                        } else {
+                            "Remote Fisik kembali ke Wajib HP (paling aman)."
+                        }
+                        emitCommandFeedback(msg, isError = false)
+                    } else {
+                        emitCommandFeedback(
+                            "Firmware ESP32-C3 belum mendukung opsi ini. Perbarui firmware terlebih dahulu.",
+                            isError = true
+                        )
+                    }
+                }
+                is MotorCommandResult.Failure -> {
+                    emitCommandFeedback("Gagal mengubah Akses Remote Fisik: ${res.message}", isError = true)
+                }
+            }
+        }
     }
 
     fun setEmergencyPin(pin4: String) {
