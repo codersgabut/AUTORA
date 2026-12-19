@@ -863,51 +863,112 @@ internal fun WifiMotorAppRoot(
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
+                    val tabOrder = remember {
+                        mapOf(
+                            WifiMotorRoutes.ROUTE_DASHBOARD to 0,
+                            WifiMotorRoutes.ROUTE_MOTORS to 1,
+                            WifiMotorRoutes.ROUTE_NETWORK to 2,
+                            WifiMotorRoutes.ROUTE_SETTINGS to 3,
+                            WifiMotorRoutes.ROUTE_GUIDE_ABOUT to 4
+                        )
+                    }
                     NavHost(
                         navController = navController,
                         startDestination = WifiMotorRoutes.ROUTE_DASHBOARD,
                         enterTransition = {
-                            val targetRoute = targetState.destination.route
-                            if (targetRoute == WifiMotorRoutes.ROUTE_SERIAL || targetRoute == WifiMotorRoutes.ROUTE_PASSWORD) {
-                                slideInHorizontally(
-                                    animationSpec = tween(175, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { fullWidth -> fullWidth / 6 }
-                                ) + fadeIn(animationSpec = tween(150, easing = FastOutSlowInEasing))
-                            } else {
-                                fadeIn(animationSpec = tween(durationMillis = 115, delayMillis = 40, easing = FastOutSlowInEasing))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = tabOrder[fromRoute]
+                            val toIdx = tabOrder[toRoute]
+                            when {
+                                toRoute == WifiMotorRoutes.ROUTE_SERIAL || toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                    slideInHorizontally(
+                                        animationSpec = tween(230, easing = FastOutSlowInEasing),
+                                        initialOffsetX = { fullWidth -> fullWidth / 5 }
+                                    ) + fadeIn(animationSpec = tween(190, easing = FastOutSlowInEasing))
+                                }
+                                fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                                    val dir = if (toIdx > fromIdx) 1 else -1
+                                    slideInHorizontally(
+                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 16) }
+                                    ) + fadeIn(animationSpec = tween(190, delayMillis = 25, easing = FastOutSlowInEasing))
+                                }
+                                else -> {
+                                    fadeIn(animationSpec = tween(160, delayMillis = 25, easing = FastOutSlowInEasing))
+                                }
                             }
                         },
                         exitTransition = {
-                            val targetRoute = targetState.destination.route
-                            if (targetRoute == WifiMotorRoutes.ROUTE_SERIAL || targetRoute == WifiMotorRoutes.ROUTE_PASSWORD) {
-                                slideOutHorizontally(
-                                    animationSpec = tween(140, easing = FastOutLinearInEasing),
-                                    targetOffsetX = { fullWidth -> -fullWidth / 12 }
-                                ) + fadeOut(animationSpec = tween(90, easing = FastOutLinearInEasing))
-                            } else {
-                                fadeOut(animationSpec = tween(durationMillis = 55, easing = FastOutLinearInEasing))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = tabOrder[fromRoute]
+                            val toIdx = tabOrder[toRoute]
+                            when {
+                                toRoute == WifiMotorRoutes.ROUTE_SERIAL || toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                    slideOutHorizontally(
+                                        animationSpec = tween(180, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> -fullWidth / 10 }
+                                    ) + fadeOut(animationSpec = tween(120, easing = FastOutLinearInEasing))
+                                }
+                                fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                                    val dir = if (toIdx > fromIdx) -1 else 1
+                                    slideOutHorizontally(
+                                        animationSpec = tween(150, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 24) }
+                                    ) + fadeOut(animationSpec = tween(110, easing = FastOutLinearInEasing))
+                                }
+                                else -> {
+                                    fadeOut(animationSpec = tween(90, easing = FastOutLinearInEasing))
+                                }
                             }
                         },
                         popEnterTransition = {
-                            val initialRoute = initialState.destination.route
-                            if (initialRoute == WifiMotorRoutes.ROUTE_SERIAL || initialRoute == WifiMotorRoutes.ROUTE_PASSWORD) {
-                                slideInHorizontally(
-                                    animationSpec = tween(170, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { fullWidth -> -fullWidth / 10 }
-                                ) + fadeIn(animationSpec = tween(140, delayMillis = 25, easing = FastOutSlowInEasing))
-                            } else {
-                                fadeIn(animationSpec = tween(durationMillis = 115, delayMillis = 40, easing = FastOutSlowInEasing))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = tabOrder[fromRoute]
+                            val toIdx = tabOrder[toRoute]
+                            when {
+                                fromRoute == WifiMotorRoutes.ROUTE_SERIAL || fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                    slideInHorizontally(
+                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                        initialOffsetX = { fullWidth -> -fullWidth / 8 }
+                                    ) + fadeIn(animationSpec = tween(180, delayMillis = 25, easing = FastOutSlowInEasing))
+                                }
+                                fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                                    val dir = if (toIdx > fromIdx) 1 else -1
+                                    slideInHorizontally(
+                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 16) }
+                                    ) + fadeIn(animationSpec = tween(190, delayMillis = 25, easing = FastOutSlowInEasing))
+                                }
+                                else -> {
+                                    fadeIn(animationSpec = tween(160, delayMillis = 25, easing = FastOutSlowInEasing))
+                                }
                             }
                         },
                         popExitTransition = {
-                            val initialRoute = initialState.destination.route
-                            if (initialRoute == WifiMotorRoutes.ROUTE_SERIAL || initialRoute == WifiMotorRoutes.ROUTE_PASSWORD) {
-                                slideOutHorizontally(
-                                    animationSpec = tween(150, easing = FastOutLinearInEasing),
-                                    targetOffsetX = { fullWidth -> fullWidth / 5 }
-                                ) + fadeOut(animationSpec = tween(110, easing = FastOutLinearInEasing))
-                            } else {
-                                fadeOut(animationSpec = tween(durationMillis = 55, easing = FastOutLinearInEasing))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = tabOrder[fromRoute]
+                            val toIdx = tabOrder[toRoute]
+                            when {
+                                fromRoute == WifiMotorRoutes.ROUTE_SERIAL || fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                    slideOutHorizontally(
+                                        animationSpec = tween(190, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> fullWidth / 5 }
+                                    ) + fadeOut(animationSpec = tween(130, easing = FastOutLinearInEasing))
+                                }
+                                fromIdx != null && toIdx != null && fromIdx != toIdx -> {
+                                    val dir = if (toIdx > fromIdx) -1 else 1
+                                    slideOutHorizontally(
+                                        animationSpec = tween(150, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 24) }
+                                    ) + fadeOut(animationSpec = tween(110, easing = FastOutLinearInEasing))
+                                }
+                                else -> {
+                                    fadeOut(animationSpec = tween(90, easing = FastOutLinearInEasing))
+                                }
                             }
                         }
                     ) {

@@ -1,10 +1,31 @@
 package com.sarama.autora.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,11 +54,12 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,6 +67,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,14 +75,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sarama.autora.R
 import com.sarama.autora.data.MotorEntity
 import com.sarama.autora.data.rememberMotorPhotoBitmap
 import com.sarama.autora.network.NetworkValidator
@@ -68,6 +95,10 @@ import com.sarama.autora.ui.components.SaramaPageHeader
 import com.sarama.autora.ui.components.SaramaSectionLabel
 import com.sarama.autora.ui.components.SaramaSurfaceCard
 import com.sarama.autora.ui.theme.JetBrainsMonoFamily
+import com.sarama.autora.ui.theme.StatusOnline
+import com.sarama.autora.ui.theme.StatusOnlineLight
+import com.sarama.autora.ui.theme.StatusWarning
+import com.sarama.autora.ui.theme.StatusWarningLight
 import com.sarama.autora.ui.theme.isCockpitDarkTheme
 import com.sarama.autora.viewmodel.WifiMotorUiState
 
@@ -92,16 +123,28 @@ fun PilihMotorScreen(
     var motorPendingSerialAuth by remember { mutableStateOf<MotorEntity?>(null) }
     var showSerialAuthGate by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
+    val fabExpanded by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 80 }
+    }
+    val placementSpring = remember {
+        spring<IntOffset>(
+            dampingRatio = 0.84f,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "header_motors") {
                 val isCar = uiState.isCarMode
@@ -128,9 +171,15 @@ fun PilihMotorScreen(
             if (uiState.motors.isEmpty()) {
                 item(key = "empty_fleet_card") {
                     SaramaSurfaceCard(
-                        contentPadding = 22.dp,
-                        contentSpacing = 10.dp,
-                        modifier = Modifier.testTag("card_empty_garage")
+                        contentPadding = 24.dp,
+                        contentSpacing = 12.dp,
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = tween(260, easing = FastOutSlowInEasing),
+                                placementSpec = placementSpring,
+                                fadeOutSpec = tween(180)
+                            )
+                            .testTag("card_empty_garage")
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -138,16 +187,16 @@ fun PilihMotorScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                 shape = CircleShape,
-                                modifier = Modifier.size(56.dp)
+                                modifier = Modifier.size(62.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = SaramaDesignTokens.filledVehicleIcon(uiState.isCarMode),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(30.dp)
                                     )
                                 }
                             }
@@ -161,14 +210,16 @@ fun PilihMotorScreen(
                                 text = "Garasi masih kosong (0 kendaraan). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(uiState.isCarMode)} Anda untuk menyimpan nama, nomor plat, dan kode perangkat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                textAlign = TextAlign.Center
                             )
                             FilledTonalButton(
                                 onClick = {
                                     editingMotor = null
                                     showEditorDialog = true
                                 },
-                                modifier = Modifier.testTag("btn_empty_add_motor")
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("btn_empty_add_motor")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Add,
@@ -186,22 +237,43 @@ fun PilihMotorScreen(
                     MotorProfileCard(
                         motor = motor,
                         fallbackGlobalSerial = if (motor.isSelected) uiState.settings.deviceSerial else "",
+                        isLiveConnected = motor.isSelected && uiState.isModuleConnected,
                         canDelete = true,
                         onSelect = { onSelectMotor(motor) },
                         onEdit = {
                             editingMotor = motor
                             showEditorDialog = true
                         },
-                        onDelete = { motorPendingDelete = motor }
+                        onDelete = { motorPendingDelete = motor },
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(260, easing = FastOutSlowInEasing),
+                            placementSpec = placementSpring,
+                            fadeOutSpec = tween(180)
+                        )
                     )
                 }
             }
         }
 
-        FloatingActionButton(
+        ExtendedFloatingActionButton(
             onClick = {
                 editingMotor = null
                 showEditorDialog = true
+            },
+            expanded = fabExpanded && uiState.motors.isNotEmpty(),
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Tambah profil kendaraan"
+                )
+            },
+            text = {
+                Text(
+                    text = if (uiState.isCarMode) "Tambah Mobil" else "Tambah Motor",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false
+                )
             },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -209,12 +281,7 @@ fun PilihMotorScreen(
                 .align(Alignment.BottomEnd)
                 .padding(20.dp)
                 .testTag("fab_add_motor")
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = "Tambah profil kendaraan"
-            )
-        }
+        )
     }
 
     if (showEditorDialog) {
@@ -368,298 +435,499 @@ fun PilihMotorScreen(
 private fun MotorProfileCard(
     motor: MotorEntity,
     fallbackGlobalSerial: String,
+    isLiveConnected: Boolean,
     canDelete: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val effectiveSerial = motor.serialNumber.ifBlank { fallbackGlobalSerial }
     val isDark = isCockpitDarkTheme()
     val hasCustomBg = com.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val isCarProfile = remember(motor.category) { SaramaDesignTokens.isCarCategory(motor.category) }
+    val isCarProfile = remember(motor.category, motor.serialNumber) {
+        SaramaDesignTokens.isCarCategory(motor.category) ||
+            com.sarama.autora.data.VehicleMode.isCarSerial(motor.serialNumber)
+    }
     val primaryColor = MaterialTheme.colorScheme.primary
-    val cardContainerColor = when {
-        motor.isSelected && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.42f else 0.38f)
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
+    val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
+    val warningTint = if (isDark) StatusWarning else StatusWarningLight
+
+    val targetContainerColor = when {
+        motor.isSelected && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.44f else 0.40f)
+        motor.isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.34f else 0.24f)
+        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.86f)
         isDark -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
-    val cardBorderColor = when {
-        motor.isSelected -> primaryColor.copy(alpha = if (isDark) 0.55f else 0.65f)
-        hasCustomBg && isDark -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
+    val targetBorderColor = when {
+        motor.isSelected -> primaryColor.copy(alpha = if (isDark) 0.62f else 0.72f)
+        hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
         hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
     }
 
+    val cardContainerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "card_container_color"
+    )
+    val cardBorderColor by animateColorAsState(
+        targetValue = targetBorderColor,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "card_border_color"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (motor.isSelected) 1.5.dp else 1.dp,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+        label = "card_border_width"
+    )
+    val tonalElevation by animateDpAsState(
+        targetValue = when {
+            hasCustomBg -> 0.dp
+            motor.isSelected && isDark -> 3.dp
+            isDark -> 1.dp
+            motor.isSelected -> 2.dp
+            else -> 0.dp
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "card_tonal_elevation"
+    )
+    val thumbBgColor by animateColorAsState(
+        targetValue = if (motor.isSelected) primaryColor else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "thumb_bg_color"
+    )
+    val thumbIconTint by animateColorAsState(
+        targetValue = if (motor.isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "thumb_icon_tint"
+    )
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.985f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "card_press_scale"
+    )
+
     Surface(
         shape = MotorCardShape,
         color = cardContainerColor,
-        tonalElevation = if (hasCustomBg) 0.dp else if (isDark) (if (motor.isSelected) 2.dp else 1.dp) else 0.dp,
+        tonalElevation = tonalElevation,
         shadowElevation = 0.dp,
-        border = BorderStroke(if (motor.isSelected && !isDark) 1.5.dp else 1.dp, cardBorderColor),
-        modifier = Modifier
+        border = BorderStroke(borderWidth, cardBorderColor),
+        modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(MotorCardShape)
-            .clickable(onClick = onSelect)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onSelect
+            )
             .testTag("motor_card_${motor.id}")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Horizontal Editorial Showroom Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                val cardPhoto by rememberMotorPhotoBitmap(
-                    photoPath = motor.photoPath,
-                    maxDimension = 320
-                )
-                Surface(
-                    shape = MotorThumbShape,
-                    color = if (motor.isSelected) primaryColor else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(68.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (cardPhoto != null) {
-                            Image(
-                                bitmap = cardPhoto!!,
-                                contentDescription = "Foto ${motor.name}",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (isCarProfile) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
-                                contentDescription = motor.name,
-                                tint = if (motor.isSelected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isCompact = maxWidth < 330.dp
+            val isWide = maxWidth >= 500.dp
+            val cardPadding = if (isCompact) 13.dp else if (isWide) 18.dp else 16.dp
+            val thumbSize = if (isCompact) 58.dp else if (isWide) 76.dp else 68.dp
+            val headerSpacing = if (isCompact) 11.dp else 14.dp
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = motor.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = 0.85f,
+                            stiffness = Spring.StiffnessMediumLow
                         )
-                        if (motor.isSelected) {
+                    )
+                    .padding(cardPadding),
+                verticalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 12.dp)
+            ) {
+                // Header identitas kendaraan responsif
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(headerSpacing)
+                ) {
+                    val cardPhoto by rememberMotorPhotoBitmap(
+                        photoPath = motor.photoPath,
+                        maxDimension = 320
+                    )
+                    Box(modifier = Modifier.size(thumbSize)) {
+                        Surface(
+                            shape = MotorThumbShape,
+                            color = thumbBgColor,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (cardPhoto != null) {
+                                    Image(
+                                        bitmap = cardPhoto!!,
+                                        contentDescription = "Foto ${motor.name}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (isCarProfile) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
+                                        contentDescription = motor.name,
+                                        tint = thumbIconTint,
+                                        modifier = Modifier.size(if (isCompact) 26.dp else 30.dp)
+                                    )
+                                }
+                            }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = motor.isSelected,
+                            enter = scaleIn(
+                                initialScale = 0.5f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                            ) + fadeIn(tween(180)),
+                            exit = scaleOut(targetScale = 0.5f) + fadeOut(tween(120)),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(2.dp)
+                        ) {
                             Surface(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = CircleShape
+                                shape = CircleShape,
+                                color = if (isLiveConnected) onlineTint else primaryColor,
+                                border = BorderStroke(1.5.dp, cardContainerColor),
+                                modifier = Modifier.size(18.dp)
                             ) {
-                                Text(
-                                    text = "AKTIF",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        letterSpacing = 0.6.sp
-                                    ),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
                             }
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        if (motor.brandModel.isNotBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
-                                text = motor.brandModel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = motor.name,
+                                style = if (isWide) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
-                        }
-                        if (motor.plateNumber.isNotBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shape = CircleShape
+                            AnimatedVisibility(
+                                visible = motor.isSelected,
+                                enter = fadeIn(tween(180)) +
+                                    scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.72f)) +
+                                    expandHorizontally(tween(200, easing = FastOutSlowInEasing)),
+                                exit = fadeOut(tween(120)) +
+                                    scaleOut(targetScale = 0.8f) +
+                                    shrinkHorizontally(tween(160))
                             ) {
+                                Surface(
+                                    color = primaryColor,
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = "AKTIF",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            letterSpacing = 0.6.sp
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (motor.brandModel.isNotBlank()) {
                                 Text(
-                                    text = motor.plateNumber.uppercase(),
-                                    fontFamily = JetBrainsMonoFamily,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    text = motor.brandModel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (motor.plateNumber.isNotBlank()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(
+                                        width = 0.8.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+                                    )
+                                ) {
+                                    Text(
+                                        text = motor.plateNumber.uppercase(),
+                                        fontFamily = JetBrainsMonoFamily,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            letterSpacing = 0.5.sp
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "${motor.category} • Koneksi Otomatis",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Status & informasi perangkat ringkas
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val snReady = effectiveSerial.length >= 6
+                    val snContainer = when {
+                        snReady -> MaterialTheme.colorScheme.tertiaryContainer
+                        else -> warningTint.copy(alpha = if (isDark) 0.16f else 0.12f)
+                    }
+                    val snTint = when {
+                        snReady -> MaterialTheme.colorScheme.onTertiaryContainer
+                        else -> warningTint
+                    }
+                    Surface(
+                        color = snContainer,
+                        shape = CircleShape,
+                        border = if (snReady) {
+                            null
+                        } else {
+                            BorderStroke(0.8.dp, warningTint.copy(alpha = 0.35f))
+                        }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Key,
+                                contentDescription = null,
+                                tint = snTint,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = if (effectiveSerial.isNotBlank()) {
+                                    "Kode ${NetworkValidator.maskSerialNumber(effectiveSerial)}"
+                                } else {
+                                    "Kode belum diatur"
+                                },
+                                fontFamily = JetBrainsMonoFamily,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = snTint,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = isLiveConnected,
+                        enter = fadeIn(tween(200)) + expandHorizontally(tween(220, easing = FastOutSlowInEasing)),
+                        exit = fadeOut(tween(140)) + shrinkHorizontally(tween(180))
+                    ) {
+                        Surface(
+                            color = onlineTint.copy(alpha = if (isDark) 0.18f else 0.12f),
+                            shape = CircleShape,
+                            border = BorderStroke(0.8.dp, onlineTint.copy(alpha = 0.38f))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(onlineTint)
+                                )
+                                Text(
+                                    text = "Terhubung",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = onlineTint,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
                     }
 
-                    Text(
-                        text = "${motor.category} • Koneksi Otomatis",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (isCarProfile) {
+                        ModuleCapabilityMiniBadge(
+                            icon = SaramaCarFilledIcon,
+                            label = "Autora - Mobil • Kunci Sentral"
+                        )
+                    } else if (motor.hasSeatActuator) {
+                        ModuleCapabilityMiniBadge(
+                            iconRes = com.sarama.autora.core.designsystem.R.drawable.ic_motor_seat,
+                            label = "Buka Jok"
+                        )
+                    }
                 }
-            }
 
-            // Telemetry & Installed Hardware Tags
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val snReady = effectiveSerial.length >= 6
-                val snContainer = if (snReady) {
-                    MaterialTheme.colorScheme.tertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-                val snTint = if (snReady) {
-                    MaterialTheme.colorScheme.onTertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Surface(
-                    color = snContainer,
-                    shape = CircleShape
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+
+                // Baris aksi cepat dengan transisi mulus & target sentuh >= 48.dp
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Key,
-                            contentDescription = null,
-                            tint = snTint,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = if (effectiveSerial.isNotBlank()) {
-                                "Kode ${NetworkValidator.maskSerialNumber(effectiveSerial)}"
-                            } else {
-                                "Kode belum diatur"
-                            },
-                            fontFamily = JetBrainsMonoFamily,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = snTint
-                        )
+                    AnimatedContent(
+                        targetState = motor.isSelected,
+                        transitionSpec = {
+                            (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                                scaleIn(initialScale = 0.96f, animationSpec = tween(200, easing = FastOutSlowInEasing))) togetherWith
+                                (fadeOut(tween(120)) + scaleOut(targetScale = 0.96f, animationSpec = tween(120)))
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = "select_motor_action_transition"
+                    ) { selected ->
+                        if (selected) {
+                            FilledTonalButton(
+                                onClick = onSelect,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Sedang Aktif",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = onSelect,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    imageVector = if (isCarProfile) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isCarProfile) "Pakai Mobil" else "Pakai Motor",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
-                }
-                if (isCarProfile) {
-                    ModuleCapabilityMiniBadge(
-                        icon = SaramaCarFilledIcon,
-                        label = "Autora - Mobil • Kunci Sentral"
-                    )
-                } else if (motor.hasSeatActuator) {
-                    ModuleCapabilityMiniBadge(iconRes = com.sarama.autora.core.designsystem.R.drawable.ic_motor_seat, label = "Buka Jok")
-                }
-            }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-
-            // Explicit Quick Action Bar (Pakai / Aktif, Ubah, Hapus)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (motor.isSelected) {
-                    FilledTonalButton(
-                        onClick = onSelect,
+                    OutlinedButton(
+                        onClick = onEdit,
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = if (isCompact) 10.dp else 14.dp,
+                            vertical = 10.dp
+                        ),
                         modifier = Modifier
-                            .weight(1f)
                             .minimumInteractiveComponentSize()
+                            .testTag("btn_edit_motor_${motor.id}")
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Ubah profil ${motor.name}",
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Sedang Aktif", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        if (!isCompact) {
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Ubah",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
-                } else {
-                    val isCarItem = motor.category.equals("Mobil", ignoreCase = true) ||
-                        com.sarama.autora.data.VehicleMode.isCarSerial(motor.serialNumber)
-                    Button(
-                        onClick = onSelect,
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = if (isCarItem) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            if (isCarItem) "Pakai Mobil" else "Pakai Motor",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
 
-                OutlinedButton(
-                    onClick = onEdit,
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_edit_motor_${motor.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = "Ubah profil ${motor.name}",
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("Ubah", style = MaterialTheme.typography.labelMedium)
-                }
-
-                if (canDelete) {
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_delete_motor_${motor.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.DeleteOutline,
-                            contentDescription = "Hapus profil ${motor.name}",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                    if (canDelete) {
+                        IconButton(
+                            onClick = onDelete,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.36f else 0.45f),
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_delete_motor_${motor.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteOutline,
+                                contentDescription = "Hapus profil ${motor.name}",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
