@@ -442,6 +442,7 @@ void updateTimersAndSafety(unsigned long now) {
         applyModeAman(false);
         flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak mereset immobilizer
         // Aktifkan sirine/klakson alarm 10 dtk saat mesin diputus paksa (anti-begal)
+        setMotorLastAlarmReason("anti_begal");
         alarmTriggered = true;
         alarmTriggeredMs = now;
         alarmLastBlinkMs = now;
@@ -589,6 +590,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           hotspotWarnPulse = false;
           beepRemaining = 0;
           beepIsHigh = false;
+          setMotorLastAlarmReason("tamper_key");
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;
@@ -1128,6 +1130,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           hotspotWarnPulse = false;
           beepRemaining = 0;
           beepIsHigh = false;
+          setMotorLastAlarmReason("vibration");
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;

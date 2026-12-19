@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.12"
+#define FIRMWARE_VERSION            "3.0.14"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -109,6 +109,17 @@ static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matik
 static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
 static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
+static const unsigned long KONTAK_IDLE_AUTO_OFF_MS      = 180000UL;  // Auto-OFF kontak IG1/ON idle 3 menit jika mesin tidak hidup (ACC-only tetap 20 menit)
+static const unsigned long VIBRATION_WARNAWAY_WINDOW_MS = 10000UL;   // Jendela 10 dtk: getaran ke-1 peringatan singkat, getaran ke-2 picu sirine penuh
+static const unsigned long VIBRATION_POST_QUIET_MS      = 1200UL;    // Jeda tenang 1.2 dtk setelah bunyi/relay agar SW-420 tidak self-trigger
+static const unsigned long VIBRATION_CYCLE_RESET_MS     = 1800000UL; // Reset batas siklus alarm getar setelah 30 menit tenang
+static const unsigned long RF_WIFI_RESET_SEQ_GAP_MS     = 2200UL;    // Jeda antar klik cepat tombol mesin RF (3x klik + tahan 2 dtk -> Setup AP)
+static const float         MODULE_TEMP_WARN_C           = 80.0f;     // Ambang peringatan suhu modul tinggi (warning saja, tidak memutus mesin)
+static const unsigned long EMERG_PIN_HOLD_ENTER_MS      = 3000UL;    // Hybrid PIN: injak rem + tahan Push Start 3 dtk untuk masuk mode PIN
+static const unsigned long EMERG_PIN_DIGIT_GAP_MS       = 1400UL;    // Jeda antar digit PIN 1..5 (kaki boleh lepas rem saat mengetuk digit)
+static const unsigned long EMERG_PIN_TIMEOUT_MS         = 25000UL;   // Batal otomatis jika diam 25 dtk saat input PIN
+static const unsigned long EMERG_PIN_LOCKOUT_MS         = 60000UL;   // Kunci input PIN 60 dtk setelah 3x salah
+static const uint8_t       EMERG_PIN_MAX_FAILS          = 3;
 
 static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;

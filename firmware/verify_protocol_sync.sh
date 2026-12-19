@@ -67,6 +67,7 @@ check_eq "Motor ESP8266 HTTP_HMAC_REQUIRED" "$(extract_define "$ESP8266_CFG" "HT
 check_eq "Motor ESP32-C3 HTTP_HMAC_REQUIRED" "$(extract_define "$MOTOR_CFG" "HTTP_HMAC_REQUIRED")" "true"
 check_eq "Car ESP32-C3 HTTP_HMAC_REQUIRED" "$(extract_define "$CAR_CFG" "HTTP_HMAC_REQUIRED")" "true"
 check_eq "Car ESP32-C3 PCB_V43_X3" "$(extract_define "$CAR_CFG" "PCB_V43_X3")" "1"
+check_eq "Motor ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$MOTOR_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 check_eq "Car ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$CAR_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 
 # 4. Paritas ring-buffer nonce HTTP, antrean BLE, & Warn-Away antar-firmware (cegah drift)
@@ -82,6 +83,9 @@ check_eq "Motor ESP32-C3 BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$MOTOR_BLE" "
 check_eq "Car ESP32-C3 CAR_BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$CAR_STATE" "CAR_BLE_CMD_QUEUE_SIZE")" "8"
 check_eq "Motor VIBRATION_WARNAWAY_WINDOW_MS (ESP8266 == C3)" \
   "$(extract_const_num "$ESP8266_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")" \
+  "$(extract_const_num "$MOTOR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")"
+check_eq "Car VIBRATION_WARNAWAY_WINDOW_MS (Car == Motor C3)" \
+  "$(extract_const_num "$CAR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")" \
   "$(extract_const_num "$MOTOR_CFG" "VIBRATION_WARNAWAY_WINDOW_MS")"
 
 # 4b. Paritas WS Auth Timeout, Heartbeat, Error Code AUTH_TIMEOUT, vehicleType & Car RF Slot

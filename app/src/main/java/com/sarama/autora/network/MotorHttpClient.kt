@@ -46,7 +46,9 @@ data class ModuleStatusBits(
     val antiBegalKeySec: Int = 0,
     val rfAllowNoPhone: Boolean = false,
     val emergencyPinSet: Boolean = false,
-    val physicalKeyOn: Boolean = false
+    val physicalKeyOn: Boolean = false,
+    val moduleTempHigh: Boolean = false,
+    val lastAlarmReason: String? = null
 )
 
 sealed class MotorCommandResult {
@@ -1199,7 +1201,9 @@ class MotorHttpClient(
                                 ?: 0),
                             rfAllowNoPhone = optBoolOr("rfAllowNoPhone", "rf_tanpa_hp", default = false),
                             emergencyPinSet = optBool("emergPinSet", false),
-                            physicalKeyOn = optBool("physicalKeyOn", false)
+                            physicalKeyOn = optBool("physicalKeyOn", false),
+                            moduleTempHigh = optBool("tempHigh", false),
+                            lastAlarmReason = optStr("lastAlarm").trim().takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

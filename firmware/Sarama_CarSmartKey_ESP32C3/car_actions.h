@@ -48,6 +48,12 @@ void kedipSein(int jumlah) {
   setRelayPin(PIN_SEIN, true);
 }
 
+inline void setCarLastAlarmReason(const char* reason) {
+  if (reason == nullptr || reason[0] == '\0') return;
+  strncpy(lastAlarmReason, reason, sizeof(lastAlarmReason) - 1);
+  lastAlarmReason[sizeof(lastAlarmReason) - 1] = '\0';
+}
+
 void triggerAlarmPintu(unsigned long now, bool fromVibration) {
   disarmCarBuzCutoff();
   sirineManualAktif   = false;
@@ -58,9 +64,18 @@ void triggerAlarmPintu(unsigned long now, bool fromVibration) {
   buzTimer            = now;
   seinSedangNyala     = true;
   seinTimer           = now;
-  if (fromVibration && alarmVibCycleCount < 255) {
-    alarmVibCycleCount++;
+  if (fromVibration) {
+    setCarLastAlarmReason("vibration");
+    if (alarmVibCycleCount < 255) {
+      alarmVibCycleCount++;
+      vibLastFullAlarmMs = now;
+    }
+  } else if (strcmp(lastAlarmReason, "tamper_ig1") != 0 &&
+             strcmp(lastAlarmReason, "anti_hijack") != 0 &&
+             strcmp(lastAlarmReason, "anti_begal") != 0) {
+    setCarLastAlarmReason("door");
   }
+  vibWarnAwayAtMs = 0;
   setRelayPin(PIN_BUZZER, true);
   setRelayPin(PIN_SEIN, true);
   setModeAman(true);
@@ -160,7 +175,7 @@ void updateSein() {
 // ============================================================================
 String buildStatusJson(const char* ackId) {
   String json;
-  json.reserve(640);
+  json.reserve(768);
   json += "{\"type\":\"status\",\"wsAck\":true,";
   json += "\"vehicleType\":\"" VEHICLE_TYPE "\",";
   json += "\"device\":\"" + String(DEVICE_NAME) + "\",";
@@ -177,6 +192,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"auto_lock_rem\":"   + String(cfg.autoLockRem ? "true" : "false") + ",";
   json += "\"rf_aktif\":"        + String(cfg.remoteRFAktif ? "true" : "false") + ",";
   json += "\"rfAllowNoPhone\":"  + String(rfAllowNoPhone ? "true" : "false") + ",";
+  json += "\"emergPinSet\":"     + String(emergencyPinEnabled ? "true" : "false") + ",";
   json += "\"alarm_pintu\":"     + String(alarmPintuAktif ? "true" : "false") + ",";
   json += "\"alarm_rem\":"       + String(alarmRemAktif ? "true" : "false") + ",";
   json += "\"alarm_rem_bunyi\":" + String(alarmRemBunyi ? "true" : "false") + ",";
@@ -194,6 +210,8 @@ String buildStatusJson(const char* ackId) {
   json += "\"battV\":"           + String(cachedBatteryVolts, 2) + ",";
   json += "\"crankMinV\":"       + String(lastCrankMinVolts, 2) + ",";
   json += "\"tempC\":"           + String(cachedTempC, 1) + ",";
+  json += "\"tempHigh\":"        + String(moduleTempHighActive ? "true" : "false") + ",";
+  json += "\"lastAlarm\":\""     + String(lastAlarmReason) + "\",";
   json += "\"battLow\":"         + String(batteryLowActive ? "true" : "false") + ",";
   json += "\"battHigh\":"        + String(batteryOverchargeActive ? "true" : "false") + ",";
   json += "\"ble\":"             + String(bleClientConnected ? "true" : "false") + ",";
@@ -282,8 +300,15 @@ void setModeAman(bool aktif) {
     bengkelModeStartedMs = 0;
     remoteStartActive    = false;
     remoteStartEndAtMs   = 0;
+    vibWarnAwayAtMs      = 0;
+    emergencyPinTripActive = false;
   } else {
-    ignTamperActive = false;
+    ignTamperActive        = false;
+    vibWarnAwayAtMs        = 0;
+    emergPinEntryActive    = false;
+    emergPinWaitEnterRelease = false;
+    emergPinDigitIdx       = 0;
+    emergPinCurrentClicks  = 0;
   }
   syncHiddenImmoCutoff();
   saveConfig();
@@ -308,15 +333,25 @@ void updatePulsaPintu() {
 }
 
 void aksiKunciPintu() {
+  bool doorOpen          = (digitalRead(PIN_SENSOR) == LOW);
   pintuTerkunci          = true;
   alarmVibCycleCount     = 0;
+  vibWarnAwayAtMs        = 0;
+  vibLastFullAlarmMs     = 0;
   carAutoRelockArmed     = false;
   carAutoRelockStartedMs = 0;
   siapBukaProximity      = true;
   siapKunciProximity     = false;
   mulaiPulsaPintu(PIN_KUNCI);
-  bip(1, 180, 0);
-  kedipSein(1);
+  if (doorOpen) {
+    // Peringatan OEM: 3x beep cepat (abaikan silent mode) bila pintu belum tertutup rapat saat dikunci manual
+    bip(3, 60, 60, true);
+    kedipSein(2);
+    SARAMA_LOGLN(F("[LOCK] Peringatan: pintu masih terbuka saat dikunci!"));
+  } else {
+    bip(1, 180, 0);
+    kedipSein(1);
+  }
   broadcastStatusAll();
 }
 
@@ -327,6 +362,8 @@ void aksiBukaPintu() {
   alarmPintuAktif    = false;
   alarmPintuStartedMs = 0;
   alarmVibCycleCount = 0;
+  vibWarnAwayAtMs    = 0;
+  vibLastFullAlarmMs = 0;
   alarmRemAktif      = false;
   alarmRemBunyi      = false;
   sirineManualAktif  = false;
@@ -388,6 +425,7 @@ void aksiKontakOn() {
   }
   kontakHidup     = true;
   acHidup         = true;
+  kontakOnSinceMs = millis();
   countPushNonRem = 2;
   alarmRemAktif   = false;
   alarmRemBunyi   = false;
@@ -418,6 +456,7 @@ bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
   }
   if (starterCooldownUntilMs != 0 && (long)(now - starterCooldownUntilMs) < 0) {
     SARAMA_LOGLN(F("[STARTER] Ditolak: Dinamo starter dalam masa jeda pendinginan 5 dtk."));
+    bip(2, 60, 60, true);
     return false;
   }
   // Hitung jumlah crank dalam 20 detik terakhir
@@ -432,6 +471,7 @@ bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
     starterCooldownUntilMs = now + STARTER_COOLDOWN_LOCK_MS;
     crankTimestampCount = 0;
     SARAMA_LOGLN(F("[STARTER] Batas 3x crank/20dtk tercapai -> jeda pendinginan 5 dtk!"));
+    bip(3, 60, 60, true);
     return false;
   }
   crankTimestamps[crankTimestampCount++] = now;
@@ -461,9 +501,10 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
     return;
   }
   bool wasKontakOn = kontakHidup;
-  kontakHidup   = true;
-  acHidup       = false;
-  alarmRemAktif = false;
+  kontakHidup     = true;
+  acHidup         = false;
+  kontakOnSinceMs = 0;
+  alarmRemAktif   = false;
   alarmRemBunyi = false;
   siapAlarmRem  = true;
   if (isRemoteStart) {
@@ -596,8 +637,9 @@ void aksiCrankSaja() {
     broadcastStatusAll();
     return;
   }
-  kontakHidup = true;
-  acHidup     = false;
+  kontakHidup     = true;
+  acHidup         = false;
+  kontakOnSinceMs = 0;
   manualCrankActive = true;
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, false);
@@ -617,6 +659,8 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   kontakHidup           = false;
   acHidup               = false;
   mesinHidup            = false;
+  kontakOnSinceMs       = 0;
+  vibWarnAwayAtMs       = 0;
   engineDetectedByVolt  = false;
   remoteStartActive     = false;
   remoteStartEndAtMs    = 0;
@@ -631,7 +675,20 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   setRelayPin(PIN_STARTER, false);
   syncHiddenImmoCutoff();
 
-  if (sebelumnyaHidup && autoUnlockPintu) {
+  bool wasEmergencyPinTrip = emergencyPinTripActive;
+  if (wasEmergencyPinTrip) {
+    emergencyPinTripActive = false;
+  }
+
+  if (wasEmergencyPinTrip && !cfg.modeAman) {
+    setModeAman(true);
+    pintuTerkunci = true;
+    siapBukaProximity = true;
+    siapKunciProximity = false;
+    SARAMA_LOGLN(F("[PIN DARURAT] Perjalanan darurat selesai -> otomatis mengaktifkan kembali Mode Aman."));
+  }
+
+  if (sebelumnyaHidup && autoUnlockPintu && !wasEmergencyPinTrip) {
     aksiBukaPintu();
   } else {
     if (!skipBeep) {
@@ -688,6 +745,8 @@ bool startCarRfLearnSlot(RfLearnSlot slot) {
     broadcastStatusAll();
     return false;
   }
+  rfMesinSeqCount  = 0;
+  rfMesinLastSeqMs = 0;
   rfLearnSlot = slot;
   rfLearnStartMs = millis();
   bip(1, 120, 0, true);
@@ -792,6 +851,40 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/off"))     { cfg.remoteRFAktif = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))    { rfAllowNoPhone = true; saveConfig(); flushConfigNow(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))   { rfAllowNoPhone = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
+  else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {
+    String digits = cmd.substring(22);
+    digits.trim();
+    if (digits.length() != 4) return CAR_CMD_UNKNOWN;
+    uint8_t parsed[4] = {0, 0, 0, 0};
+    for (uint8_t i = 0; i < 4; i++) {
+      char c = digits[i];
+      if (c < '1' || c > '5') return CAR_CMD_UNKNOWN;
+      parsed[i] = (uint8_t)(c - '0');
+    }
+    memcpy(emergencyPin, parsed, 4);
+    emergencyPinEnabled = true;
+    emergPinFailCount = 0;
+    emergPinLockedUntilMs = 0;
+    saveConfig();
+    flushConfigNow();
+    bip(2, 90, 90, true);
+    SARAMA_LOGLN(F("[PIN DARURAT] PIN Darurat Hybrid 4 digit disimpan aman."));
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("fitur/pin_darurat/off")) {
+    emergencyPinEnabled = false;
+    memset(emergencyPin, 0, sizeof(emergencyPin));
+    emergencyPinTripActive = false;
+    emergPinEntryActive = false;
+    emergPinWaitEnterRelease = false;
+    emergPinDigitIdx = 0;
+    emergPinCurrentClicks = 0;
+    saveConfig();
+    flushConfigNow();
+    bip(1, 120, 0, true);
+    SARAMA_LOGLN(F("[PIN DARURAT] PIN Darurat Hybrid dinonaktifkan."));
+    broadcastStatusAll();
+  }
   else if (cmd.equalsIgnoreCase("fitur/proximity/on"))      { cfg.modeProximity = true; saveConfig(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/off"))     { cfg.modeProximity = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))   { cfg.rssiBuka = -60; cfg.rssiKunci = -68; saveConfig(); broadcastStatusAll(); }

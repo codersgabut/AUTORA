@@ -170,11 +170,11 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[560];
+  static char bleStatusBuf[620];
   int len = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -197,6 +197,8 @@ void notifyBleStatus() {
     cachedBatteryVolts,
     lastCrankMinVolts,
     cachedTempC,
+    moduleTempHighActive ? "true" : "false",
+    lastAlarmReason,
     batteryLowActive ? "true" : "false",
     batteryOverchargeActive ? "true" : "false"
   );
@@ -294,11 +296,17 @@ void processBleCommand(String cmd, unsigned long now) {
       return;
     }
     recordAuthFailure(now);
+    uint16_t failHandle = 0xFFFF;
     portENTER_CRITICAL(&bleMux);
     bleClientAuthed = false;
+    bleClientNonce[0] = '\0';
+    failHandle = bleConnHandle;
     portEXIT_CRITICAL(&bleMux);
     const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi BLE gagal.\"}";
     sendBleRawText(err, strlen(err));
+    if (bikoraBleServer != nullptr && failHandle != 0xFFFF) {
+      bikoraBleServer->disconnect(failHandle);
+    }
     return;
   }
 
@@ -504,7 +512,9 @@ void updateBleService(unsigned long now) {
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
       if (proximityActive) {
-        if (cfg.modeAman && autoStartLockedAway && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
+        const int8_t bleUnlockRssi = (int8_t)constrain((int)cfg.rssiThreshold - 3, -84, -48);
+        const int8_t bleLockRssi   = (int8_t)constrain((int)bleUnlockRssi - 14, -96, -62);
+        if (cfg.modeAman && autoStartLockedAway && rssi >= bleUnlockRssi) {
           bleAwayTicks = 0;
           if (++bleNearTicks >= 2) {
             bleNearTicks = 0;
@@ -514,7 +524,7 @@ void updateBleService(unsigned long now) {
             SARAMA_LOG((int)rssi);
             SARAMA_LOGLN(F(" dBm) -> Auto-Unlock Mode Normal!"));
           }
-        } else if (!cfg.modeAman && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
+        } else if (!cfg.modeAman && rssi <= bleLockRssi) {
           bleNearTicks = 0;
           if (++bleAwayTicks >= 3) {
             bleAwayTicks = 0;

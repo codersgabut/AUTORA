@@ -46,6 +46,7 @@ bool eepromDirty = false;
 unsigned long eepromDirtySinceMs = 0;
 uint8_t vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)
 unsigned long acOnlyStartedMs = 0; // Timer Auto-Cutoff ACC anti-aki tekor (20 menit / aki lemah)
+unsigned long kontakOnSinceMs = 0; // Timer Auto-OFF Kontak IG1/ON idle 3 menit jika mesin tidak hidup
 
 // Objek server & periferal
 RCSwitch         mySwitch = RCSwitch();
@@ -86,6 +87,8 @@ unsigned long authLockedUntilMs = 0;
 
 // Status Kendaraan Mobil
 bool     inSetupApMode           = false;
+bool     setupApClosedByTimeout  = false;
+unsigned long setupApIdleSinceMs = 0;
 bool     pintuTerkunci           = false;
 bool     kontakHidup             = false;
 bool     acHidup                 = false;
@@ -102,8 +105,11 @@ bool     siapBukaProximity       = false;
 bool     siapKunciProximity      = false;
 bool     autoLockedByAway        = false;
 bool     alarmPintuAktif         = false;
-unsigned long alarmPintuStartedMs = 0;
-uint8_t  alarmVibCycleCount      = 0;
+unsigned long alarmPintuStartedMs   = 0;
+uint8_t  alarmVibCycleCount         = 0;
+unsigned long vibWarnAwayAtMs       = 0;
+unsigned long vibLastFullAlarmMs    = 0;
+unsigned long vibLastAudioOrRelayMs = 0;
 bool     alarmRemAktif           = false;
 bool     alarmRemBunyi           = false;
 bool     siapAlarmRem            = true;
@@ -111,6 +117,20 @@ bool     bengkelModeActive       = false;
 unsigned long bengkelModeStartedMs = 0;
 bool     antiBegalAktif          = true;   // Disimpan terpisah di EEPROM offset 256 agar tidak merusak struct lama saat OTA
 bool     rfAllowNoPhone          = false;  // Disimpan terpisah di EEPROM offset 264; default false (wajib HP BLE dekat)
+bool     emergencyPinEnabled     = false;  // Disimpan terpisah di EEPROM offset 268; default false
+uint8_t  emergencyPin[4]         = {0, 0, 0, 0};
+bool     emergencyPinTripActive  = false;
+bool     emergPinEntryActive     = false;
+bool     emergPinWaitEnterRelease = false;
+uint8_t  emergPinDigitIdx        = 0;
+uint8_t  emergPinCurrentClicks   = 0;
+uint8_t  emergPinEntered[4]      = {0, 0, 0, 0};
+uint8_t  emergPinFailCount       = 0;
+unsigned long emergPinLastActivityMs = 0;
+unsigned long emergPinLastReleaseMs  = 0;
+unsigned long emergPinLockedUntilMs  = 0;
+bool     moduleTempHighActive    = false;
+char     lastAlarmReason[20]     = "none";
 enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3 };
 HijackStage   hijackStage                = HIJACK_IDLE;
 bool          hijackDoorOpenedDuringDrive = false;
@@ -191,6 +211,8 @@ unsigned long rfLearnStartMs    = 0;
 unsigned long rfMesinHoldStart  = 0;
 unsigned long rfMesinLastPkt    = 0;
 bool          rfMesinFired      = false;
+uint8_t       rfMesinSeqCount   = 0;
+unsigned long rfMesinLastSeqMs  = 0;
 unsigned long lastRfCode        = 0;
 unsigned long lastRfMs          = 0;
 
@@ -240,4 +262,5 @@ void aksiAcOff();
 void aksiCrankSaja();
 enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2 };
 bool startCarRfLearnSlot(RfLearnSlot slot);
+void enterCarSetupApMode(bool fromRuntime = true);
 CarCmdStatus eksekusiPerintah(String cmd);

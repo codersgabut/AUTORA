@@ -1066,87 +1066,112 @@ fun SettingsHubScreen(
                                             }
                                         }
                                     }
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = if (isCar) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = if (uiState.emergencyPinSet) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                            }
                                         ) {
                                             Text(
-                                                text = "PIN Darurat Tombol Starter",
-                                                style = MaterialTheme.typography.titleSmall,
+                                                text = if (uiState.emergencyPinSet) "Aktif" else "Belum diatur",
+                                                style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
                                                 color = if (uiState.emergencyPinSet) {
-                                                    MaterialTheme.colorScheme.primaryContainer
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
                                                 } else {
-                                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                                }
-                                            ) {
-                                                Text(
-                                                    text = if (uiState.emergencyPinSet) "Aktif" else "Belum diatur",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = if (uiState.emergencyPinSet) {
-                                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                                )
-                                            }
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
                                         }
-                                        Text(
-                                            text = if (uiState.emergencyPinSet) {
-                                                "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai & remote tidak dibawa, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
-                                            } else {
-                                                "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
+                                    }
+                                    Text(
+                                        text = when {
+                                            isCar && uiState.emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Push Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
+                                            isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Push Start jika HP mati."
+                                            uiState.emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai & remote tidak dibawa, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
+                                            else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
                                             },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            enabled = uiState.isModuleConnected,
+                                            shape = SettingsBtnShape,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("emerg_pin_configure_button")
                                         ) {
-                                            FilledTonalButton(
+                                            Text(
+                                                text = if (uiState.emergencyPinSet) "Ubah PIN" else "Atur PIN",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (uiState.emergencyPinSet) {
+                                            OutlinedButton(
                                                 onClick = {
-                                                    requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                                    requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
                                                 },
                                                 enabled = uiState.isModuleConnected,
                                                 shape = SettingsBtnShape,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .testTag("emerg_pin_configure_button")
+                                                    .testTag("emerg_pin_disable_button")
                                             ) {
                                                 Text(
-                                                    text = if (uiState.emergencyPinSet) "Ubah PIN" else "Atur PIN",
+                                                    text = "Nonaktifkan",
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
-                                            if (uiState.emergencyPinSet) {
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
-                                                    },
-                                                    enabled = uiState.isModuleConnected,
-                                                    shape = SettingsBtnShape,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .testTag("emerg_pin_disable_button")
-                                                ) {
-                                                    Text(
-                                                        text = "Nonaktifkan",
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
+                                        }
+                                    }
+                                }
+                                val lastAlarmLabel = com.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason(uiState.lastAlarmReason)
+                                if (uiState.moduleTempHigh || lastAlarmLabel != null) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (uiState.moduleTempHigh) {
+                                            val tempText = uiState.moduleTempC?.let {
+                                                String.format(java.util.Locale.US, " (%.0f°C)", it)
+                                            }.orEmpty()
+                                            Text(
+                                                text = "Peringatan Suhu Modul Tinggi$tempText — hanya peringatan, mesin & starter tetap normal.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                        if (lastAlarmLabel != null) {
+                                            Text(
+                                                text = "Kejadian terakhir: $lastAlarmLabel",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                     }
                                 }
@@ -1831,6 +1856,7 @@ fun SettingsHubScreen(
         EmergencyPinDialog(
             isAlreadySet = uiState.emergencyPinSet,
             isModuleConnected = uiState.isModuleConnected,
+            isCar = uiState.isCarMode,
             onConfirmPin = { pin4 ->
                 showEmergencyPinDialog = false
                 onSetEmergencyPin(pin4)

@@ -53,6 +53,7 @@ void prosesInputFisikMobil(unsigned long now) {
     if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
       // Deteksi Jumper Paksa (+12V masuk ke jalur IG1 padahal modul tidak menyalakan kontak!)
       ignTamperActive = true;
+      setCarLastAlarmReason("tamper_ig1");
       SARAMA_LOGLN(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
       setModeAman(true);
       flushConfigNow();
@@ -182,6 +183,128 @@ void prosesInputFisikMobil(unsigned long now) {
   } else {
     tombolHoldStartMs        = 0;
     tombolEmergencyStopFired = false;
+
+    // PIN Darurat Hybrid Mobil saat Mode Aman:
+    // - Masuk mode PIN: injak rem + tahan Push Start 3 dtk
+    // - Ketuk 4 digit (1..5): kaki boleh lepas rem, cukup ketuk tombol Push Start (jeda 1.4 dtk antar digit)
+    if (emergencyPinEnabled && !kontakHidup && !mesinHidup && startState == START_IDLE) {
+      int adcTombol = analogRead(PIN_TOMBOL);
+      bool rawTombol = tombolLastRaw ? (adcTombol < 2400) : (adcTombol < 1400);
+      if (rawTombol != tombolLastRaw) {
+        tombolLastRaw = rawTombol;
+        tombolChangedMs = now;
+      }
+      if (elapsedSince(now, tombolChangedMs) >= DEBOUNCE_INPUT_MS && rawTombol != tombolStable) {
+        tombolStable = rawTombol;
+        if (!emergPinEntryActive) {
+          if (tombolStable && remStable) {
+            tombolHoldStartMs = now;
+          } else {
+            tombolHoldStartMs = 0;
+          }
+        } else {
+          if (tombolStable) {
+            if (!emergPinWaitEnterRelease && emergPinCurrentClicks < 5) {
+              emergPinCurrentClicks++;
+              emergPinLastActivityMs = now;
+              bip(1, 55, 0, true);
+            }
+          } else {
+            if (emergPinWaitEnterRelease) {
+              emergPinWaitEnterRelease = false;
+              emergPinLastActivityMs = now;
+            } else if (emergPinCurrentClicks > 0) {
+              emergPinLastReleaseMs = now;
+              emergPinLastActivityMs = now;
+            }
+          }
+        }
+      }
+
+      if (!emergPinEntryActive) {
+        if (tombolStable && remStable && tombolHoldStartMs != 0 &&
+            elapsedSince(now, tombolHoldStartMs) >= EMERG_PIN_HOLD_ENTER_MS) {
+          tombolHoldStartMs = 0;
+          if (emergPinLockedUntilMs != 0 && (long)(now - emergPinLockedUntilMs) < 0) {
+            bip(3, 120, 80, true);
+            SARAMA_LOGLN(F("[PIN DARURAT] Terkunci sementara 60 dtk karena 3x salah."));
+          } else {
+            if (emergPinLockedUntilMs != 0) {
+              emergPinLockedUntilMs = 0;
+              emergPinFailCount = 0;
+            }
+            // Diamkan sirine sesaat agar konfirmasi beep digit terdengar jelas
+            alarmPintuAktif = false;
+            alarmPintuStartedMs = 0;
+            sirineManualAktif = false;
+            buzSisaBip = 0;
+            buzSedangNyala = false;
+            setRelayPin(PIN_BUZZER, false);
+            emergPinEntryActive = true;
+            emergPinWaitEnterRelease = true;
+            emergPinDigitIdx = 0;
+            emergPinCurrentClicks = 0;
+            emergPinLastActivityMs = now;
+            emergPinLastReleaseMs = 0;
+            bip(1, 280, 0, true);
+            SARAMA_LOGLN(F("[PIN DARURAT] Mode input PIN aktif — lepas rem & ketuk 4 digit (1..5)."));
+          }
+        }
+      } else {
+        if (!emergPinWaitEnterRelease && !tombolStable && emergPinCurrentClicks > 0 &&
+            emergPinLastReleaseMs != 0 && elapsedSince(now, emergPinLastReleaseMs) >= EMERG_PIN_DIGIT_GAP_MS) {
+          emergPinEntered[emergPinDigitIdx] = emergPinCurrentClicks;
+          emergPinDigitIdx++;
+          emergPinCurrentClicks = 0;
+          emergPinLastReleaseMs = 0;
+          emergPinLastActivityMs = now;
+          if (emergPinDigitIdx < 4) {
+            bip(2, 60, 60, true);
+          } else {
+            emergPinEntryActive = false;
+            emergPinWaitEnterRelease = false;
+            emergPinDigitIdx = 0;
+            uint8_t diff = 0;
+            for (uint8_t i = 0; i < 4; i++) {
+              diff |= (uint8_t)(emergPinEntered[i] ^ emergencyPin[i]);
+            }
+            memset(emergPinEntered, 0, sizeof(emergPinEntered));
+            if (diff == 0) {
+              emergPinFailCount = 0;
+              emergPinLockedUntilMs = 0;
+              emergencyPinTripActive = true;
+              setModeAman(false);
+              aksiBukaPintu();
+              bip(2, 120, 90, true);
+              SARAMA_LOGLN(F("[PIN DARURAT] PIN cocok! Mode Aman terbuka untuk 1x perjalanan pulang."));
+            } else {
+              emergPinFailCount++;
+              if (emergPinFailCount >= EMERG_PIN_MAX_FAILS) {
+                emergPinLockedUntilMs = now + EMERG_PIN_LOCKOUT_MS;
+                emergPinFailCount = 0;
+                bip(4, 150, 90, true);
+                SARAMA_LOGLN(F("[PIN DARURAT] 3x salah -> input dikunci 60 dtk."));
+              } else {
+                bip(3, 120, 80, true);
+                SARAMA_LOGLN(F("[PIN DARURAT] PIN salah!"));
+              }
+            }
+          }
+        } else if (elapsedSince(now, emergPinLastActivityMs) >= EMERG_PIN_TIMEOUT_MS) {
+          emergPinEntryActive = false;
+          emergPinWaitEnterRelease = false;
+          emergPinDigitIdx = 0;
+          emergPinCurrentClicks = 0;
+          bip(2, 140, 80, true);
+          SARAMA_LOGLN(F("[PIN DARURAT] Timeout 25 dtk -> dibatalkan."));
+        }
+      }
+    } else {
+      emergPinEntryActive = false;
+      emergPinWaitEnterRelease = false;
+      emergPinDigitIdx = 0;
+      emergPinCurrentClicks = 0;
+    }
   }
 
   // 3. Sensor Pintu (U5 PC817C, GPIO4 Active-LOW) & Sensor Getar SW-420 (GPIO6 HIGH)
@@ -214,6 +337,7 @@ void prosesInputFisikMobil(unsigned long now) {
       else if (elapsedSince(now, remoteDoorStartMs) >= DEBOUNCE_INPUT_MS) {
         remoteDoorStartMs = 0;
         SARAMA_LOGLN(F("[ANTI-HIJACK] Pintu dibuka paksa saat Remote Start -> matikan mesin & bunyikan alarm!"));
+        setCarLastAlarmReason("anti_hijack");
         aksiMatikanMesin(false);
         triggerAlarmPintu(now, false);
         return;
@@ -275,6 +399,7 @@ void prosesInputFisikMobil(unsigned long now) {
       } else if (hijackStage == HIJACK_WAIT_BRAKE) {
         if (remStable || elapsedSince(now, hijackStartedMs) >= HIJACK_FORCE_CUTOFF_MS) {
           SARAMA_LOGLN(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
+          setCarLastAlarmReason("anti_begal");
           aksiMatikanMesin(false);
           setModeAman(true);
           flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
@@ -290,21 +415,53 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
+  // Anti-echo relay/sirine: hindari bunyi bip/sein/central lock memicu sensor getar SW-420
+  bool audioOrRelayBusy = buzSedangNyala || seinSedangNyala || sirineManualAktif ||
+                          alarmPintuAktif || (pinPulsaAktif != 255);
+  if (audioOrRelayBusy) {
+    vibLastAudioOrRelayMs = now;
+  }
+  bool inAudioQuiet = audioOrRelayBusy ||
+                      (vibLastAudioOrRelayMs != 0 && elapsedSince(now, vibLastAudioOrRelayMs) < VIBRATION_POST_QUIET_MS);
+
+  // Reset batas siklus alarm getar setelah 30 menit tenang
+  if (alarmVibCycleCount > 0 && vibLastFullAlarmMs != 0 &&
+      elapsedSince(now, vibLastFullAlarmMs) >= VIBRATION_CYCLE_RESET_MS) {
+    alarmVibCycleCount = 0;
+    vibWarnAwayAtMs    = 0;
+    vibLastFullAlarmMs = 0;
+    SARAMA_LOGLN(F("[ALARM] 30 menit tenang -> hitungan siklus sensor getar direset."));
+  }
+
   if ((pintuTerkunci || cfg.modeAman) && !mesinHidup && !alarmPintuAktif && !bengkelModeActive) {
     if (pintuBuka) {
+      // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa warn-away / tanpa quiet period)
       vibStartMs = 0;
       if (doorStartMs == 0) doorStartMs = now;
       else if (elapsedSince(now, doorStartMs) >= DEBOUNCE_INPUT_MS) {
         doorStartMs = 0;
         triggerAlarmPintu(now, false);
       }
-    } else if (getarAktif && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
+    } else if (getarAktif && !inAudioQuiet && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
       doorStartMs = 0;
       const unsigned long vibHoldMs = (vibSensitivityLevel == 1) ? 160UL : ((vibSensitivityLevel == 3) ? 25UL : 60UL);
       if (vibStartMs == 0) vibStartMs = now;
       else if (elapsedSince(now, vibStartMs) >= vibHoldMs) {
         vibStartMs = 0;
-        triggerAlarmPintu(now, true);
+        const bool isFollowUpHit = (vibWarnAwayAtMs != 0) &&
+                                   (elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
+        if (isFollowUpHit) {
+          vibWarnAwayAtMs    = 0;
+          vibLastFullAlarmMs = now;
+          SARAMA_LOGLN(F("[ALARM] Getaran ke-2 dalam 10 dtk -> sirine penuh aktif!"));
+          triggerAlarmPintu(now, true);
+        } else {
+          vibWarnAwayAtMs       = now;
+          vibLastAudioOrRelayMs = now;
+          bip(2, 90, 90, true);
+          kedipSein(2);
+          SARAMA_LOGLN(F("[ALARM] Getaran ke-1 -> peringatan singkat (warn-away)."));
+        }
       }
     } else {
       doorStartMs = 0;
@@ -318,9 +475,18 @@ void prosesInputFisikMobil(unsigned long now) {
 
 void prosesRemoteRF(unsigned long now) {
   if (rfMesinLastPkt != 0 && elapsedSince(now, rfMesinLastPkt) > RF_PACKET_GAP_MS) {
+    // Jika tekan sebelumnya sudah memicu aksi tahan atau ditahan >1.1 dtk (bukan klik cepat), reset urutan kombinasi WiFi
+    if (rfMesinFired || (rfMesinHoldStart != 0 && elapsedSince(now, rfMesinHoldStart) > 1100UL)) {
+      rfMesinSeqCount  = 0;
+      rfMesinLastSeqMs = 0;
+    }
     rfMesinHoldStart = 0;
     rfMesinLastPkt   = 0;
     rfMesinFired     = false;
+  }
+  if (rfMesinSeqCount > 0 && rfMesinLastSeqMs != 0 && elapsedSince(now, rfMesinLastSeqMs) > RF_WIFI_RESET_SEQ_GAP_MS) {
+    rfMesinSeqCount  = 0;
+    rfMesinLastSeqMs = 0;
   }
 
   if (rfLearnSlot != RF_LEARN_NONE && elapsedSince(now, rfLearnStartMs) >= RF_LEARN_TIMEOUT_MS) {
@@ -363,26 +529,49 @@ void prosesRemoteRF(unsigned long now) {
 
   if (cfg.rfMesin != 0 && val == cfg.rfMesin) {
     if (rfMesinLastPkt == 0) {
+      if (rfMesinSeqCount > 0 && rfMesinLastSeqMs != 0 && elapsedSince(now, rfMesinLastSeqMs) > RF_WIFI_RESET_SEQ_GAP_MS) {
+        rfMesinSeqCount = 0;
+      }
+      rfMesinSeqCount++;
       rfMesinHoldStart = now;
+      rfMesinLastSeqMs = now;
       rfMesinFired     = false;
+      if (rfMesinSeqCount >= 2) {
+        SARAMA_LOG(F("[RF] Kombinasi cepat Tombol Mesin ke-"));
+        SARAMA_LOGLN(rfMesinSeqCount);
+      }
     }
     rfMesinLastPkt = now;
     if (!rfMesinFired && elapsedSince(now, rfMesinHoldStart) >= RF_HOLD_START_MS) {
-      rfMesinFired = true;
-      lastRfCode = val;
-      lastRfMs   = now;
-      if (mesinHidup || kontakHidup) {
-        aksiMatikanMesin(false);
-      } else if (rfSensitiveAllowed) {
-        setModeAman(false);
-        aksiStartMesin(true);
-      } else {
-        SARAMA_LOGLN(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
+      rfMesinFired         = true;
+      uint8_t completedSeq = rfMesinSeqCount;
+      rfMesinSeqCount      = 0;
+      rfMesinLastSeqMs     = 0;
+      lastRfCode           = val;
+      lastRfMs             = now;
+      if (completedSeq >= 4) {
+        if (!cfg.modeAman && !kontakHidup && !mesinHidup && startState == START_IDLE && !inSetupApMode) {
+          SARAMA_LOGLN(F("[RF] Tombol Mesin (3x klik cepat + tahan 2 dtk) -> Buka Mode Setup AP!"));
+          enterCarSetupApMode(true);
+        } else {
+          SARAMA_LOGLN(F("[RF] Buka Setup AP via RF ditolak: pastikan Mode Normal & kontak/mesin OFF."));
+        }
+      } else if (completedSeq == 1) {
+        if (mesinHidup || kontakHidup) {
+          aksiMatikanMesin(false);
+        } else if (rfSensitiveAllowed) {
+          setModeAman(false);
+          aksiStartMesin(true);
+        } else {
+          SARAMA_LOGLN(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
+        }
       }
     }
     return;
   }
 
+  rfMesinSeqCount  = 0;
+  rfMesinLastSeqMs = 0;
   if (val == lastRfCode && elapsedSince(now, lastRfMs) < 700UL) return;
   lastRfCode = val;
   lastRfMs   = now;

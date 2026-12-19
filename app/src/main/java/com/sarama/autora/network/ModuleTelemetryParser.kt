@@ -50,6 +50,10 @@ internal object ModuleTelemetryParser {
         val rfAllowNoPhone = (jsonObj["rfAllowNoPhone"] as? Boolean) ?: (jsonObj["rf_tanpa_hp"] as? Boolean)
         val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
+        val moduleTempHigh = jsonObj["tempHigh"] as? Boolean
+        val lastAlarmReason = (jsonObj["lastAlarm"] as? String)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -81,8 +85,22 @@ internal object ModuleTelemetryParser {
                 antiBegalKeySec = antiBegalKeySec,
                 rfAllowNoPhone = rfAllowNoPhone,
                 emergencyPinSet = emergencyPinSet,
-                physicalKeyOn = physicalKeyOn
+                physicalKeyOn = physicalKeyOn,
+                moduleTempHigh = moduleTempHigh,
+                lastAlarmReason = lastAlarmReason
             )
         )
+    }
+
+    fun formatLastAlarmReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
+        "door" -> "Pintu dibuka paksa"
+        "vibration" -> "Getaran berulang"
+        "tamper_ig1" -> "Jumper paksa +12V IG1"
+        "tamper_key" -> "Paksa kunci fisik"
+        "anti_hijack" -> "Anti-Hijack Remote Start"
+        "anti_begal" -> "Anti-Begal aktif"
+        "low_batt_cutoff" -> "Aki kritis (Wi-Fi dihemat)"
+        "temp_high" -> "Suhu modul tinggi"
+        else -> null
     }
 }

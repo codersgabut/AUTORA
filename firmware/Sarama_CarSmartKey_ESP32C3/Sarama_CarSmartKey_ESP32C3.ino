@@ -14,6 +14,7 @@
 #include <ESPmDNS.h>
 #include <Ticker.h>
 #include <esp_task_wdt.h>
+#include <esp_ota_ops.h>
 
 #include "config.h"
 #include "crypto_auth.h"
@@ -39,6 +40,82 @@ void startCarMdnsService() {
     MDNS.addServiceTxt("sarama", "tcp", "ws", String(WS_PORT).c_str());
     MDNS.addServiceTxt("sarama", "tcp", "vehicleType", VEHICLE_TYPE);
     carMdnsStarted = true;
+  }
+}
+
+void startCarStaWifiServices(bool restartServers = false) {
+  inSetupApMode          = false;
+  setupApClosedByTimeout = false;
+  setupApIdleSinceMs     = 0;
+  wifiCutoffByLowBatt    = false;
+  wifiModemSleepActive   = false;
+  wifiTerhubungPrev      = false;
+  wifiConnectedSinceMs   = 0;
+  battLowSinceMs         = 0;
+
+  WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & hemat arus puncak di dalam Box X3
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(cfg.ssid, cfg.pass);
+  startCarMdnsService();
+  if (restartServers) {
+    server.begin();
+    webSocket.begin();
+    webSocket.onEvent(webSocketEvent);
+    webSocket.enableHeartbeat(25000, 6000, 3);
+    udp.begin(UDP_DISCOVERY_PORT);
+  }
+}
+
+void enterCarSetupApMode(bool fromRuntime) {
+  if (fromRuntime) {
+    if (inSetupApMode && !setupApClosedByTimeout) return;
+    if (carMdnsStarted) {
+      MDNS.end();
+      carMdnsStarted = false;
+    }
+    for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+      wsClientAuthed[i]      = false;
+      wsClientNonce[i][0]    = '\0';
+      wsClientConnectedMs[i] = 0;
+    }
+    webSocket.close();
+    udp.stop();
+    WiFi.disconnect(true);
+    delay(50);
+  }
+
+  inSetupApMode          = true;
+  setupApClosedByTimeout = false;
+  setupApIdleSinceMs     = 0;
+  wifiCutoffByLowBatt    = false;
+  wifiModemSleepActive   = false;
+  wifiTerhubungPrev      = false;
+  wifiConnectedSinceMs   = 0;
+  battLowSinceMs         = 0;
+
+  char apSsid[32];
+  snprintf(apSsid, sizeof(apSsid), "%s%04X", SETUP_AP_PREFIX, (unsigned int)(getDeviceChipId32() & 0xFFFFU));
+  const char* apPass = (COMMERCIAL_LOCKED_SETUP_AP && strlen(cfg.deviceSerial) >= 8)
+                       ? cfg.deviceSerial : SETUP_AP_PASS;
+  WiFi.mode(WIFI_AP);
+  delay(50);
+  WiFi.setSleep(false);
+  WiFi.setTxPower(WIFI_POWER_15dBm); // Stabil & lebih dingin di dalam Box X3
+  WiFi.softAP(apSsid, apPass, 6, false, 4);
+  delay(100);
+  IPAddress apIp(192, 168, 4, 1);
+  IPAddress subnet(255, 255, 255, 0);
+  WiFi.softAPConfig(apIp, apIp, subnet);
+  if (fromRuntime) {
+    server.begin();
+  }
+  SARAMA_LOG(F("[WiFi] Mode Setup AP aktif (terkunci per unit): "));
+  SARAMA_LOGLN(apSsid);
+  if (fromRuntime) {
+    bip(3, 100, 100, true);
+    kedipSein(3);
   }
 }
 
@@ -95,26 +172,9 @@ void setup() {
   WiFi.setHostname(DEVICE_HOSTNAME);
 
   if (!cfg.wifiProvisioned || strlen(cfg.ssid) == 0) {
-    inSetupApMode = true;
-    char apSsid[32];
-    snprintf(apSsid, sizeof(apSsid), "%s%04X", SETUP_AP_PREFIX, (unsigned int)(getDeviceChipId32() & 0xFFFFU));
-    const char* apPass = (COMMERCIAL_LOCKED_SETUP_AP && strlen(cfg.deviceSerial) >= 8)
-                         ? cfg.deviceSerial : SETUP_AP_PASS;
-    WiFi.mode(WIFI_AP);
-    delay(50);
-    WiFi.setSleep(false);
-    WiFi.setTxPower(WIFI_POWER_15dBm); // Stabil & lebih dingin di dalam Box X3
-    WiFi.softAP(apSsid, apPass, 6, false, 4);
-    delay(100);
-    SARAMA_LOG(F("[WiFi] Mode Setup AP aktif (terkunci per unit): "));
-    SARAMA_LOGLN(apSsid);
+    enterCarSetupApMode(false);
   } else {
-    WiFi.mode(WIFI_STA);
-    WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & hemat arus puncak di dalam Box X3
-    WiFi.setSleep(false);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(cfg.ssid, cfg.pass);
-    startCarMdnsService();
+    startCarStaWifiServices(false);
   }
 
   daftarkanRoutes();
@@ -140,6 +200,16 @@ void setup() {
   if (esp_task_wdt_status(NULL) != ESP_OK) {
     esp_task_wdt_add(NULL);
   }
+
+  // Konfirmasi partisi OTA sehat agar auto-rollback memulihkan versi sebelumnya bila terjadi crash saat boot
+  const esp_partition_t* runningPart = esp_ota_get_running_partition();
+  esp_ota_img_states_t otaState;
+  if (runningPart != nullptr &&
+      esp_ota_get_state_partition(runningPart, &otaState) == ESP_OK &&
+      otaState == ESP_OTA_IMG_PENDING_VERIFY) {
+    esp_ota_mark_app_valid_cancel_rollback();
+    SARAMA_LOGLN(F("[OTA] Boot sehat terverifikasi -> rollback dibatalkan."));
+  }
 }
 
 void loop() {
@@ -158,18 +228,24 @@ void loop() {
   }
 
   // Auto-matikan Setup AP jika idle > 10 menit (mengurangi exposure Wi-Fi terbuka)
-  static bool setupApClosedByTimeout = false;
-  static unsigned long setupApIdleSinceMs = 0;
   if (inSetupApMode && !setupApClosedByTimeout) {
     if (WiFi.softAPgetStationNum() > 0 || kontakHidup || mesinHidup || startState != START_IDLE) {
       setupApIdleSinceMs = now;
     } else {
       if (setupApIdleSinceMs == 0) setupApIdleSinceMs = now;
       if (elapsedSince(now, setupApIdleSinceMs) >= SETUP_AP_IDLE_TIMEOUT_MS) {
-        setupApClosedByTimeout = true;
+        inSetupApMode = false;
+        setupApIdleSinceMs = 0;
         WiFi.softAPdisconnect(true);
-        WiFi.mode(WIFI_OFF);
-        SARAMA_LOGLN(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
+        delay(40);
+        if (cfg.wifiProvisioned && strlen(cfg.ssid) > 0) {
+          startCarStaWifiServices(true);
+          SARAMA_LOGLN(F("[WiFi] Setup AP idle 10 menit -> otomatis kembali ke WiFi STA tersimpan."));
+        } else {
+          setupApClosedByTimeout = true;
+          WiFi.mode(WIFI_OFF);
+          SARAMA_LOGLN(F("[WiFi] Setup AP otomatis dimatikan setelah 10 menit idle (BLE tetap aktif)."));
+        }
       }
     }
   }
@@ -224,20 +300,10 @@ void loop() {
   }
 
   // Bangunkan kembali WiFi STA otomatis jika kontak ON atau tegangan aki pulih >= 12.0V
-  if (wifiCutoffByLowBatt && !inSetupApMode && (kontakHidup || cachedBatteryVolts >= BATTERY_RECOVERY_V)) {
-    wifiCutoffByLowBatt = false;
-    battLowSinceMs = 0;
-    wifiConnectedSinceMs = 0;
-    WiFi.mode(WIFI_STA);
-    WiFi.setTxPower(WIFI_POWER_17dBm);
-    WiFi.setSleep(false);
-    wifiModemSleepActive = false;
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(cfg.ssid, cfg.pass);
-    webSocket.begin();
-    webSocket.onEvent(webSocketEvent);
-    webSocket.enableHeartbeat(25000, 6000, 3);
-    udp.begin(UDP_DISCOVERY_PORT);
+  if (wifiCutoffByLowBatt && !inSetupApMode && !setupApClosedByTimeout &&
+      cfg.wifiProvisioned && strlen(cfg.ssid) > 0 &&
+      (kontakHidup || cachedBatteryVolts >= BATTERY_RECOVERY_V)) {
+    startCarStaWifiServices(true);
     SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA, WS & UDP diaktifkan kembali."));
   }
 
@@ -251,6 +317,21 @@ void loop() {
     cachedBatteryVolts = readBatteryVoltageV();
     cachedTempC = readInternalTempC();
     bool pushedThisTick = false;
+
+    // Peringatan suhu modul tinggi (warning saja — tidak memutus mesin atau menghalangi starter)
+    if (cachedTempC >= MODULE_TEMP_WARN_C && !moduleTempHighActive) {
+      moduleTempHighActive = true;
+      setCarLastAlarmReason("temp_high");
+      SARAMA_LOG(F("[TEMP] Peringatan suhu modul tinggi: "));
+      SARAMA_LOG(cachedTempC, 1);
+      SARAMA_LOGLN(F(" C"));
+      broadcastStatusAll();
+      pushedThisTick = true;
+    } else if (cachedTempC > 0.0f && cachedTempC <= (MODULE_TEMP_WARN_C - 5.0f) && moduleTempHighActive) {
+      moduleTempHighActive = false;
+      broadcastStatusAll();
+      pushedThisTick = true;
+    }
 
     if (!kontakHidup) {
       engineDetectedByVolt = false;
@@ -270,7 +351,9 @@ void loop() {
 
       // Proteksi aki kritis (< 11.40V terus-menerus selama 30 detik saat parkir):
       // Matikan WiFi STA sementara (BLE 5.0 + RF 433MHz + tombol fisik tetap aktif penuh)
-      if (!inSetupApMode && !wifiCutoffByLowBatt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_CUTOFF_V) {
+      if (!inSetupApMode && !setupApClosedByTimeout && !wifiCutoffByLowBatt &&
+          cfg.wifiProvisioned && strlen(cfg.ssid) > 0 &&
+          cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_CUTOFF_V) {
         if (battLowSinceMs == 0) {
           battLowSinceMs = now;
         } else if (elapsedSince(now, battLowSinceMs) >= BATTERY_CUTOFF_HOLD_MS) {
@@ -285,6 +368,7 @@ void loop() {
           udp.stop();
           WiFi.disconnect(false);
           WiFi.mode(WIFI_OFF);
+          setCarLastAlarmReason("low_batt_cutoff");
           SARAMA_LOGLN(F("[POWER] Aki kritis <11.4V (30 dtk) -> WiFi STA dimatikan sementara (BLE & RF tetap aktif)."));
         }
       } else {
@@ -307,6 +391,19 @@ void loop() {
     } else {
       acOnlyStartedMs = 0;
       battLowSinceMs = 0;
+      // Auto-OFF Kontak IG1/ON idle 3 menit jika mesin belum/tidak hidup (dikecualikan saat Mode Bengkel untuk scan OBD2; ACC-only tetap 20 menit)
+      if (!mesinHidup && !engineDetectedByVolt && !bengkelModeActive && startState == START_IDLE) {
+        if (kontakOnSinceMs == 0) {
+          kontakOnSinceMs = now;
+        } else if (elapsedSince(now, kontakOnSinceMs) >= KONTAK_IDLE_AUTO_OFF_MS) {
+          kontakOnSinceMs = 0;
+          SARAMA_LOGLN(F("[POWER] Auto-OFF Kontak IG1/ON idle 3 menit -> mematikan kontak agar aki tidak tekor."));
+          aksiMatikanMesin(false);
+          pushedThisTick = true;
+        }
+      } else {
+        kontakOnSinceMs = 0;
+      }
       if (startState == START_IDLE) {
         if (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
           engineStallLowVoltTicks = 0;

@@ -137,6 +137,13 @@ int8_t bleLastRssi              = -127;
 float cachedBatteryVolts        = 0.0f;
 float lastCrankMinVolts         = 0.0f;
 float cachedTempC               = 0.0f;
+bool moduleTempHighActive       = false;
+char lastAlarmReason[20]        = "none";
+static inline void setMotorLastAlarmReason(const char* reason) {
+  if (reason == nullptr || reason[0] == '\0') return;
+  strncpy(lastAlarmReason, reason, sizeof(lastAlarmReason) - 1);
+  lastAlarmReason[sizeof(lastAlarmReason) - 1] = '\0';
+}
 bool batteryLowActive           = false;
 unsigned long batteryLowSinceMs = 0;
 bool batteryOverchargeActive    = false;

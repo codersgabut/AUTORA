@@ -251,6 +251,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
       return true;
     }
     recordAuthFailure(now);
+    wsClientNonce[wsClientNum][0] = '\0';
     wsClientVerified[wsClientNum] = false;
     wsClientSessionAuthed[wsClientNum] = false;
     String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");

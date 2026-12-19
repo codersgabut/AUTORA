@@ -224,11 +224,17 @@ void updateBleService(unsigned long now) {
         needNotify = true;
       } else {
         recordAuthFailure(now);
+        uint16_t failHandle = 0xFFFF;
         portENTER_CRITICAL(&bleMux);
         bleClientAuthed = false;
+        bleClientNonce[0] = '\0';
+        failHandle = bleConnHandle;
         portEXIT_CRITICAL(&bleMux);
         const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi BLE gagal.\"}";
         sendBleRawText(err, strlen(err));
+        if (carBleServer != nullptr && failHandle != 0xFFFF) {
+          carBleServer->disconnect(failHandle);
+        }
       }
     } else {
       bool isAuthedNow = false;
@@ -306,6 +312,9 @@ void updateBleService(unsigned long now) {
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
     } else if (elapsedSince(now, discAt) >= 5000UL) {
+      if (digitalRead(PIN_SENSOR) == LOW) {
+        return; // Tunda auto-lock selama pintu masih terbuka
+      }
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -338,7 +347,13 @@ void updateBleService(unsigned long now) {
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
       if (proximityActive) {
-        if (pintuTerkunci && autoLockedByAway && rssi >= BLE_PROXIMITY_UNLOCK_RSSI) {
+        const int8_t bleUnlockRssi = (cfg.rssiBuka < -30 && cfg.rssiBuka > -92)
+                                       ? (int8_t)(cfg.rssiBuka - 3)
+                                       : BLE_PROXIMITY_UNLOCK_RSSI;
+        const int8_t bleLockRssi   = (cfg.rssiKunci < cfg.rssiBuka && cfg.rssiKunci > -100)
+                                       ? (int8_t)(cfg.rssiKunci - 3)
+                                       : BLE_PROXIMITY_LOCK_RSSI;
+        if (pintuTerkunci && autoLockedByAway && rssi >= bleUnlockRssi) {
           awayTicks = 0;
           if (++nearTicks >= 2) {
             nearTicks = 0;
@@ -346,9 +361,11 @@ void updateBleService(unsigned long now) {
             setModeAman(false);
             aksiBukaPintu();
           }
-        } else if (!pintuTerkunci && rssi <= BLE_PROXIMITY_LOCK_RSSI) {
+        } else if (!pintuTerkunci && rssi <= bleLockRssi) {
           nearTicks = 0;
-          if (++awayTicks >= 3) {
+          if (digitalRead(PIN_SENSOR) == LOW) {
+            awayTicks = 0; // Tunda auto-lock selama pintu masih terbuka
+          } else if (++awayTicks >= 3) {
             awayTicks = 0;
             autoLockedByAway = true;
             setModeAman(true);

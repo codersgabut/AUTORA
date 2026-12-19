@@ -56,14 +56,31 @@ static String jsonEscapeCar(const String& src) {
   return out;
 }
 
-inline bool checkCarHttpAllowed(bool blockInSetupAp = true) {
+static String htmlEscapeCar(const String& src) {
+  String out;
+  out.reserve(src.length() + 12);
+  for (size_t i = 0; i < src.length(); i++) {
+    char c = src[i];
+    if      (c == '&')  out += F("&amp;");
+    else if (c == '<')  out += F("&lt;");
+    else if (c == '>')  out += F("&gt;");
+    else if (c == '"')  out += F("&quot;");
+    else if (c == '\'') out += F("&#39;");
+    else if (c >= 0x20) out += c;
+  }
+  return out;
+}
+
+inline bool checkCarHttpAllowed(bool blockInSetupAp = true, bool resetFailures = true) {
   unsigned long now = millis();
   if (isAuthLocked(now)) {
     server.sendHeader("Connection", "close");
     server.send(429, "text/plain", "Terlalu banyak percobaan gagal. Tunggu 20 detik.");
     return false;
   }
-  resetAuthFailures();
+  if (resetFailures) {
+    resetAuthFailures();
+  }
   if (blockInSetupAp && inSetupApMode) {
     server.sendHeader("Connection", "close");
     server.send(409, "text/plain", "Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu.");
@@ -114,7 +131,7 @@ void handleSetupPage() {
   String html = F("<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Pengaturan Hotspot — AUTORA PRO</title></head><body style='font-family:sans-serif;max-width:420px;margin:20px auto;padding:0 16px'>");
   html += F("<h2>Pengaturan Hotspot &amp; Kode Perangkat AUTORA PRO</h2><form method='POST' action='/setup/save'>");
   html += F("Kode Perangkat (kosongkan jika tidak diubah):<br><input name='serial' placeholder='CAR...' style='width:100%;padding:8px'><br><br>");
-  html += "Nama Hotspot HP:<br><input name='ssid' value='" + String(cfg.ssid) + "' style='width:100%;padding:8px'><br><br>";
+  html += "Nama Hotspot HP:<br><input name='ssid' value='" + htmlEscapeCar(String(cfg.ssid)) + "' style='width:100%;padding:8px'><br><br>";
   html += F("Sandi Hotspot HP:<br><input name='pass' type='password' placeholder='Masukkan sandi hotspot' style='width:100%;padding:8px'><br><br>");
   html += F("<button type='submit' style='padding:10px 18px'>Simpan &amp; Aktifkan Perangkat</button></form></body></html>");
   server.sendHeader("Connection", "close");
@@ -122,7 +139,7 @@ void handleSetupPage() {
 }
 
 void handleCarProvisionWifi(bool requireSetupApOnly) {
-  if (!checkCarHttpAllowed(false)) return;
+  if (!checkCarHttpAllowed(false, !requireSetupApOnly)) return;
   if (requireSetupApOnly && !inSetupApMode && REQUIRE_SERIAL_LOCK) {
     server.sendHeader("Connection", "close");
     server.send(403, "application/json", "{\"ok\":false,\"message\":\"Hanya dapat diubah saat Mode Pengaturan Awal.\"}");

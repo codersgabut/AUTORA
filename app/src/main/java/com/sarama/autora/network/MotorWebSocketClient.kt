@@ -62,7 +62,9 @@ sealed interface WsModuleEvent {
         val antiBegalKeySec: Int? = null,
         val rfAllowNoPhone: Boolean? = null,
         val emergencyPinSet: Boolean? = null,
-        val physicalKeyOn: Boolean? = null
+        val physicalKeyOn: Boolean? = null,
+        val moduleTempHigh: Boolean? = null,
+        val lastAlarmReason: String? = null
     ) : WsModuleEvent
 
     data class HandshakePush(

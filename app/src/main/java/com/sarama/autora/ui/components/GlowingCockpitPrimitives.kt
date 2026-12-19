@@ -569,7 +569,7 @@ internal fun CockpitHeroStageCard(
                     val tempC = uiState.moduleTempC
                     if (isOnline && tempC != null) {
                         val tempColor = when {
-                            tempC >= 75f -> palette.neonRed
+                            tempC >= 80f -> palette.neonRed
                             tempC >= 60f -> palette.neonAmber
                             else -> palette.neonCyan
                         }

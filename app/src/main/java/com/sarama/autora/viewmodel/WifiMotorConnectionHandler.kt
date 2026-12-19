@@ -283,12 +283,18 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 "Autora - Motor"
             }
             if (parsed != null && parsed.triggerAlertVibration) {
-                val alarmMsg = if (parsed.vehicleType == "car") {
+                val alarmReasonLabel = com.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason(event.lastAlarmReason ?: parsed.lastAlarmReason)
+                val alarmMsg = if (alarmReasonLabel != null) {
+                    "Alarm aktif: $alarmReasonLabel"
+                } else if (parsed.vehicleType == "car") {
                     "Alarm Mobil aktif (pintu/getar/rem/tamper)"
                 } else {
                     "Alarm Motor aktif (getar / paksa kunci fisik)"
                 }
                 repository.appendSecurityEvent(vehicleLogLabel, alarmMsg, "ALERT")
+            } else if (event.moduleTempHigh == true) {
+                val tStr = event.moduleTempC?.let { String.format(java.util.Locale.US, " %.0f°C", it) }.orEmpty()
+                repository.appendSecurityEvent(vehicleLogLabel, "Suhu modul tinggi$tStr (peringatan saja)", "WARN")
             } else if (event.batteryOvercharge == true) {
                 val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
                 repository.appendSecurityEvent(vehicleLogLabel, "Tegangan pengisian berlebih$vStr (cek kiprok)", "ALERT")
@@ -314,6 +320,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     moduleBatteryVolts = event.batteryVolts ?: current.moduleBatteryVolts,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
+                    moduleTempHigh = event.moduleTempHigh ?: current.moduleTempHigh,
+                    lastAlarmReason = event.lastAlarmReason ?: parsed?.lastAlarmReason ?: current.lastAlarmReason,
                     physicalKeyOn = event.physicalKeyOn ?: parsed?.physicalKeyOn ?: current.physicalKeyOn,
                     vibrationSensitivityLevel = event.vibrationSensitivityLevel ?: current.vibrationSensitivityLevel,
                     antiBegalKeySec = event.antiBegalKeySec ?: current.antiBegalKeySec,

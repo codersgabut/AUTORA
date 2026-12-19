@@ -23,6 +23,7 @@
 #include <Update.h>
 #include <Ticker.h>
 #include <esp_task_wdt.h>
+#include <esp_ota_ops.h>
 
 // Urutan include modul internal (jangan diubah)
 #include "config.h"
@@ -130,6 +131,16 @@ void setup() {
   if (esp_task_wdt_status(NULL) != ESP_OK) {
     esp_task_wdt_add(NULL);
   }
+
+  // Konfirmasi partisi OTA sehat agar auto-rollback memulihkan versi sebelumnya bila terjadi crash saat boot
+  const esp_partition_t* runningPart = esp_ota_get_running_partition();
+  esp_ota_img_states_t otaState;
+  if (runningPart != nullptr &&
+      esp_ota_get_state_partition(runningPart, &otaState) == ESP_OK &&
+      otaState == ESP_OTA_IMG_PENDING_VERIFY) {
+    esp_ota_mark_app_valid_cancel_rollback();
+    SARAMA_LOGLN(F("[OTA] Boot sehat terverifikasi -> rollback dibatalkan."));
+  }
 }
 
 void loop() {
@@ -198,6 +209,19 @@ void loop() {
     cachedBatteryVolts = readBatteryVoltageV();
     cachedTempC = readInternalTempC();
 
+    // Peringatan suhu modul tinggi (warning saja — tidak memutus mesin atau menghalangi starter)
+    if (cachedTempC >= MODULE_TEMP_WARN_C && !moduleTempHighActive) {
+      moduleTempHighActive = true;
+      setMotorLastAlarmReason("temp_high");
+      SARAMA_LOG(F("[TEMP] Peringatan suhu modul tinggi: "));
+      SARAMA_LOG(cachedTempC, 1);
+      SARAMA_LOGLN(F(" C"));
+      broadcastWsStatus();
+    } else if (cachedTempC > 0.0f && cachedTempC <= (MODULE_TEMP_WARN_C - 5.0f) && moduleTempHighActive) {
+      moduleTempHighActive = false;
+      broadcastWsStatus();
+    }
+
     if (!kontakOn) {
       engineRunningDetectedByVolt = false;
       engineStallLowVoltTicks = 0;
@@ -259,6 +283,7 @@ void loop() {
           bool inWifiWakeWindow = (wifiWakeWindowUntilMs != 0 && (long)(wifiWakeWindowUntilMs - now) > 0);
           if (!inWifiWakeWindow && WiFi.status() != WL_CONNECTED && !inSetupApMode && WiFi.getMode() != WIFI_OFF) {
             wifiParkedByLowBatt = true;
+            setMotorLastAlarmReason("low_batt_cutoff");
             parkWifiRadioForBlePowerSave();
           }
         }

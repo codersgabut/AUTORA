@@ -232,6 +232,8 @@ class WifiMotorViewModel(
             } else null,
             moduleCrankMinVolts = if (local.isModuleConnected) local.moduleCrankMinVolts else null,
             moduleTempC = if (local.isModuleConnected) local.moduleTempC else null,
+            moduleTempHigh = local.isModuleConnected && local.moduleTempHigh,
+            lastAlarmReason = if (local.isModuleConnected) local.lastAlarmReason else null,
             isBleActive = local.isModuleConnected && local.isBleActive,
             isSyncingHandshake = local.isSyncingHandshake,
             handshakeStatusNote = local.handshakeStatusNote,

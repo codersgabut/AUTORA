@@ -43,6 +43,7 @@ import com.sarama.autora.ui.components.SecureScreenEffect
 internal fun EmergencyPinDialog(
     isAlreadySet: Boolean,
     isModuleConnected: Boolean,
+    isCar: Boolean = false,
     onConfirmPin: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -54,13 +55,18 @@ internal fun EmergencyPinDialog(
         icon = {
             Icon(
                 imageVector = Icons.Filled.Password,
-                contentDescription = "PIN Darurat Tombol Starter",
+                contentDescription = if (isCar) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter",
                 tint = MaterialTheme.colorScheme.primary
             )
         },
         title = {
             Text(
-                text = if (isAlreadySet) "Ubah PIN Darurat Starter" else "Atur PIN Darurat Starter",
+                text = when {
+                    isCar && isAlreadySet -> "Ubah PIN Darurat Push Start"
+                    isCar -> "Atur PIN Darurat Push Start"
+                    isAlreadySet -> "Ubah PIN Darurat Starter"
+                    else -> "Atur PIN Darurat Starter"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -71,7 +77,11 @@ internal fun EmergencyPinDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Pilih 4 digit angka (1–5) yang mudah diingat. PIN disimpan aman di memori modul dan tidak ditampilkan ulang.",
+                    text = if (isCar) {
+                        "Pilih 4 digit angka (1–5). Untuk membuka darurat saat Mode Aman: injak rem + tahan Push Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
+                    } else {
+                        "Pilih 4 digit angka (1–5) yang mudah diingat. PIN disimpan aman di memori modul dan tidak ditampilkan ulang."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

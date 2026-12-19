@@ -11,6 +11,8 @@ static const int EEPROM_VIB_LEVEL_OFFSET = 260;
 static const uint8_t EEPROM_VIB_LEVEL_MAGIC = 0xA5;
 static const int EEPROM_RF_NOPHONE_OFFSET = 264;
 static const uint8_t EEPROM_RF_NOPHONE_MAGIC = 0xA7;
+static const int EEPROM_EMERG_PIN_OFFSET = 268;
+static const uint8_t EEPROM_EMERG_PIN_MAGIC = 0xA9;
 
 void flushConfigNow() {
   if (!eepromDirty) return;
@@ -23,6 +25,11 @@ void flushConfigNow() {
   EEPROM.write(EEPROM_VIB_LEVEL_OFFSET + 1, vibSensitivityLevel);
   EEPROM.write(EEPROM_RF_NOPHONE_OFFSET, EEPROM_RF_NOPHONE_MAGIC);
   EEPROM.write(EEPROM_RF_NOPHONE_OFFSET + 1, rfAllowNoPhone ? 1 : 0);
+  EEPROM.write(EEPROM_EMERG_PIN_OFFSET, EEPROM_EMERG_PIN_MAGIC);
+  EEPROM.write(EEPROM_EMERG_PIN_OFFSET + 1, emergencyPinEnabled ? 1 : 0);
+  for (uint8_t i = 0; i < 4; i++) {
+    EEPROM.write(EEPROM_EMERG_PIN_OFFSET + 2 + i, emergencyPin[i]);
+  }
   EEPROM.commit();
   eepromDirty = false;
 }
@@ -74,8 +81,10 @@ void loadConfig() {
     cfg.aux2BlockIgnOn = true;
     antiBegalAktif     = true;
     vibSensitivityLevel = 2;
-    rfAllowNoPhone     = false;
-    eepromDirty        = true;
+    rfAllowNoPhone      = false;
+    emergencyPinEnabled = false;
+    memset(emergencyPin, 0, sizeof(emergencyPin));
+    eepromDirty         = true;
     flushConfigNow();
   } else {
     if (EEPROM.read(EEPROM_ANTIBEGAL_OFFSET) == EEPROM_ANTIBEGAL_MAGIC) {
@@ -94,6 +103,24 @@ void loadConfig() {
       rfAllowNoPhone = (v == 1);
     } else {
       rfAllowNoPhone = false;
+    }
+    if (EEPROM.read(EEPROM_EMERG_PIN_OFFSET) == EEPROM_EMERG_PIN_MAGIC) {
+      bool enabled = (EEPROM.read(EEPROM_EMERG_PIN_OFFSET + 1) == 1);
+      bool valid = enabled;
+      for (uint8_t i = 0; i < 4; i++) {
+        uint8_t d = EEPROM.read(EEPROM_EMERG_PIN_OFFSET + 2 + i);
+        if (d < 1 || d > 5) valid = false;
+        emergencyPin[i] = d;
+      }
+      if (valid) {
+        emergencyPinEnabled = true;
+      } else {
+        emergencyPinEnabled = false;
+        memset(emergencyPin, 0, sizeof(emergencyPin));
+      }
+    } else {
+      emergencyPinEnabled = false;
+      memset(emergencyPin, 0, sizeof(emergencyPin));
     }
   }
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM, pastikan status terkunci & alarm pintu/getar langsung siaga

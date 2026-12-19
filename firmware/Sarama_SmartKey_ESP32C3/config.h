@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.17"
+#define FIRMWARE_VERSION         "3.0.19"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -70,6 +70,7 @@ const float BATTERY_LOW_WARN_V       = 11.60f;                   // Ambang aki l
 const unsigned long BATTERY_LOW_HOLD_MS = 15000UL;               // Tahan 15 dtk di bawah 11.6V agar tidak salah picu saat crank
 const float BATTERY_OVERCHARGE_V     = 14.80f;                   // Ambang kiprok overcharge saat mesin hidup -> peringatan aki/ECU
 const unsigned long BATTERY_OVERCHARGE_HOLD_MS = 6000UL;         // Tahan 6 dtk di atas 14.8V agar tidak salah picu lonjakan sesaat
+const float MODULE_TEMP_WARN_C       = 80.0f;                    // Ambang peringatan suhu modul tinggi (warning saja, tidak memutus mesin)
 const unsigned long SMART_CRANK_MIN_MS  = 350UL;                 // Crank minimal 350ms sebelum auto-cutoff voltase aktif
 const uint8_t STARTER_COOLDOWN_MAX_CRANKS = 3;                   // Maks 3x crank berturut dalam 20 dtk -> jeda pendinginan dinamo 5 dtk
 const unsigned long STARTER_COOLDOWN_WINDOW_MS = 20000UL;
