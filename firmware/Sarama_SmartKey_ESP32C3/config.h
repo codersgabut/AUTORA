@@ -75,8 +75,6 @@ const unsigned long SMART_CRANK_MIN_MS  = 350UL;                 // Crank minima
 const uint8_t STARTER_COOLDOWN_MAX_CRANKS = 3;                   // Maks 3x crank berturut dalam 20 dtk -> jeda pendinginan dinamo 5 dtk
 const unsigned long STARTER_COOLDOWN_WINDOW_MS = 20000UL;
 const unsigned long STARTER_COOLDOWN_LOCK_MS   = 5000UL;
-const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;                   // BLE dekat (~1-2m) -> auto-unlock saat Auto-Start ON
-const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;                   // BLE jauh (~6-10m) -> auto-lock Mode Aman saat parkir
 
 // --- Parameter Timing & Keamanan Yamaha NMAX 155 / Universal (ms) ---
 const unsigned long WIFI_RECONNECT_MS          = 15000UL;
