@@ -106,7 +106,7 @@ Membutuhkan **JDK 21** dan **Android SDK 36.1**.
 bash firmware/verify_protocol_sync.sh
 ```
 
-### 3. Firmware ESP32-C3 Motor (`v3.0.17`) & Mobil (`v3.0.12`)
+### 3. Firmware ESP32-C3 Motor (`v3.0.19`) & Mobil (`v3.0.14`)
 Library wajib di Arduino IDE / `arduino-cli`:
 1. `WebSockets` (`2.7.2`, Markus Sattler / Links2004)
 2. `rc-switch` (`2.6.4`, sui77)
