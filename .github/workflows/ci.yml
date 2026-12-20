@@ -383,8 +383,18 @@ jobs:
           mv "$(find release-assets -name 'Sarama_SmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_C3_FILE"
           mv "$(find release-assets -name 'Sarama_CarSmartKey_ESP32C3.ino.bin' | head -n 1)" "$BIN_CAR_FILE"
 
+          BIN_SHA256=$(sha256sum "$BIN_FILE" | awk '{print $1}')
+          BIN_MD5=$(md5sum "$BIN_FILE" | awk '{print $1}')
+          BIN_SIZE=$(stat -c%s "$BIN_FILE")
+          BIN_C3_SHA256=$(sha256sum "$BIN_C3_FILE" | awk '{print $1}')
+          BIN_C3_MD5=$(md5sum "$BIN_C3_FILE" | awk '{print $1}')
+          BIN_C3_SIZE=$(stat -c%s "$BIN_C3_FILE")
+          BIN_CAR_SHA256=$(sha256sum "$BIN_CAR_FILE" | awk '{print $1}')
+          BIN_CAR_MD5=$(md5sum "$BIN_CAR_FILE" | awk '{print $1}')
+          BIN_CAR_SIZE=$(stat -c%s "$BIN_CAR_FILE")
+
           cat > "$MANIFEST_FILE" <<EOF
-          {"app":"${RELEASE_TAG#v}","esp8266":"${FIRMWARE_VERSION}","esp32c3_motor":"${FIRMWARE_C3_VERSION}","esp32c3_car":"${FIRMWARE_CAR_VERSION}"}
+          {"app":"${RELEASE_TAG#v}","esp8266":"${FIRMWARE_VERSION}","esp32c3_motor":"${FIRMWARE_C3_VERSION}","esp32c3_car":"${FIRMWARE_CAR_VERSION}","assets":{"esp8266":{"sha256":"${BIN_SHA256}","size":${BIN_SIZE}},"esp32c3_motor":{"sha256":"${BIN_C3_SHA256}","size":${BIN_C3_SIZE}},"esp32c3_car":{"sha256":"${BIN_CAR_SHA256}","size":${BIN_CAR_SIZE}}}}
           EOF
 
           UPLOAD_FILES=("$BIN_FILE" "$BIN_C3_FILE" "$BIN_CAR_FILE" "$MANIFEST_FILE")
@@ -396,13 +406,6 @@ jobs:
             APK_CHECKSUM_LINE="  - SHA-256: \`${APK_SHA256}\`"
             UPLOAD_FILES=("$APK_FILE" "${UPLOAD_FILES[@]}")
           fi
-
-          BIN_SHA256=$(sha256sum "$BIN_FILE" | awk '{print $1}')
-          BIN_MD5=$(md5sum "$BIN_FILE" | awk '{print $1}')
-          BIN_C3_SHA256=$(sha256sum "$BIN_C3_FILE" | awk '{print $1}')
-          BIN_C3_MD5=$(md5sum "$BIN_C3_FILE" | awk '{print $1}')
-          BIN_CAR_SHA256=$(sha256sum "$BIN_CAR_FILE" | awk '{print $1}')
-          BIN_CAR_MD5=$(md5sum "$BIN_CAR_FILE" | awk '{print $1}')
 
           RELEASE_NOTES=$(cat <<EOF
           Release APK (non-debug, R8-optimized, signed v1+v2+v3 SHA256withRSA) & firmware OTA (WeMos ESP8266 + ESP32-C3 Autora - Motor Box X1 + ESP32-C3 Autora - Mobil Box X3) otomatis dibangun oleh GitHub Actions.

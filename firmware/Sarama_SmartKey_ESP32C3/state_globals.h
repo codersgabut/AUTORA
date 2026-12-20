@@ -67,7 +67,8 @@ uint8_t      sanitizeAntiBegalKeySec(int sec);
 void         actionSetAntiBegalKeySec(uint8_t sec);
 
 static const int     EEPROM_EXT_EMERG_PIN_ADDR  = 408;
-static const uint8_t EEPROM_EXT_EMERG_PIN_MAGIC = 0xA7;
+static const uint8_t EEPROM_EXT_EMERG_PIN_MAGIC     = 0xA7; // legacy plaintext
+static const uint8_t EEPROM_EXT_EMERG_PIN_MAGIC_OBF = 0xA8; // per-device XOR obfuscated
 bool         emergencyPinEnabled = false;
 uint8_t      emergencyPin[4]     = {0, 0, 0, 0}; // 4 digit masing-masing 1..5
 bool         emergencyPinDirty   = false;

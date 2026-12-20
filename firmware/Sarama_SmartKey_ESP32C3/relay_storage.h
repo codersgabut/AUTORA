@@ -12,6 +12,17 @@ inline unsigned long elapsedSince(unsigned long now, unsigned long startMs) {
   return (unsigned long)(now - startMs);
 }
 
+static inline uint8_t motorEmergPinMaskByte(uint8_t idx) {
+  const uint8_t salt = (uint8_t)(0x5A ^ (idx * 0x1D));
+  const size_t len = strlen(cfg.deviceSerial);
+  if (len == 0) return salt;
+  uint8_t acc = salt;
+  for (size_t k = 0; k < len; k++) {
+    acc = (uint8_t)((acc * 33U) ^ (uint8_t)cfg.deviceSerial[k] ^ (uint8_t)(idx * 7U));
+  }
+  return (acc == 0) ? salt : acc;
+}
+
 inline void setRelay(uint8_t pin, bool on) {
   if (pin == PIN_RELAY_BEEP) {
     digitalWrite(pin, (PIN_BEEP_ACTIVE_LOW ? !on : on) ? HIGH : LOW);
@@ -253,10 +264,10 @@ void flushConfigNow() {
     antiBegalKeyDirty = false;
   }
   if (emergencyPinDirty) {
-    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR, EEPROM_EXT_EMERG_PIN_MAGIC);
+    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR, EEPROM_EXT_EMERG_PIN_MAGIC_OBF);
     EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 1, emergencyPinEnabled ? 1 : 0);
     for (uint8_t i = 0; i < 4; i++) {
-      EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, emergencyPin[i]);
+      EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, (uint8_t)(emergencyPin[i] ^ motorEmergPinMaskByte(i)));
     }
     emergencyPinDirty = false;
   }
@@ -418,10 +429,12 @@ void loadConfig() {
 
   uint8_t extPinMagic = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR);
   uint8_t extPinEn    = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 1);
-  bool pinValid = (extPinMagic == EEPROM_EXT_EMERG_PIN_MAGIC) && (extPinEn == 1);
+  bool pinIsLegacy = (extPinMagic == EEPROM_EXT_EMERG_PIN_MAGIC);
+  bool pinValid = (extPinMagic == EEPROM_EXT_EMERG_PIN_MAGIC_OBF || pinIsLegacy) && (extPinEn == 1);
   if (pinValid) {
     for (uint8_t i = 0; i < 4; i++) {
-      uint8_t d = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i);
+      uint8_t raw = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i);
+      uint8_t d = pinIsLegacy ? raw : (uint8_t)(raw ^ motorEmergPinMaskByte(i));
       if (d < 1 || d > 5) {
         pinValid = false;
         break;
@@ -431,11 +444,16 @@ void loadConfig() {
   }
   if (pinValid) {
     emergencyPinEnabled = true;
+    emergencyPinDirty = pinIsLegacy;
+    if (pinIsLegacy) {
+      eepromDirty = true;
+      eepromDirtySinceMs = millis();
+    }
   } else {
     emergencyPinEnabled = false;
     memset(emergencyPin, 0, sizeof(emergencyPin));
+    emergencyPinDirty = false;
   }
-  emergencyPinDirty = false;
 
   uint8_t extRfMagic = EEPROM.read(EEPROM_EXT_RF_NOPHONE_ADDR);
   uint8_t extRfVal   = EEPROM.read(EEPROM_EXT_RF_NOPHONE_ADDR + 1);

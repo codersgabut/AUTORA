@@ -32,6 +32,21 @@ enum class FirmwareHardwareVariant(
         ESP32C3_MOTOR -> "Sarama_SmartKey-ESP32C3-$tagName-ota.bin"
         ESP32C3_CAR -> "Sarama_CarSmartKey-ESP32C3-$tagName-ota.bin"
     }
+
+    fun toHardwareTarget(): com.sarama.autora.data.HardwareTarget = when (this) {
+        ESP8266_MOTOR -> com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR
+        ESP32C3_MOTOR -> com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
+        ESP32C3_CAR -> com.sarama.autora.data.HardwareTarget.ESP32C3_CAR
+    }
+
+    companion object {
+        fun fromHardwareTarget(target: com.sarama.autora.data.HardwareTarget): FirmwareHardwareVariant? = when (target) {
+            com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR -> ESP8266_MOTOR
+            com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR -> ESP32C3_MOTOR
+            com.sarama.autora.data.HardwareTarget.ESP32C3_CAR -> ESP32C3_CAR
+            com.sarama.autora.data.HardwareTarget.UNKNOWN -> null
+        }
+    }
 }
 
 sealed interface OtaFirmwareValidationResult {

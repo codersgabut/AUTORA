@@ -12,7 +12,19 @@ static const uint8_t EEPROM_VIB_LEVEL_MAGIC = 0xA5;
 static const int EEPROM_RF_NOPHONE_OFFSET = 264;
 static const uint8_t EEPROM_RF_NOPHONE_MAGIC = 0xA7;
 static const int EEPROM_EMERG_PIN_OFFSET = 268;
-static const uint8_t EEPROM_EMERG_PIN_MAGIC = 0xA9;
+static const uint8_t EEPROM_EMERG_PIN_MAGIC_LEGACY = 0xA9;
+static const uint8_t EEPROM_EMERG_PIN_MAGIC = 0xAA;
+
+static inline uint8_t emergPinMaskByte(uint8_t idx) {
+  const uint8_t salt = (uint8_t)(0x5A ^ (idx * 0x1D));
+  const size_t len = strlen(cfg.deviceSerial);
+  if (len == 0) return salt;
+  uint8_t acc = salt;
+  for (size_t k = 0; k < len; k++) {
+    acc = (uint8_t)((acc * 33U) ^ (uint8_t)cfg.deviceSerial[k] ^ (uint8_t)(idx * 7U));
+  }
+  return (acc == 0) ? salt : acc;
+}
 
 void flushConfigNow() {
   if (!eepromDirty) return;
@@ -28,7 +40,7 @@ void flushConfigNow() {
   EEPROM.write(EEPROM_EMERG_PIN_OFFSET, EEPROM_EMERG_PIN_MAGIC);
   EEPROM.write(EEPROM_EMERG_PIN_OFFSET + 1, emergencyPinEnabled ? 1 : 0);
   for (uint8_t i = 0; i < 4; i++) {
-    EEPROM.write(EEPROM_EMERG_PIN_OFFSET + 2 + i, emergencyPin[i]);
+    EEPROM.write(EEPROM_EMERG_PIN_OFFSET + 2 + i, (uint8_t)(emergencyPin[i] ^ emergPinMaskByte(i)));
   }
   EEPROM.commit();
   eepromDirty = false;
@@ -104,16 +116,24 @@ void loadConfig() {
     } else {
       rfAllowNoPhone = false;
     }
-    if (EEPROM.read(EEPROM_EMERG_PIN_OFFSET) == EEPROM_EMERG_PIN_MAGIC) {
+    uint8_t pinMagic = EEPROM.read(EEPROM_EMERG_PIN_OFFSET);
+    if (pinMagic == EEPROM_EMERG_PIN_MAGIC || pinMagic == EEPROM_EMERG_PIN_MAGIC_LEGACY) {
+      bool isLegacy = (pinMagic == EEPROM_EMERG_PIN_MAGIC_LEGACY);
       bool enabled = (EEPROM.read(EEPROM_EMERG_PIN_OFFSET + 1) == 1);
       bool valid = enabled;
       for (uint8_t i = 0; i < 4; i++) {
-        uint8_t d = EEPROM.read(EEPROM_EMERG_PIN_OFFSET + 2 + i);
+        uint8_t raw = EEPROM.read(EEPROM_EMERG_PIN_OFFSET + 2 + i);
+        uint8_t d = isLegacy ? raw : (uint8_t)(raw ^ emergPinMaskByte(i));
         if (d < 1 || d > 5) valid = false;
         emergencyPin[i] = d;
       }
       if (valid) {
         emergencyPinEnabled = true;
+        if (isLegacy) {
+          // Auto-migrate legacy plaintext PIN to obfuscated format on next flush
+          eepromDirty = true;
+          eepromDirtySinceMs = millis();
+        }
       } else {
         emergencyPinEnabled = false;
         memset(emergencyPin, 0, sizeof(emergencyPin));

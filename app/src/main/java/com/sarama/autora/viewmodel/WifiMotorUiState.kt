@@ -398,15 +398,7 @@ data class FirmwareCapabilities(
             variant: com.sarama.autora.network.FirmwareHardwareVariant?,
             isCarMode: Boolean
         ): FirmwareCapabilities {
-            val target = when (variant) {
-                com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR ->
-                    com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR
-                com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_MOTOR ->
-                    com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
-                com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR ->
-                    com.sarama.autora.data.HardwareTarget.ESP32C3_CAR
-                null -> com.sarama.autora.data.HardwareTarget.UNKNOWN
-            }
+            val target = variant?.toHardwareTarget() ?: com.sarama.autora.data.HardwareTarget.UNKNOWN
             val caps = com.sarama.autora.data.DeviceCapabilities.forTarget(
                 target = target,
                 isCarModeFallback = isCarMode
