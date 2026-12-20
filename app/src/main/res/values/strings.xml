@@ -27,10 +27,8 @@
     <string name="toast_wifi_disconnected_device_subtitle">Koneksi ke perangkat motor terputus</string>
     <string name="toast_wifi_disconnected_fallback_subtitle">Koneksi ke perangkat motor terputus</string>
     <string name="toast_wifi_action_reconnect">Sambung</string>
-    <string name="toast_wifi_dismiss_desc">Tutup notifikasi koneksi</string>
     <string name="toast_wifi_connected_icon_desc">Ikon koneksi terhubung</string>
     <string name="toast_wifi_disconnected_icon_desc">Ikon koneksi terputus</string>
     <string name="toast_command_action_connect">Sambung</string>
     <string name="toast_command_action_connect_desc">Sambungkan Perangkat</string>
-    <string name="toast_command_dismiss_desc">Tutup notifikasi</string>
 </resources>
