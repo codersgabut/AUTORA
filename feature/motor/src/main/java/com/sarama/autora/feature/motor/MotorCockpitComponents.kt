@@ -498,32 +498,35 @@ internal fun ReferencePanelTile(
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
+    val isGlass = palette.isGlassMode
     val bgTop = when {
-        isActive && isDark -> accent.copy(alpha = 0.16f)
-        isActive && !isDark -> accent.copy(alpha = 0.12f)
-        else -> Color.Transparent
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.28f else 0.22f)
+        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.22f else 0.14f)
+        isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
+        else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
     val bgBottom = when {
-        isActive && isDark -> accent.copy(alpha = 0.08f)
-        isActive && !isDark -> accent.copy(alpha = 0.05f)
-        else -> Color.Transparent
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.14f else 0.10f)
+        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.06f)
+        isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
+        else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
     val borderColor = if (isActive) {
-        accent.copy(alpha = if (isDark) 0.72f else 0.65f)
+        accent.copy(alpha = if (isDark) 0.86f else 0.76f)
+    } else if (isDark) {
+        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
     } else {
-        Color.Transparent
+        if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
 
     Box(
         modifier = modifier
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .then(
-                if (isActive) {
-                    Modifier.border(width = 1.dp, color = borderColor, shape = shape)
-                } else {
-                    Modifier
-                }
+            .border(
+                width = if (isActive) 1.2.dp else 1.dp,
+                color = borderColor,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 5.dp, vertical = 3.dp),
@@ -575,21 +578,26 @@ internal fun MotorIgnitionSwitchBar(
     onClick: () -> Unit
 ) {
     val isDark = palette.isDark
+    val isGlass = palette.isGlassMode
     val accent = palette.neonAmber
     val bgTop = when {
-        ignitionOn && isDark -> accent.copy(alpha = 0.16f)
-        ignitionOn && !isDark -> accent.copy(alpha = 0.12f)
-        else -> Color.Transparent
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.28f else 0.22f)
+        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.22f else 0.14f)
+        isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
+        else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
     val bgBottom = when {
-        ignitionOn && isDark -> accent.copy(alpha = 0.08f)
-        ignitionOn && !isDark -> accent.copy(alpha = 0.05f)
-        else -> Color.Transparent
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.14f else 0.10f)
+        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.06f)
+        isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
+        else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
     val borderColor = if (ignitionOn) {
-        accent.copy(alpha = if (isDark) 0.72f else 0.65f)
+        accent.copy(alpha = if (isDark) 0.86f else 0.76f)
+    } else if (isDark) {
+        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
     } else {
-        Color.Transparent
+        if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
 
     Row(
@@ -598,12 +606,10 @@ internal fun MotorIgnitionSwitchBar(
             .heightIn(min = 40.dp)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .then(
-                if (ignitionOn) {
-                    Modifier.border(width = 1.dp, color = borderColor, shape = shape)
-                } else {
-                    Modifier
-                }
+            .border(
+                width = if (ignitionOn) 1.2.dp else 1.dp,
+                color = borderColor,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
