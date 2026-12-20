@@ -69,7 +69,7 @@ Centang setiap poin di bawah ini untuk setiap modul yang selesai dirakit:
 
 - [ ] **1. Uji Power-On Bersih:** Nyalakan daya 12V → pastikan tidak ada relay berkedip (`D3`, `D5`, `D6`, `D7` OFF; `D4` diam).
 - [ ] **2. Uji Serial & A0 Baseline:** Buka Serial Monitor (`115200`) → ketik `status` → pastikan `A0 Base > 900`, `D2 Kontak: OFF`, `D0 Getar: LOW (ON)`.
-- [ ] **3. Uji Setup AP & Provisioning:** Sambungkan HP QC ke `SmartKey_Setup_XXXX` → ketuk *Cek Perangkat* di aplikasi Autora → simpan Hotspot HP QC → dengar **2x beep pendek** → aplikasi terhubung via WebSocket (indikator hijau + RSSI tampil).
+- [ ] **3. Uji Setup AP & Provisioning:** Sambungkan HP QC ke `Bikora_Setup_XXXX` (ESP32-C3 Motor), `Moto_Setup_XXXX` (ESP8266 Motor), atau `Car_Setup_XXXX` (ESP32-C3 Mobil) → ketuk *Cek Perangkat* di aplikasi Autora → simpan Hotspot HP QC → dengar **2× beep pendek** → aplikasi terhubung via WebSocket (indikator hijau + RSSI tampil).
 - [ ] **4. Uji 5 Relay Output:** Dari aplikasi, uji bertahap: **Kontak ON/OFF** (`D6` + `D7`), **Starter** (`D5`), **Buka Jok** (`D3` pulsa 1 dtk), **Cari Motor** (`D4` 3×3 beep).
 - [ ] **5. Uji Mode Normal vs Mode Aman (D2):**
   - Mode Normal: beri sinyal HIGH ke `D2` → `D6` ON dan `D7` tetap OFF.
@@ -77,5 +77,5 @@ Centang setiap poin di bawah ini untuk setiap modul yang selesai dirakit:
 - [ ] **6. Uji Sensor Getar HW-072 (D0):** Masuk Mode Aman, tunggu 4 detik (pastikan saat diam kedua LED HW-072 menyala stabil & `/diag` menunjukkan `"d0Raw":0, "vibArmed":true`), ketuk sensor HW-072 → pastikan LED kedua (`开关`) berkedip padam & sirine 10 detik menyala.
 - [ ] **7. Uji Pairing Remote RF 4 Tombol *(jika paket dengan remote)*:** Daftarkan Tombol 1–4 lewat aplikasi → uji LOCK, UNLOCK, FINDER, tahan Tombol 4 (Start/Stop), tahan Tombol 1 (masuk Mode Hemat / WiFi OFF), dan tahan Tombol 2 (bangunkan WiFi).
 - [ ] **8. Uji 3x Klik Starter Stang (A0):** Di Mode Aman dengan HP QC dekat, tekan tombol A0 3x cepat → kontak ON (2x beep); 3x cepat lagi → kontak OFF & Mode Aman (1x panjang).
-- [ ] **9. Reset WiFi Sebelum Kemas:** Pastikan Mode Normal & Kontak OFF → jalankan **Reset WiFi** (Tombol 4 RF: 3x cepat + tahan ke-4 hingga **4x beep pendek**) agar Hotspot HP QC terhapus dan unit kembali bersih ke Mode Setup AP `SmartKey_Setup_XXXX`.
+- [ ] **9. Reset Wi-Fi Sebelum Kemas:** Pastikan Mode Normal & Kontak OFF → jalankan **Reset Wi-Fi** (Tombol 4 RF: 3× cepat + tahan ke-4 hingga **4× beep pendek**) agar Hotspot HP QC terhapus dan unit kembali bersih ke Mode Setup AP (`Bikora_Setup_XXXX` / `Moto_Setup_XXXX` / `Car_Setup_XXXX`).
 - [ ] **10. Kelengkapan Boks:** Modul + harness kabel + (opsional Remote RF & sensor HW-072) + cetakan **[Kartu Panduan Cepat](KARTU_PANDUAN_CEPAT.html)** sudah masuk boks.

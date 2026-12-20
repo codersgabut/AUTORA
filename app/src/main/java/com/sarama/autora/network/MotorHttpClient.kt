@@ -933,9 +933,9 @@ class MotorHttpClient(
         } catch (e: IOException) {
             val msg = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Perangkat belum terhubung. Pastikan WiFi HP tersambung ke SmartKey_Setup_XXXX atau CarSmartKey_Setup_XXXX."
+                    "Perangkat belum terhubung. Pastikan Wi-Fi HP tersambung ke Bikora_Setup_XXXX, Moto_Setup_XXXX, atau Car_Setup_XXXX."
                 else ->
-                    "Tidak dapat menjangkau perangkat. Sambungkan WiFi HP ke SmartKey_Setup_XXXX atau CarSmartKey_Setup_XXXX terlebih dahulu."
+                    "Tidak dapat menjangkau perangkat. Sambungkan Wi-Fi HP ke Bikora_Setup_XXXX, Moto_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
             }
             Result.failure(IllegalStateException(msg))
         }

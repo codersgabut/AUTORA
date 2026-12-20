@@ -9,14 +9,14 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.15"
+#define FIRMWARE_VERSION            "3.0.16"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
 static const char* DEVICE_NAME       = "Sarama_CarSmartKey_C3";
 static const char* DEVICE_HOSTNAME   = "SaramaCarSmartKey";
-static const char* SETUP_AP_PREFIX   = "CarSmartKey_Setup_";
-static const char* BLE_NAME_PREFIX   = "SaramaCar_";
+static const char* SETUP_AP_PREFIX   = "Car_Setup_";
+static const char* BLE_NAME_PREFIX   = "Autora_";
 static const char* SETUP_AP_PASS     = "mobil1234"; // Hanya fallback jika COMMERCIAL_LOCKED_SETUP_AP=false
 static const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL; // Auto-matikan Setup AP setelah 10 mnt idle
 

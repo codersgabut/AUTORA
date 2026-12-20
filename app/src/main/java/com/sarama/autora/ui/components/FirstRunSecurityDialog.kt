@@ -302,7 +302,7 @@ fun FirstRunSecuritySetupDialog(
                                                 Text(
                                                     when {
                                                         len == 0 -> "Opsional sekarang, bisa diisi nanti di menu Setelan"
-                                                        len < 6 -> "Kurang ${6 - len} karakter lagi ($len/6)"
+                                                        len < 6 -> "Kurang ${6 - len} karakter ($len/6)"
                                                         else -> "Valid ($len karakter siap digunakan)"
                                                     }
                                                 )

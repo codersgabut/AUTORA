@@ -383,7 +383,7 @@ internal fun WifiProvisioningDialog(
     val isDark = isCockpitDarkTheme()
     val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
     val vehicleLower = if (isCarMode) "mobil" else "motor"
-    val setupSsidLabel = if (isCarMode) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
+    val setupSsidLabel = if (isCarMode) "Car_Setup_XXXX" else "Bikora_Setup_XXXX / Moto_Setup_XXXX"
     val okTint = if (isDark) StatusOnline else StatusOnlineLight
     val errTint = if (isDark) StatusDanger else StatusDangerLight
 
@@ -459,7 +459,7 @@ internal fun WifiProvisioningDialog(
                     }
                 } else {
                     Text(
-                        text = "1. Sambungkan WiFi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
+                        text = "1. Sambungkan Wi-Fi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -477,7 +477,7 @@ internal fun WifiProvisioningDialog(
                                 .minimumInteractiveComponentSize()
                                 .testTag("btn_provision_open_wifi")
                         ) {
-                            Text("Buka WiFi HP", style = MaterialTheme.typography.labelMedium)
+                            Text("Buka Wi-Fi HP", style = MaterialTheme.typography.labelMedium)
                         }
                         FilledTonalButton(
                             onClick = onDetectSetupAp,

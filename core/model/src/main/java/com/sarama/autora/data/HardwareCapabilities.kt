@@ -205,11 +205,14 @@ data class DeviceCapabilities(
                 v.equals("car", ignoreCase = true) ||
                     b.contains("car", ignoreCase = true) ||
                     n.contains("carsmartkey", ignoreCase = true) ||
-                    n.contains("saramacar", ignoreCase = true) -> HardwareTarget.ESP32C3_CAR
+                    n.contains("car_setup_", ignoreCase = true) ||
+                    n.contains("saramacar", ignoreCase = true) ||
+                    n.startsWith("autora_", ignoreCase = true) -> HardwareTarget.ESP32C3_CAR
 
                 b.contains("esp8266", ignoreCase = true) ||
                     b.contains("wemos", ignoreCase = true) ||
-                    b.contains("d1 mini", ignoreCase = true) -> HardwareTarget.ESP8266_MOTOR
+                    b.contains("d1 mini", ignoreCase = true) ||
+                    n.contains("moto_setup_", ignoreCase = true) -> HardwareTarget.ESP8266_MOTOR
 
                 hasLiveBle ||
                     hasBatteryTelemetry ||

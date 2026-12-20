@@ -12,7 +12,7 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
 
     val isCar = uiState.value.isCarMode
     val vehicleLower = if (isCar) "mobil" else "motor"
-    val setupSsidHint = if (isCar) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
+    val setupSsidHint = if (isCar) "Car_Setup_XXXX" else "Bikora_Setup_XXXX / Moto_Setup_XXXX"
 
     viewModelScope.launch {
         transientState.update {
@@ -195,7 +195,7 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
     val snapshot = uiState.value
     val isCar = snapshot.isCarMode
     val vehicleLower = if (isCar) "mobil" else "motor"
-    val setupSsidHint = if (isCar) "CarSmartKey_Setup_XXXX" else "SmartKey_Setup_XXXX"
+    val setupSsidHint = if (isCar) "Car_Setup_XXXX" else "Bikora_Setup_XXXX / Moto_Setup_XXXX"
 
     if (!snapshot.isModuleConnected) {
         transientState.update {

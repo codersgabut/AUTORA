@@ -50,7 +50,10 @@ class MotorBleClient(private val context: Context) {
         internal fun shouldAcceptScanDevice(devName: String?, expectedPrefix: String?): Boolean {
             if (expectedPrefix.isNullOrBlank()) return true
             if (devName.isNullOrBlank()) return false
-            return devName.startsWith(expectedPrefix, ignoreCase = true)
+            if (devName.startsWith(expectedPrefix, ignoreCase = true)) return true
+            // Backward compatibility for existing car modules flashed before Autora_ rename
+            return expectedPrefix.equals("Autora_", ignoreCase = true) &&
+                devName.startsWith("SaramaCar_", ignoreCase = true)
         }
 
         internal class BleJsonFrameBuffer {
@@ -194,7 +197,7 @@ class MotorBleClient(private val context: Context) {
         if (serial.isBlank()) return@withLock false
 
         val inferredPrefix = expectedNamePrefix ?: when {
-            serial.uppercase().startsWith("CAR") -> "SaramaCar_"
+            serial.uppercase().startsWith("CAR") -> "Autora_"
             serial.uppercase().startsWith("SRM") -> "Bikora_"
             else -> null
         }

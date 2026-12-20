@@ -608,7 +608,7 @@ fun PasswordScreen(
                                         } else {
                                             confirmedPattern = null
                                             patternIsError = true
-                                            patternStatusText = "Pola tidak sama. Coba ulangi lagi."
+                                            patternStatusText = "Pola tidak sesuai. Silakan ulangi."
                                             patternFeedback = PatternPadFeedback.ERROR
                                             patternResetNonce++
                                         }
@@ -957,7 +957,7 @@ fun SerialScreen(
                                     Text(
                                         when {
                                             len == 0 -> "Huruf atau angka tanpa spasi ($len/6 min)"
-                                            len < 6 -> "Kurang ${6 - len} karakter lagi ($len/6)"
+                                            len < 6 -> "Kurang ${6 - len} karakter ($len/6)"
                                             else -> "Siap disimpan ($len karakter)"
                                         }
                                     )

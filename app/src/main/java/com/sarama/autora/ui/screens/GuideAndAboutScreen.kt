@@ -338,7 +338,7 @@ fun GuideAndAboutScreen(
                                         expandedStepId = if (isExpanded) "" else step.id
                                     },
                                     actionLabel = if (step.id == "hotspot" && onOpenWifiProvisioning != null) {
-                                        "Buka Pengaturan WiFi"
+                                        "Buka Pengaturan Wi-Fi"
                                     } else {
                                         null
                                     },

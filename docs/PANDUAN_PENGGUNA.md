@@ -31,9 +31,9 @@ Pastikan Anda sudah menyiapkan:
 
 Langkah ini cukup dilakukan **1 kali saja** saat pertama kali memakai unit baru (atau saat Anda mengganti HP/Hotspot).
 
-1. **Nyalakan daya modul motor** (aki motor terpasang). Modul baru akan memancarkan WiFi sementara bernama **`SmartKey_Setup_XXXX`**.
+1. **Nyalakan daya modul motor** (aki motor terpasang). Modul baru akan memancarkan Wi-Fi sementara bernama **`Bikora_Setup_XXXX`** (ESP32-C3) atau **`Moto_Setup_XXXX`** (ESP8266).
    > **Catatan Keamanan:** Demi keamanan & hemat aki, WiFi Setup akan menutup otomatis jika tidak ada perangkat tersambung selama **10 menit**. Jika sudah tertutup, matikan lalu nyalakan ulang daya modul (atau lakukan Reset WiFi dari Remote RF bila sudah pernah dipakai).
-2. Di HP Anda, buka **Pengaturan WiFi** lalu sambungkan ke **`SmartKey_Setup_XXXX`**:
+2. Di HP Anda, buka **Pengaturan Wi-Fi** lalu sambungkan ke **`Bikora_Setup_XXXX`** / **`Moto_Setup_XXXX`**:
    - **Sandi bawaan:** `srmkey1234` *(atau gunakan **Serial Number** yang tertera pada stiker/kartu boks jika unit Anda memakai stiker Serial terkunci)*.
    - Jika HP memunculkan pesan *"WiFi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
 3. Buka aplikasi **Autora**, lalu masuk ke menu **Jaringan → Pasangkan Perangkat / Ganti HP**.
@@ -156,7 +156,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 1. Pastikan motor dalam **Mode Normal (UNLOCK)** dan **Kontak OFF**.
 2. Pada **Remote Fisik Tombol 4**, tekan **3x cepat (tanpa bunyi)** lalu langsung **tekan & tahan tombol ke-4 selama ±2,5 detik**.
-3. Modul berbunyi **4x pendek** — jaringan **`SmartKey_Setup_XXXX`** aktif kembali selama 10 menit.
+3. Modul berbunyi **4× pendek** — jaringan **`Bikora_Setup_XXXX`** / **`Moto_Setup_XXXX`** aktif kembali selama 10 menit.
 4. Ikuti ulang **Bagian 2 (Pemasangan Awal)** menggunakan HP/Hotspot baru Anda.
 
 ---
@@ -180,7 +180,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 | Kendala | Penyebab & Solusi |
 | :--- | :--- |
-| **WiFi `SmartKey_Setup_XXXX` tidak muncul** | Mode Setup AP menutup otomatis setelah 10 menit idle, atau unit sudah tersambung ke Hotspot lama. Lepas-pasang daya modul (untuk unit baru), atau lakukan **Reset WiFi lewat Tombol 4 RF** (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF). |
+| **Wi-Fi Setup AP tidak muncul** | Mode Setup AP menutup otomatis setelah 10 menit idle, atau unit sudah tersambung ke Hotspot lama. Lepas-pasang daya modul (untuk unit baru), atau lakukan **Reset Wi-Fi lewat Tombol 4 RF** (3× cepat + tahan ke-4 saat Mode Normal & Kontak OFF). |
 | **Motor tidak tersambung ke Hotspot HP** | 1) Pastikan pita Hotspot HP di **2.4 GHz**.<br>2) Pastikan Nama & Sandi Hotspot sama persis (besar/kecil huruf berpengaruh).<br>3) Ketuk **Cari Motor** di aplikasi. Jika sebelumnya masuk **Mode Hemat Daya**, bangunkan dulu dengan menahan **Tombol 2 RF ±2,4 dtk**. |
 | **3x klik starter stang bunyi 3x pendek & tidak menyala** | HP pemilik terlalu jauh (> 4 meter) atau Hotspot HP belum menyala. Dekatkan HP ke motor dan pastikan Hotspot aktif, lalu ulangi 3x klik cepat. |
 | **Alarm sensor getar terlalu sensitif** | Putar perlahan sekrup biru (trimpot) pada modul sensor getar **HW-072** berlawanan arah jarum jam hingga lampu LED `DO` padam saat motor diam. Anda juga bisa mematikan sensor getar sementara lewat tombol di aplikasi. |

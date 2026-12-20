@@ -20,11 +20,11 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.21"
+#define FIRMWARE_VERSION         "3.0.22"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
-const char*    SETUP_AP_PREFIX   = "SmartKey_Setup_";
+const char*    SETUP_AP_PREFIX   = "Bikora_Setup_";
 const char*    BLE_NAME_PREFIX   = "Bikora_";
 
 // BLE 5.0 Nordic-style UART GATT UUIDs (untuk aplikasi Bikora Android)
