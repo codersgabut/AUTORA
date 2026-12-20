@@ -57,7 +57,7 @@
                 android:paddingBottom="3dp"
                 android:text="@string/widget_default_ip"
                 android:textColor="@color/widget_info"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -97,7 +97,7 @@
                     android:maxLines="1"
                     android:text="@string/widget_mode_normal"
                     android:textColor="@color/widget_on_surface_variant"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -128,7 +128,7 @@
                     android:maxLines="1"
                     android:text="@string/widget_seat"
                     android:textColor="@color/widget_on_surface"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -159,7 +159,7 @@
                     android:maxLines="1"
                     android:text="@string/widget_ignition_off"
                     android:textColor="@color/widget_danger"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -190,7 +190,7 @@
                     android:maxLines="1"
                     android:text="@string/widget_ignition_on"
                     android:textColor="@color/widget_primary"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -220,7 +220,7 @@
                     android:maxLines="1"
                     android:text="@string/widget_starter"
                     android:textColor="@color/widget_on_primary"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

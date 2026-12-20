@@ -14,17 +14,17 @@ enum class HardwareTarget(
 ) {
     ESP8266_MOTOR(
         wireId = "esp8266_motor",
-        badgeLabel = "ESP8266 Motor",
+        badgeLabel = "Autora Motor",
         isCar = false
     ),
     ESP32C3_MOTOR(
         wireId = "esp32c3_motor",
-        badgeLabel = "ESP32-C3 Motor",
+        badgeLabel = "Bikora Pro Motor",
         isCar = false
     ),
     ESP32C3_CAR(
         wireId = "esp32c3_car",
-        badgeLabel = "ESP32-C3 Mobil",
+        badgeLabel = "Autora Pro Mobil",
         isCar = true
     ),
     UNKNOWN(
@@ -106,7 +106,7 @@ data class DeviceCapabilities(
                 target = HardwareTarget.ESP8266_MOTOR,
                 pcb = PcbProfile.MOTOR_ESP8266_X1,
                 firmwareVersion = firmwareVersion,
-                badgeLabel = "ESP8266 Motor",
+                badgeLabel = "Autora Motor",
                 hasBle = false,
                 hasWifiOnDemandWindow = false,
                 hasBatteryAdc = false,
@@ -125,7 +125,7 @@ data class DeviceCapabilities(
                 target = HardwareTarget.ESP32C3_MOTOR,
                 pcb = PcbProfile.MOTOR_ESP32C3_X1,
                 firmwareVersion = firmwareVersion,
-                badgeLabel = "ESP32-C3 Motor",
+                badgeLabel = "Bikora Pro Motor",
                 hasBle = true,
                 hasWifiOnDemandWindow = true,
                 hasBatteryAdc = true,
@@ -144,7 +144,7 @@ data class DeviceCapabilities(
                 target = HardwareTarget.ESP32C3_CAR,
                 pcb = PcbProfile.CAR_ESP32C3_X3,
                 firmwareVersion = firmwareVersion,
-                badgeLabel = "ESP32-C3 Mobil",
+                badgeLabel = "Autora Pro Mobil",
                 hasBle = true,
                 hasWifiOnDemandWindow = false,
                 hasBatteryAdc = true,

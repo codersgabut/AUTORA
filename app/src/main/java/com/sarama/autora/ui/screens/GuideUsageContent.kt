@@ -26,9 +26,9 @@ internal val usageGuideSteps = listOf(
         summary = "Hubungkan perangkat motor ke Hotspot HP dengan cepat tanpa kabel",
         icon = Icons.Filled.WifiTethering,
         points = listOf(
-            "Untuk perangkat baru atau ganti HP: sambungkan Wi-Fi HP ke \"Bikora_Setup_XXXX\" (ESP32-C3) atau \"Moto_Setup_XXXX\" (ESP8266) menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup demi keamanan jika tidak digunakan selama 10 menit.",
+            "Untuk perangkat baru atau ganti HP: sambungkan Wi-Fi HP ke \"Bikora_Setup_XXXX\" atau \"Moto_Setup_XXXX\" (sesuai nama jaringan yang muncul) menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup demi keamanan jika tidak digunakan selama 10 menit.",
             "Ketuk tombol Buka Pengaturan Wi-Fi di bawah (atau lewat menu Jaringan → Pasangkan Perangkat / Ganti HP), lalu ketuk Cek Perangkat agar Kode Perangkat otomatis terisi di layar.",
-            "Masukkan Nama & Sandi Hotspot HP lalu simpan. Untuk pemakaian harian, cukup aktifkan Hotspot HP (atau Bluetooth pada perangkat Autora) dan tunggu 3–5 detik hingga motor terhubung otomatis."
+            "Masukkan Nama & Sandi Hotspot HP lalu simpan. Untuk pemakaian harian, cukup aktifkan Hotspot HP (atau Bluetooth bagi varian yang mendukung) dan tunggu 3–5 detik hingga motor terhubung otomatis."
         )
     ),
     GuideStep(
@@ -67,7 +67,7 @@ internal val usageGuideSteps = listOf(
             "Otomatis Dekat (Auto-Start): saat Mode Normal dan HP terhubung, cukup mendekat agar kontak menyala lalu mesin distarter otomatis; saat menjauh mesin mati otomatis.",
             "Starter Fisik 3x Klik (Mode Aman): tekan tombol starter stang 3x cepat saat HP pemilik dekat untuk menyalakan kontak, lalu tekan 1x lagi untuk starter. Tekan 3x cepat lagi saat mesin hidup untuk mematikan mesin & mengunci Mode Aman.",
             "Mode Bengkel: aktifkan saat menitipkan motor di bengkel atau tempat cuci agar motor dapat dinyalakan dengan kunci fisik tanpa harus meninggalkan HP atau remote Anda.",
-            "Remote Fisik 4 Tombol: Tombol 1 = Kunci Mode Aman / 2x tekan cepat saat mesin hidup = Sirene Anti-Begal (10 dtk) / tahan 2–3 dtk = Hemat Daya; Tombol 2 = Buka Mode Normal / tahan 2–3 dtk = Bangunkan Koneksi HP; Tombol 3 = Cari Motor; Tombol 4 = Hidup/Mati Mesin (tahan 2–3 dtk) atau Ganti HP (3x cepat + tahan tombol ke-4).",
+            "Remote Fisik 4 Tombol:\n• Tombol 1: Kunci Mode Aman | 2× cepat saat mesin hidup = Sirene Anti-Begal (10 dtk) | tahan 2–3 dtk = Hemat Daya.\n• Tombol 2: Buka Mode Normal | tahan 2–3 dtk = Bangunkan Koneksi HP.\n• Tombol 3: Cari Motor.\n• Tombol 4: Hidup/Mati Mesin (tahan 2–3 dtk) | Ganti HP (3× cepat + tahan tombol ke-4).",
             "Pendaftaran 4 tombol remote fisik tersedia tanpa kabel di Setelan → Perangkat → Daftarkan 4 Tombol Remote."
         )
     ),
@@ -143,6 +143,7 @@ internal val carUsageGuideSteps = listOf(
         summary = "Atur ulang koneksi dari aplikasi, proteksi kabin aktif & hemat aki mobil",
         icon = Icons.Filled.BatterySaver,
         points = listOf(
+            "PIN Darurat Hybrid (Push Start): jika HP habis baterai saat Mode Aman, injak rem + tahan tombol Push Start 3 detik (1× bunyi panjang), lalu lepas rem dan ketuk 4 digit PIN Anda (angka 1–5).",
             "Ganti HP / Ganti Hotspot: saat mobil terhubung lewat Hotspot HP (Mode Normal & mesin mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi agar jaringan \"Car_Setup_XXXX\" aktif kembali.",
             "Mode Aman mengaktifkan alarm terhadap pembukaan pintu paksa, injakan rem, maupun getaran bodi saat mobil ditinggal parkir.",
             "Proteksi Alternator Otomatis memutus starter seketika begitu mesin terdeteksi menyala, serta melindungi dinamo starter dengan jeda pendinginan otomatis.",

@@ -1127,81 +1127,14 @@ fun SettingsHubScreen(
                         }
 
                         // Riwayat Keamanan (20 Kejadian Terakhir)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "RIWAYAT KEAMANAN",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        GroupedSettingsPanel {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val logs = settings.securityEventLog
-                                if (logs.isEmpty()) {
-                                    Text(
-                                        text = "Belum ada catatan kejadian keamanan.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    val timeFmt = remember {
-                                        java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.forLanguageTag("id-ID"))
-                                    }
-                                    logs.take(10).forEachIndexed { idx, entry ->
-                                        val sevColor = when (entry.severity) {
-                                            "ALERT" -> MaterialTheme.colorScheme.error
-                                            "WARN" -> warningTint
-                                            else -> securityTint
-                                        }
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = entry.vehicleLabel,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = sevColor
-                                                )
-                                                Text(
-                                                    text = timeFmt.format(java.util.Date(entry.timestampMs)),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Text(
-                                                text = entry.title,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                        if (idx < logs.take(10).lastIndex) {
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                                        }
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            requestProtectedAccess(ProtectedSettingsAction.CLEAR_SECURITY_LOG)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("btn_clear_security_log")
-                                    ) {
-                                        Text(
-                                            text = "Bersihkan Riwayat",
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
-                                }
+                        SecurityEventLogSection(
+                            logs = settings.securityEventLog,
+                            warningTint = warningTint,
+                            securityTint = securityTint,
+                            onRequestClearLog = {
+                                requestProtectedAccess(ProtectedSettingsAction.CLEAR_SECURITY_LOG)
                             }
-                        }
+                        )
                     }
                 }
 
@@ -1375,203 +1308,20 @@ fun SettingsHubScreen(
                                 }
                             }
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .minimumInteractiveComponentSize()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            themeModeExpanded = !themeModeExpanded
-                                        }
-                                        .padding(vertical = 4.dp)
-                                        .testTag("theme_mode_toggle"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    SettingsIconBadge(
-                                        icon = if (isDark) Icons.Filled.DarkMode else Icons.Filled.BrightnessHigh,
-                                        contentDescription = "Tema Tampilan",
-                                        tint = appearanceTint
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Tema Tampilan",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Saat ini: ${settings.themeMode.label}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = if (themeModeExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                        contentDescription = if (themeModeExpanded) "Tutup pilihan tema ${settings.themeMode.label}" else "Buka pilihan tema ${settings.themeMode.label}",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                AnimatedVisibility(visible = themeModeExpanded) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            text = settings.themeMode.description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        SingleChoiceSegmentedButtonRow(
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            AppThemeMode.entries.forEachIndexed { index, mode ->
-                                                SegmentedButton(
-                                                    shape = SegmentedButtonDefaults.itemShape(
-                                                        index = index,
-                                                        count = AppThemeMode.entries.size
-                                                    ),
-                                                    selected = settings.themeMode == mode,
-                                                    onClick = {
-                                                        HapticHelper.vibrateTick(context, strong = false)
-                                                        onSelectThemeMode(mode)
-                                                    },
-                                                    icon = {},
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("theme_mode_${mode.name.lowercase()}"),
-                                                    label = {
-                                                        Text(
-                                                            text = mode.label,
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            maxLines = 1,
-                                                            softWrap = false,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .minimumInteractiveComponentSize()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            navMenuPositionExpanded = !navMenuPositionExpanded
-                                        }
-                                        .padding(vertical = 4.dp)
-                                        .testTag("nav_pos_toggle"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    SettingsIconBadge(
-                                        icon = Icons.Filled.DashboardCustomize,
-                                        contentDescription = "Posisi Menu",
-                                        tint = appearanceTint
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Posisi Menu",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Saat ini: ${settings.navMenuPosition.label}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = if (navMenuPositionExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                        contentDescription = if (navMenuPositionExpanded) "Tutup pilihan posisi menu ${settings.navMenuPosition.label}" else "Buka pilihan posisi menu ${settings.navMenuPosition.label}",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                AnimatedVisibility(visible = navMenuPositionExpanded) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            text = settings.navMenuPosition.description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        SingleChoiceSegmentedButtonRow(
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            NavMenuPosition.entries.forEachIndexed { index, position ->
-                                                SegmentedButton(
-                                                    shape = SegmentedButtonDefaults.itemShape(
-                                                        index = index,
-                                                        count = NavMenuPosition.entries.size
-                                                    ),
-                                                    selected = settings.navMenuPosition == position,
-                                                    onClick = {
-                                                        HapticHelper.vibrateTick(context, strong = false)
-                                                        onSelectNavMenuPosition(position)
-                                                    },
-                                                    icon = {},
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("nav_pos_${position.name.lowercase()}"),
-                                                    label = {
-                                                        Text(
-                                                            text = position.label,
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            maxLines = 1,
-                                                            softWrap = false,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsSwitchRow(
-                                title = "Layar Tetap Menyala",
-                                subtitle = if (isCar) {
-                                    "Layar tidak redup saat ponsel terpasang di dasbor mobil"
-                                } else {
-                                    "Layar tidak redup saat ponsel terpasang di stang motor"
-                                },
-                                icon = Icons.Filled.BrightnessHigh,
-                                iconTint = appearanceTint,
-                                checked = settings.keepScreenOn,
-                                testTag = "switch_keep_screen_on",
-                                onCheckedChange = onToggleKeepScreenOn
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsSwitchRow(
-                                title = "Getaran Sentuhan",
-                                subtitle = if (isCar) {
-                                    "Getar ringan singkat saat tombol ditekan (bunyi penanda tetap dari mobil)"
-                                } else {
-                                    "Getar ringan singkat saat tombol ditekan (bunyi penanda tetap dari motor)"
-                                },
-                                icon = Icons.Filled.Vibration,
-                                iconTint = appearanceTint,
-                                checked = settings.hapticEnabled,
-                                testTag = "switch_haptic",
-                                onCheckedChange = onToggleHaptic
+                            SettingsAppearanceControlsSection(
+                                context = context,
+                                settings = settings,
+                                isCar = isCar,
+                                isDark = isDark,
+                                appearanceTint = appearanceTint,
+                                themeModeExpanded = themeModeExpanded,
+                                navMenuPositionExpanded = navMenuPositionExpanded,
+                                onToggleThemeModeExpanded = { themeModeExpanded = !themeModeExpanded },
+                                onToggleNavMenuPositionExpanded = { navMenuPositionExpanded = !navMenuPositionExpanded },
+                                onSelectThemeMode = onSelectThemeMode,
+                                onSelectNavMenuPosition = onSelectNavMenuPosition,
+                                onToggleKeepScreenOn = onToggleKeepScreenOn,
+                                onToggleHaptic = onToggleHaptic
                             )
                         }
                     }
@@ -1670,71 +1420,6 @@ fun SettingsHubScreen(
             },
             onDismiss = { showEmergencyPinDialog = false }
         )
-    }
-}
-
-@Composable
-private fun CompactLockMethodTile(
-    title: String,
-    status: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    active: Boolean,
-    accent: Color,
-    activeTint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val tileTint = if (active) activeTint else accent
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (active) activeTint.copy(alpha = 0.14f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-            .border(
-                width = 1.dp,
-                color = if (active) activeTint.copy(alpha = 0.55f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(14.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(tileTint.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = tileTint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = status,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (active) activeTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }
 

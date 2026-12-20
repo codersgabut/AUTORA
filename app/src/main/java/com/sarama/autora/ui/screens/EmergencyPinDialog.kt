@@ -220,9 +220,15 @@ internal fun EmergencyPinDialog(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = "1. Tahan tombol starter 4 dtk (1× beep panjang).\n" +
-                                "2. Ketuk angka digit 1–4, jeda ~1,5 dtk di tiap digit (1× beep tiap digit diterima).\n" +
-                                "3. Jika cocok (2× beep), motor terbuka untuk 1 perjalanan pulang. Salah 3× terkunci 5 menit.",
+                            text = if (isCar) {
+                                "1. Injak pedal rem, lalu tahan Push Start 3 dtk (1× beep panjang).\n" +
+                                    "2. Lepas rem, ketuk angka 1–5 sesuai tiap digit PIN (jeda ~1,4 dtk antar digit, 1× beep tiap digit diterima).\n" +
+                                    "3. Jika cocok (2× beep), mobil terbuka untuk 1 perjalanan. Salah 3× terkunci 60 detik."
+                            } else {
+                                "1. Tahan tombol starter 4 dtk (1× beep panjang).\n" +
+                                    "2. Ketuk angka 1–5 sesuai tiap digit PIN (jeda ~1,4 dtk antar digit, 1× beep tiap digit diterima).\n" +
+                                    "3. Jika cocok (2× beep), motor terbuka untuk 1 perjalanan. Salah 3× terkunci 5 menit."
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
