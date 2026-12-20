@@ -2,7 +2,7 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.7.2`**)
+- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.3`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.22`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.16`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.20`**)
@@ -16,7 +16,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 .
 ├── app/                                  # Aplikasi Android (Kotlin + Jetpack Compose + Room + DataStore + BLE 5.0)
 │   └── src/
-│       ├── main/java/com/sarama/autora/
+│       ├── main/java/id/sarama/autora/
 │       │   ├── data/                     # Room DB, DataStore terenkripsi, PBKDF2 LocalCryptoHelper, AuxChannelConfig
 │       │   ├── network/                  # BLE 5.0 GATT (MotorBleClient), WebSocket HMAC, HTTP/OTA MD5, mDNS/UDP/ARP
 │       │   ├── service/                  # FloatingControlService (Wi-Fi & BLE), MotorDiscoveryService, QuickTile, WarmUp
@@ -24,7 +24,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 │       │   ├── viewmodel/                # State management & modular action/connection/OTA/voice handlers
 │       │   ├── voice/                    # Mesin perintah suara offline bahasa Indonesia
 │       │   └── widget/                   # Widget layar utama
-│       └── test/java/com/sarama/autora/  # Unit test protokol, keamanan, OTA, voice, & tema multi-kendaraan
+│       └── test/java/id/sarama/autora/  # Unit test protokol, keamanan, OTA, voice, & tema multi-kendaraan
 ├── firmware/
 │   ├── Sarama_SmartKey_ESP32C3/          # Firmware Motor V4.0 ESP32-C3 SuperMini (BLE 5.0 + Wi-Fi + VBAT + Smart Crank)
 │   ├── Sarama_CarSmartKey_ESP32C3/       # Firmware Mobil V4.3 X3 ESP32-C3 (8-Relay 74HC595 + 2x Programmable AUX + VBAT)
@@ -40,9 +40,9 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.7.2`)
+## Fitur Utama (`v2.7.3`)
 
-### 1. Aplikasi Android (`Autora` — `com.sarama.autora`)
+### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
 - **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start, perintah suara, dan kontrol goyang (Shake).

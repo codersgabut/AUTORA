@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.sarama.autora.feature.car"
+  namespace = "id.sarama.autora.feature.car"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {

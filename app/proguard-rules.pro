@@ -4,19 +4,19 @@
 
 # Keep Room database, DAO, and entity constructors/fields required by generated SQLite code
 -keep class * extends androidx.room.RoomDatabase
--keep class com.sarama.autora.data.WifiMotorDatabase { *; }
--keep class com.sarama.autora.data.WifiMotorDao { *; }
--keep class com.sarama.autora.data.MotorEntity { *; }
+-keep class id.sarama.autora.data.WifiMotorDatabase { *; }
+-keep class id.sarama.autora.data.WifiMotorDao { *; }
+-keep class id.sarama.autora.data.MotorEntity { *; }
 
 # Keep Android entrypoints (Application, Activity, Services, Tile, Widget)
--keep class com.sarama.autora.WifiMotorApp { *; }
--keep class com.sarama.autora.MainActivity { *; }
--keep class com.sarama.autora.service.FloatingControlService { *; }
--keep class com.sarama.autora.service.MotorDiscoveryService { *; }
--keep class com.sarama.autora.service.WarmUpTimerService { *; }
--keep class com.sarama.autora.service.MotorQuickTileService { *; }
--keep class com.sarama.autora.widget.MotorWidgetProvider { *; }
--keep class com.sarama.autora.widget.MotorWidgetActionReceiver { *; }
+-keep class id.sarama.autora.WifiMotorApp { *; }
+-keep class id.sarama.autora.MainActivity { *; }
+-keep class id.sarama.autora.service.FloatingControlService { *; }
+-keep class id.sarama.autora.service.MotorDiscoveryService { *; }
+-keep class id.sarama.autora.service.WarmUpTimerService { *; }
+-keep class id.sarama.autora.service.MotorQuickTileService { *; }
+-keep class id.sarama.autora.widget.MotorWidgetProvider { *; }
+-keep class id.sarama.autora.widget.MotorWidgetActionReceiver { *; }
 
 -keep @androidx.annotation.Keep class * {
     <init>(...);

@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-  namespace = "com.sarama.autora"
+  namespace = "id.sarama.autora"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.sarama.autora"
+    applicationId = "id.sarama.autora"
     minSdk = 26
     targetSdk = 36
-    versionCode = 147
-    versionName = "2.7.2"
+    versionCode = 148
+    versionName = "2.7.3"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

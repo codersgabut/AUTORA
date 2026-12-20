@@ -45,7 +45,7 @@
     </queries>
 
     <application
-        android:name="com.sarama.autora.WifiMotorApp"
+        android:name="id.sarama.autora.WifiMotorApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -57,7 +57,7 @@
         android:theme="@style/Theme.WiFiMotor">
 
         <activity
-            android:name="com.sarama.autora.MainActivity"
+            android:name="id.sarama.autora.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.WiFiMotor">
@@ -68,7 +68,7 @@
         </activity>
 
         <service
-            android:name="com.sarama.autora.service.FloatingControlService"
+            android:name="id.sarama.autora.service.FloatingControlService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -78,7 +78,7 @@
         </service>
 
         <service
-            android:name="com.sarama.autora.service.MotorDiscoveryService"
+            android:name="id.sarama.autora.service.MotorDiscoveryService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -88,7 +88,7 @@
         </service>
 
         <service
-            android:name="com.sarama.autora.service.WarmUpTimerService"
+            android:name="id.sarama.autora.service.WarmUpTimerService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -98,7 +98,7 @@
         </service>
 
         <receiver
-            android:name="com.sarama.autora.widget.MotorWidgetProvider"
+            android:name="id.sarama.autora.widget.MotorWidgetProvider"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -109,11 +109,11 @@
         </receiver>
 
         <receiver
-            android:name="com.sarama.autora.widget.MotorWidgetActionReceiver"
+            android:name="id.sarama.autora.widget.MotorWidgetActionReceiver"
             android:exported="false" />
 
         <service
-            android:name="com.sarama.autora.service.MotorQuickTileService"
+            android:name="id.sarama.autora.service.MotorQuickTileService"
             android:exported="true"
             android:icon="@drawable/ic_motor_notif"
             android:label="@string/app_name"
