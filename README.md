@@ -2,7 +2,7 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.6.83`**)
+- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.6.84`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.22`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.16`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.20`**)
@@ -40,7 +40,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.6.83`)
+## Fitur Utama (`v2.6.84`)
 
 ### 1. Aplikasi Android (`Autora` — `com.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.

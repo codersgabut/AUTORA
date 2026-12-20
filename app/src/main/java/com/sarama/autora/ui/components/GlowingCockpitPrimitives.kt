@@ -356,10 +356,16 @@ internal fun CockpitHeroStageCard(
 
         // 2. Vehicle Hero Stage Box (naik mengisi ruang bekas strip terhubung, dengan status koneksi & telemetri di dalam kartu)
         val heroShape = RoundedCornerShape(18.dp)
-        val connColor = if (isOnline) palette.neonGreen else palette.neonRed
+        val isConnecting = !isOnline && (uiState.isQuickReconnecting || uiState.isAutoReconnecting || uiState.isWebSocketReconnecting)
+        val connVisualState = when {
+            isOnline -> ConnectionVisualState.CONNECTED
+            isConnecting -> ConnectionVisualState.CONNECTING
+            else -> ConnectionVisualState.DISCONNECTED
+        }
         val connLabel = when {
-            isOnline && uiState.isBleActive -> "WIFI & BT"
+            isOnline && uiState.isBleActive -> "WI-FI & BT"
             isOnline -> "TERHUBUNG"
+            isConnecting -> "MENGHUBUNGKAN…"
             else -> "TERPUTUS • SAMBUNG"
         }
         Box(
@@ -466,10 +472,26 @@ internal fun CockpitHeroStageCard(
                     uiState.lockModeAman -> "MODE AMAN AKTIF"
                     else -> "SISTEM SIAGA"
                 }
-                HeroGlowingBadge(text = safeText, accent = safeColor, isDark = palette.isDark)
+                val safeStyle = when {
+                    uiState.settings.valetModeEnabled -> HeroBadgeStyle.VALET_WARNING
+                    uiState.lockModeAman || (isCar && uiState.carDoorsLocked) -> HeroBadgeStyle.SECURITY_LOCKED
+                    else -> HeroBadgeStyle.STANDBY
+                }
+                HeroStatusBadge(
+                    text = safeText,
+                    accent = safeColor,
+                    style = safeStyle,
+                    isDark = palette.isDark
+                )
 
                 val engineText = if (isEngineRunning) "MESIN HIDUP" else "MESIN MATI • AMAN"
-                HeroGlowingBadge(text = engineText, accent = engineColor, isDark = palette.isDark)
+                val engineStyle = if (isEngineRunning) HeroBadgeStyle.ENGINE_RUNNING else HeroBadgeStyle.ENGINE_OFF
+                HeroStatusBadge(
+                    text = engineText,
+                    accent = engineColor,
+                    style = engineStyle,
+                    isDark = palette.isDark
+                )
             }
 
             // Bottom overlay: Connection status (clickable refresh) + live telemetry chips
@@ -482,43 +504,16 @@ internal fun CockpitHeroStageCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(pillSurface)
-                        .border(1.dp, connColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                        .clickable(onClick = onRefreshConnection)
-                        .padding(horizontal = 8.dp, vertical = 3.5.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(connColor)
-                        )
-                        Text(
-                            text = connLabel,
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = connColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Refresh koneksi",
-                            tint = connColor,
-                            modifier = Modifier.size(11.dp)
-                        )
-                    }
-                }
+                ConnectionStatusRadarPill(
+                    state = connVisualState,
+                    label = connLabel,
+                    connectedColor = palette.neonGreen,
+                    connectingColor = palette.neonCyan,
+                    disconnectedColor = palette.neonRed,
+                    surfaceColor = pillSurface,
+                    onClick = onRefreshConnection,
+                    modifier = Modifier.padding(end = 6.dp)
+                )
 
                 Row(
                     modifier = Modifier
@@ -719,32 +714,6 @@ internal fun CockpitHeroStageCard(
                     )
             )
         }
-    }
-}
-
-@Composable
-private fun HeroGlowingBadge(
-    text: String,
-    accent: Color,
-    isDark: Boolean
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(
-                if (isDark) Color(0xCC09121B) else Color(0xE6FFFFFF)
-            )
-            .border(1.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = text,
-            fontFamily = ChakraPetchFamily,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            color = accent,
-            maxLines = 1
-        )
     }
 }
 
