@@ -61,7 +61,7 @@ R36,80.5000mm,-27.6000mm,Bottom,0.0
 R37,19.5000mm,-50.0000mm,Bottom,0.0
 R38,80.5000mm,-33.0000mm,Bottom,0.0
 SW1,80.5000mm,-46.5000mm,Bottom,0.0
-U2,26.0000mm,-9.0000mm,Bottom,0.0
+U2,26.0000mm,-9.0000mm,Bottom,270.0
 U3A,54.0000mm,-42.3000mm,Bottom,0.0
 U3B,35.5000mm,-42.3000mm,Bottom,0.0
 U4,44.5000mm,-64.0000mm,Bottom,270.0

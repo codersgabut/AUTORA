@@ -26,17 +26,17 @@ SS34,D7,D_SMA,C8678,1,JLCPCB SMT (Bottom),SS34,
 HIJAU PWR,D3,LED_0805_2012Metric,C2297,1,JLCPCB SMT (Bottom),HIJAU PWR,
 74HC595D,U3A,SOIC-16_3.9x9.9mm_P1.27mm,C5947,1,JLCPCB SMT (Bottom),"74HC595D (SOIC-16, 8-Bit Shift Register)",
 ULN2803A,U3B,SOIC-18W_7.5x11.6mm_P1.27mm,C110443,1,JLCPCB SMT (Bottom),"ULN2803AG (SOIC-18W, 8-Ch 500mA Darlington Relay Driver)",
-33k,"R31, R36",R_0805_2012Metric,C17633,2,JLCPCB SMT (Bottom),33k,Resistor delay /OE 74HC595 (33k x 22uF -> ~480ms tahan output Hi-Z saat ESP32 boot)
+47k,R31,R_0805_2012Metric,C17713,1,JLCPCB SMT (Bottom),47k,Resistor delay /OE 74HC595 (47k x 22uF kompensasi derating DC bias C14 X5R -> tahan Hi-Z ~500-650ms saat ESP32 boot)
 1N4148W,"D17, D15, D16",D_SOD-123,C81598,3,JLCPCB SMT (Bottom),"1N4148W (SOD-123, JLCPCB Basic)",Dioda fast-discharge C14 saat +3V3 turun/brownout agar delay /OE selalu reset penuh
 SN74LVC1G14DBVR,U9,SOT-23-5,C7835,1,JLCPCB SMT (Bottom),TI SN74LVC1G14DBVR (Single Schmitt-Trigger Inverter SOT-23-5),Inverter Schmitt-trigger pembentuk pulsa /OE 74HC595 tajam (<5ns) 0-glitch saat boot
 AO3422,Q1,SOT-23,C37130,1,JLCPCB SMT (Bottom),AOS AO3422 (SOT-23 N-MOSFET 55V 2.1A Logic-Level),Driver Gembok 2 IMMO_CUT (-) Relay Eksternal NO Fuel Pump/ECU (rating 55V aman load-dump)
 500mA 30V 1206,PTC1,Fuse_1206_3216Metric,C883126,1,JLCPCB SMT (Bottom),BHFUSE BSMD1206-050-30V (PTC 500mA Hold 30V 1206),Proteksi arus lebih / korslet +12V pada jalur IMMO_CUT (500mA hold aman untuk koil relay otomotif 150-200mA)
 M7,"D11, D13, D8, D5",D_SMA,C95872,4,JLCPCB SMT (Bottom),M7,Flyback diode proteksi koil Relay Eksternal NO IMMO_CUT
 PC817SC,"U8, U4, U5, U7",SMDIP-4_W9.53mm,C20612450,4,JLCPCB SMT (Bottom),Sharp/Everlight PC817SC (SMDIP-4 W9.53mm Optocoupler),"Isolasi Optocoupler Input Mobil (U4 REM, U5 PINTU, U7 HBK, U8 IGN_SENSE)"
-2k2,"R37, R16, R14",R_0805_2012Metric,C17520,3,JLCPCB SMT (Bottom),2k2,Resistor pembatas arus LED optocoupler IGN_SENSE (~4.6mA @12V)
+2k2,"R37, R16, R28, R14",R_0805_2012Metric,C17520,4,JLCPCB SMT (Bottom),2k2,Resistor pembatas arus LED optocoupler IGN_SENSE (~4.6mA @12V)
 220k,R35,R_0805_2012Metric,C17556,1,JLCPCB SMT (Bottom),220k,"Pembagi tegangan atas VBAT (220k, hemat daya 0.05mA, tanpa clipping ADC hingga 18V)"
+33k,R36,R_0805_2012Metric,C17633,1,JLCPCB SMT (Bottom),33k,"Pembagi tegangan bawah VBAT (33k -> 15.0V = 1.96V ADC, 16.0V = 2.09V ADC)"
 BAT54S,D14,SOT-23,C7420333,1,JLCPCB SMT (Bottom),BAT54S (Dual Series Schottky 30V 200mA SOT-23),Klem proteksi overvoltage/ESD pin ADC GPIO0 (<=3.55V saat load-dump 29.2V)
 1k,"R18, R27, R30, R5, R2",R_0805_2012Metric,C17513,5,JLCPCB SMT (Bottom),1k,
 3k3,"R25, R15",R_0805_2012Metric,C294703,2,JLCPCB SMT (Bottom),3.3k 1% 0805 (UNI-ROYAL),
-4k7,R28,R_0805_2012Metric,C17673,1,JLCPCB SMT (Bottom),4k7,"Resistor hemat daya HBK (~0.8mA @5V, margin saturasi stabil saat panas)"
 1nF,C10,C_0805_2012Metric,C46653,1,JLCPCB SMT (Bottom),"Samsung CL21B102KBCNNNC (1nF 50V X7R 0805, JLCPCB Basic)",

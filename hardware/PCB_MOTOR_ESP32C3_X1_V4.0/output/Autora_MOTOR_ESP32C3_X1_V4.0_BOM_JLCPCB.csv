@@ -1,15 +1,15 @@
 Comment,Designator,Footprint,LCSC Part #,Qty,Assembly,MPN / Spesifikasi,Keterangan
-CMA51H-S-DC12V-C,"K4, K3, K2, K1, K5, K6",RELAY-TH_CMA51H-S-DCXX-C,C125689,6,Manual (Top THT/Modul),HKE CMA51H-S-DC12V-C (12V SPDT 15A),"Relay 12V SPDT 15A (KONTAK, STARTER, REM, STANDAR, JOK, BEEP)"
+CMA51H-S-DC12V-C,"K4, K3, K2, K1, K5, K6",RELAY-TH_CMA51H-S-DCXX-C,C125689,6,Manual (Top THT/Modul),HKE CMA51H-S-DC12V-C (12V SPDT 15A),"Relay 12V SPDT 15A (KONTAK, STARTER, REM, STANDAR, SEIN, BEEP)"
 ESP32-C3 SuperMini,U1,ESP32C3_SuperMini_2x8,,1,Manual (Top THT/Modul),ESP32-C3 SuperMini + 2x Female Header 1x8 2.54mm,"MCU BLE 5.0 + Wi-Fi; 6 relay di GPIO non-strapping (5,6,7,20,21), ADC aki di GPIO1"
 330uF/35V,C1,CP_Radial_D8.0mm_P3.50mm,C3022296,1,Manual (Top THT/Modul),330uF 35V 105C Low-ESR Radial 8x11.5mm,Elko bulk +12V (tinggi <=12mm < relay 15mm; anti brownout saat starter)
 SW-420,SW2,SW420_Horizontal_D5.0mm_L12mm,,1,Manual (Top THT/Modul),"Kapsul Sensor Getar SW-420 Berbaring/Horizontal (NC, D4.6x12mm)",Sensor getar on-board dipasang berbaring/horizontal (tinggi ~5mm)
 RF433 (RX500 Direct-Plug),JP1,PinHeader_1x04_P2.54mm_Vertical,C2337,1,Manual (Top THT/Modul),"Pin Header 1x4 2.54mm (Direct Plug-In RX500: 1=GND, 2=DO, 3=DO, 4=+5V)","Slot tancap langsung tanpa kabel modul RF 433 MHz RX500 (23.5x9mm berdiri, tinggi 9mm)"
-MERAH (B+12V),J_BAT,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (MERAH - +12V Aki via Sekring Luar 15A),"Kabel MERAH: +12V Aki via sekring luar 15A -> suplai PCB, ADC aki, & C KONTAK/JOK/BEEP"
+MERAH (B+12V),J_BAT,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (MERAH - +12V Aki via Sekring Luar 15A),"Kabel MERAH: +12V Aki via sekring luar 15A -> suplai PCB, ADC aki, & C KONTAK/SEIN/BEEP"
 PUTIH (ECU),J_KON,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (PUTIH - Output Kontak ke ECU/Body),Kabel PUTIH: ke kabel output kontak arah ECU/kelistrikan body motor
 HIJAU (STD1),J_STD1,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (HIJAU 1 - Paralel Switch Standar),Kabel HIJAU 1: paralel switch standar samping
 BIRU (REM1),J_REM1,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (BIRU 1 - Paralel Switch Rem),Kabel BIRU 1: paralel switch rem motor matic
 ORANGE (STR1),J_STRT1,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (ORANGE 1 - ke Body/Bendik Starter),Kabel ORANGE 1: ke kabel starter arah body/bendik
-UNGU (+JOK),J_JOK,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (UNGU - ke + Selenoid Pembuka Jok),Kabel UNGU: ke kutub (+) selenoid pembuka jok (opsional)
+COKLAT (SEIN),J_SEIN,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (COKLAT - Output +12V SEIN/HAZARD via 2 dioda ke sein kiri/kanan),Kabel COKLAT: output +12V lampu sein/hazard independen (bagi 2 pakai dioda 1N5408/6A10)
 TOSKA (+SIR),J_BEEP,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (TOSKA - ke + Sirine SFM-27 12V),Kabel TOSKA: ke kutub (+) Sirine SFM-27 12V
 KUNING (BTN1),J_BTN1,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (KUNING 1 - Tombol Starter Stang),Kabel KUNING 1 (STR_BTN): ke tombol starter fisik stang
 HITAM (GND),J_GND,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (HITAM - Massa / Negatif Aki),Kabel HITAM: ke kutub negatif (-) aki langsung
@@ -17,8 +17,6 @@ PINK (IGN),J_IGN,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (
 HIJAU (STD2),J_STD2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (HIJAU 2 - Paralel Switch Standar),Kabel HIJAU 2: paralel switch standar samping
 BIRU (REM2),J_REM2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (BIRU 2 - Paralel Switch Rem),Kabel BIRU 2: paralel switch rem motor matic
 ORANGE (STR2),J_STRT2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (ORANGE 2 - ke Body/Bendik Starter),Kabel ORANGE 2: ke kabel starter arah body/bendik
-HITAM (-SIR),J_BEEP_GND,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (HITAM - ke - Sirine SFM-27 12V),Kabel HITAM (-SIR): kutub negatif (-) Sirine SFM-27
-KUNING (BTN2),J_BTN2,WirePad_1x01_D1.6mm,,1,Manual (Top THT/Modul),Pad kabel 1.6mm (KUNING 2 - GND Tombol Starter Stang),Kabel KUNING 2 (GND): ke sisi lain tombol starter fisik stang
 2A 2410,F1,Fuse_2410_6125Metric,C5220732,1,JLCPCB SMT (Bottom),JKSEMI 2410 T2A/250V (SMD 2410 / 6125),Sekring SMD 2410 2A khusus jalur logika/koil
 SS310,"D2, D9",D_SMA,C7420364,2,JLCPCB SMT (Bottom),SS310 (Schottky 3A 100V SMA),Anti aki terbalik 100V (tahan spike negatif otomotif sebelum TVS D1)
 SMBJ18A,D1,D_SMB,C2443378,1,JLCPCB SMT (Bottom),Taiwan Semiconductor SMBJ18A (TVS Otomotif 600W 18VWM SMB),TVS 18V 600W tepat setelah D2 SS310 untuk menjepit lonjakan otomotif sebelum U2

@@ -41,7 +41,7 @@
 | Ref | Komponen | Qty | Keterangan |
 | :--- | :--- | :---: | :--- |
 | `U1` | **`ESP32-C3 SuperMini`** + 2× Female Header 1×8 (`2,54 mm`) | 1 | Jarak antar baris pin `15,24 mm` (6×2,54 mm), USB-C menghadap bawah |
-| `K1`–`K6` | Relay Otomotif **HKE `CMA51H-S-DC12V-C`** (12V SPDT 15A) | **6** | LCSC `C125689` (`KONTAK`, `STARTER`, `REM`, `STANDAR`, `JOK`, `BEEP`) |
+| `K1`–`K6` | Relay Otomotif **HKE `CMA51H-S-DC12V-C`** (12V SPDT 15A) | **6** | LCSC `C125689` (`KONTAK`, `STARTER`, `REM`, `STANDAR`, `SEIN`, `BEEP`) |
 | `C1` | Elko Radial `330 µF / 35V` Low-ESR (`Ø8 × 11,5 mm`) | 1 | Tinggi ≤12 mm < relay `13,9 mm` (anti brownout saat starter) |
 | `SW2` | Kapsul Sensor Getar **`SW-420`** (`Ø4,6 × 12 mm`, NC) | 1 | Dipasang **berbaring/horizontal** di PCB (tinggi ~5 mm) |
 | `JP1` | Pin Header 1×4 `2,54 mm` + Receiver RF 433 MHz **`RX500`** | 1 | Direct plug-in tanpa kabel (`1=GND, 2=DO, 3=DO, 4=+5V`) |

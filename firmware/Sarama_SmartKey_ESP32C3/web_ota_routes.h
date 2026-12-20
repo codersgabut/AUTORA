@@ -19,6 +19,7 @@ void sendStatusResponse() {
   server.sendHeader(F("Connection"), F("close"));
   server.send(200, F("text/html"), html);
   updateBeepTimer(millis());
+  updateSeinTimer(millis());
 }
 
 void handleHandshake() {
@@ -61,7 +62,9 @@ void handleKontakOff()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMo
 void handleLangsungHidup()  { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionLangsungHidup();  sendStatusResponse(); }
 void handleModeAman()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionModeAman();       sendStatusResponse(); }
 void handleModeNormal()     { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionModeNormal();     sendStatusResponse(); }
-void handleBukaJok()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionBukaJok();        sendStatusResponse(); }
+void handleSeinOn()         { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionSeinOn();         sendStatusResponse(); }
+void handleSeinOff()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionSeinOff();        sendStatusResponse(); }
+void handleHazardToggle()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionHazardToggle();   sendStatusResponse(); }
 void handleStarterPress()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterPress();   sendStatusResponse(); }
 void handleStarterRelease() { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterRelease(); sendStatusResponse(); }
 void handleAutoStartOn()    { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionAutoStartOn();    sendStatusResponse(); }
@@ -238,7 +241,7 @@ void handleOtaUploadChunk() {
       otaErrorMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
-    if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+    if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
       otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
@@ -629,7 +632,7 @@ void handleSetupResetWifi() {
     server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
-  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     server.sendHeader(F("Connection"), F("close"));
     server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
@@ -791,7 +794,9 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
   }
   else if (subCmd.equalsIgnoreCase("keamanan/aman"))                             { handleModeAman(); return true; }
   else if (subCmd.equalsIgnoreCase("keamanan/normal"))                           { handleModeNormal(); return true; }
-  else if (subCmd.equalsIgnoreCase("jok/buka"))                                  { handleBukaJok(); return true; }
+  else if (subCmd.equalsIgnoreCase("lampu/sein/on"))                             { handleSeinOn(); return true; }
+  else if (subCmd.equalsIgnoreCase("lampu/sein/off"))                            { handleSeinOff(); return true; }
+  else if (subCmd.equalsIgnoreCase("lampu/hazard"))                              { handleHazardToggle(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/proximity/on"))                        { handleAutoStartOn(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/proximity/off"))                       { handleAutoStartOff(); return true; }
   else if (subCmd.equalsIgnoreCase("fitur/proximity/jauh"))                      { handleJarakPlus(); return true; }
@@ -905,7 +910,9 @@ void setupWebRoutes() {
   registerRoute("mesin/stop",             handleKontakOff);
   registerRoute("keamanan/aman",          handleModeAman);
   registerRoute("keamanan/normal",        handleModeNormal);
-  registerRoute("jok/buka",               handleBukaJok);
+  registerRoute("lampu/sein/on",          handleSeinOn);
+  registerRoute("lampu/sein/off",         handleSeinOff);
+  registerRoute("lampu/hazard",           handleHazardToggle);
   registerRoute("fitur/proximity/on",     handleAutoStartOn);
   registerRoute("fitur/proximity/off",    handleAutoStartOff);
   registerRoute("fitur/proximity/jauh",   handleJarakPlus);

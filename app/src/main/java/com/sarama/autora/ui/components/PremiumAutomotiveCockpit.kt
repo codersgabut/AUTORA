@@ -147,7 +147,8 @@ fun PremiumAutomotiveCockpit(
                             warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
                             valetModeOn = uiState.settings.valetModeEnabled,
                             remoteRfOn = uiState.remoteFisikOn,
-                            isStarterPressed = uiState.isStarterPressed
+                            isStarterPressed = uiState.isStarterPressed,
+                            hazardOn = uiState.carHazardOn
                         ),
                         palette = com.sarama.autora.feature.motor.MotorCockpitPalette(
                             isDark = palette.isDark,
@@ -175,7 +176,8 @@ fun PremiumAutomotiveCockpit(
                             onToggleValetMode = onToggleValetMode,
                             onToggleRemoteRf = onToggleRemoteFisik,
                             onStarterPressDown = onStarterPressDown,
-                            onStarterRelease = onStarterRelease
+                            onStarterRelease = onStarterRelease,
+                            onToggleHazard = { onExecuteAction(MotorAction.CAR_HAZARD_TOGGLE) }
                         )
                     )
                 } else {

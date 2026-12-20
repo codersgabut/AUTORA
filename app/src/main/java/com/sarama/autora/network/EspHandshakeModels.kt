@@ -130,7 +130,8 @@ data class EspModuleCapabilities(
     val silence: Boolean = true,
     val physicalRemote: Boolean = true,
     val ble: Boolean = false,
-    val batteryAdc: Boolean = false
+    val batteryAdc: Boolean = false,
+    val hazard: Boolean = false
 )
 
 @Immutable
@@ -185,6 +186,9 @@ data class EspHandshakeConfig(
 
     val supportsBatteryAdc: Boolean
         get() = capabilities.batteryAdc
+
+    val supportsHazard: Boolean
+        get() = capabilities.hazard || hasCommandToken("hazard", "sein")
 }
 
 /**

@@ -43,8 +43,8 @@ void setup() {
   // Amankan seluruh pin output sebelum delay (semua 5 relay ESP32-C3 Active-HIGH & bebas strapping pin)
   digitalWrite(PIN_RELAY_BEEP, PIN_BEEP_ACTIVE_LOW ? HIGH : LOW);
   pinMode(PIN_RELAY_BEEP, OUTPUT);
-  digitalWrite(PIN_RELAY_JOK, LOW);
-  pinMode(PIN_RELAY_JOK, OUTPUT);
+  digitalWrite(PIN_RELAY_SEIN, LOW);
+  pinMode(PIN_RELAY_SEIN, OUTPUT);
   digitalWrite(PIN_RELAY_KONTAK, LOW);
   pinMode(PIN_RELAY_KONTAK, OUTPUT);
   digitalWrite(PIN_RELAY_STARTER, LOW);
@@ -94,6 +94,7 @@ void setup() {
       alarmLastBlinkMs = millis();
       alarmHornPulse = true;
       setRelay(PIN_RELAY_BEEP, true);
+      setRelay(PIN_RELAY_SEIN, true);
     }
   }
 
@@ -149,6 +150,7 @@ void loop() {
 
   if (otaRebootPending) {
     updateBeepTimer(now);
+    updateSeinTimer(now);
     if ((long)(now - otaRebootAtMs) >= 0) {
       allRelaysOffSafe();
       delay(40);
@@ -212,7 +214,6 @@ void loop() {
     // Peringatan suhu modul tinggi (warning saja — tidak memutus mesin atau menghalangi starter)
     if (cachedTempC >= MODULE_TEMP_WARN_C && !moduleTempHighActive) {
       moduleTempHighActive = true;
-      setMotorLastAlarmReason("temp_high");
       SARAMA_LOG(F("[TEMP] Peringatan suhu modul tinggi: "));
       SARAMA_LOG(cachedTempC, 1);
       SARAMA_LOGLN(F(" C"));
@@ -239,8 +240,8 @@ void loop() {
           broadcastWsStatus();
         }
       } else if (!starterOn && dsPhase == DS_IDLE && engineRunningDetectedByVolt &&
-                 cachedBatteryVolts > 5.0f && cachedBatteryVolts <= (BATTERY_ENGINE_RUNNING_V - 0.50f)) {
-        if (++engineStallLowVoltTicks >= 2) {
+                 cachedBatteryVolts > 5.0f && cachedBatteryVolts <= BATTERY_ENGINE_STALL_V) {
+        if (++engineStallLowVoltTicks >= 3) {
           engineStallLowVoltTicks = 0;
           engineRunningDetectedByVolt = false;
           broadcastWsStatus();

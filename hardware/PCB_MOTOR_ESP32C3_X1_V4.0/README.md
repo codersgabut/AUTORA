@@ -6,7 +6,7 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 
 ## Keunggulan Utama `AUTORA PRO V1.0` dibanding `V3.1-X1` (WeMos)
 1. **Full 6-Relay Mekanis 15A (Tanpa MOSFET):**
-   - Seluruh 6 kanal output (`K1 KONTAK`, `K2 STARTER`, `K3 REM`, `K4 STANDAR`, `K5 JOK`, `K6 BEEP`) memakai relay mekanis `HKE CMA51H-S-DC12V-C` (15A) → **tahan korsleting beban eksternal** (tidak jebol saat kabel selenoid/sirine/klakson korslet ke bodi, cukup putus sekring luar 15A!).
+   - Seluruh 6 kanal output (`K1 KONTAK`, `K2 STARTER`, `K3 REM`, `K4 STANDAR`, `K5 SEIN/HAZARD`, `K6 BEEP`) memakai relay mekanis `HKE CMA51H-S-DC12V-C` (15A) → **tahan korsleting beban eksternal** (tidak jebol saat kabel sein/sirine/klakson korslet ke bodi, cukup putus sekring luar 15A!).
    - Siap dikembangkan untuk **Multi-Modul (Motor & Mobil)** karena seluruh kanal sudah terisolasi penuh secara mekanis.
 2. **BLE 5.0 + Wi-Fi:** Kontrol keyless harian lewat Bluetooth 5.0 (HP tidak perlu menyalakan Hotspot!), sangat irit aki (~3–10 mA di 12V), sementara Wi-Fi tetap tersedia untuk update OTA & fallback.
 3. **Ringkas & 1-Side Bottom SMT (Hanya 43 Part Bottom PCBA!):**
@@ -26,7 +26,7 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 | **`GPIO5`** | **`K1 KONTAK`** | `ULN2003ADR` IN2/OUT2 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`) |
 | **`GPIO6`** | **`K2 STARTER` + `K3 REM`** | `ULN2003ADR` IN1+IN6/OUT1+OUT6 | Active-HIGH (2× Relay HKE 15A, Dry Contact) |
 | **`GPIO7`** | **`K4 STANDAR`** | `ULN2003ADR` IN5/OUT5 | Active-HIGH (Relay HKE 15A, Dry Contact) |
-| **`GPIO20`** | **`K5 JOK`** | `ULN2003ADR` IN4/OUT4 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`) |
+| **`GPIO20`** | **`K5 SEIN/HAZARD`** | `ULN2003ADR` IN4/OUT4 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`, `NO = COKLAT` via 2 dioda ke sein kiri/kanan) |
 | **`GPIO21`** | **`K6 BEEP`** | `ULN2003ADR` IN3/OUT3 | Active-HIGH (Relay HKE 15A, `COM = B_PLUS`) |
 | **`GPIO0`** *(ADC1_CH0)* | **Tombol Starter Stang** | `D5` `M7` + `R19` `470Ω` + `R4` `10k` pull-up `+3V3` + `C6` `100nF` | 12-bit: Diam >3200, Ditekan <1400 |
 | **`GPIO1`** *(ADC1_CH1)* | **Sensor Voltase Aki 12V** | `R17` `220k` / `R18` `33k` + `C12` `100nF` + `D10` `BAT54S` | 12-bit calibrated (`battV` + kiprok `>14.8V`) |
@@ -41,10 +41,12 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 1. Upload [`output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip`](output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **70 × 45 mm**; jalur daya `B_PLUS`/`KONTAK_NO` digandakan paralel **Top+Bottom `2× 1,4 mm`** + stitching via `0,8/0,4 mm` dengan **solder mask tetap tertutup rapih**).
 2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Autora_MOTOR_ESP32C3_X1_V4.0_BOM_PCBA_SMT.csv`](output/Autora_MOTOR_ESP32C3_X1_V4.0_BOM_PCBA_SMT.csv) dan [`output/Autora_MOTOR_ESP32C3_X1_V4.0_CPL_PCBA_SMT.csv`](output/Autora_MOTOR_ESP32C3_X1_V4.0_CPL_PCBA_SMT.csv) (**43 komponen SMD (`0805` + `C2 1206` + `D10 BAT54S` + `R19 470Ω` + `R20 33kΩ`)** — 0 MOSFET!). *Selalu cek orientasi pin-1 IC/dioda di JLCPCB 3D PCBA preview sebelum checkout.*
 3. Solder manual di sisi Top:
-   - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 JOK`, `K6 BEEP`).
+   - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 SEIN`, `K6 BEEP`).
    - **2×8 Female Header 2.54 mm** (untuk `ESP32-C3 SuperMini` di tengah-bawah, USB-C menghadap ke bawah; area antena keramik 2,4 GHz di sisi atas modul bebas copper pour).
    - **Elko `C1` (`330 µF/35 V`)**, **Kapsul `SW-420` (`SW2`, dipasang berbaring/horizontal)**, dan **tancap langsung modul RF 433 MHz `RX500`** ke slot `JP1` di sisi kiri (**tanpa kabel**, posisi berdiri sesuai kotak silkscreen `RX500`, pin atas→bawah: `- GND, DO, DO, +5V`).
-4. **15 pad kabel sisi kanan** (sejajar lurus dengan relaynya, label silkscreen lengkap): `B+`, `GND`, `KON`, `IGN`, `STD1/2`, `STR1/2`, `REM1/2`, `JOK`, `+SIR`, `-SIR`, `BTN1/2` (100% kompatibel dengan firmware motor yang ada tanpa ubah 1 baris kode pun).
+4. **13 pad kabel sisi kanan** (sejajar lurus dengan relaynya, **0 pad GND ganda**, label silkscreen lengkap): `B+`, `GND`, `KON`, `IGN`, `STD1/2`, `STR1/2`, `REM1/2`, `SEIN`, `+SIR`, `BTN1`.
+   - **`SEIN` (`COKLAT`, output `+12V`):** bagi 2 memakai **2 dioda (`1N5408` / `6A10`)** menuju sein kiri (`+`) dan sein kanan (`+`) agar sein normal tidak ikut menyala keduanya.
+   - **Tanpa pad GND ganda (`-SIR` & `BTN2` dihapus):** kutub negatif (`-`) sirine dan sisi massa tombol starter stang langsung terhubung ke jalur `GND` / massa rangka motor.
 5. Flash firmware `firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino` (Board: `ESP32C3 Dev Module`, USB CDC On Boot: `Enabled`).
    - *Catatan produksi `GPIO21` (`K6 BEEP`)*: karena `GPIO21` adalah pin hardware `U0TXD` ROM bootloader, uji power-on/reset pada unit fisik; jika terdengar klik singkat pada sirine saat reboot, nonaktifkan pesan boot ROM via eFuse (`UART_PRINT_CONTROL`) saat flashing produksi.
    - *Catatan regenerasi KiCad*: setiap perubahan pada `tools/design.py` & `tools/gen_pcb.py` perlu diregenerasi dengan KiCad 7 + Freerouting (`gen_schematic.py` → `gen_pcb.py` → Freerouting `.dsn`/`.ses` → `gen_pcb.py --finish` → `export_outputs.py`) untuk memperbarui `.kicad_sch`, `.kicad_pcb`, Gerber, dan CPL.

@@ -54,7 +54,7 @@ inline void setCarLastAlarmReason(const char* reason) {
   lastAlarmReason[sizeof(lastAlarmReason) - 1] = '\0';
 }
 
-void triggerAlarmPintu(unsigned long now, bool fromVibration) {
+void triggerAlarmPintu(unsigned long now, bool fromVibration, const char* explicitReason = nullptr) {
   disarmCarBuzCutoff();
   sirineManualAktif   = false;
   buzSisaBip          = 0;
@@ -65,15 +65,13 @@ void triggerAlarmPintu(unsigned long now, bool fromVibration) {
   seinSedangNyala     = true;
   seinTimer           = now;
   if (fromVibration) {
-    setCarLastAlarmReason("vibration");
+    setCarLastAlarmReason(explicitReason != nullptr ? explicitReason : "vibration");
     if (alarmVibCycleCount < 255) {
       alarmVibCycleCount++;
       vibLastFullAlarmMs = now;
     }
-  } else if (strcmp(lastAlarmReason, "tamper_ig1") != 0 &&
-             strcmp(lastAlarmReason, "anti_hijack") != 0 &&
-             strcmp(lastAlarmReason, "anti_begal") != 0) {
-    setCarLastAlarmReason("door");
+  } else {
+    setCarLastAlarmReason(explicitReason != nullptr ? explicitReason : "door");
   }
   vibWarnAwayAtMs = 0;
   setRelayPin(PIN_BUZZER, true);
@@ -302,9 +300,15 @@ void setModeAman(bool aktif) {
     remoteStartEndAtMs   = 0;
     vibWarnAwayAtMs      = 0;
     emergencyPinTripActive = false;
+    emergPinRearmAfterExit = false;
+    emergPinRearmDoorSeen  = false;
+    emergPinRearmSinceMs   = 0;
   } else {
     ignTamperActive        = false;
     vibWarnAwayAtMs        = 0;
+    emergPinRearmAfterExit = false;
+    emergPinRearmDoorSeen  = false;
+    emergPinRearmSinceMs   = 0;
     emergPinEntryActive    = false;
     emergPinWaitEnterRelease = false;
     emergPinDigitIdx       = 0;
@@ -536,8 +540,11 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
 
   if (wasKontakOn) {
     // Kontak/ECU sudah menyala sebelumnya -> langsung crank tanpa menunggu ulang jeda ECU
-    setRelayPin(PIN_STARTER, true);
+    crankBaselineVolts = readBatteryVoltageV();
     lastCrankMinVolts = 0.0f;
+    smartCrankRiseTicks = 0;
+    smartCrankRiseSinceMs = 0;
+    setRelayPin(PIN_STARTER, true);
     startState = START_CRANKING;
   } else {
     startState = START_WAIT_ECU;
@@ -553,10 +560,20 @@ void aksiLepasStarter() {
   setRelayPin(PIN_STARTER, false);
   if (startState == START_CRANKING) {
     float liveV = readBatteryVoltageV();
-    if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+    bool baselineValid = (crankBaselineVolts >= 9.0f && crankBaselineVolts < 14.5f);
+    bool sagConfirmed = baselineValid &&
+                        (lastCrankMinVolts > 4.0f) &&
+                        (lastCrankMinVolts <= (crankBaselineVolts - BATTERY_CRANK_SAG_MIN_V));
+    bool smartRiseMet = sagConfirmed &&
+                        (liveV >= BATTERY_SMART_RISE_MIN_V) &&
+                        (liveV >= (crankBaselineVolts + BATTERY_SMART_DELTA_V));
+    if (liveV >= BATTERY_ENGINE_RUNNING_V || smartRiseMet) {
       cachedBatteryVolts = liveV;
       engineDetectedByVolt = true;
     }
+    crankBaselineVolts = 0.0f;
+    smartCrankRiseTicks = 0;
+    smartCrankRiseSinceMs = 0;
     if (engineDetectedByVolt) {
       mesinHidup = true;
       startState = START_WAIT_AC;
@@ -593,8 +610,11 @@ void updateStartMesin() {
     setRelayPin(PIN_IG2, false);
     acHidup = false;
     manualCrankActive = false;
-    setRelayPin(PIN_STARTER, true);
+    crankBaselineVolts = readBatteryVoltageV();
     lastCrankMinVolts = 0.0f;
+    smartCrankRiseTicks = 0;
+    smartCrankRiseSinceMs = 0;
+    setRelayPin(PIN_STARTER, true);
     startState = START_CRANKING;
     startTimer = now;
     broadcastStatusAll();
@@ -606,20 +626,66 @@ void updateStartMesin() {
       lastCrankMinVolts = liveV;
     }
     if (crankElapsed >= SMART_CRANK_MIN_MS) {
+      bool baselineValid = (crankBaselineVolts >= 9.0f && crankBaselineVolts < 14.5f);
+      bool sagConfirmed = baselineValid &&
+                          (lastCrankMinVolts > 4.0f) &&
+                          (lastCrankMinVolts <= (crankBaselineVolts - BATTERY_CRANK_SAG_MIN_V));
+      bool smartRiseMet = sagConfirmed &&
+                          (liveV >= BATTERY_SMART_RISE_MIN_V) &&
+                          (liveV >= (crankBaselineVolts + BATTERY_SMART_DELTA_V));
       if (liveV >= BATTERY_ENGINE_RUNNING_V) {
         cachedBatteryVolts = liveV;
         engineDetectedByVolt = true;
         engineFiredEarly = true;
         SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (>=13.4V) -> cut-off starter otomatis!"));
+      } else if (smartRiseMet) {
+        if (smartCrankRiseSinceMs == 0) {
+          smartCrankRiseSinceMs = now;
+          smartCrankRiseTicks = 1;
+        } else if (smartCrankRiseTicks < 255) {
+          smartCrankRiseTicks++;
+        }
+        if (smartCrankRiseTicks >= SMART_CRANK_CONFIRM_TICKS &&
+            elapsedSince(now, smartCrankRiseSinceMs) >= SMART_CRANK_HOLD_MS) {
+          cachedBatteryVolts = liveV;
+          engineDetectedByVolt = true;
+          engineFiredEarly = true;
+          SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (smart charging dV) -> cut-off starter otomatis!"));
+        }
+      } else {
+        smartCrankRiseTicks = 0;
+        smartCrankRiseSinceMs = 0;
       }
     }
     unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : cfg.durasiCrankMs;
     if (engineFiredEarly || crankElapsed >= maxCrankMs) {
       manualCrankActive = false;
+      crankBaselineVolts = 0.0f;
+      smartCrankRiseTicks = 0;
+      smartCrankRiseSinceMs = 0;
       setRelayPin(PIN_STARTER, false);
-      mesinHidup = true;
-      startState = START_WAIT_AC;
-      startTimer = now;
+      if (engineFiredEarly || engineDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {
+        if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+          cachedBatteryVolts = liveV;
+          engineDetectedByVolt = true;
+        }
+        mesinHidup = true;
+        startState = START_WAIT_AC;
+        startTimer = now;
+      } else {
+        // Crank selesai tanpa tanda mesin hidup: jangan kunci status mesinHidup=true
+        mesinHidup = false;
+        remoteStartActive = false;
+        remoteStartEndAtMs = 0;
+        kontakOnSinceMs = now;
+        startState = START_IDLE;
+        if (kontakHidup) {
+          setRelayPin(PIN_AC, true);
+          setRelayPin(PIN_IG2, true);
+          acHidup = true;
+        }
+        SARAMA_LOGLN(F("[STARTER] Crank selesai tanpa kenaikan voltase mesin hidup -> tetap idle (bisa starter ulang / auto-OFF 3 mnt)."));
+      }
       broadcastStatusAll();
     }
   } else if (startState == START_WAIT_AC && elapsedSince(now, startTimer) >= DURASI_AC_JEDA_MS) {
@@ -644,9 +710,12 @@ void aksiCrankSaja() {
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, false);
   setRelayPin(PIN_IG2, false);
+  crankBaselineVolts = readBatteryVoltageV();
+  lastCrankMinVolts = 0.0f;
+  smartCrankRiseTicks = 0;
+  smartCrankRiseSinceMs = 0;
   setRelayPin(PIN_STARTER, true);
   syncHiddenImmoCutoff();
-  lastCrankMinVolts = 0.0f;
   startState = START_CRANKING;
   startTimer = now;
   broadcastStatusAll();
@@ -662,6 +731,9 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   kontakOnSinceMs       = 0;
   vibWarnAwayAtMs       = 0;
   engineDetectedByVolt  = false;
+  crankBaselineVolts    = 0.0f;
+  smartCrankRiseTicks   = 0;
+  smartCrankRiseSinceMs = 0;
   remoteStartActive     = false;
   remoteStartEndAtMs    = 0;
   countPushNonRem       = 0;
@@ -681,14 +753,15 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   }
 
   if (wasEmergencyPinTrip && !cfg.modeAman) {
-    setModeAman(true);
-    pintuTerkunci = true;
-    siapBukaProximity = true;
-    siapKunciProximity = false;
-    SARAMA_LOGLN(F("[PIN DARURAT] Perjalanan darurat selesai -> otomatis mengaktifkan kembali Mode Aman."));
+    // Jangan palsukan pintuTerkunci=true tanpa pulsa relay & jangan picu alarm saat pengemudi masih keluar;
+    // kunci & aktifkan Mode Aman otomatis setelah pintu dibuka-tutup (atau 60 dtk idle).
+    emergPinRearmAfterExit = true;
+    emergPinRearmDoorSeen  = false;
+    emergPinRearmSinceMs   = millis();
+    SARAMA_LOGLN(F("[PIN DARURAT] Mesin mati -> pintu dibuka; Mode Aman & kunci otomatis aktif setelah keluar mobil."));
   }
 
-  if (sebelumnyaHidup && autoUnlockPintu && !wasEmergencyPinTrip) {
+  if (sebelumnyaHidup && autoUnlockPintu) {
     aksiBukaPintu();
   } else {
     if (!skipBeep) {
@@ -825,7 +898,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   }
   else if (cmd.equalsIgnoreCase("keamanan/normal"))         { setModeAman(false); aksiBukaPintu(); }
   else if (cmd.equalsIgnoreCase("pencarian/sirine/on"))     { disarmCarBuzCutoff(); buzSisaBip = 0; buzSedangNyala = false; sirineManualAktif = true; sirineManualStartMs = millis(); setRelayPin(PIN_BUZZER, true); buzCutoffTicker.once_ms(SIRINE_MANUAL_MAX_MS, onCarBuzCutoffTimer); kedipSein(3); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("pencarian/sirine/off"))    { disarmCarBuzCutoff(); sirineManualAktif = false; setRelayPin(PIN_BUZZER, false); buzSisaBip = 0; buzSedangNyala = false; alarmPintuAktif = false; alarmPintuStartedMs = 0; alarmRemAktif = false; alarmRemBunyi = false; if (!hazardAktif) setRelayPin(PIN_SEIN, false); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("pencarian/sirine/off"))    { disarmCarBuzCutoff(); sirineManualAktif = false; setRelayPin(PIN_BUZZER, false); buzSisaBip = 0; buzSedangNyala = false; alarmPintuAktif = false; alarmPintuStartedMs = 0; alarmRemAktif = false; alarmRemBunyi = false; if (!hazardAktif) { seinSisaKedip = 0; seinSedangNyala = false; setRelayPin(PIN_SEIN, false); } broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/on"))        { aksiModeBengkel(true); }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/off"))       { aksiModeBengkel(false); }
   else if (cmd.equalsIgnoreCase("fitur/anti_begal/on"))     { antiBegalAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }

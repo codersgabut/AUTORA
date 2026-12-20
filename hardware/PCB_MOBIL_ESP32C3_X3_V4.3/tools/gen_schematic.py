@@ -10,7 +10,7 @@ from design import PARTS, SCH_TITLE, REVISION  # noqa: E402
 PRJ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 NAME = "Autora_MOBIL_ESP32C3_X3_V4.3"
 SYMDIRS = {"Sarama": os.path.join(PRJ, "lib", "Sarama.kicad_sym")}
-KICAD_SYM_DIR = "/usr/share/kicad/symbols"
+KICAD_SYM_DIR = os.environ.get("KICAD_SYM_DIR", "/usr/share/kicad/symbols")
 STUB = 2.54
 
 

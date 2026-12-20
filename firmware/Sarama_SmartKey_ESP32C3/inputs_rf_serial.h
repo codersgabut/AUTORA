@@ -308,7 +308,6 @@ void updateTimersAndSafety(unsigned long now) {
     if (kontakOn && isAppWifiControlAllowed()) {
       recordStarterCrankAttempt(now);
       starterOn = true;
-      engineStartedInCycle = true;
       starterStartMs = now;
       setRelay(PIN_RELAY_STARTER, true);
       broadcastWsStatus();
@@ -331,11 +330,13 @@ void updateTimersAndSafety(unsigned long now) {
       setRelay(PIN_RELAY_STANDAR, true);
     }
     if (elapsed >= pumpWaitMs) {
+      crankBaselineVolts = readBatteryVoltageV();
+      lastCrankMinVolts = 0.0f;
+      smartCrankRiseTicks = 0;
+      smartCrankRiseSinceMs = 0;
       starterOn = true;
-      engineStartedInCycle = true;
       starterStartMs = now;
       setRelay(PIN_RELAY_STARTER, true);
-      lastCrankMinVolts = 0.0f;
       dsPhase = DS_CRANKING;
       dsTimerMs = now;
       broadcastWsStatus();
@@ -349,11 +350,37 @@ void updateTimersAndSafety(unsigned long now) {
       lastCrankMinVolts = liveV;
     }
     if (crankElapsed >= SMART_CRANK_MIN_MS) {
+      bool baselineValid = (crankBaselineVolts >= 9.0f && crankBaselineVolts < 14.5f);
+      bool sagConfirmed = baselineValid &&
+                          (lastCrankMinVolts > 4.0f) &&
+                          (lastCrankMinVolts <= (crankBaselineVolts - BATTERY_CRANK_SAG_MIN_V));
+      bool smartRiseMet = sagConfirmed &&
+                          (liveV >= BATTERY_SMART_RISE_MIN_V) &&
+                          (liveV >= (crankBaselineVolts + BATTERY_SMART_DELTA_V));
       if (liveV >= BATTERY_ENGINE_RUNNING_V) {
         cachedBatteryVolts = liveV;
         engineRunningDetectedByVolt = true;
+        engineStartedInCycle = true;
         engineFiredEarly = true;
         SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (voltase kiprok >=13.4V) -> hentikan crank lebih awal!"));
+      } else if (smartRiseMet) {
+        if (smartCrankRiseSinceMs == 0) {
+          smartCrankRiseSinceMs = now;
+          smartCrankRiseTicks = 1;
+        } else if (smartCrankRiseTicks < 255) {
+          smartCrankRiseTicks++;
+        }
+        if (smartCrankRiseTicks >= SMART_CRANK_CONFIRM_TICKS &&
+            elapsedSince(now, smartCrankRiseSinceMs) >= SMART_CRANK_HOLD_MS) {
+          cachedBatteryVolts = liveV;
+          engineRunningDetectedByVolt = true;
+          engineStartedInCycle = true;
+          engineFiredEarly = true;
+          SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (smart charging dV) -> hentikan crank lebih awal!"));
+        }
+      } else {
+        smartCrankRiseTicks = 0;
+        smartCrankRiseSinceMs = 0;
       }
     }
     if (engineFiredEarly || crankElapsed >= crankDurMs) {
@@ -397,11 +424,7 @@ void updateTimersAndSafety(unsigned long now) {
     }
   }
 
-  if (jokActive && (elapsedSince(now, jokStartMs) >= JOK_PULSE_MS)) {
-    jokActive = false;
-    setRelay(PIN_RELAY_JOK, false);
-    broadcastWsStatus();
-  }
+  // Jalur K5 kini khusus SEIN/HAZARD independen (updateSeinTimer dipanggil bersama updateBeepTimer)
 
   // Proteksi Anti-Begal Kunci Fisik & Auto-Lock Kunci Tertinggal (10 / 15 / 20 detik)
   {
@@ -519,6 +542,7 @@ void updateTimersAndSafety(unsigned long now) {
   }
 
   updateBeepTimer(now);
+  updateSeinTimer(now);
 }
 
 void updatePhysicalInputsAndTamper(unsigned long now) {
@@ -667,7 +691,6 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             physicalStarterOwnsCrank = true;
             starterPreDelayActive = false;
             starterOn = true;
-            engineStartedInCycle = true;
             starterStartMs = now;
             setRelay(PIN_RELAY_STARTER, true);
             if (!sleepModeActive) {
@@ -871,7 +894,6 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           physicalStarterOwnsCrank = true;
           starterPreDelayActive = false;
           starterOn = true;
-          engineStartedInCycle = true;
           starterStartMs = now;
           setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
           setRelay(PIN_RELAY_STARTER, true);
@@ -931,6 +953,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
+      if (!hazardActive && seinPulseRemaining == 0) {
+        setRelay(PIN_RELAY_SEIN, false);
+      }
       if (!sleepModeActive) {
         broadcastWsStatus();
       }
@@ -969,7 +994,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   }
   vibPrevAlarmTriggered = alarmTriggered;
 
-  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || keyAntiBegalWarnActive || jokActive;
+  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || keyAntiBegalWarnActive || (seinPulseRemaining > 0);
   if (audioOrRelayBusy) {
     vibLastAudioActiveMs = now;
   } else if (vibLastAudioActiveMs != 0 && elapsedSince(now, vibLastAudioActiveMs) >= VIBRATION_POST_QUIET_MS) {
@@ -1031,7 +1056,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     bool rawVibActive   = (digitalRead(PIN_VIBRATION_SENSOR) == (VIBRATION_SENSOR_ACTIVE_LOW ? LOW : HIGH));
 
     if (inArmingGrace || inAudioQuiet || inAlarmCool) {
-      // Abaikan seluruh getaran selama jeda aktivasi, bunyi buzzer/sirine/selenoid jok, dan cooldown; wajib diam stabil lagi sebelum armed
+      // Abaikan seluruh getaran selama jeda aktivasi, bunyi buzzer/sirine/kedip sein, dan cooldown; wajib diam stabil lagi sebelum armed
       vibArmed              = false;
       vibIdleLowSinceMs     = 0;
       vibLastActive         = rawVibActive;

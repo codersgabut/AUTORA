@@ -258,7 +258,11 @@ class WifiMotorRepository(
         val carPayload = parsedStatus?.takeIf { it.vehicleType == "car" }
         val nextAcOn = carPayload?.acOn ?: prev.acOn
         val nextDoorsLocked = carPayload?.doorsLocked ?: prev.doorsLocked
-        val nextHazardOn = carPayload?.hazardOn ?: prev.hazardOn
+        val nextHazardOn = if (parsedStatus != null && (parsedStatus.vehicleType == "car" || parsedStatus.hasHazardField)) {
+            parsedStatus.hazardOn
+        } else {
+            prev.hazardOn
+        }
         val nextAlarmDoor = carPayload?.alarmDoor ?: prev.alarmDoor
         val nextAlarmBrake = carPayload?.alarmBrake ?: prev.alarmBrake
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn

@@ -170,11 +170,11 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[620];
+  static char bleStatusBuf[640];
   int len = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -183,6 +183,7 @@ void notifyBleStatus() {
     cfg.remoteFisikOn ? "true" : "false",
     cfg.autoStartOn ? "true" : "false",
     cfg.silentMode ? "true" : "false",
+    hazardActive ? "true" : "false",
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
@@ -244,7 +245,7 @@ void startBleService() {
 }
 
 void processBleCommand(String cmd, unsigned long now) {
-  if (isAuthLocked(now)) {
+  if (isBleAuthLocked(now)) {
     const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
     sendBleRawText(err, strlen(err));
     return;
@@ -261,7 +262,7 @@ void processBleCommand(String cmd, unsigned long now) {
     String token = cmd.substring(5);
     token.trim();
     if (!REQUIRE_SERIAL_LOCK || strlen(serialActive) == 0) {
-      resetAuthFailures();
+      resetBleAuthFailures();
       portENTER_CRITICAL(&bleMux);
       if (bleClientConnected) bleClientAuthed = true;
       portEXIT_CRITICAL(&bleMux);
@@ -281,7 +282,7 @@ void processBleCommand(String cmd, unsigned long now) {
         nonceSnap[0] != '\0' &&
         token.length() == 64 &&
         constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
-      resetAuthFailures();
+      resetBleAuthFailures();
       portENTER_CRITICAL(&bleMux);
       if (bleClientConnected) {
         bleClientAuthed = true;
@@ -295,7 +296,7 @@ void processBleCommand(String cmd, unsigned long now) {
       notifyBleStatus();
       return;
     }
-    recordAuthFailure(now);
+    recordBleAuthFailure(now);
     uint16_t failHandle = 0xFFFF;
     portENTER_CRITICAL(&bleMux);
     bleClientAuthed = false;
@@ -315,7 +316,7 @@ void processBleCommand(String cmd, unsigned long now) {
   isAuthedNow = bleClientConnected && bleClientAuthed;
   portEXIT_CRITICAL(&bleMux);
   if (!isAuthedNow) {
-    recordAuthFailure(now);
+    recordBleAuthFailure(now);
     const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
     sendBleRawText(err, strlen(err));
     return;

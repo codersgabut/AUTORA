@@ -10,9 +10,9 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
   Pin 4  (GPIO8)  -> NC (strapping / onboard LED)
   Pin 5  (GPIO9)  -> NC (strapping / BOOT)
   Pin 6  (GPIO10) <- JP1 RF 433 MHz DATA (SRX882/RX500, pembagi 2k2/3k3 -> ~3.0V)
-  Pin 7  (GPIO20) -> ULN2003ADR IN4/OUT4        -> Relay K5 JOK (C=B+, NO=UNGU, bebas boot-glitch)
+  Pin 7  (GPIO20) -> ULN2003ADR IN4/OUT4        -> Relay K5 SEIN/HAZARD (C=B+, NO=COKLAT via 2 dioda ke sein kiri/kanan, bebas boot-glitch)
   Pin 8  (GPIO21) -> ULN2003ADR IN3/OUT3        -> Relay K6 BEEP (C=B+, NO=TOSKA, Active-HIGH langsung!)
-  Pin 9  (GPIO0)  <- J_BTN Tombol starter stang 2x KUNING (M7 + pull-up 10k ke 3V3 + 100nF)
+  Pin 9  (GPIO0)  <- J_BTN1 Tombol starter stang 1x KUNING (sisi lain ke GND/massa rangka; M7 + pull-up 10k ke 3V3 + 100nF)
   Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 220k / R18 33k + C12 100nF dr +12V)
   Pin 11 (GPIO2)  -> NC (cadangan)
   Pin 12 (GPIO3)  <- OK-IN PC817SC (sensor kunci kontak PINK, pull-down 10k + 100nF)
@@ -68,8 +68,8 @@ def part(ref, lib, value, fp, pins, pcb, sch, side="bot", lcsc="", mpn="", desc=
 
 
 # ===========================================================================
-# 1. TOP SIDE (Full 6-Relay HKE + ESP32-C3 + C1 + SW2 + JP1 + 15 Pad Kabel)
-#    (Tanpa MOSFET — K1..K6 semua relay mekanis 15A untuk keamanan korsleting maksimal!)
+# 1. TOP SIDE (Full 6-Relay HKE + ESP32-C3 + C1 + SW2 + JP1 + 13 Pad Kabel)
+#    (Tanpa MOSFET & tanpa pad GND ganda — K1..K6 semua relay mekanis 15A untuk keamanan korsleting maksimal!)
 # ===========================================================================
 part("K4", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_STANDAR_L", "3": "STANDAR_COM", "4": "STANDAR_NO", "5": "NC"},
@@ -96,10 +96,10 @@ part("K1", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      desc="Relay KONTAK (COM=B+ internal, NO=PUTIH ke ECU/body motor)")
 
 part("K5", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
-     {"1": "+12V", "2": "K_JOK_L", "3": "B_PLUS", "4": "JOK_NO", "5": "NC"},
+     {"1": "+12V", "2": "K_SEIN_L", "3": "B_PLUS", "4": "SEIN_NO", "5": "NC"},
      pcb=(50.4, 23.1, 0), sch=(294.64, 134.62), side="top", smt=False,
      lcsc="C125689", mpn="HKE CMA51H-S-DC12V-C (12V SPDT 15A)",
-     desc="Relay JOK (COM=B+ internal, NO=UNGU ke + Selenoid bagasi)")
+     desc="Relay SEIN/HAZARD independen (COM=B+ internal, NO=COKLAT via 2 dioda ke sein kiri/kanan)")
 
 part("K6", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_BEEP_L", "3": "B_PLUS", "4": "BEEP_NO", "5": "NC"},
@@ -111,7 +111,7 @@ part("K6", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
 part("U1", "Sarama:ESP32-C3-SuperMini", "ESP32-C3 SuperMini", FP_ESP32C3,
      {
          "1": "DRV_KONTAK", "2": "DRV_STARTER", "3": "DRV_STANDAR", "4": "NC",
-         "5": "NC", "6": "RF_DATA", "7": "DRV_JOK", "8": "DRV_BEEP",
+         "5": "NC", "6": "RF_DATA", "7": "DRV_SEIN", "8": "DRV_BEEP",
          "9": "A0_IN", "10": "BATT_ADC", "11": "NC", "12": "IGN_SENSE",
          "13": "VIB", "14": "+3V3", "15": "GND", "16": "+5V",
      },
@@ -137,11 +137,11 @@ part("JP1", "Connector_Generic:Conn_01x04", "RF433 (RX500 Direct-Plug)", FP_HDR4
      lcsc="C2337", mpn="Pin Header 1x4 2.54mm (Direct Plug-In RX500: 1=GND, 2=DO, 3=DO, 4=+5V)",
      desc="Slot tancap langsung tanpa kabel modul RF 433 MHz RX500 (23.5x9mm berdiri, tinggi 9mm)")
 
-# --- 15 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (Drop-in 15 kabel fungsi identik PCB_V3.1_X1; ikuti label silkscreen per pad) ---
+# --- 13 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (0 pad GND ganda; -SIR & tombol starter ke GND rangka/aki) ---
 part("J_BAT", "Connector_Generic:Conn_01x01", "MERAH (B+12V)", FP_WP1,
      {"1": "B_PLUS"}, pcb=(63.6, 9.0, 0), sch=(30.48, 43.18), side="top", smt=False,
      mpn="Pad kabel 1.6mm (MERAH - +12V Aki via Sekring Luar 15A)",
-     desc="Kabel MERAH: +12V Aki via sekring luar 15A -> suplai PCB, ADC aki, & C KONTAK/JOK/BEEP")
+     desc="Kabel MERAH: +12V Aki via sekring luar 15A -> suplai PCB, ADC aki, & C KONTAK/SEIN/BEEP")
 
 part("J_KON", "Connector_Generic:Conn_01x01", "PUTIH (ECU)", FP_WP1,
      {"1": "KONTAK_NO"}, pcb=(63.6, 12.6, 0), sch=(276.86, 58.42), side="top", smt=False,
@@ -163,10 +163,10 @@ part("J_STRT1", "Connector_Generic:Conn_01x01", "ORANGE (STR1)", FP_WP1,
      mpn="Pad kabel 1.6mm (ORANGE 1 - ke Body/Bendik Starter)",
      desc="Kabel ORANGE 1: ke kabel starter arah body/bendik")
 
-part("J_JOK", "Connector_Generic:Conn_01x01", "UNGU (+JOK)", FP_WP1,
-     {"1": "JOK_NO"}, pcb=(63.6, 27.0, 0), sch=(314.96, 134.62), side="top", smt=False,
-     mpn="Pad kabel 1.6mm (UNGU - ke + Selenoid Pembuka Jok)",
-     desc="Kabel UNGU: ke kutub (+) selenoid pembuka jok (opsional)")
+part("J_SEIN", "Connector_Generic:Conn_01x01", "COKLAT (SEIN)", FP_WP1,
+     {"1": "SEIN_NO"}, pcb=(63.6, 27.0, 0), sch=(314.96, 134.62), side="top", smt=False,
+     mpn="Pad kabel 1.6mm (COKLAT - Output +12V SEIN/HAZARD via 2 dioda ke sein kiri/kanan)",
+     desc="Kabel COKLAT: output +12V lampu sein/hazard independen (bagi 2 pakai dioda 1N5408/6A10)")
 
 part("J_BEEP", "Connector_Generic:Conn_01x01", "TOSKA (+SIR)", FP_WP1,
      {"1": "BEEP_NO"}, pcb=(63.6, 30.6, 0), sch=(353.06, 134.62), side="top", smt=False,
@@ -203,15 +203,8 @@ part("J_STRT2", "Connector_Generic:Conn_01x01", "ORANGE (STR2)", FP_WP1,
      mpn="Pad kabel 1.6mm (ORANGE 2 - ke Body/Bendik Starter)",
      desc="Kabel ORANGE 2: ke kabel starter arah body/bendik")
 
-part("J_BEEP_GND", "Connector_Generic:Conn_01x01", "HITAM (-SIR)", FP_WP1,
-     {"1": "GND"}, pcb=(67.0, 28.8, 0), sch=(353.06, 144.78), side="top", smt=False,
-     mpn="Pad kabel 1.6mm (HITAM - ke - Sirine SFM-27 12V)",
-     desc="Kabel HITAM (-SIR): kutub negatif (-) Sirine SFM-27")
-
-part("J_BTN2", "Connector_Generic:Conn_01x01", "KUNING (BTN2)", FP_WP1,
-     {"1": "GND"}, pcb=(67.0, 32.4, 0), sch=(30.48, 86.36), side="top", smt=False,
-     mpn="Pad kabel 1.6mm (KUNING 2 - GND Tombol Starter Stang)",
-     desc="Kabel KUNING 2 (GND): ke sisi lain tombol starter fisik stang")
+# Catatan: pad GND ganda J_BEEP_GND (-SIR) dan J_BTN2 (BTN2) dihapus agar tidak ada duplikasi;
+# negatif (-) sirine SFM-27 & sisi ground tombol starter stang langsung terhubung ke J_GND / massa rangka.
 
 # ===========================================================================
 # 2. BOTTOM SIDE (100% SMD 0805 <= 3.5 mm — 1-SIDE BOTTOM SMT PCBA JLCPCB!)
@@ -389,10 +382,10 @@ part("D8", "Device:LED", "HIJAU VIB", FP_LED0805,
 # --- 2d. Driver Relay ULN2003ADR (5 jalur langsung dari GPIO5,6,7,20,21 — tanpa OK-BEEP & Q1!) ---
 part("U3", "Transistor_Array:ULN2003", "ULN2003ADR", FP_SOIC16,
      {
-         "1": "DRV_STARTER", "2": "DRV_KONTAK", "3": "DRV_BEEP", "4": "DRV_JOK",
+         "1": "DRV_STARTER", "2": "DRV_KONTAK", "3": "DRV_BEEP", "4": "DRV_SEIN",
          "5": "DRV_STANDAR", "6": "DRV_STARTER", "7": "GND",
          "8": "GND", "9": "+12V",
-         "10": "NC", "11": "K_REM_L", "12": "K_STANDAR_L", "13": "K_JOK_L",
+         "10": "NC", "11": "K_REM_L", "12": "K_STANDAR_L", "13": "K_SEIN_L",
          "14": "K_BEEP_L", "15": "K_KONTAK_L", "16": "K_STARTER_L",
      },
      pcb=(29.0, 30.2, 0), sch=(215.90, 129.54), side="bot",
@@ -494,7 +487,7 @@ part("C6", "Device:C", "100nF", FP_C0805,
 # ---------------------------------------------------------------------------
 NETCLASSES = [
     ("HighCurrent", 1.40, 0.18, ["B_PLUS", "KONTAK_NO"]),
-    ("Actuator",    0.80, 0.18, ["JOK_NO", "BEEP_NO"]),
+    ("Actuator",    0.80, 0.18, ["SEIN_NO", "BEEP_NO"]),
     ("BuckSwitch",  0.55, 0.18, ["BUCK_SW", "+5V_BUCK"]),
     ("RelaySignal", 0.45, 0.18, ["STARTER_*", "REM_*", "STANDAR_*"]),
     ("Power12V",    0.48, 0.18, ["+12V", "+12V_F"]),

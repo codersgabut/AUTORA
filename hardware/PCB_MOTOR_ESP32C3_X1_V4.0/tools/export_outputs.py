@@ -46,7 +46,7 @@ def export_bom():
                     fp_short = fp.split(":")[-1]
                     desc = items[0][1]
                     if len(items) > 1 and items[0][0].startswith("K"):
-                        desc = "Relay 12V SPDT 15A (KONTAK, STARTER, REM, STANDAR, JOK, BEEP)"
+                        desc = "Relay 12V SPDT 15A (KONTAK, STARTER, REM, STANDAR, SEIN, BEEP)"
                     asm = "JLCPCB SMT (Bottom)" if is_smt else ("Jumper Tembaga PCB (Bottom)" if items[0][0].startswith("SJ") else "Manual (Top THT/Modul)")
                     w.writerow([val, refs, fp_short, lcsc, len(items), asm, mpn, desc])
         print("Wrote", path, f"({len(groups)} unique lines)")

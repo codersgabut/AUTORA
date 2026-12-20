@@ -744,20 +744,35 @@ internal fun MotorDailyActionGrid3x3(
                     .weight(1f)
                     .heightIn(min = 42.dp)
             )
-            ReferencePanelTile(
-                title = "BUKA JOK",
-                subtitle = "",
-                iconRes = R.drawable.ic_act_seat,
-                accent = palette.neonCyan,
-                isActive = false,
-                palette = palette,
-                shape = tileShape,
-                onClick = { actions.callbacks.onOpenSeat() },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .alpha(if (actions.state.hasSeatActuator) 1f else 0.55f)
-            )
+            if (actions.state.hasSeatActuator) {
+                ReferencePanelTile(
+                    title = "BUKA JOK",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_act_seat,
+                    accent = palette.neonCyan,
+                    isActive = false,
+                    palette = palette,
+                    shape = tileShape,
+                    onClick = { actions.callbacks.onOpenSeat() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                )
+            } else {
+                ReferencePanelTile(
+                    title = "HAZARD",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_car_hazard,
+                    accent = palette.neonAmber,
+                    isActive = actions.state.hazardOn,
+                    palette = palette,
+                    shape = tileShape,
+                    onClick = { actions.callbacks.onToggleHazard() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                )
+            }
         }
 
         // Baris 3: AUTO-START* | HEMAT DAYA* | MODE BENGKEL

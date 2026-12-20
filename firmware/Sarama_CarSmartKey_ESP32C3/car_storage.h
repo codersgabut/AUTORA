@@ -153,6 +153,28 @@ void resetAuthFailures() {
   authLockedUntilMs = 0;
 }
 
+bool isBleAuthLocked(unsigned long now) {
+  if (bleAuthLockedUntilMs == 0) return false;
+  if ((long)(now - bleAuthLockedUntilMs) >= 0) {
+    bleAuthLockedUntilMs = 0;
+    bleAuthFailCount = 0;
+    return false;
+  }
+  return true;
+}
+
+void recordBleAuthFailure(unsigned long now) {
+  if (++bleAuthFailCount >= AUTH_MAX_FAILS) {
+    bleAuthLockedUntilMs = now + AUTH_LOCKOUT_MS;
+    bleAuthFailCount = 0;
+  }
+}
+
+void resetBleAuthFailures() {
+  bleAuthFailCount = 0;
+  bleAuthLockedUntilMs = 0;
+}
+
 float readBatteryVoltageV() {
   uint32_t samples[5];
   for (uint8_t i = 0; i < 5; i++) {

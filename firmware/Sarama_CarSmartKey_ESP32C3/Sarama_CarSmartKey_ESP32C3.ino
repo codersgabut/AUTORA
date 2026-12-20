@@ -267,11 +267,11 @@ void loop() {
   if (!inSetupApMode) {
     if (!wifiTerhubung && wifiTerhubungPrev) {
       wifiConnectedSinceMs = 0;
-      bip(1, 350, 0);
+      SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi terputus (BLE & RF tetap aktif)."));
     } else if (wifiTerhubung && !wifiTerhubungPrev) {
       wifiConnectedSinceMs = now;
       startCarMdnsService();
-      bip(2, 80, 80);
+      SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi tersambung kembali."));
     }
     wifiTerhubungPrev = wifiTerhubung;
   }
@@ -321,7 +321,6 @@ void loop() {
     // Peringatan suhu modul tinggi (warning saja — tidak memutus mesin atau menghalangi starter)
     if (cachedTempC >= MODULE_TEMP_WARN_C && !moduleTempHighActive) {
       moduleTempHighActive = true;
-      setCarLastAlarmReason("temp_high");
       SARAMA_LOG(F("[TEMP] Peringatan suhu modul tinggi: "));
       SARAMA_LOG(cachedTempC, 1);
       SARAMA_LOGLN(F(" C"));
@@ -417,7 +416,7 @@ void loop() {
             engineStallLowVoltTicks = 0;
             engineDetectedByVolt = false;
             mesinHidup = false;
-            SARAMA_LOGLN(F("[ENGINE] Tegangan turun <12.6V selama 6 dtk -> mesin terdeteksi mati/stall, izinkan starter ulang."));
+            SARAMA_LOGLN(F("[ENGINE] Tegangan turun <12.4V selama 6 dtk -> mesin terdeteksi mati/stall, izinkan starter ulang."));
             broadcastStatusAll();
             pushedThisTick = true;
           }

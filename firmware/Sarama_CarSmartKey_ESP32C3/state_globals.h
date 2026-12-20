@@ -84,6 +84,8 @@ char     wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]   = {{0}};
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX] = {0};
 uint8_t  authFailCount         = 0;
 unsigned long authLockedUntilMs = 0;
+uint8_t  bleAuthFailCount      = 0;
+unsigned long bleAuthLockedUntilMs = 0;
 
 // Status Kendaraan Mobil
 bool     inSetupApMode           = false;
@@ -99,6 +101,9 @@ bool     batteryLowActive        = false;
 bool     batteryOverchargeActive = false;
 float    cachedBatteryVolts      = 0.0f;
 float    lastCrankMinVolts       = 0.0f;
+float    crankBaselineVolts      = 0.0f;
+uint8_t  smartCrankRiseTicks     = 0;
+unsigned long smartCrankRiseSinceMs = 0;
 float    cachedTempC             = 0.0f;
 
 bool     siapBukaProximity       = false;
@@ -120,6 +125,9 @@ bool     rfAllowNoPhone          = false;  // Disimpan terpisah di EEPROM offset
 bool     emergencyPinEnabled     = false;  // Disimpan terpisah di EEPROM offset 268; default false
 uint8_t  emergencyPin[4]         = {0, 0, 0, 0};
 bool     emergencyPinTripActive  = false;
+bool     emergPinRearmAfterExit  = false;
+bool     emergPinRearmDoorSeen   = false;
+unsigned long emergPinRearmSinceMs = 0;
 bool     emergPinEntryActive     = false;
 bool     emergPinWaitEnterRelease = false;
 uint8_t  emergPinDigitIdx        = 0;

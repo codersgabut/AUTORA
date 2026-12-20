@@ -70,13 +70,16 @@ void allRelaysOffSafe() {
   disarmBeepHardwareCutoff();
   setRelay(PIN_RELAY_KONTAK,  false);
   setRelay(PIN_RELAY_STARTER, false);
-  setRelay(PIN_RELAY_JOK,     false);
+  setRelay(PIN_RELAY_SEIN,    false);
   setRelay(PIN_RELAY_BEEP,    false);
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn                   = false;
   engineStartedInCycle       = false;
   engineRunningDetectedByVolt = false;
   engineStallLowVoltTicks    = 0;
+  crankBaselineVolts         = 0.0f;
+  smartCrankRiseTicks        = 0;
+  smartCrankRiseSinceMs      = 0;
   starterOn                  = false;
   starterPreDelayActive      = false;
   starterOwnerWsClient       = -1;
@@ -111,7 +114,9 @@ void allRelaysOffSafe() {
   emergPinWaitEnterRelease   = false;
   emergPinDigitIdx           = 0;
   emergPinCurrentClicks      = 0;
-  jokActive                  = false;
+  hazardActive               = false;
+  seinPulseIsHigh            = false;
+  seinPulseRemaining         = 0;
   dsPhase                    = DS_IDLE;
 }
 
@@ -592,6 +597,52 @@ void updateBeepTimer(unsigned long now) {
   }
 }
 
+void queueSeinFlash(uint8_t count, unsigned long onMs, unsigned long gapMs) {
+  if (count == 0 || alarmTriggered || hazardActive) return;
+  unsigned long now = millis();
+  seinActiveOnMs = (onMs > 1000UL) ? 1000UL : ((onMs < 40UL) ? 40UL : onMs);
+  seinActiveGapMs = (gapMs > 1000UL) ? 1000UL : ((gapMs < 40UL) ? 40UL : gapMs);
+  seinPulseRemaining = count;
+  seinPulseIsHigh = true;
+  seinTimerMs = now;
+  setRelay(PIN_RELAY_SEIN, true);
+}
+
+void updateSeinTimer(unsigned long now) {
+  if (alarmTriggered) {
+    // Saat alarm tamper/getar aktif, lampu sein ikut berkedip tegas mengikuti alarmHornPulse
+    setRelay(PIN_RELAY_SEIN, alarmHornPulse);
+    return;
+  }
+  if (hazardActive) {
+    if (elapsedSince(now, seinTimerMs) >= SEIN_BLINK_MS) {
+      seinTimerMs = now;
+      seinPulseIsHigh = !seinPulseIsHigh;
+      setRelay(PIN_RELAY_SEIN, seinPulseIsHigh);
+    }
+    return;
+  }
+  if (seinPulseRemaining == 0) {
+    if (seinPulseIsHigh) {
+      seinPulseIsHigh = false;
+      setRelay(PIN_RELAY_SEIN, false);
+    }
+    return;
+  }
+  if (seinPulseIsHigh) {
+    if (elapsedSince(now, seinTimerMs) >= seinActiveOnMs) {
+      seinPulseIsHigh = false;
+      setRelay(PIN_RELAY_SEIN, false);
+      seinTimerMs = now;
+      seinPulseRemaining--;
+    }
+  } else if (elapsedSince(now, seinTimerMs) >= seinActiveGapMs) {
+    seinPulseIsHigh = true;
+    seinTimerMs = now;
+    setRelay(PIN_RELAY_SEIN, true);
+  }
+}
+
 inline void resetWsClientSlot(uint8_t idx) {
   if (idx >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   wsClientVerified[idx] = false;
@@ -632,11 +683,13 @@ void enterPowerSaveSleep() {
   autoStartLockedAway = false;
   flushConfigNow();
   allRelaysOffSafe();
-  // 3x beep konfirmasi masuk Mode Hemat Daya sebelum WiFi dimatikan
+  // 3x beep + kedip sein konfirmasi masuk Mode Hemat Daya sebelum WiFi dimatikan
   for (uint8_t i = 0; i < 3; i++) {
     setRelay(PIN_RELAY_BEEP, true);
+    setRelay(PIN_RELAY_SEIN, true);
     delay(BEEP_ON_MS);
     setRelay(PIN_RELAY_BEEP, false);
+    setRelay(PIN_RELAY_SEIN, false);
     if (i < 2) {
       delay(BEEP_GAP_MS);
     }

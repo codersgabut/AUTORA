@@ -53,11 +53,10 @@ void prosesInputFisikMobil(unsigned long now) {
     if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
       // Deteksi Jumper Paksa (+12V masuk ke jalur IG1 padahal modul tidak menyalakan kontak!)
       ignTamperActive = true;
-      setCarLastAlarmReason("tamper_ig1");
       SARAMA_LOGLN(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
       setModeAman(true);
       flushConfigNow();
-      triggerAlarmPintu(now, false);
+      triggerAlarmPintu(now, false, "tamper_ig1");
     } else if (!ignSenseStable && ignTamperActive) {
       ignTamperActive = false;
       broadcastStatusAll();
@@ -233,13 +232,19 @@ void prosesInputFisikMobil(unsigned long now) {
               emergPinLockedUntilMs = 0;
               emergPinFailCount = 0;
             }
-            // Diamkan sirine sesaat agar konfirmasi beep digit terdengar jelas
+            // Diamkan sirine & hazard sesaat agar konfirmasi beep digit terdengar jelas
+            disarmCarBuzCutoff();
             alarmPintuAktif = false;
             alarmPintuStartedMs = 0;
             sirineManualAktif = false;
             buzSisaBip = 0;
             buzSedangNyala = false;
             setRelayPin(PIN_BUZZER, false);
+            if (!hazardAktif) {
+              seinSisaKedip = 0;
+              seinSedangNyala = false;
+              setRelayPin(PIN_SEIN, false);
+            }
             emergPinEntryActive = true;
             emergPinWaitEnterRelease = true;
             emergPinDigitIdx = 0;
@@ -337,9 +342,8 @@ void prosesInputFisikMobil(unsigned long now) {
       else if (elapsedSince(now, remoteDoorStartMs) >= DEBOUNCE_INPUT_MS) {
         remoteDoorStartMs = 0;
         SARAMA_LOGLN(F("[ANTI-HIJACK] Pintu dibuka paksa saat Remote Start -> matikan mesin & bunyikan alarm!"));
-        setCarLastAlarmReason("anti_hijack");
         aksiMatikanMesin(false);
-        triggerAlarmPintu(now, false);
+        triggerAlarmPintu(now, false, "anti_hijack");
         return;
       }
     } else {
@@ -347,6 +351,26 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   } else {
     remoteDoorStartMs = 0;
+  }
+
+  // Re-arm otomatis setelah perjalanan PIN Darurat selesai: tunggu pengemudi buka-tutup pintu (atau 60 dtk)
+  if (emergPinRearmAfterExit) {
+    if (kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || cfg.modeAman) {
+      emergPinRearmAfterExit = false;
+      emergPinRearmDoorSeen  = false;
+      emergPinRearmSinceMs   = 0;
+    } else if (pintuBuka) {
+      emergPinRearmDoorSeen = true;
+      emergPinRearmSinceMs  = now;
+    } else if ((emergPinRearmDoorSeen && elapsedSince(now, emergPinRearmSinceMs) >= 4000UL) ||
+               elapsedSince(now, emergPinRearmSinceMs) >= 60000UL) {
+      emergPinRearmAfterExit = false;
+      emergPinRearmDoorSeen  = false;
+      emergPinRearmSinceMs   = 0;
+      setModeAman(true);
+      aksiKunciPintu();
+      SARAMA_LOGLN(F("[PIN DARURAT] Pengemudi selesai keluar -> Mode Aman & kunci pintu aktif kembali."));
+    }
   }
 
   // 4. Anti-Begal (Anti-Carjacking) Bertahap OEM:
@@ -399,11 +423,10 @@ void prosesInputFisikMobil(unsigned long now) {
       } else if (hijackStage == HIJACK_WAIT_BRAKE) {
         if (remStable || elapsedSince(now, hijackStartedMs) >= HIJACK_FORCE_CUTOFF_MS) {
           SARAMA_LOGLN(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
-          setCarLastAlarmReason("anti_begal");
           aksiMatikanMesin(false);
           setModeAman(true);
           flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
-          triggerAlarmPintu(now, false);
+          triggerAlarmPintu(now, false, "anti_begal");
           return;
         }
       }
@@ -433,14 +456,14 @@ void prosesInputFisikMobil(unsigned long now) {
     SARAMA_LOGLN(F("[ALARM] 30 menit tenang -> hitungan siklus sensor getar direset."));
   }
 
-  if ((pintuTerkunci || cfg.modeAman) && !mesinHidup && !alarmPintuAktif && !bengkelModeActive) {
+  if ((pintuTerkunci || cfg.modeAman) && !mesinHidup && !alarmPintuAktif && !bengkelModeActive && !emergPinEntryActive) {
     if (pintuBuka) {
       // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa warn-away / tanpa quiet period)
       vibStartMs = 0;
       if (doorStartMs == 0) doorStartMs = now;
       else if (elapsedSince(now, doorStartMs) >= DEBOUNCE_INPUT_MS) {
         doorStartMs = 0;
-        triggerAlarmPintu(now, false);
+        triggerAlarmPintu(now, false, "door");
       }
     } else if (getarAktif && !inAudioQuiet && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
       doorStartMs = 0;
@@ -454,7 +477,7 @@ void prosesInputFisikMobil(unsigned long now) {
           vibWarnAwayAtMs    = 0;
           vibLastFullAlarmMs = now;
           SARAMA_LOGLN(F("[ALARM] Getaran ke-2 dalam 10 dtk -> sirine penuh aktif!"));
-          triggerAlarmPintu(now, true);
+          triggerAlarmPintu(now, true, "vibration");
         } else {
           vibWarnAwayAtMs       = now;
           vibLastAudioOrRelayMs = now;
@@ -577,7 +600,12 @@ void prosesRemoteRF(unsigned long now) {
   lastRfMs   = now;
 
   if (cfg.rfKunci != 0 && val == cfg.rfKunci) {
-    setModeAman(true);
+    // Keselamatan: saat mesin/kontak hidup, hanya kunci pintu tanpa memutus IMMO_CUT di jalan!
+    if (!kontakHidup && !mesinHidup && startState == START_IDLE) {
+      setModeAman(true);
+    } else {
+      SARAMA_LOGLN(F("[RF] Kunci pintu saat mesin hidup -> Mode Aman/IMMO_CUT ditahan demi keselamatan."));
+    }
     aksiKunciPintu();
   } else if (cfg.rfBuka != 0 && val == cfg.rfBuka) {
     if (rfSensitiveAllowed) {
@@ -588,10 +616,15 @@ void prosesRemoteRF(unsigned long now) {
     }
   } else if (cfg.rfModeAman != 0 && val == cfg.rfModeAman) {
     if (!cfg.modeAman) {
-      setModeAman(true);
-      bip(3, 120, 120);
-      kedipSein(3);
-      broadcastStatusAll();
+      if (kontakHidup || mesinHidup || startState != START_IDLE) {
+        bip(2, 60, 60, true);
+        SARAMA_LOGLN(F("[RF] Mode Aman ditolak saat kontak/mesin hidup agar IMMO_CUT tidak memutus mesin di jalan."));
+      } else {
+        setModeAman(true);
+        bip(3, 120, 120);
+        kedipSein(3);
+        broadcastStatusAll();
+      }
     } else if (rfSensitiveAllowed) {
       setModeAman(false);
       bip(2, 120, 120);
@@ -629,7 +662,7 @@ void prosesProximityWiFi() {
       setModeAman(false);
       aksiBukaPintu();
     }
-  } else if (siapKunciProximity && rssi <= cfg.rssiKunci) {
+  } else if (siapKunciProximity && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
     wifiNearTicks = 0;
     if (++wifiAwayTicks >= 3) {
       wifiAwayTicks = 0;

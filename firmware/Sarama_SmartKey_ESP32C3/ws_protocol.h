@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -44,6 +44,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     cfg.remoteFisikOn ? "true" : "false",
     cfg.autoStartOn ? "true" : "false",
     cfg.silentMode ? "true" : "false",
+    hazardActive ? "true" : "false",
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
@@ -111,6 +112,31 @@ void resetAuthFailures() {
   authLockedUntilMs = 0;
 }
 
+bool isBleAuthLocked(unsigned long now) {
+  if (bleAuthLockedUntilMs == 0) return false;
+  if ((long)(now - bleAuthLockedUntilMs) >= 0) {
+    bleAuthLockedUntilMs = 0;
+    bleAuthFailCount = 0;
+    return false;
+  }
+  return true;
+}
+
+void recordBleAuthFailure(unsigned long now) {
+  if (bleAuthFailCount < 255) {
+    bleAuthFailCount++;
+  }
+  if (bleAuthFailCount >= AUTH_MAX_FAILS) {
+    bleAuthLockedUntilMs = now + AUTH_LOCKOUT_MS;
+    SARAMA_LOGLN(F("[BLE_AUTH] Terlalu banyak percobaan Serial BLE salah — akses BLE dikunci sementara 20 detik."));
+  }
+}
+
+void resetBleAuthFailures() {
+  bleAuthFailCount = 0;
+  bleAuthLockedUntilMs = 0;
+}
+
 bool checkHttpNotLocked() {
   unsigned long now = millis();
   if (isAuthLocked(now)) {
@@ -156,7 +182,7 @@ String buildHandshakeJson() {
   json += (inSetupApMode ? F("true") : F("false"));
   json += F(",\"wsPort\":");
   json += portBuf;
-  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true},\"features\":[]}");
+  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":false,\"hazard\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true},\"features\":[]}");
   return json;
 }
 
@@ -185,6 +211,7 @@ void broadcastWsStatus() {
   }
   notifyBleStatus();
   updateBeepTimer(millis());
+  updateSeinTimer(millis());
 }
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
@@ -367,7 +394,9 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   else if (cmd.equalsIgnoreCase("mesin/stop"))             { actionKontakOff(); }
   else if (cmd.equalsIgnoreCase("keamanan/aman"))          { actionModeAman(); }
   else if (cmd.equalsIgnoreCase("keamanan/normal"))        { actionModeNormal(); }
-  else if (cmd.equalsIgnoreCase("jok/buka"))               { actionBukaJok(); }
+  else if (cmd.equalsIgnoreCase("lampu/sein/on"))          { actionSeinOn(); }
+  else if (cmd.equalsIgnoreCase("lampu/sein/off"))         { actionSeinOff(); }
+  else if (cmd.equalsIgnoreCase("lampu/hazard"))           { actionHazardToggle(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/on"))     { actionAutoStartOn(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/off"))    { actionAutoStartOff(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))   { actionJarakPlus(); }

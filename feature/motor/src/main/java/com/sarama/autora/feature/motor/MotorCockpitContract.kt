@@ -20,7 +20,8 @@ data class MotorCockpitState(
     val warmUpRemainingSeconds: Int = 0,
     val valetModeOn: Boolean = false,
     val remoteRfOn: Boolean = true,
-    val isStarterPressed: Boolean = false
+    val isStarterPressed: Boolean = false,
+    val hazardOn: Boolean = false
 )
 
 @Immutable
@@ -51,5 +52,6 @@ data class MotorCockpitCallbacks(
     val onToggleValetMode: () -> Unit = {},
     val onToggleRemoteRf: () -> Unit = {},
     val onStarterPressDown: () -> Unit = {},
-    val onStarterRelease: () -> Unit = {}
+    val onStarterRelease: () -> Unit = {},
+    val onToggleHazard: () -> Unit = {}
 )

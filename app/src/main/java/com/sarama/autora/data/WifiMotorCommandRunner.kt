@@ -207,7 +207,7 @@ internal fun computeUpdatedLiveSnapshot(
         else -> prev.doorsLocked
     }
     val nextHazard = when {
-        parsed != null && parsed.vehicleType == "car" -> parsed.hazardOn
+        parsed != null && (parsed.vehicleType == "car" || parsed.hasHazardField) -> parsed.hazardOn
         action == MotorAction.CAR_HAZARD_TOGGLE -> !prev.hazardOn
         else -> prev.hazardOn
     }

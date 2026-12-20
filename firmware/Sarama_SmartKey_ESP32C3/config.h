@@ -49,7 +49,7 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_RELAY_KONTAK         5    // GPIO5  -> ULN2003 IN2/OUT2 -> K1 KONTAK (Relay HKE 15A, Active-HIGH)
 #define PIN_RELAY_STARTER        6    // GPIO6  -> ULN2003 IN1+IN6  -> K2 STARTER + K3 REM paralel (2x Relay HKE 15A, Active-HIGH)
 #define PIN_RELAY_STANDAR        7    // GPIO7  -> ULN2003 IN5/OUT5 -> K4 STANDAR (Relay HKE 15A, Active-HIGH)
-#define PIN_RELAY_JOK            20   // GPIO20 -> ULN2003 IN4/OUT4 -> K5 JOK (Relay HKE 15A, Active-HIGH, bebas boot-glitch!)
+#define PIN_RELAY_SEIN           20   // GPIO20 -> ULN2003 IN4/OUT4 -> K5 SEIN/HAZARD (Relay HKE 15A, Active-HIGH, bebas boot-glitch!)
 #define PIN_RELAY_BEEP           21   // GPIO21 -> ULN2003 IN3/OUT3 -> K6 BEEP (Relay HKE 15A, Active-HIGH)
 #define PIN_BEEP_ACTIVE_LOW      false
 
@@ -65,13 +65,19 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_BATTERY_ADC          1    // GPIO1 (ADC1_CH1, 12-bit) <- Pembagi tegangan aki R17 220k / R18 33k + C12 100nF + D10 BAT54S
 const float BATTERY_DIVIDER_RATIO    = (220.0f + 33.0f) / 33.0f; // 7.6667x identik 100k/15k (15V aki -> 1.96V ADC)
 const float BATTERY_DIODE_DROP_V     = 0.48f;                    // Kompensasi jatuh tegangan Schottky 100V D2 SS310
-const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok -> mesin pasti hidup
+const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok konvensional -> mesin pasti hidup
+const float BATTERY_ENGINE_STALL_V   = 12.50f;                   // Ambang stall anti-flicker (aman untuk smart charging idle ~12.6-13.0V)
+const float BATTERY_SMART_RISE_MIN_V = 12.85f;                   // Lantai minimal deteksi smart charging setelah crank sag
+const float BATTERY_SMART_DELTA_V    = 0.35f;                    // Kenaikan minimal di atas baseline pra-crank untuk deteksi smart charging
+const float BATTERY_CRANK_SAG_MIN_V  = 0.50f;                    // Drop minimal saat crank agar sag beban starter terkonfirmasi
 const float BATTERY_LOW_WARN_V       = 11.60f;                   // Ambang aki lemah saat parkir -> proteksi hemat aki
 const unsigned long BATTERY_LOW_HOLD_MS = 15000UL;               // Tahan 15 dtk di bawah 11.6V agar tidak salah picu saat crank
 const float BATTERY_OVERCHARGE_V     = 14.80f;                   // Ambang kiprok overcharge saat mesin hidup -> peringatan aki/ECU
 const unsigned long BATTERY_OVERCHARGE_HOLD_MS = 6000UL;         // Tahan 6 dtk di atas 14.8V agar tidak salah picu lonjakan sesaat
 const float MODULE_TEMP_WARN_C       = 80.0f;                    // Ambang peringatan suhu modul tinggi (warning saja, tidak memutus mesin)
 const unsigned long SMART_CRANK_MIN_MS  = 350UL;                 // Crank minimal 350ms sebelum auto-cutoff voltase aktif
+const uint8_t SMART_CRANK_CONFIRM_TICKS = 2;                     // Minimal 2 pembacaan berturut-turut untuk cutoff smart charging dV
+const unsigned long SMART_CRANK_HOLD_MS = 120UL;                 // Tahan kenaikan dV minimal 120ms agar bebas lonjakan sesaat
 const uint8_t STARTER_COOLDOWN_MAX_CRANKS = 3;                   // Maks 3x crank berturut dalam 20 dtk -> jeda pendinginan dinamo 5 dtk
 const unsigned long STARTER_COOLDOWN_WINDOW_MS = 20000UL;
 const unsigned long STARTER_COOLDOWN_LOCK_MS   = 5000UL;
@@ -101,7 +107,9 @@ const unsigned long WARMUP_MIN_MS              = 30000UL;     // Minimum 30 deti
 const unsigned long WARMUP_MAX_MS              = 600000UL;    // Maksimum 10 menit
 const unsigned long AUTO_RELOCK_IDLE_MS        = 45000UL;     // OEM Re-Arm: auto-lock kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
 const unsigned long BENGKEL_AUTO_OFF_MS        = 14400000UL;  // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak OFF)
-const unsigned long JOK_PULSE_MS               = 1000UL;
+const unsigned long SEIN_BLINK_MS              = 450UL;       // Kedip hazard independen (450ms ON / 450ms OFF, identik Mobil)
+const unsigned long SEIN_FLASH_MS              = 180UL;       // Kedip answer-back sein saat LOCK/UNLOCK/Finder/Mode Senyap
+const unsigned long SEIN_GAP_MS                = 180UL;
 const unsigned long MODE_AMAN_ALARM_MS         = 10000UL;
 const unsigned long ALARM_ON_MS                = 180UL;
 const unsigned long ALARM_OFF_MS               = 140UL;

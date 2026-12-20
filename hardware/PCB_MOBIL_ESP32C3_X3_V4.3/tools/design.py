@@ -330,14 +330,14 @@ part("U3B", "Transistor_Array:ULN2803A", "ULN2803A", FP_SOIC18W,
      pcb=(35.5, 42.3, 90), sch=(226.06, 129.54), side="bot", lcsc="C110443",
      mpn="ULN2803AG (SOIC-18W, 8-Ch 500mA Darlington Relay Driver)")
 
-# 74HC595 Decoupling, Boot-Safe /OE Delay (U9 SN74LVC1G14 + R31 33k + C14 22uF + D17 1N4148W), & Strapping Pull-Ups
+# 74HC595 Decoupling, Boot-Safe /OE Delay (U9 SN74LVC1G14 + R31 47k + C14 22uF + D17 1N4148W), & Strapping Pull-Ups
 part("C13", "Device:C", "100nF", FP_C0805,
      {"1": "+3V3", "2": "GND"},
      pcb=(62.5, 41.5, 0), sch=(193.04, 104.14), side="bot", lcsc="C49678")
-part("R31", "Device:R", "33k", FP_R0805,
+part("R31", "Device:R", "47k", FP_R0805,
      {"1": "+3V3", "2": "SR_OE_RC"},
-     pcb=(62.5, 44.0, 0), sch=(180.34, 114.30), side="bot", lcsc="C17633",
-     desc="Resistor delay /OE 74HC595 (33k x 22uF -> ~480ms tahan output Hi-Z saat ESP32 boot)")
+     pcb=(62.5, 44.0, 0), sch=(180.34, 114.30), side="bot", lcsc="C17713",
+     desc="Resistor delay /OE 74HC595 (47k x 22uF kompensasi derating DC bias C14 X5R -> tahan Hi-Z ~500-650ms saat ESP32 boot)")
 part("C14", "Device:C", "22uF/25V", FP_C0805,
      {"1": "SR_OE_RC", "2": "GND"},
      pcb=(62.5, 46.5, 0), sch=(180.34, 121.92), side="bot", lcsc="C45783",
@@ -477,10 +477,10 @@ part("D16", "Device:D", "1N4148W", FP_SOD123,
      {"1": "HBK_LED_A", "2": "HBK_IN_EXT"},
      pcb=(70.5, 56.0, 0), sch=(66.04, 147.32), side="bot", lcsc="C81598",
      mpn="1N4148W (SOD-123, JLCPCB Basic)", desc="Dioda anti-reverse paralel LED optocoupler U7 HBK (aman jika salah sambung +12V)")
-part("R28", "Device:R", "4k7", FP_R0805,
+part("R28", "Device:R", "2k2", FP_R0805,
      {"1": "+5V", "2": "HBK_LED_A"},
-     pcb=(46.0, 27.2, 0), sch=(58.42, 137.16), side="bot", lcsc="C17673",
-     desc="Resistor hemat daya HBK (~0.8mA @5V, margin saturasi stabil saat panas)")
+     pcb=(46.0, 27.2, 0), sch=(58.42, 137.16), side="bot", lcsc="C17520",
+     desc="Resistor LED optocoupler HBK (~1.73mA @5V, >2x margin saturasi aman di kabin panas 70-85C)")
 part("R29", "Device:R", "10k", FP_R0805,
      {"1": "+3V3", "2": "HBK_RAW"},
      pcb=(46.0, 29.8, 0), sch=(86.36, 137.16), side="bot", lcsc="C17414")

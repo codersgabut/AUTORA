@@ -79,11 +79,16 @@ static const float BATTERY_DIVIDER_RATIO       = (220.0f + 33.0f) / 33.0f; // 7.
 // ============================================================================
 static const float BATTERY_DIODE_DROP_V        = 0.48f; // Kompensasi Vf Schottky 100V D2 SS310
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
+static const float BATTERY_SMART_RISE_MIN_V    = 12.85f; // Lantai minimal deteksi smart charging setelah crank sag
+static const float BATTERY_SMART_DELTA_V       = 0.35f;  // Kenaikan minimal di atas baseline pra-crank
+static const float BATTERY_CRANK_SAG_MIN_V     = 0.50f;  // Drop minimal saat crank agar sag beban starter terkonfirmasi
 static const float BATTERY_LOW_WARN_V          = 11.60f;
 static const float BATTERY_OVERCHARGE_V        = 14.80f;
 
 static const unsigned long DURASI_STARTER_MAX  = 2500UL;
 static const unsigned long SMART_CRANK_MIN_MS  = 400UL;
+static const uint8_t       SMART_CRANK_CONFIRM_TICKS = 2;    // Minimal 2 pembacaan berturut-turut untuk cutoff dV
+static const unsigned long SMART_CRANK_HOLD_MS       = 120UL;// Tahan kenaikan dV minimal 120ms agar bebas lonjakan sesaat
 static const uint8_t       STARTER_COOLDOWN_MAX_CRANKS = 3;
 static const unsigned long STARTER_COOLDOWN_WINDOW_MS  = 20000UL;
 static const unsigned long STARTER_COOLDOWN_LOCK_MS    = 5000UL;
@@ -129,7 +134,7 @@ static const unsigned long BATTERY_POLL_INTERVAL_MS    = 2000UL;
 static const unsigned long BATTERY_CUTOFF_HOLD_MS      = 30000UL;
 static const float         BATTERY_CUTOFF_V            = 11.40f;
 static const float         BATTERY_RECOVERY_V          = 12.00f;
-static const float         BATTERY_ENGINE_STALL_V      = 12.60f;
+static const float         BATTERY_ENGINE_STALL_V      = 12.40f; // Toleran smart-charging idle (12.5-13.0V) agar tidak salah deteksi stall
 static const unsigned long TELEMETRY_PUSH_INTERVAL_MS  = 4000UL;
 static const unsigned long EEPROM_DEBOUNCE_MS          = 4500UL;
 

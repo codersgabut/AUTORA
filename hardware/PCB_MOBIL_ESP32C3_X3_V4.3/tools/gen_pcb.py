@@ -21,7 +21,7 @@ NAME = "Autora_MOBIL_ESP32C3_X3_V4.3"
 PCB_PATH = os.path.join(PRJ, NAME + ".kicad_pcb")
 PRO_PATH = os.path.join(PRJ, NAME + ".kicad_pro")
 DSN_PATH = os.path.join(PRJ, "tools", NAME + ".dsn")
-KICAD_FP_DIR = "/usr/share/kicad/footprints"
+KICAD_FP_DIR = os.environ.get("KICAD_FP_DIR", "/usr/share/kicad/footprints")
 LOCAL_FP_DIR = os.path.join(PRJ, "lib")
 
 

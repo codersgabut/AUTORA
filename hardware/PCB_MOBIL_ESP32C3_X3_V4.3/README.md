@@ -5,7 +5,7 @@ Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3
 ---
 
 ## Fitur Utama *True Immobilizer* (Opsi 1 — Fokus Keamanan Penuh)
-- **8× Relay 15A Mandiri (`HKE CMA51H-S-DC12V-C`):** `K1 (ON/IG1)`, `K2 (ACC)`, `K8 (IG2/AC)`, `K3 (START)`, `K4 (UNLOCK)`, `K5 (LOCK)`, `K6 (SIRINE/KLAKSON)`, `K7 (SEIN/HAZARD)` via `74HC595D` + `ULN2803A` dengan **delay `/OE` Schmitt-trigger (`U9 SN74LVC1G14` + `R31 33k` + `C14 22µF` + `D17 1N4148W`, ~480 ms)** — **0 glitch klik relay saat power-up maupun brownout** tanpa mengorbankan 1 pun pin GPIO.
+- **8× Relay 15A Mandiri (`HKE CMA51H-S-DC12V-C`):** `K1 (ON/IG1)`, `K2 (ACC)`, `K8 (IG2/AC)`, `K3 (START)`, `K4 (UNLOCK)`, `K5 (LOCK)`, `K6 (SIRINE/KLAKSON)`, `K7 (SEIN/HAZARD)` via `74HC595D` + `ULN2803A` dengan **delay `/OE` Schmitt-trigger (`U9 SN74LVC1G14` + `R31 47k` + `C14 22µF` + `D17 1N4148W`, ~500–650 ms)** — **0 glitch klik relay saat power-up maupun brownout** tanpa mengorbankan 1 pun pin GPIO.
 - **Gembok 2 — Dedicated `IMMO_CUT (-)` (`GPIO20`, 0-Glitch saat boot):**
   - Driver `Q1 AO3422` (55V 2,1A) + **proteksi arus lebih `PTC1` 500 mA hold / 30 V (`BHFUSE BSMD1206-050-30V`)** + Flyback `D11 M7` untuk menggerakkan **Relay Otomotif Eksternal 30A/40A (Normally Open)** yang disembunyikan di boks sekring / ruang mesin guna memutus seri jalur **Fuel Pump / ECU Main**.
   - Jika kabel `+12V` atau `GND` modul dilepas, Gembok 1 (`K1..K3, K8`) dan Gembok 2 (`IMMO_CUT`) sama-sama terbuka (**OPEN**) → mobil mati total walau kabel kolom setir di-*jumper*.
@@ -47,7 +47,7 @@ Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3
 | :-: | :--- | :--- | :--- |
 | **1** | **ORANYE** | Switch **REM KAKI** (`+12V`) | `D8 M7` seri `R16 2k2` → `U4 PC817C` → `GPIO3` (Active-LOW) |
 | **2** | **BIRU** | Switch **PINTU** (`GND`) *(bisa paralel Kap Mesin via dioda)* | `U5 PC817C` + `D15 1N4148W` → `GPIO4` (Active-LOW) |
-| **3** | **UNGU** | Switch **REM TANGAN / NETRAL (`HBK`)** (`GND`) | `U7 PC817C` (`R28 4k7` +5V) + `D16 1N4148W` → `GPIO5` (Active-LOW) |
+| **3** | **UNGU** | Switch **REM TANGAN / NETRAL (`HBK`)** (`GND`) | `U7 PC817C` (`R28 2k2` +5V) + `D16 1N4148W` → `GPIO5` (Active-LOW) |
 | **4** | **PINK** | Output **`+12V` Sirine / Klakson** | `K6` (`74HC595` QF, maks 3 A lewat pin `JST-XH`; gunakan relay eksternal untuk klakson besar) |
 | **5** | **ABU-ABU** | **`IMMO_CUT (-)` — Gembok 2 Fuel Pump / ECU** | `Q1 AO3422` (55V, `GPIO20`) + `PTC1 500mA/30V` + `D11 M7` → koil Relay Eksternal NO 30A |
 | **6** | **HIJAU / PUTIH** | **`IGN_SENSE (+12V)` — Deteksi Jumper Paksa IG1** | `D13 M7` seri `R37 2k2` → `U8 PC817C` → `GPIO21` (Active-LOW) |
@@ -58,6 +58,11 @@ Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3
 | **1** | **KUNING** | Signal Tombol Push Start-Stop (`D5 M7` + `10k` → `GPIO1`, Active-LOW ke GND) |
 | **2** | **MERAH** | `+5V` LED Ring Tombol |
 | **3** | **HITAM** | `GND` Tombol |
+
+> **Catatan Instalasi Penting (Keamanan Kelistrikan):**
+> - **Koil `+12V` Relay Eksternal `IMMO_CUT`:** Wajib diambil dari **`B+` konstan** (bukan `IG1`) agar saat kunci mati/alarm aktif tidak terjadi arus balik (*back-feed*) melewati dioda flyback `D11 (M7)` ke jalur utama `+12V` modul.
+> - **Kabel `J_BTN` Pin 2 (`+5V` LED Ring):** Disarankan menambahkan sekring mini / PTC inline kecil (`100–250 mA`) di jalur kabel luar menuju tombol dasbor supaya korslet kabel tombol tidak menjatuhkan rel `+5V` modul.
+> - **Sensor Getar `J_VIB` (`SW-420`):** Disuplai **`3,3 V`** dari modul; pastikan menggunakan modul `SW-420` berbasis komparator LM393 yang bekerja normal di `3,3 V` dan setel trimpot sensitivitas sesuai lokasi bodi mobil.
 
 ---
 

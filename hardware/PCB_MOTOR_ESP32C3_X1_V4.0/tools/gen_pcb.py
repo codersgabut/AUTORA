@@ -20,7 +20,7 @@ NAME = "Autora_MOTOR_ESP32C3_X1_V4.0"
 PCB_PATH = os.path.join(PRJ, NAME + ".kicad_pcb")
 PRO_PATH = os.path.join(PRJ, NAME + ".kicad_pro")
 DSN_PATH = os.path.join(PRJ, "tools", NAME + ".dsn")
-KICAD_FP_DIR = "/usr/share/kicad/footprints"
+KICAD_FP_DIR = os.environ.get("KICAD_FP_DIR", "/usr/share/kicad/footprints")
 LOCAL_FP_DIR = os.path.join(PRJ, "lib")
 
 
@@ -462,7 +462,7 @@ def build_placed_board():
         ("K3", "REM", 26.55, 5.2),
         ("K2", "START", 39.2, 5.2),
         ("K1", "KONTAK", 51.85, 5.2),
-        ("K5", "JOK", 52.4, 24.4),
+        ("K5", "SEIN", 52.4, 24.4),
         ("K6", "BEEP", 52.4, 37.2),
     ]:
         add_silk(board, lbl, x, y, size=0.8, thick=0.15)
@@ -487,8 +487,7 @@ def build_placed_board():
         ("STD1", 61.3, 16.2), ("STD2", 69.1, 18.0),
         ("REM1", 61.3, 19.8), ("REM2", 69.1, 21.6),
         ("STR1", 61.3, 23.4), ("STR2", 69.1, 25.2),
-        ("JOK", 61.3, 27.0), ("-SIR", 69.1, 28.8),
-        ("+SIR", 61.3, 30.6), ("BTN2", 69.1, 32.4),
+        ("SEIN", 61.3, 27.0), ("+SIR", 61.3, 30.6),
         ("BTN1", 61.3, 34.2),
     ]:
         add_silk(board, lbl, x, y, size=0.80, thick=0.15, rot=90, layer=pcbnew.F_SilkS)

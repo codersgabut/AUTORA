@@ -17,6 +17,7 @@ static inline bool clearActiveAlarmIfAny() {
   bleAntiBegalWarnActive = false;
   if (wasAlarmActive || wasWarnActive) {
     setRelay(PIN_RELAY_BEEP, false);
+    if (!hazardActive && seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, false);
   }
   return wasAlarmActive;
 }
@@ -175,7 +176,6 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   if (!wasKontakOn) {
     kontakTurnedOnAtMs = nowMs;
   }
-  engineStartedInCycle = true;
   setRelay(PIN_RELAY_KONTAK, true);
   setRelay(PIN_RELAY_STANDAR, true); // Aktif sejak awal agar pompa bensin NMAX tetap bekerja saat standar samping turun
   dsPhase = DS_WAIT_PUMP;
@@ -239,6 +239,7 @@ void applyModeAman(bool withBeep) {
   setRelay(PIN_RELAY_KONTAK, false);
   clearActiveAlarmIfAny();
   if (withBeep) {
+    queueSeinFlash(1); // 1x kedip sein LOCK (tetap berkedip walau Mode Senyap aktif!)
     if (physicalKeyStable || readPhysicalKontakOn()) {
       if (!cfg.silentMode) {
         forceFastBeepCount(2, 70UL, 70UL);
@@ -282,6 +283,7 @@ void actionModeNormal() {
     autoRelockArmed = true;
     autoRelockStartedMs = millis();
   }
+  queueSeinFlash(2); // 2x kedip sein UNLOCK (tetap berkedip walau Mode Senyap aktif!)
   if (keyLeftOn && !cfg.silentMode) {
     forceFastBeepCount(3, 65UL, 65UL); // 3x beep cepat halus tanda Mode Normal terbuka namun kunci fisik masih posisi ON (wajib OFF->ON)
   } else {
@@ -359,20 +361,28 @@ void wakeFromPowerSaveSleep() {
   broadcastWsStatus();
 }
 
-void actionBukaJok() {
-  if (jokActive) {
-    // Selenoid jok sedang aktif — perintah ke-2 diblokir
-    broadcastWsStatus();
-    return;
-  }
-  jokActive = true;
-  jokStartMs = millis();
-  if (autoRelockArmed) {
-    autoRelockStartedMs = jokStartMs;
-  }
-  setRelay(PIN_RELAY_JOK, true);
-  queueBeep(1);
+void actionSeinOn() {
+  hazardActive = true;
+  seinPulseIsHigh = true;
+  seinPulseRemaining = 0;
+  seinTimerMs = millis();
+  setRelay(PIN_RELAY_SEIN, true);
   broadcastWsStatus();
+}
+
+void actionSeinOff() {
+  hazardActive = false;
+  seinPulseIsHigh = false;
+  seinPulseRemaining = 0;
+  if (!alarmTriggered) {
+    setRelay(PIN_RELAY_SEIN, false);
+  }
+  broadcastWsStatus();
+}
+
+void actionHazardToggle() {
+  if (hazardActive) actionSeinOff();
+  else actionSeinOn();
 }
 
 void stopStarterOutputKeepKontak() {
@@ -380,6 +390,9 @@ void stopStarterOutputKeepKontak() {
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
   physicalStarterOwnsCrank = false;
+  crankBaselineVolts = 0.0f;
+  smartCrankRiseTicks = 0;
+  smartCrankRiseSinceMs = 0;
   setRelay(PIN_RELAY_STARTER, false);
   // Jika memakai kunci fisik (Mode Normal), biarkan D7 OFF agar standar samping bekerja sesuai pabrik;
   // jika dari Aplikasi/RF, pertahankan D7 ON selama Kontak ON agar motor tidak mati oleh standar samping
@@ -507,6 +520,7 @@ void actionModeSenyap() {
     return;
   }
   cfg.silentMode = true;
+  queueSeinFlash(1); // Konfirmasi visual senyap lewat 1x kedip sein
   // Mode Senyap ON: hening (konsisten OEM & Mobil)
   saveConfig();
   broadcastWsStatus();
@@ -694,6 +708,7 @@ void actionCariMotor() {
   if (autoRelockArmed) {
     autoRelockStartedMs = millis();
   }
+  queueSeinFlash(3, 180UL, 180UL); // 3x kedip sein answer-back saat Finder Motor (termasuk Mode Senyap!)
   startFinderBeepSequence();
   if (!sleepModeActive) {
     broadcastWsStatus();

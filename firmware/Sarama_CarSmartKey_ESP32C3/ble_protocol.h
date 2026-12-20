@@ -194,7 +194,7 @@ void updateBleService(unsigned long now) {
 
     String cmd(incoming);
     cmd.trim();
-    if (isAuthLocked(now)) {
+    if (isBleAuthLocked(now)) {
       const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
       sendBleRawText(err, strlen(err));
     } else if (cmd.equalsIgnoreCase("challenge") || cmd.equalsIgnoreCase("hello")) {
@@ -212,7 +212,7 @@ void updateBleService(unsigned long now) {
       char expectedHex[65];
       computeHmacSha256Hex(cfg.deviceSerial, nonceSnap, expectedHex);
       if (stillConnected && nonceSnap[0] != '\0' && token.length() == 64 && constantTimeEqualsHex(token.c_str(), expectedHex, 64)) {
-        resetAuthFailures();
+        resetBleAuthFailures();
         portENTER_CRITICAL(&bleMux);
         if (bleClientConnected) {
           bleClientAuthed = true;
@@ -223,7 +223,7 @@ void updateBleService(unsigned long now) {
         portEXIT_CRITICAL(&bleMux);
         needNotify = true;
       } else {
-        recordAuthFailure(now);
+        recordBleAuthFailure(now);
         uint16_t failHandle = 0xFFFF;
         portENTER_CRITICAL(&bleMux);
         bleClientAuthed = false;
@@ -264,7 +264,7 @@ void updateBleService(unsigned long now) {
           }
         }
       } else {
-        recordAuthFailure(now);
+        recordBleAuthFailure(now);
         const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
         sendBleRawText(err, strlen(err));
       }
