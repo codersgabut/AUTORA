@@ -282,6 +282,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             } else {
                 "Autora - Motor"
             }
+            val prevSnapshot = transientState.value
             if (parsed != null && parsed.triggerAlertVibration) {
                 val alarmReasonLabel = com.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason(event.lastAlarmReason ?: parsed.lastAlarmReason)
                 val alarmMsg = if (alarmReasonLabel != null) {
@@ -292,15 +293,19 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     "Alarm Motor aktif (getar / paksa kunci fisik)"
                 }
                 repository.appendSecurityEvent(vehicleLogLabel, alarmMsg, "ALERT")
-            } else if (event.moduleTempHigh == true) {
+            }
+            if (event.moduleTempHigh == true && !prevSnapshot.moduleTempHigh) {
                 val tStr = event.moduleTempC?.let { String.format(java.util.Locale.US, " %.0f°C", it) }.orEmpty()
                 repository.appendSecurityEvent(vehicleLogLabel, "Suhu modul tinggi$tStr (peringatan saja)", "WARN")
-            } else if (event.batteryOvercharge == true) {
-                val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
-                repository.appendSecurityEvent(vehicleLogLabel, "Tegangan pengisian berlebih$vStr (cek kiprok)", "ALERT")
-            } else if (event.batteryLow == true) {
-                val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
-                repository.appendSecurityEvent(vehicleLogLabel, "Tegangan aki rendah$vStr (mode hemat aktif)", "WARN")
+            }
+            if (parsed == null || !parsed.triggerAlertVibration) {
+                if (event.batteryOvercharge == true) {
+                    val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
+                    repository.appendSecurityEvent(vehicleLogLabel, "Tegangan pengisian berlebih$vStr (cek kiprok)", "ALERT")
+                } else if (event.batteryLow == true) {
+                    val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
+                    repository.appendSecurityEvent(vehicleLogLabel, "Tegangan aki rendah$vStr (mode hemat aktif)", "WARN")
+                }
             }
 
             val isBlePush = event.ip == com.sarama.autora.network.MotorBleClient.BLE_HOST_LABEL

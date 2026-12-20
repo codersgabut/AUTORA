@@ -85,6 +85,7 @@ void prosesInputFisikMobil(unsigned long now) {
           broadcastStatusAll();
         } else {
           SARAMA_LOGLN(F("[ANTI-HIJACK] Rem diinjak saat Remote Start TANPA HP terautentikasi -> matikan mesin & kunci!"));
+          setCarLastAlarmReason("anti_hijack");
           aksiMatikanMesin(false);
           setModeAman(true);
           aksiKunciPintu();
@@ -180,7 +181,6 @@ void prosesInputFisikMobil(unsigned long now) {
       aksiMatikanMesin(false);
     }
   } else {
-    tombolHoldStartMs        = 0;
     tombolEmergencyStopFired = false;
 
     // PIN Darurat Hybrid Mobil saat Mode Aman:
@@ -305,6 +305,7 @@ void prosesInputFisikMobil(unsigned long now) {
         }
       }
     } else {
+      tombolHoldStartMs = 0;
       emergPinEntryActive = false;
       emergPinWaitEnterRelease = false;
       emergPinDigitIdx = 0;

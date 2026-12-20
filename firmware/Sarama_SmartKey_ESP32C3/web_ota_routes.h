@@ -828,7 +828,7 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
   else if (subCmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on")) {
     if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
     actionSetRfAllowNoPhone(true);
-    char jsonBuf[660];
+    char jsonBuf[896];
     size_t len = formatWsStatusJson(jsonBuf, sizeof(jsonBuf), nullptr);
     if (len > 0) {
       server.sendHeader(F("Connection"), F("close"));
@@ -841,7 +841,7 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
   else if (subCmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off")) {
     if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
     actionSetRfAllowNoPhone(false);
-    char jsonBuf[660];
+    char jsonBuf[896];
     size_t len = formatWsStatusJson(jsonBuf, sizeof(jsonBuf), nullptr);
     if (len > 0) {
       server.sendHeader(F("Connection"), F("close"));
