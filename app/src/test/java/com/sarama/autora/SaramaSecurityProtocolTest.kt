@@ -234,4 +234,43 @@ class SaramaSecurityProtocolTest {
         assertEquals(false, MotorHttpClient.parseRfAllowNoPhoneFromRawJson(enabledCarJson))
         assertEquals(true, MotorHttpClient.parseRfAllowNoPhoneFromRawJson("""{"type":"status","rf_tanpa_hp":true}"""))
     }
+
+    @Test
+    fun `firmwareCapabilities strictly isolates ESP8266 motor, ESP32-C3 motor, and ESP32-C3 car`() {
+        val esp8266 = com.sarama.autora.viewmodel.FirmwareCapabilities.forVariant(
+            variant = com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR,
+            isCarMode = false
+        )
+        assertEquals("ESP8266 Motor", esp8266.badgeLabel)
+        assertFalse(esp8266.hasBatteryAdc)
+        assertFalse(esp8266.hasTempSensor)
+        assertFalse(esp8266.hasLastAlarmReason)
+        assertFalse(esp8266.hasRfNoPhone)
+        assertFalse(esp8266.hasBle)
+        assertFalse(esp8266.hasHandbrakeSensor)
+
+        val motorC3 = com.sarama.autora.viewmodel.FirmwareCapabilities.forVariant(
+            variant = com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_MOTOR,
+            isCarMode = false
+        )
+        assertEquals("ESP32-C3 Motor", motorC3.badgeLabel)
+        assertTrue(motorC3.hasBatteryAdc)
+        assertTrue(motorC3.hasTempSensor)
+        assertTrue(motorC3.hasLastAlarmReason)
+        assertTrue(motorC3.hasRfNoPhone)
+        assertTrue(motorC3.hasBle)
+        assertFalse(motorC3.hasHandbrakeSensor)
+
+        val carC3 = com.sarama.autora.viewmodel.FirmwareCapabilities.forVariant(
+            variant = com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR,
+            isCarMode = true
+        )
+        assertEquals("ESP32-C3 Mobil", carC3.badgeLabel)
+        assertTrue(carC3.hasBatteryAdc)
+        assertTrue(carC3.hasTempSensor)
+        assertTrue(carC3.hasLastAlarmReason)
+        assertTrue(carC3.hasRfNoPhone)
+        assertTrue(carC3.hasBle)
+        assertTrue(carC3.hasHandbrakeSensor)
+    }
 }

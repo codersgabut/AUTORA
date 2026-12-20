@@ -206,8 +206,10 @@ fun PremiumAutomotiveCockpit(
                             crankMinVolts = uiState.moduleCrankMinVolts,
                             tempC = uiState.moduleTempC,
                             battLow = uiState.lowBatteryAlertMessage != null ||
-                                (uiState.moduleBatteryVolts != null && uiState.moduleBatteryVolts < 11.8f),
-                            battHigh = uiState.moduleBatteryVolts != null && uiState.moduleBatteryVolts >= 15.2f,
+                                (uiState.moduleBatteryVolts != null &&
+                                    uiState.moduleBatteryVolts < com.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V),
+                            battHigh = uiState.moduleBatteryVolts != null &&
+                                uiState.moduleBatteryVolts >= com.sarama.autora.network.ModuleTelemetryParser.BATTERY_OVERCHARGE_WARN_V,
                             warmUpRunning = uiState.warmUpTimer.isRunning,
                             warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
                             silenceModeOn = uiState.settings.silenceMode,

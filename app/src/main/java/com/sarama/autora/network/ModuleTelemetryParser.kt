@@ -5,6 +5,9 @@ package com.sarama.autora.network
  * to guarantee identical field parsing across both transports.
  */
 internal object ModuleTelemetryParser {
+    // Matches firmware BATTERY_LOW_WARN_V & BATTERY_OVERCHARGE_V (ESP32-C3 Motor & Car)
+    const val BATTERY_LOW_WARN_V = 11.6f
+    const val BATTERY_OVERCHARGE_WARN_V = 14.8f
 
     data class ParsedStatusPush(
         val statusCode: String,

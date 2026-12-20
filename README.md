@@ -2,8 +2,8 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.6.78`**)
-- Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.19`**)
+- Aplikasi Android **Autora** (`com.sarama.autora`, **`v2.6.79`**)
+- Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.20`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.14`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.18`**)
 - Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_MOTOR_ESP8266_X1_V3.1`, `PCB_MOTOR_ESP32C3_X1_V4.0`, dan `PCB_MOBIL_ESP32C3_X3_V4.3`)
@@ -40,7 +40,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.6.78`)
+## Fitur Utama (`v2.6.79`)
 
 ### 1. Aplikasi Android (`Autora` — `com.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
@@ -55,7 +55,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
   - Autentikasi **HTTP & WebSocket Challenge-Response HMAC-SHA256** (nonce sekali pakai).
   - **Verifikasi MD5 otomatis** pada unggahan firmware Wi-Fi OTA.
 
-### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.19`)
+### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.20`)
 - **BLE 5.0 Direct (`Bikora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_MOTOR_ESP32C3_X1_V4.0` (6-Relay 15A bebas boot-glitch).
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik + beep feedback cooldown 5 detik), auto-OFF kontak idle 3 menit, batas 5 siklus alarm getar penuh (reset 30 menit; alarm kunci D2 tanpa batas), peringatan aki lemah (`<11,6 V`), peringatan overcharge kiprok (`>14,8 V`), peringatan suhu modul (`≥80°C`), `lastAlarmReason`, serta verifikasi boot sehat / auto-rollback OTA.
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
@@ -106,7 +106,7 @@ Membutuhkan **JDK 21** dan **Android SDK 36.1**.
 bash firmware/verify_protocol_sync.sh
 ```
 
-### 3. Firmware ESP32-C3 Motor (`v3.0.19`) & Mobil (`v3.0.14`)
+### 3. Firmware ESP32-C3 Motor (`v3.0.20`) & Mobil (`v3.0.14`)
 Library wajib di Arduino IDE / `arduino-cli`:
 1. `WebSockets` (`2.7.2`, Markus Sattler / Links2004)
 2. `rc-switch` (`2.6.4`, sui77)

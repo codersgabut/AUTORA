@@ -180,7 +180,7 @@ fun GloveCockpitView(
                         )
                         SmartCockpitHudCard(
                             warmUpTimer = uiState.warmUpTimer,
-                            batteryVolts = uiState.moduleBatteryVolts
+                            batteryVolts = uiState.moduleBatteryVolts.takeIf { uiState.firmwareCapabilities.hasBatteryAdc }
                         )
                     }
                     GloveBottomUtilityRow(
@@ -249,7 +249,7 @@ fun GloveCockpitView(
 
                 SmartCockpitHudCard(
                     warmUpTimer = uiState.warmUpTimer,
-                    batteryVolts = uiState.moduleBatteryVolts
+                    batteryVolts = uiState.moduleBatteryVolts.takeIf { uiState.firmwareCapabilities.hasBatteryAdc }
                 )
 
                 GloveActionTilesSection(

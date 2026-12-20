@@ -341,6 +341,72 @@ data class WifiMotorUiState(
                     com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
             }
         }
+
+    val firmwareCapabilities: FirmwareCapabilities
+        get() = FirmwareCapabilities.forVariant(resolvedConnectedOtaVariant, isCarMode)
+}
+
+/**
+ * Single source of truth for per-firmware UI & telemetry capabilities so features stay
+ * strictly isolated between ESP8266 Motor, ESP32-C3 Motor, and ESP32-C3 Car.
+ */
+data class FirmwareCapabilities(
+    val variant: com.sarama.autora.network.FirmwareHardwareVariant?,
+    val badgeLabel: String,
+    val hasBatteryAdc: Boolean,
+    val hasTempSensor: Boolean,
+    val hasLastAlarmReason: Boolean,
+    val hasRfNoPhone: Boolean,
+    val hasBle: Boolean,
+    val hasHandbrakeSensor: Boolean
+) {
+    companion object {
+        fun forVariant(
+            variant: com.sarama.autora.network.FirmwareHardwareVariant?,
+            isCarMode: Boolean
+        ): FirmwareCapabilities = when (variant) {
+            com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR -> FirmwareCapabilities(
+                variant = variant,
+                badgeLabel = "ESP8266 Motor",
+                hasBatteryAdc = false,
+                hasTempSensor = false,
+                hasLastAlarmReason = false,
+                hasRfNoPhone = false,
+                hasBle = false,
+                hasHandbrakeSensor = false
+            )
+            com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_MOTOR -> FirmwareCapabilities(
+                variant = variant,
+                badgeLabel = "ESP32-C3 Motor",
+                hasBatteryAdc = true,
+                hasTempSensor = true,
+                hasLastAlarmReason = true,
+                hasRfNoPhone = true,
+                hasBle = true,
+                hasHandbrakeSensor = false
+            )
+            com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR -> FirmwareCapabilities(
+                variant = variant,
+                badgeLabel = "ESP32-C3 Mobil",
+                hasBatteryAdc = true,
+                hasTempSensor = true,
+                hasLastAlarmReason = true,
+                hasRfNoPhone = true,
+                hasBle = true,
+                hasHandbrakeSensor = true
+            )
+            null -> FirmwareCapabilities(
+                variant = null,
+                badgeLabel = if (isCarMode) "Mobil (Offline)" else "Motor (Offline)",
+                hasBatteryAdc = true,
+                hasTempSensor = true,
+                hasLastAlarmReason = true,
+                hasRfNoPhone = true,
+                hasBle = true,
+                hasHandbrakeSensor = isCarMode
+            )
+        }
+    }
 }
 
 internal data class DynamicFeatureOverride(

@@ -135,7 +135,7 @@ internal fun CockpitFloatingOverlayStack(
     val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
     val showRfNoPhoneWarning = uiState.isModuleConnected &&
         uiState.rfAllowNoPhone &&
-        uiState.resolvedConnectedOtaVariant != com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
+        uiState.firmwareCapabilities.hasRfNoPhone
     val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
     val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
     val showMissingSerial = !uiState.settings.isSerialConfigured

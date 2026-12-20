@@ -29,16 +29,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -522,7 +527,8 @@ internal fun CockpitHeroStageCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (isCar && isOnline) {
+                    val caps = uiState.firmwareCapabilities
+                    if (caps.hasHandbrakeSensor && isOnline) {
                         val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
                         val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
                         Box(
@@ -530,12 +536,12 @@ internal fun CockpitHeroStageCard(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(pillSurface)
                                 .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
                         ) {
                             Text(
                                 text = hbLabel,
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = hbColor,
                                 maxLines = 1,
@@ -545,19 +551,19 @@ internal fun CockpitHeroStageCard(
                     }
 
                     val crankMin = uiState.moduleCrankMinVolts
-                    if (crankMin != null && crankMin in 4.0f..10.19f) {
+                    if (caps.hasBatteryAdc && crankMin != null && crankMin in 4.0f..10.19f) {
                         val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(pillSurface)
                                 .border(1.dp, crankColor.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
                         ) {
                             Text(
                                 text = String.format(Locale.US, "TURUN %.1fV", crankMin),
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = crankColor,
                                 maxLines = 1,
@@ -567,9 +573,9 @@ internal fun CockpitHeroStageCard(
                     }
 
                     val tempC = uiState.moduleTempC
-                    if (isOnline && tempC != null) {
+                    if (caps.hasTempSensor && isOnline && tempC != null) {
                         val tempColor = when {
-                            tempC >= 80f -> palette.neonRed
+                            uiState.moduleTempHigh || tempC >= 80f -> palette.neonRed
                             tempC >= 60f -> palette.neonAmber
                             else -> palette.neonCyan
                         }
@@ -578,12 +584,12 @@ internal fun CockpitHeroStageCard(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(pillSurface)
                                 .border(1.dp, tempColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
                         ) {
                             Text(
                                 text = String.format(Locale.US, "%.0f°C", tempC),
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tempColor,
                                 maxLines = 1,
@@ -598,12 +604,12 @@ internal fun CockpitHeroStageCard(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(pillSurface)
                                 .border(1.dp, palette.neonAmber.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
                         ) {
                             Text(
                                 text = "MANUAL",
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.neonAmber,
                                 maxLines = 1,
@@ -612,10 +618,10 @@ internal fun CockpitHeroStageCard(
                         }
                     }
 
-                    if (battVolts != null && battVolts > 0f) {
+                    if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
                         val battColor = when {
                             battVolts >= 12.2f -> palette.neonGreen
-                            battVolts >= 11.6f -> palette.neonAmber
+                            battVolts >= com.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
                             else -> palette.neonRed
                         }
                         Box(
@@ -628,7 +634,7 @@ internal fun CockpitHeroStageCard(
                             Text(
                                 text = String.format(Locale.US, "AKI %.1fV", battVolts),
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = battColor,
                                 maxLines = 1,
@@ -636,6 +642,53 @@ internal fun CockpitHeroStageCard(
                             )
                         }
                     }
+                }
+            }
+
+            // Dismissible module temperature warning strip (strictly ESP32-C3 Motor & Car)
+            var tempBannerDismissed by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.moduleTempHigh) {
+                if (!uiState.moduleTempHigh) tempBannerDismissed = false
+            }
+            if (uiState.firmwareCapabilities.hasTempSensor && isOnline && uiState.moduleTempHigh && !tempBannerDismissed) {
+                val tempLabel = uiState.moduleTempC?.let {
+                    String.format(Locale.US, " %.0f°C", it)
+                }.orEmpty()
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.neonRed.copy(alpha = if (palette.isDark) 0.24f else 0.16f))
+                        .border(1.dp, palette.neonRed.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.WarningAmber,
+                        contentDescription = null,
+                        tint = palette.neonRed,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Suhu modul tinggi$tempLabel — cek ventilasi (mesin tetap normal)",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (palette.isDark) Color.White else palette.neonRed,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Tutup peringatan suhu",
+                        tint = if (palette.isDark) Color.White.copy(alpha = 0.85f) else palette.neonRed,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable { tempBannerDismissed = true }
+                    )
                 }
             }
 

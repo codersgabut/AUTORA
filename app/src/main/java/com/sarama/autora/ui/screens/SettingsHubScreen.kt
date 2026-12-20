@@ -397,19 +397,43 @@ fun SettingsHubScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val isCar = uiState.isCarMode
+            val capabilities = uiState.firmwareCapabilities
             val vehicleLower = if (isCar) "mobil" else "motor"
 
             item(key = "settings_header") {
-                SaramaPageHeader(
-                    title = "Setelan",
-                    subtitle = if (isCar) {
-                        "Perangkat Autora - Mobil, keamanan kunci, dan tampilan kokpit."
-                    } else {
-                        "Perangkat Autora - Motor, keamanan kunci, dan tampilan kokpit."
-                    },
-                    isCarMode = isCar,
-                    isConnected = uiState.isModuleConnected
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SaramaPageHeader(
+                        title = "Setelan",
+                        subtitle = if (isCar) {
+                            "Perangkat Autora - Mobil, keamanan kunci, dan tampilan kokpit."
+                        } else {
+                            "Perangkat Autora - Motor, keamanan kunci, dan tampilan kokpit."
+                        },
+                        isCarMode = isCar,
+                        isConnected = uiState.isModuleConnected
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (uiState.isModuleConnected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+                        },
+                        modifier = Modifier.testTag("settings_module_variant_chip")
+                    ) {
+                        Text(
+                            text = "Modul: ${capabilities.badgeLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (uiState.isModuleConnected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
 
             if (settings.menuLayoutStyle.usesCompactFourTabs) {
@@ -1151,33 +1175,13 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 }
-                                val lastAlarmLabel = com.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason(uiState.lastAlarmReason)
-                                if (uiState.moduleTempHigh || lastAlarmLabel != null) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        if (uiState.moduleTempHigh) {
-                                            val tempText = uiState.moduleTempC?.let {
-                                                String.format(java.util.Locale.US, " (%.0f°C)", it)
-                                            }.orEmpty()
-                                            Text(
-                                                text = "Peringatan Suhu Modul Tinggi$tempText — hanya peringatan, mesin & starter tetap normal.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                        if (lastAlarmLabel != null) {
-                                            Text(
-                                                text = "Kejadian terakhir: $lastAlarmLabel",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                                val showRfNoPhoneOption = isCar ||
-                                    uiState.resolvedConnectedOtaVariant != com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
-                                if (showRfNoPhoneOption) {
+                                SettingsSecurityDiagnosticsSection(
+                                    capabilities = capabilities,
+                                    moduleTempHigh = uiState.moduleTempHigh,
+                                    moduleTempC = uiState.moduleTempC,
+                                    lastAlarmReason = uiState.lastAlarmReason
+                                )
+                                if (capabilities.hasRfNoPhone) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val rfModeSummary = if (uiState.rfAllowNoPhone) {
                                         "Boleh Tanpa HP"

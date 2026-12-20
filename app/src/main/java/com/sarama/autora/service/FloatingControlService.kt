@@ -909,7 +909,13 @@ class FloatingControlService : Service() {
         batteryBadge?.apply {
             if (showBattery) {
                 text = String.format(java.util.Locale.US, "%.1fV", battV)
-                setTextColor(if (battV < 11.8f) palette.dangerAccent else palette.warningAccent)
+                setTextColor(
+                    if (battV < com.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V) {
+                        palette.dangerAccent
+                    } else {
+                        palette.warningAccent
+                    }
+                )
                 visibility = View.VISIBLE
             } else {
                 visibility = View.GONE

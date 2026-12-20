@@ -258,7 +258,7 @@ internal fun SmartCockpitHudCard(
                     tint = MaterialTheme.colorScheme.secondary
                 )
                 if (battVoltText != null) {
-                    val lowAki = batteryVolts < 11.8f
+                    val lowAki = batteryVolts < com.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V
                     HudMiniMetric(
                         icon = Icons.Filled.Bolt,
                         label = "AKI $battVoltText",

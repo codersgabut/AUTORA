@@ -299,10 +299,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 repository.appendSecurityEvent(vehicleLogLabel, "Suhu modul tinggi$tStr (peringatan saja)", "WARN")
             }
             if (parsed == null || !parsed.triggerAlertVibration) {
-                if (event.batteryOvercharge == true) {
+                val prevLowBattMsg = prevSnapshot.lowBatteryAlertMessage.orEmpty()
+                val wasOvercharge = prevLowBattMsg.startsWith("PERINGATAN TEGANGAN BERLEBIH")
+                val wasLowBatt = prevLowBattMsg.startsWith("Tegangan aki rendah")
+                if (event.batteryOvercharge == true && !wasOvercharge) {
                     val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
                     repository.appendSecurityEvent(vehicleLogLabel, "Tegangan pengisian berlebih$vStr (cek kiprok)", "ALERT")
-                } else if (event.batteryLow == true) {
+                } else if (event.batteryLow == true && !wasLowBatt) {
                     val vStr = event.batteryVolts?.let { String.format(java.util.Locale.US, " %.1fV", it) }.orEmpty()
                     repository.appendSecurityEvent(vehicleLogLabel, "Tegangan aki rendah$vStr (mode hemat aktif)", "WARN")
                 }

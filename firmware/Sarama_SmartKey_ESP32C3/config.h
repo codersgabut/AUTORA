@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.19"
+#define FIRMWARE_VERSION         "3.0.20"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -83,12 +83,12 @@ const unsigned long STARTER_COOLDOWN_WINDOW_MS = 20000UL;
 const unsigned long STARTER_COOLDOWN_LOCK_MS   = 5000UL;
 
 // --- Parameter Timing & Keamanan Yamaha NMAX 155 / Universal (ms) ---
-const unsigned long WIFI_RECONNECT_MS          = 15000UL;
-const unsigned long WIFI_RECONNECT_MED_MS      = 30000UL;
-const unsigned long WIFI_RECONNECT_SLOW_MS     = 60000UL;
+const unsigned long WIFI_RECONNECT_MS          = 6000UL;      // Retry responsif saat Hotspot baru menyala
+const unsigned long WIFI_RECONNECT_MED_MS      = 15000UL;
+const unsigned long WIFI_RECONNECT_SLOW_MS     = 30000UL;
 const unsigned long WIFI_BACKOFF_MED_AFTER_MS  = 300000UL;
 const unsigned long WIFI_BACKOFF_SLOW_AFTER_MS = 1200000UL;
-const unsigned long WIFI_AUTO_OFF_IDLE_MS      = 180000UL;    // 3 mnt tanpa Hotspot HP -> matikan radio WiFi (BLE 5.0 tetap aktif)
+const unsigned long WIFI_AUTO_OFF_IDLE_MS      = 600000UL;    // 10 mnt tanpa Hotspot HP -> matikan radio WiFi (BLE 5.0 tetap aktif)
 const unsigned long WIFI_ON_DEMAND_WINDOW_MS   = 180000UL;    // Jendela 3 mnt saat WiFi dibangunkan on-demand (wifi/on) untuk OTA/Hotspot
 const unsigned long HOTSPOT_LOSS_WARN_START_MS = 6000UL;
 const unsigned long HOTSPOT_LOSS_WARN_BLINK_MS = 140UL;

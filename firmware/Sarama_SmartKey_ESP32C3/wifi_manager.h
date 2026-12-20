@@ -160,9 +160,10 @@ void startWifiServices() {
   WiFi.setAutoReconnect(true);
   WiFi.begin(activeWifiSsid(), activeWifiPass());
 
-  lastWifiAttemptMs       = now;
-  lastConnectedActivityMs = now;
-  wifiWasConnected        = false;
+  lastWifiAttemptMs         = now;
+  lastConnectedActivityMs   = now;
+  lastWifiActiveOrEngagedMs = now;
+  wifiWasConnected          = false;
   disconnectStartedMs     = 0;
   failSafeTriggered       = false;
 
@@ -276,6 +277,9 @@ void updateWifiStation(unsigned long now) {
   const bool wifiConnectedNow = (WiFi.getMode() != WIFI_OFF) && (WiFi.status() == WL_CONNECTED);
   if (engineBusy || bleAuthedActive || wifiConnectedNow) {
     lastConnectedActivityMs = now;
+  }
+  if (engineBusy || wifiConnectedNow) {
+    lastWifiActiveOrEngagedMs = now;
   }
 
   // 12 jam idle tanpa aktivitas (Kontak OFF, BLE & WiFi tidak terhubung, bukan Mode Bengkel, & RF UNLOCK sudah dipairing)
@@ -439,7 +443,7 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  unsigned long idleDisconnectedMs = elapsedSince(now, lastConnectedActivityMs);
+  unsigned long wifiIdleDisconnectedMs = elapsedSince(now, lastWifiActiveOrEngagedMs);
   bool inWakeWindow = false;
   if (wifiWakeWindowUntilMs != 0) {
     if ((long)(wifiWakeWindowUntilMs - now) > 0) {
@@ -448,17 +452,17 @@ void updateWifiStation(unsigned long now) {
       wifiWakeWindowUntilMs = 0;
     }
   }
-  if (!inWakeWindow && (bleAuthedActive || (!kontakOn && idleDisconnectedMs >= WIFI_AUTO_OFF_IDLE_MS))) {
-    // Hemat aki BLE-utama: Hotspot HP tidak aktif -> matikan radio WiFi total (bangunkan via perintah BLE 'wifi/on' saat butuh OTA)
+  if (!inWakeWindow && !kontakOn && wifiIdleDisconnectedMs >= WIFI_AUTO_OFF_IDLE_MS) {
+    // Hemat aki: setelah 10 mnt tanpa Hotspot HP (meski BLE aktif di garasi) -> matikan radio WiFi (bangunkan via 'wifi/on' BLE atau kontak/RF)
     parkWifiRadioForBlePowerSave();
     return;
   }
 
   unsigned long reconnectIntervalMs = WIFI_RECONNECT_MS;
   if (!kontakOn) {
-    if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
+    if (wifiIdleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_SLOW_MS;
-    } else if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
+    } else if (wifiIdleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
     }
   }
@@ -467,7 +471,12 @@ void updateWifiStation(unsigned long now) {
     wifiModemSleepActive = false;
   }
 
-  if (elapsedSince(now, lastWifiAttemptMs) >= reconnectIntervalMs) {
+  const wl_status_t st = WiFi.status();
+  const unsigned long attemptElapsed = elapsedSince(now, lastWifiAttemptMs);
+  const bool needsHardRestart = (st == WL_NO_SSID_AVAIL || st == WL_CONNECT_FAILED || st == WL_CONNECTION_LOST) &&
+                                (attemptElapsed >= reconnectIntervalMs);
+  const bool stalledDisconnected = (st == WL_DISCONNECTED) && (attemptElapsed >= (reconnectIntervalMs * 2UL));
+  if (needsHardRestart || stalledDisconnected) {
     lastWifiAttemptMs = now;
     WiFi.disconnect(false);
     delay(40);

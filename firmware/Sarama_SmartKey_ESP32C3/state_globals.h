@@ -158,10 +158,11 @@ uint8_t starterCrankBurstCount  = 0;
 unsigned long starterBurstWindowStartMs = 0;
 unsigned long starterCooldownUntilMs    = 0;
 
-unsigned long lastWifiAttemptMs       = 0;
-unsigned long disconnectStartedMs     = 0;
-unsigned long lastConnectedActivityMs = 0;
-bool          wifiRadioParkedOff      = false;
+unsigned long lastWifiAttemptMs         = 0;
+unsigned long disconnectStartedMs       = 0;
+unsigned long lastConnectedActivityMs   = 0;
+unsigned long lastWifiActiveOrEngagedMs = 0; // Khusus timer auto-off radio WiFi (tidak di-reset oleh BLE idle)
+bool          wifiRadioParkedOff        = false;
 unsigned long wifiWakeWindowUntilMs   = 0;
 unsigned long starterStartMs          = 0;
 unsigned long starterPreDelayMs       = 0;
