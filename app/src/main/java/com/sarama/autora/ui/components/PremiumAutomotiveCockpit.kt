@@ -136,7 +136,7 @@ fun PremiumAutomotiveCockpit(
                     com.sarama.autora.feature.motor.MotorReferenceCockpitSection(
                         motorTheme = tokens.motorTheme,
                         state = com.sarama.autora.feature.motor.MotorCockpitState(
-                            hasSeatActuator = uiState.selectedMotor?.hasSeatActuator ?: false,
+                            hasSeatActuator = (uiState.selectedMotor?.hasSeatActuator ?: false) && uiState.deviceCapabilities.hasSeatOpen,
                             ignitionOn = uiState.ignitionOn,
                             engineStartedInCycle = uiState.engineStartedInCycle,
                             lockModeAman = uiState.lockModeAman,

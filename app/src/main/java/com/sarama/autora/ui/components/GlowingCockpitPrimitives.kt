@@ -363,7 +363,7 @@ internal fun CockpitHeroStageCard(
             else -> ConnectionVisualState.DISCONNECTED
         }
         val connLabel = when {
-            isOnline && uiState.isBleActive -> "WI-FI & BT"
+            isOnline && uiState.firmwareCapabilities.hasBle && uiState.isBleActive -> "WI-FI & BT"
             isOnline -> "TERHUBUNG"
             isConnecting -> "MENGHUBUNGKAN…"
             else -> "TERPUTUS • SAMBUNG"

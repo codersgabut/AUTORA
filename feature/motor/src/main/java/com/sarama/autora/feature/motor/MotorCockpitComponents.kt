@@ -31,11 +31,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -499,37 +504,102 @@ internal fun ReferencePanelTile(
 ) {
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
-    val bgTop = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.28f else 0.22f)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.22f else 0.14f)
+    val targetBgTop = when {
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.24f)
+        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
         isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
         else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
-    val bgBottom = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.14f else 0.10f)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.06f)
+    val targetBgBottom = when {
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.11f)
+        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.07f)
         isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
         else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
-    val borderColor = if (isActive) {
-        accent.copy(alpha = if (isDark) 0.86f else 0.76f)
+    val targetBorderColor = if (isActive) {
+        accent.copy(alpha = if (isDark) 0.90f else 0.80f)
     } else if (isDark) {
         if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
     } else {
         if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
+    val targetIconTint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F)
+
+    val bgTop by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBgTop,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "motor_tile_bg_top"
+    )
+    val bgBottom by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBgBottom,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "motor_tile_bg_bottom"
+    )
+    val borderColor by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBorderColor,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "motor_tile_border"
+    )
+    val iconTint by androidx.compose.animation.animateColorAsState(
+        targetValue = targetIconTint,
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "motor_tile_icon"
+    )
+    val borderWidth by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (isActive) 1.35.dp else 1.dp,
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "motor_tile_border_w"
+    )
+
+    val popScale = remember { androidx.compose.animation.core.Animatable(1f) }
+    val sheenProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+    var prevActive by remember { mutableStateOf<Boolean?>(null) }
+    androidx.compose.runtime.LaunchedEffect(isActive) {
+        val prev = prevActive
+        prevActive = isActive
+        if (prev != null && prev != isActive) {
+            popScale.snapTo(0.93f)
+            popScale.animateTo(
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 520f)
+            )
+            if (isActive) {
+                sheenProgress.snapTo(0f)
+                sheenProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = androidx.compose.animation.core.tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            }
+        }
+    }
 
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            }
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+            .drawBehind {
+                if (sheenProgress.value < 1f) {
+                    val x = -size.width * 0.4f + sheenProgress.value * (size.width * 1.8f)
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, accent.copy(alpha = 0.30f), Color.Transparent),
+                            startX = x - size.width * 0.35f,
+                            endX = x + size.width * 0.35f
+                        )
+                    )
+                }
+            }
             .border(
-                width = if (isActive) 1.2.dp else 1.dp,
+                width = borderWidth,
                 color = borderColor,
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 3.dp),
+            .padding(horizontal = 5.dp, vertical = 4.dp),
         contentAlignment = contentAlignment
     ) {
         Column(
@@ -539,7 +609,7 @@ internal fun ReferencePanelTile(
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
-                tint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F),
+                tint = iconTint,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -580,34 +650,99 @@ internal fun MotorIgnitionSwitchBar(
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
     val accent = palette.neonAmber
-    val bgTop = when {
-        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.28f else 0.22f)
-        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.22f else 0.14f)
+    val targetBgTop = when {
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.24f)
+        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
         isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
         else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
-    val bgBottom = when {
-        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.14f else 0.10f)
-        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.06f)
+    val targetBgBottom = when {
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.11f)
+        ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.07f)
         isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
         else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
-    val borderColor = if (ignitionOn) {
-        accent.copy(alpha = if (isDark) 0.86f else 0.76f)
+    val targetBorderColor = if (ignitionOn) {
+        accent.copy(alpha = if (isDark) 0.90f else 0.80f)
     } else if (isDark) {
         if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
     } else {
         if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
+    val targetIconTint = if (ignitionOn) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F)
+
+    val bgTop by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBgTop,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "ign_bar_bg_top"
+    )
+    val bgBottom by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBgBottom,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "ign_bar_bg_bottom"
+    )
+    val borderColor by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBorderColor,
+        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "ign_bar_border"
+    )
+    val iconTint by androidx.compose.animation.animateColorAsState(
+        targetValue = targetIconTint,
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "ign_bar_icon"
+    )
+    val borderWidth by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (ignitionOn) 1.35.dp else 1.dp,
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "ign_bar_border_w"
+    )
+
+    val popScale = remember { androidx.compose.animation.core.Animatable(1f) }
+    val sheenProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+    var prevOn by remember { mutableStateOf<Boolean?>(null) }
+    androidx.compose.runtime.LaunchedEffect(ignitionOn) {
+        val prev = prevOn
+        prevOn = ignitionOn
+        if (prev != null && prev != ignitionOn) {
+            popScale.snapTo(0.95f)
+            popScale.animateTo(
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 500f)
+            )
+            if (ignitionOn) {
+                sheenProgress.snapTo(0f)
+                sheenProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = androidx.compose.animation.core.tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            }
+        }
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 40.dp)
+            .heightIn(min = 42.dp)
+            .graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            }
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+            .drawBehind {
+                if (sheenProgress.value < 1f) {
+                    val x = -size.width * 0.4f + sheenProgress.value * (size.width * 1.8f)
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, accent.copy(alpha = 0.30f), Color.Transparent),
+                            startX = x - size.width * 0.35f,
+                            endX = x + size.width * 0.35f
+                        )
+                    )
+                }
+            }
             .border(
-                width = if (ignitionOn) 1.2.dp else 1.dp,
+                width = borderWidth,
                 color = borderColor,
                 shape = shape
             )
@@ -619,7 +754,7 @@ internal fun MotorIgnitionSwitchBar(
         Icon(
             painter = painterResource(id = R.drawable.ic_dial_contact),
             contentDescription = "Kontak",
-            tint = if (ignitionOn) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F),
+            tint = iconTint,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -653,7 +788,7 @@ internal fun MotorDailyActionGrid3x3(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // Saklar Kunci Motor Khusus: KONTAK ON / OFF (0 duplikat dengan Dial Starter Tengah)
         MotorIgnitionSwitchBar(
@@ -666,7 +801,7 @@ internal fun MotorDailyActionGrid3x3(
         // Baris 1: CARI MOTOR | REMOTE RF | PEMANASAN
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ReferencePanelTile(
                 title = "CARI MOTOR",
@@ -695,7 +830,7 @@ internal fun MotorDailyActionGrid3x3(
                     .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
-                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}d" else "PANASKAN",
+                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds} dtk" else "PANASKAN",
                 subtitle = "",
                 iconRes = R.drawable.ic_quick_warmup,
                 accent = palette.neonAmber,
@@ -712,7 +847,7 @@ internal fun MotorDailyActionGrid3x3(
         // Baris 2: SENSOR GETAR | MODE SENYAP | MODE STANG
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ReferencePanelTile(
                 title = "SENSOR GETAR",
@@ -774,7 +909,7 @@ internal fun MotorDailyActionGrid3x3(
         // Baris 3: AUTO-START* | HEMAT DAYA* | MODE BENGKEL
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ReferencePanelTile(
                 title = "AUTO-START",
