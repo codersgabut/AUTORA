@@ -464,43 +464,32 @@ internal fun CarPanelTile(
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
-    val isGlass = palette.isGlassMode
     val bgTop = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.22f)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.14f)
-        isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
-        else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
+        isActive && isDark -> accent.copy(alpha = 0.16f)
+        isActive && !isDark -> accent.copy(alpha = 0.12f)
+        else -> Color.Transparent
     }
     val bgBottom = when {
-        isActive && isDark -> if (isGlass) Color(0x8809101A) else Color(0xFF0E1723)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.14f else 0.06f)
-        isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
-        else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
+        isActive && isDark -> accent.copy(alpha = 0.08f)
+        isActive && !isDark -> accent.copy(alpha = 0.05f)
+        else -> Color.Transparent
     }
     val borderColor = if (isActive) {
-        accent.copy(alpha = if (isDark) 0.90f else 0.78f)
+        accent.copy(alpha = if (isDark) 0.72f else 0.65f)
     } else {
-        if (isDark) {
-            if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
-        } else {
-            if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
-        }
+        Color.Transparent
     }
 
     Box(
         modifier = modifier
-            .shadow(
-                elevation = if (isGlass || !isDark) 0.dp else if (isActive) 8.dp else 3.dp,
-                shape = shape,
-                ambientColor = if (isActive) accent.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.25f),
-                spotColor = if (isActive) accent.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.25f)
-            )
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .border(
-                width = if (isActive) 1.5.dp else 1.dp,
-                color = borderColor,
-                shape = shape
+            .then(
+                if (isActive) {
+                    Modifier.border(width = 1.dp, color = borderColor, shape = shape)
+                } else {
+                    Modifier
+                }
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 5.dp, vertical = 3.dp),
