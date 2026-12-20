@@ -285,7 +285,7 @@ object ParkingLocationHelper {
         longitude: Double,
         label: String
     ): Boolean {
-        val encodedLabel = Uri.encode(label.ifBlank { "Parkir Motor" })
+        val encodedLabel = Uri.encode(label.ifBlank { "Lokasi Parkir" })
         val navIntent = Intent(
             Intent.ACTION_VIEW,
             Uri.parse("google.navigation:q=$latitude,$longitude&mode=w")
