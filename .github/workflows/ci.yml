@@ -26,11 +26,72 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  detect-changes:
+    name: Detect Changed Targets
+    if: >-
+      github.event_name != 'push' ||
+      startsWith(github.ref, 'refs/tags/') ||
+      (!startsWith(github.event.head_commit.message, 'v') &&
+       !startsWith(github.event.head_commit.message, 'chore(release):'))
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      esp8266: ${{ steps.filter.outputs.esp8266 }}
+      esp32c3: ${{ steps.filter.outputs.esp32c3 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Classify changed files
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "esp8266=true" >> "$GITHUB_OUTPUT"
+            echo "esp32c3=true" >> "$GITHUB_OUTPUT"
+            echo "Release tag or manual dispatch -> build all requested targets."
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}" || true
+            CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" 2>/dev/null || git diff-tree --no-commit-id --name-only -r HEAD)
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || git diff-tree --no-commit-id --name-only -r HEAD)
+          else
+            CHANGED=$(git diff-tree --no-commit-id --name-only -r HEAD)
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          ANDROID=false
+          ESP8266=false
+          ESP32C3=false
+
+          if echo "$CHANGED" | grep -qE '^(app/|core/|feature/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradlew|\.github/workflows/ci\.yml$)'; then
+            ANDROID=true
+          fi
+          if echo "$CHANGED" | grep -qE '^(firmware/Sarama_SmartKey/|firmware/verify_protocol_sync\.sh$|\.github/workflows/ci\.yml$)'; then
+            ESP8266=true
+          fi
+          if echo "$CHANGED" | grep -qE '^(firmware/Sarama_SmartKey_ESP32C3/|firmware/Sarama_CarSmartKey_ESP32C3/|firmware/verify_protocol_sync\.sh$|\.github/workflows/ci\.yml$)'; then
+            ESP32C3=true
+          fi
+
+          echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
+          echo "esp8266=$ESP8266" >> "$GITHUB_OUTPUT"
+          echo "esp32c3=$ESP32C3" >> "$GITHUB_OUTPUT"
+          echo "Result -> android=$ANDROID esp8266=$ESP8266 esp32c3=$ESP32C3"
+
   android-build-and-test:
     name: Android Test & Build Release APK
+    needs: detect-changes
     if: >-
-      !(github.event_name == 'workflow_dispatch' && inputs.firmware_only) &&
-      (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || !startsWith(github.event.head_commit.message, 'v'))
+      needs.detect-changes.outputs.android == 'true' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.firmware_only)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -132,7 +193,8 @@ jobs:
 
   firmware-esp8266-compile:
     name: ESP8266 Firmware Compile & Export BIN
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || !startsWith(github.event.head_commit.message, 'v')
+    needs: detect-changes
+    if: needs.detect-changes.outputs.esp8266 == 'true'
     runs-on: ubuntu-latest
     outputs:
       firmware_version: ${{ steps.fw_meta.outputs.firmware_version }}
@@ -192,7 +254,8 @@ jobs:
 
   firmware-esp32c3-compile:
     name: ESP32-C3 Firmware Compile & Export BIN
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || !startsWith(github.event.head_commit.message, 'v')
+    needs: detect-changes
+    if: needs.detect-changes.outputs.esp32c3 == 'true'
     runs-on: ubuntu-latest
     outputs:
       firmware_version: ${{ steps.fw_meta.outputs.firmware_version }}
