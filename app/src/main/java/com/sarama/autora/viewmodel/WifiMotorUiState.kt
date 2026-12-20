@@ -344,11 +344,44 @@ data class WifiMotorUiState(
 
     val firmwareCapabilities: FirmwareCapabilities
         get() = FirmwareCapabilities.forVariant(resolvedConnectedOtaVariant, isCarMode)
+
+    val deviceCapabilities: com.sarama.autora.data.DeviceCapabilities
+        get() {
+            val deviceKey = selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
+                ?: selectedMotor?.id?.toString()
+                ?: settings.deviceSerial.takeIf { it.isNotBlank() }
+            if (!isModuleConnected) {
+                com.sarama.autora.data.DeviceCapabilityCache.get(deviceKey)?.let { cached ->
+                    return cached
+                }
+            }
+            val resolved = com.sarama.autora.data.DeviceCapabilities.resolve(
+                explicitTarget = espHandshakeConfig?.target,
+                board = espHandshakeConfig?.board,
+                deviceNameOrSsid = selectedMotor?.name ?: espHandshakeConfig?.deviceName,
+                detectedVehicleType = detectedVehicleType,
+                hasLiveBle = isBleActive || espHandshakeConfig?.capabilities?.ble == true,
+                hasBatteryTelemetry = moduleBatteryVolts != null,
+                firmwareVersion = espHandshakeConfig?.firmwareVersion.orEmpty(),
+                isCarModeFallback = isCarMode
+            )
+            val handshake = espHandshakeConfig
+            return if (handshake != null && handshake.handshakeDetected &&
+                resolved.target == com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
+            ) {
+                resolved.copy(hasSeatOpen = handshake.supportsSeat)
+            } else {
+                resolved
+            }
+        }
+
+    val hardwareTarget: com.sarama.autora.data.HardwareTarget
+        get() = deviceCapabilities.target
 }
 
 /**
- * Single source of truth for per-firmware UI & telemetry capabilities so features stay
- * strictly isolated between ESP8266 Motor, ESP32-C3 Motor, and ESP32-C3 Car.
+ * Compatibility facade backed by canonical [com.sarama.autora.data.DeviceCapabilities]
+ * so existing UI call sites stay strictly isolated across ESP8266 Motor, ESP32-C3 Motor, and ESP32-C3 Car.
  */
 data class FirmwareCapabilities(
     val variant: com.sarama.autora.network.FirmwareHardwareVariant?,
@@ -364,46 +397,29 @@ data class FirmwareCapabilities(
         fun forVariant(
             variant: com.sarama.autora.network.FirmwareHardwareVariant?,
             isCarMode: Boolean
-        ): FirmwareCapabilities = when (variant) {
-            com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR -> FirmwareCapabilities(
-                variant = variant,
-                badgeLabel = "ESP8266 Motor",
-                hasBatteryAdc = false,
-                hasTempSensor = false,
-                hasLastAlarmReason = false,
-                hasRfNoPhone = false,
-                hasBle = false,
-                hasHandbrakeSensor = false
+        ): FirmwareCapabilities {
+            val target = when (variant) {
+                com.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR ->
+                    com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR
+                com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_MOTOR ->
+                    com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
+                com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR ->
+                    com.sarama.autora.data.HardwareTarget.ESP32C3_CAR
+                null -> com.sarama.autora.data.HardwareTarget.UNKNOWN
+            }
+            val caps = com.sarama.autora.data.DeviceCapabilities.forTarget(
+                target = target,
+                isCarModeFallback = isCarMode
             )
-            com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_MOTOR -> FirmwareCapabilities(
+            return FirmwareCapabilities(
                 variant = variant,
-                badgeLabel = "ESP32-C3 Motor",
-                hasBatteryAdc = true,
-                hasTempSensor = true,
-                hasLastAlarmReason = true,
-                hasRfNoPhone = true,
-                hasBle = true,
-                hasHandbrakeSensor = false
-            )
-            com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR -> FirmwareCapabilities(
-                variant = variant,
-                badgeLabel = "ESP32-C3 Mobil",
-                hasBatteryAdc = true,
-                hasTempSensor = true,
-                hasLastAlarmReason = true,
-                hasRfNoPhone = true,
-                hasBle = true,
-                hasHandbrakeSensor = true
-            )
-            null -> FirmwareCapabilities(
-                variant = null,
-                badgeLabel = if (isCarMode) "Mobil (Offline)" else "Motor (Offline)",
-                hasBatteryAdc = true,
-                hasTempSensor = true,
-                hasLastAlarmReason = true,
-                hasRfNoPhone = true,
-                hasBle = true,
-                hasHandbrakeSensor = isCarMode
+                badgeLabel = caps.badgeLabel,
+                hasBatteryAdc = caps.hasBatteryAdc,
+                hasTempSensor = caps.hasTempSensor,
+                hasLastAlarmReason = caps.hasLastAlarmReason,
+                hasRfNoPhone = caps.hasRfNoPhone,
+                hasBle = caps.hasBle,
+                hasHandbrakeSensor = caps.hasHandbrakeSensor
             )
         }
     }

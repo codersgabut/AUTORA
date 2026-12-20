@@ -1091,90 +1091,17 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = if (isCar) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = if (uiState.emergencyPinSet) {
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerHighest
-                                            }
-                                        ) {
-                                            Text(
-                                                text = if (uiState.emergencyPinSet) "Aktif" else "Belum diatur",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (uiState.emergencyPinSet) {
-                                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                },
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
+                                EmergencyPinSettingsSection(
+                                    isCar = isCar,
+                                    isModuleConnected = uiState.isModuleConnected,
+                                    emergencyPinSet = uiState.emergencyPinSet,
+                                    onConfigurePin = {
+                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                    },
+                                    onDisablePin = {
+                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
                                     }
-                                    Text(
-                                        text = when {
-                                            isCar && uiState.emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Push Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
-                                            isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Push Start jika HP mati."
-                                            uiState.emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai & remote tidak dibawa, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
-                                            else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        FilledTonalButton(
-                                            onClick = {
-                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
-                                            },
-                                            enabled = uiState.isModuleConnected,
-                                            shape = SettingsBtnShape,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("emerg_pin_configure_button")
-                                        ) {
-                                            Text(
-                                                text = if (uiState.emergencyPinSet) "Ubah PIN" else "Atur PIN",
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        if (uiState.emergencyPinSet) {
-                                            OutlinedButton(
-                                                onClick = {
-                                                    requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
-                                                },
-                                                enabled = uiState.isModuleConnected,
-                                                shape = SettingsBtnShape,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .testTag("emerg_pin_disable_button")
-                                            ) {
-                                                Text(
-                                                    text = "Nonaktifkan",
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                )
                                 SettingsSecurityDiagnosticsSection(
                                     capabilities = capabilities,
                                     moduleTempHigh = uiState.moduleTempHigh,
@@ -1182,143 +1109,19 @@ fun SettingsHubScreen(
                                     lastAlarmReason = uiState.lastAlarmReason
                                 )
                                 if (capabilities.hasRfNoPhone) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    val rfModeSummary = if (uiState.rfAllowNoPhone) {
-                                        "Boleh Tanpa HP"
-                                    } else {
-                                        "Wajib HP (Paling Aman)"
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .minimumInteractiveComponentSize()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable { rfAllowNoPhoneExpanded = !rfAllowNoPhoneExpanded }
-                                                .padding(vertical = 4.dp)
-                                                .testTag("rf_no_phone_toggle"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "Akses Remote Fisik",
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                    Surface(
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        color = if (uiState.rfAllowNoPhone) {
-                                                            MaterialTheme.colorScheme.errorContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.primaryContainer
-                                                        }
-                                                    ) {
-                                                        Text(
-                                                            text = if (uiState.rfAllowNoPhone) "Sementara" else "Paling Aman",
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = if (uiState.rfAllowNoPhone) {
-                                                                MaterialTheme.colorScheme.onErrorContainer
-                                                            } else {
-                                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                                            },
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                                        )
-                                                    }
-                                                }
-                                                Text(
-                                                    text = "Saat ini: $rfModeSummary",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Icon(
-                                                imageVector = if (rfAllowNoPhoneExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                                contentDescription = if (rfAllowNoPhoneExpanded) "Tutup pengaturan Akses Remote Fisik $rfModeSummary" else "Buka pengaturan Akses Remote Fisik $rfModeSummary",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(22.dp)
-                                            )
+                                    RfNoPhoneSettingsSection(
+                                        isCar = isCar,
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        rfAllowNoPhone = uiState.rfAllowNoPhone,
+                                        expanded = rfAllowNoPhoneExpanded,
+                                        onToggleExpanded = { rfAllowNoPhoneExpanded = !rfAllowNoPhoneExpanded },
+                                        onRequestAllowNoPhone = {
+                                            requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
+                                        },
+                                        onDisallowNoPhone = {
+                                            onSelectRfAllowNoPhone(false)
                                         }
-                                        AnimatedVisibility(visible = rfAllowNoPhoneExpanded) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    text = if (uiState.rfAllowNoPhone) {
-                                                        "Remote fisik bisa membuka kunci & menyalakan kendaraan walau HP tidak dibawa atau baterai habis. Perhatian: sinyal remote biasa berisiko disalin orang lain — gunakan sementara lalu kembalikan ke Wajib HP."
-                                                    } else {
-                                                        "Paling aman (bawaan pabrik): tombol Buka Kunci & Start pada remote fisik hanya bekerja saat HP Anda dekat kendaraan dan Bluetooth (BLE) tersambung (WiFi saja tidak dihitung). Tombol Kunci tetap selalu aktif."
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = if (uiState.rfAllowNoPhone) {
-                                                        MaterialTheme.colorScheme.error
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    }
-                                                )
-                                                if (!isCar) {
-                                                    Text(
-                                                        text = "Catatan: PIN Darurat tombol starter tetap aktif terpisah sebagai cadangan terakhir.",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
-                                                val rfModeOptions = listOf(
-                                                    false to "Wajib HP",
-                                                    true to "Boleh Tanpa HP"
-                                                )
-                                                SingleChoiceSegmentedButtonRow(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .testTag("rf_no_phone_selector")
-                                                ) {
-                                                    rfModeOptions.forEachIndexed { idx, (allowNoPhone, label) ->
-                                                        SegmentedButton(
-                                                            selected = uiState.rfAllowNoPhone == allowNoPhone,
-                                                            enabled = uiState.isModuleConnected,
-                                                            onClick = {
-                                                                if (allowNoPhone && !uiState.rfAllowNoPhone) {
-                                                                    requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
-                                                                } else if (!allowNoPhone && uiState.rfAllowNoPhone) {
-                                                                    onSelectRfAllowNoPhone(false)
-                                                                }
-                                                            },
-                                                            modifier = Modifier.testTag(
-                                                                if (allowNoPhone) "rf_no_phone_opt_on" else "rf_no_phone_opt_off"
-                                                            ),
-                                                            shape = SegmentedButtonDefaults.itemShape(
-                                                                index = idx,
-                                                                count = rfModeOptions.size
-                                                            ),
-                                                            label = {
-                                                                Text(
-                                                                    text = label,
-                                                                    style = MaterialTheme.typography.labelMedium,
-                                                                    maxLines = 1,
-                                                                    softWrap = false,
-                                                                    overflow = TextOverflow.Ellipsis
-                                                                )
-                                                            }
-                                                        )
-                                                    }
-                                                }
-                                                if (!uiState.isModuleConnected) {
-                                                    Text(
-                                                        text = "Hubungkan kendaraan untuk mengubah pilihan ini.",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    )
                                 }
                             }
                         }

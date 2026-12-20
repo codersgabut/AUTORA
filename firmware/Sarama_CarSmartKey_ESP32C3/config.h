@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.14"
+#define FIRMWARE_VERSION            "3.0.15"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 

@@ -412,6 +412,12 @@ void handleCarOtaUploadChunk() {
     }
 
     flushConfigNow();
+    disarmCarBuzCutoff();
+    portENTER_CRITICAL(&srMux);
+    relayShiftState = 0x00;
+    portEXIT_CRITICAL(&srMux);
+    flushRelayShiftRegister();
+    digitalWrite(PIN_IMMO_CUT, LOW);
     WiFi.setSleep(false);
     wifiModemSleepActive = false;
     mySwitch.disableReceive();

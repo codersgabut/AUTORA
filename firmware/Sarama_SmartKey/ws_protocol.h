@@ -125,10 +125,10 @@ String buildHandshakeJson() {
   snprintf(portBuf, sizeof(portBuf), "%u", (unsigned int)WS_PORT);
 
   String json;
-  json.reserve(496);
+  json.reserve(560);
   json += F("{\"signal\":\"handshake\",\"device\":\"");
   json += DEVICE_NAME;
-  json += F("\",\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"requireSerial\":");
+  json += F("\",\"target\":\"esp8266_motor\",\"pcb\":\"V3.1_X1\",\"mcu\":\"ESP8266\",\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
   json += F(",\"provisioned\":");
   json += (cfg.wifiProvisioned ? F("true") : F("false"));

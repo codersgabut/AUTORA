@@ -273,4 +273,70 @@ class SaramaSecurityProtocolTest {
         assertTrue(carC3.hasBle)
         assertTrue(carC3.hasHandbrakeSensor)
     }
+
+    @Test
+    fun `DeviceCapabilities resolves explicit targets, fallbacks, and caches per device`() {
+        com.sarama.autora.data.DeviceCapabilityCache.clear()
+
+        val explicitCar = com.sarama.autora.data.DeviceCapabilities.resolve(
+            explicitTarget = "esp32c3_car",
+            firmwareVersion = "3.0.14"
+        )
+        assertEquals(com.sarama.autora.data.HardwareTarget.ESP32C3_CAR, explicitCar.target)
+        assertEquals("V4.3_X3", explicitCar.pcb.code)
+        assertFalse(explicitCar.hasSeatOpen)
+        assertTrue(explicitCar.hasTrunkOpen)
+        assertTrue(explicitCar.hasAntiHijack)
+        assertTrue(explicitCar.hasHandbrakeSensor)
+        assertFalse(explicitCar.hasWifiOnDemandWindow)
+
+        val fallbackMotorC3 = com.sarama.autora.data.DeviceCapabilities.resolve(
+            deviceNameOrSsid = "Bikora_12AB",
+            hasLiveBle = true,
+            firmwareVersion = "3.0.20"
+        )
+        assertEquals(com.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR, fallbackMotorC3.target)
+        assertEquals("V4.0_X1", fallbackMotorC3.pcb.code)
+        assertTrue(fallbackMotorC3.hasWifiOnDemandWindow)
+        assertTrue(fallbackMotorC3.hasSeatOpen)
+        assertFalse(fallbackMotorC3.hasTrunkOpen)
+
+        val fallbackEsp8266 = com.sarama.autora.data.DeviceCapabilities.resolve(
+            board = "Wemos D1 Mini",
+            firmwareVersion = "3.0.18"
+        )
+        assertEquals(com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR, fallbackEsp8266.target)
+        assertEquals("V3.1_X1", fallbackEsp8266.pcb.code)
+        assertFalse(fallbackEsp8266.hasBle)
+        assertFalse(fallbackEsp8266.hasWifiOnDemandWindow)
+        assertEquals(1_048_576, fallbackEsp8266.maxOtaBytes)
+
+        com.sarama.autora.data.DeviceCapabilityCache.put("SER123", fallbackEsp8266)
+        assertEquals(
+            com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR,
+            com.sarama.autora.data.DeviceCapabilityCache.get("ser123")?.target
+        )
+        com.sarama.autora.data.DeviceCapabilityCache.clear()
+    }
+
+    @Test
+    fun `EspHandshakeProtocol parses explicit target and pcb while keeping legacy fallback`() {
+        val v4Handshake = """{"signal":"handshake","device":"Sarama_SmartKey_C3","target":"esp32c3_motor","pcb":"V4.0_X1","mcu":"ESP32-C3","vehicleType":"motor","board":"ESP32-C3 SuperMini","firmware":"3.0.20","ble":true,"capabilities":{"ignition":true,"starter":true,"seat":false,"hazard":true,"ble":true,"batteryAdc":true}}"""
+        val parsed = com.sarama.autora.network.EspHandshakeParser.detectAndParseJson(v4Handshake)
+        assertEquals("esp32c3_motor", parsed?.target)
+        assertEquals("V4.0_X1", parsed?.pcb)
+        assertEquals(false, parsed?.supportsSeat)
+
+        val legacyHandshake = """{"signal":"handshake","device":"Sarama_SmartKey","vehicleType":"motor","board":"Wemos D1 Mini","firmware":"3.0.18","capabilities":{"ignition":true,"starter":true,"seat":true}}"""
+        val legacyParsed = com.sarama.autora.network.EspHandshakeParser.detectAndParseJson(legacyHandshake)
+        assertEquals("", legacyParsed?.target)
+        assertEquals("", legacyParsed?.pcb)
+        val resolvedLegacy = com.sarama.autora.data.DeviceCapabilities.resolve(
+            explicitTarget = legacyParsed?.target,
+            board = legacyParsed?.board,
+            deviceNameOrSsid = legacyParsed?.deviceName,
+            detectedVehicleType = "motor"
+        )
+        assertEquals(com.sarama.autora.data.HardwareTarget.ESP8266_MOTOR, resolvedLegacy.target)
+    }
 }

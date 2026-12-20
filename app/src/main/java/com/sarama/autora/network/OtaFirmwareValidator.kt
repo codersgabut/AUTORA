@@ -54,8 +54,12 @@ sealed interface OtaFirmwareValidationResult {
  */
 object OtaFirmwareValidator {
     const val MIN_FIRMWARE_BYTES = 65_536
-    const val MAX_FIRMWARE_BYTES = 2_097_152
+    const val MAX_FIRMWARE_BYTES = 1_966_080 // Matches ESP32-C3 min_spiffs dual-OTA app slot
+    const val MAX_ESP8266_FIRMWARE_BYTES = 1_048_576
     private const val ESP_IMAGE_MAGIC_BYTE: Byte = 0xE9.toByte()
+    private const val ESP32_PARTITION_TABLE_OFFSET = 0x8000
+    private const val ESP32_PARTITION_MAGIC_0: Byte = 0xAA.toByte()
+    private const val ESP32_PARTITION_MAGIC_1: Byte = 0x50.toByte()
 
     private val OFFICIAL_ESP8266_MARKER_BYTES = "BIKORA_SMARTKEY_ESP8266_V2".toByteArray(Charsets.US_ASCII)
     private val OFFICIAL_ESP8266_STAMP_PREFIX_BYTES = "BIKORA_SMARTKEY_ESP8266_V2|".toByteArray(Charsets.US_ASCII)
@@ -74,12 +78,21 @@ object OtaFirmwareValidator {
         }
         if (bytes.size > MAX_FIRMWARE_BYTES) {
             return OtaFirmwareValidationResult.Invalid(
-                "Ukuran berkas terlalu besar (maksimal 2 MB)."
+                "Ukuran berkas melebihi batas partisi OTA (maksimal 1,875 MB). Pastikan bukan berkas merged.bin."
             )
         }
         if (bytes[0] != ESP_IMAGE_MAGIC_BYTE) {
             return OtaFirmwareValidationResult.Invalid(
                 "Berkas ditolak: bukan berkas pembaruan resmi Autora yang valid."
+            )
+        }
+        // Reject merged ESP32 binaries (bootloader + partition table at 0x8000)
+        if (bytes.size > ESP32_PARTITION_TABLE_OFFSET + 2 &&
+            bytes[ESP32_PARTITION_TABLE_OFFSET] == ESP32_PARTITION_MAGIC_0 &&
+            bytes[ESP32_PARTITION_TABLE_OFFSET + 1] == ESP32_PARTITION_MAGIC_1
+        ) {
+            return OtaFirmwareValidationResult.Invalid(
+                "Berkas ditolak: terdeteksi merged binary (bootloader + tabel partisi). Gunakan berkas *-ota.bin."
             )
         }
 
@@ -104,6 +117,11 @@ object OtaFirmwareValidator {
             hasEsp32C3MotorMarker -> FirmwareHardwareVariant.ESP32C3_MOTOR
             hasEsp8266Marker || hasLegacyMarkers -> FirmwareHardwareVariant.ESP8266_MOTOR
             else -> null
+        }
+        if (targetVariant == FirmwareHardwareVariant.ESP8266_MOTOR && bytes.size > MAX_ESP8266_FIRMWARE_BYTES) {
+            return OtaFirmwareValidationResult.Invalid(
+                "Ukuran berkas ESP8266 melebihi batas aman partisi OTA (maksimal 1 MB)."
+            )
         }
         val targetChip = targetVariant?.chipName
 

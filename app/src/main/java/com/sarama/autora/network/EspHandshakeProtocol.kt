@@ -204,6 +204,8 @@ object EspHandshakeParser {
                     val board = rootObj.stringValue("board", "mcu", "chip", "hardware")
                         ?.ifBlank { null }
                         ?: "Autora"
+                    val target = rootObj.stringValue("target")?.trim().orEmpty()
+                    val pcb = rootObj.stringValue("pcb")?.trim().orEmpty()
                     val deviceName = rootObj.stringValue("device", "deviceName", "name", "module")
                         ?.ifBlank { null }
                         ?: board
@@ -306,6 +308,8 @@ object EspHandshakeParser {
                     return EspHandshakeConfig(
                         deviceName = deviceName,
                         board = board,
+                        target = target,
+                        pcb = pcb,
                         firmwareVersion = firmware,
                         handshakeDetected = true,
                         wsPort = wsPortVal,

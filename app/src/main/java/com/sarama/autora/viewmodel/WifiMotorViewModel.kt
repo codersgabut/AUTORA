@@ -177,7 +177,7 @@ class WifiMotorViewModel(
             }
         }
 
-        WifiMotorUiState(
+        val uiState = WifiMotorUiState(
             motors = motors,
             selectedMotor = activeMotor,
             settings = effectiveSettings,
@@ -257,6 +257,16 @@ class WifiMotorViewModel(
             latestOnlineRelease = local.latestOnlineRelease,
             firmwareUpdateBannerDismissed = local.firmwareUpdateBannerDismissed
         )
+        if (local.isModuleConnected) {
+            val deviceKey = activeMotor?.serialNumber?.takeIf { it.isNotBlank() }
+                ?: activeMotor?.id?.toString()
+                ?: effectiveSettings.deviceSerial.takeIf { it.isNotBlank() }
+            val caps = uiState.deviceCapabilities
+            if (caps.target != com.sarama.autora.data.HardwareTarget.UNKNOWN) {
+                com.sarama.autora.data.DeviceCapabilityCache.put(deviceKey, caps)
+            }
+        }
+        uiState
     }.distinctUntilChanged()
         .flowOn(Dispatchers.Default)
         .stateIn(

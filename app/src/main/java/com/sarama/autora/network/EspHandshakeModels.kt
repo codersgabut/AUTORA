@@ -138,6 +138,8 @@ data class EspModuleCapabilities(
 data class EspHandshakeConfig(
     val deviceName: String = "Autora",
     val board: String = "Autora",
+    val target: String = "",
+    val pcb: String = "",
     val firmwareVersion: String = "1.0",
     val handshakeDetected: Boolean = true,
     val wsPort: Int = 81,

@@ -128,4 +128,31 @@ class OtaFirmwareValidatorTest {
         assertEquals(com.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR, valid.targetVariant)
         assertTrue(valid.hasSignedMarker)
     }
+
+    @Test
+    fun rejectsMergedEsp32BinaryWithPartitionTableMagicAt0x8000() {
+        val merged = buildSampleFirmware(
+            size = 900_000,
+            embeddedMarker = "BIKORA_SMARTKEY_ESP32C3_V3|3.0.20;"
+        )
+        merged[0x8000] = 0xAA.toByte()
+        merged[0x8001] = 0x50.toByte()
+        val result = OtaFirmwareValidator.validate(merged)
+        assertTrue(result is OtaFirmwareValidationResult.Invalid)
+    }
+
+    @Test
+    fun rejectsOversizedEsp32C3AndEsp8266Binaries() {
+        val bigC3 = buildSampleFirmware(
+            size = 1_966_081,
+            embeddedMarker = "BIKORA_SMARTKEY_ESP32C3_V3|3.0.20;"
+        )
+        assertTrue(OtaFirmwareValidator.validate(bigC3) is OtaFirmwareValidationResult.Invalid)
+
+        val big8266 = buildSampleFirmware(
+            size = 1_048_577,
+            embeddedMarker = "BIKORA_SMARTKEY_ESP8266_V2|3.0.18;"
+        )
+        assertTrue(OtaFirmwareValidator.validate(big8266) is OtaFirmwareValidationResult.Invalid)
+    }
 }
