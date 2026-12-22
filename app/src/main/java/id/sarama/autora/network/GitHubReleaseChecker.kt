@@ -6,6 +6,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
+data class FirmwareAssetIntegrity(
+    val sha256: String? = null,
+    val sizeBytes: Int? = null
+)
+
+data class FirmwareVersionsManifest(
+    val versions: Map<FirmwareHardwareVariant, String> = emptyMap(),
+    val integrity: Map<FirmwareHardwareVariant, FirmwareAssetIntegrity> = emptyMap()
+)
+
 data class GitHubReleaseInfo(
     val tagName: String,
     val normalizedVersion: String,
@@ -17,7 +27,8 @@ data class GitHubReleaseInfo(
     val firmwareDownloadUrl: String?,
     val publishedAt: String?,
     val firmwareAssets: Map<FirmwareHardwareVariant, Pair<String, String>> = emptyMap(),
-    val firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap()
+    val firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap(),
+    val firmwareIntegrity: Map<FirmwareHardwareVariant, FirmwareAssetIntegrity> = emptyMap()
 ) {
     fun firmwareFor(variant: FirmwareHardwareVariant): Pair<String, String>? {
         return firmwareAssets[variant]
@@ -214,8 +225,15 @@ object GitHubReleaseChecker {
                 val location = response.header("Location").orEmpty()
                 val tagName = extractTagFromReleaseRedirect(location)
                 if (tagName != null) {
-                    val fwVersions = fetchFirmwareVersionsManifest(releasesBaseUrl, tagName, currentVersionName)
-                    RedirectFetchOutcome.Found(buildReleaseInfoFromTag(tagName, releasesBaseUrl, fwVersions))
+                    val manifest = fetchFirmwareVersionsManifest(releasesBaseUrl, tagName, currentVersionName)
+                    RedirectFetchOutcome.Found(
+                        buildReleaseInfoFromTag(
+                            tagName = tagName,
+                            releasesBaseUrl = releasesBaseUrl,
+                            firmwareVersions = manifest.versions,
+                            firmwareIntegrity = manifest.integrity
+                        )
+                    )
                 } else if (location.trimEnd('/').equals(releasesBaseUrl, ignoreCase = true) || response.code == 404) {
                     RedirectFetchOutcome.NoReleaseYet
                 } else {
@@ -229,7 +247,7 @@ object GitHubReleaseChecker {
         releasesBaseUrl: String,
         tagName: String,
         currentVersionName: String
-    ): Map<FirmwareHardwareVariant, String> {
+    ): FirmwareVersionsManifest {
         val url = "$releasesBaseUrl/download/$tagName/firmware-versions.json"
         val request = Request.Builder()
             .url(url)
@@ -238,11 +256,11 @@ object GitHubReleaseChecker {
             .build()
         return runCatching {
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use emptyMap()
+                if (!response.isSuccessful) return@use FirmwareVersionsManifest()
                 val json = response.body?.string().orEmpty()
-                parseFirmwareVersionsManifestJson(json)
+                parseFirmwareVersionsManifestFull(json)
             }
-        }.getOrDefault(emptyMap())
+        }.getOrDefault(FirmwareVersionsManifest())
     }
 
     private fun fetchViaGitHubApi(ownerRepo: String, currentVersionName: String): ApiFetchOutcome {
@@ -271,9 +289,12 @@ object GitHubReleaseChecker {
                         ReleaseCheckResult.Error("Data pembaruan tidak dapat dibaca. Coba lagi nanti.")
                     )
                 val releasesBaseUrl = "https://github.com/$ownerRepo/releases"
-                val manifestVersions = fetchFirmwareVersionsManifest(releasesBaseUrl, release.tagName, currentVersionName)
-                val enrichedRelease = if (manifestVersions.isNotEmpty()) {
-                    release.copy(firmwareVersions = release.firmwareVersions + manifestVersions)
+                val manifest = fetchFirmwareVersionsManifest(releasesBaseUrl, release.tagName, currentVersionName)
+                val enrichedRelease = if (manifest.versions.isNotEmpty() || manifest.integrity.isNotEmpty()) {
+                    release.copy(
+                        firmwareVersions = release.firmwareVersions + manifest.versions,
+                        firmwareIntegrity = release.firmwareIntegrity + manifest.integrity
+                    )
                 } else {
                     release
                 }
@@ -316,7 +337,8 @@ object GitHubReleaseChecker {
     internal fun buildReleaseInfoFromTag(
         tagName: String,
         releasesBaseUrl: String = RELEASES_BASE_URL,
-        firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap()
+        firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap(),
+        firmwareIntegrity: Map<FirmwareHardwareVariant, FirmwareAssetIntegrity> = emptyMap()
     ): GitHubReleaseInfo {
         val apkName = "Autora-$tagName.apk"
         val downloadBase = "$releasesBaseUrl/download/$tagName"
@@ -336,7 +358,8 @@ object GitHubReleaseChecker {
             firmwareDownloadUrl = defaultFw?.second,
             publishedAt = null,
             firmwareAssets = variantsMap,
-            firmwareVersions = firmwareVersions
+            firmwareVersions = firmwareVersions,
+            firmwareIntegrity = firmwareIntegrity
         )
     }
 
@@ -503,18 +526,109 @@ object GitHubReleaseChecker {
     }
 
     internal fun parseFirmwareVersionsManifestJson(json: String): Map<FirmwareHardwareVariant, String> {
-        if (json.isBlank()) return emptyMap()
-        val result = mutableMapOf<FirmwareHardwareVariant, String>()
+        return parseFirmwareVersionsManifestFull(json).versions
+    }
+
+    internal fun parseFirmwareVersionsManifestFull(json: String): FirmwareVersionsManifest {
+        if (json.isBlank()) return FirmwareVersionsManifest()
+        val versions = mutableMapOf<FirmwareHardwareVariant, String>()
         extractTopLevelString(json, "esp8266")?.takeIf { it.isNotBlank() }?.let {
-            result[FirmwareHardwareVariant.ESP8266_MOTOR] = normalizeVersion(it)
+            versions[FirmwareHardwareVariant.ESP8266_MOTOR] = normalizeVersion(it)
         }
         extractTopLevelString(json, "esp32c3_motor")?.takeIf { it.isNotBlank() }?.let {
-            result[FirmwareHardwareVariant.ESP32C3_MOTOR] = normalizeVersion(it)
+            versions[FirmwareHardwareVariant.ESP32C3_MOTOR] = normalizeVersion(it)
         }
         extractTopLevelString(json, "esp32c3_car")?.takeIf { it.isNotBlank() }?.let {
-            result[FirmwareHardwareVariant.ESP32C3_CAR] = normalizeVersion(it)
+            versions[FirmwareHardwareVariant.ESP32C3_CAR] = normalizeVersion(it)
         }
-        return result
+
+        val integrity = mutableMapOf<FirmwareHardwareVariant, FirmwareAssetIntegrity>()
+        val assetsObj = extractJsonObject(json, "assets")
+        if (assetsObj != null) {
+            val mapping = listOf(
+                "esp8266" to FirmwareHardwareVariant.ESP8266_MOTOR,
+                "esp32c3_motor" to FirmwareHardwareVariant.ESP32C3_MOTOR,
+                "esp32c3_car" to FirmwareHardwareVariant.ESP32C3_CAR
+            )
+            for ((key, variant) in mapping) {
+                val entryObj = extractJsonObject(assetsObj, key) ?: continue
+                val sha256 = extractTopLevelString(entryObj, "sha256")
+                    ?.trim()?.lowercase()?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+                val sizeBytes = extractTopLevelInt(entryObj, "size")?.takeIf { it > 0 }
+                if (sha256 != null || sizeBytes != null) {
+                    integrity[variant] = FirmwareAssetIntegrity(sha256 = sha256, sizeBytes = sizeBytes)
+                }
+            }
+        }
+        return FirmwareVersionsManifest(versions = versions, integrity = integrity)
+    }
+
+    private fun extractJsonObject(json: String, key: String): String? {
+        val needle = "\"$key\""
+        var searchFrom = 0
+        while (searchFrom < json.length) {
+            val keyIdx = json.indexOf(needle, searchFrom)
+            if (keyIdx < 0) return null
+            var idx = keyIdx + needle.length
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            if (idx >= json.length || json[idx] != ':') {
+                searchFrom = keyIdx + needle.length
+                continue
+            }
+            idx++
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            if (idx >= json.length || json[idx] != '{') {
+                searchFrom = idx
+                continue
+            }
+            val start = idx
+            var depth = 0
+            var inString = false
+            var escaped = false
+            while (idx < json.length) {
+                val ch = json[idx]
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\' && inString) {
+                    escaped = true
+                } else if (ch == '"') {
+                    inString = !inString
+                } else if (!inString) {
+                    if (ch == '{') depth++
+                    else if (ch == '}') {
+                        depth--
+                        if (depth == 0) return json.substring(start, idx + 1)
+                    }
+                }
+                idx++
+            }
+            return null
+        }
+        return null
+    }
+
+    private fun extractTopLevelInt(json: String, key: String): Int? {
+        val needle = "\"$key\""
+        var searchFrom = 0
+        while (searchFrom < json.length) {
+            val keyIdx = json.indexOf(needle, searchFrom)
+            if (keyIdx < 0) return null
+            var idx = keyIdx + needle.length
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            if (idx >= json.length || json[idx] != ':') {
+                searchFrom = keyIdx + needle.length
+                continue
+            }
+            idx++
+            while (idx < json.length && json[idx].isWhitespace()) idx++
+            val numStart = idx
+            while (idx < json.length && json[idx].isDigit()) idx++
+            if (idx > numStart) {
+                return json.substring(numStart, idx).toIntOrNull()
+            }
+            searchFrom = idx
+        }
+        return null
     }
 
     private fun parseNumericParts(version: String): List<Int> =

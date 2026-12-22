@@ -739,10 +739,33 @@ internal fun OtaFirmwareDialog(
                                                                 onProgress = { pct -> downloadProgress = pct }
                                                             )
                                                             dl.onSuccess { bytes ->
-                                                                applyValidatedFirmware(assetName, bytes)
-                                                                if (localReadError == null) {
-                                                                    onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi."
-                                                                    onlineStatusIsError = false
+                                                                val expectedIntegrity = onlineRelease?.firmwareIntegrity?.get(connectedVariant)
+                                                                val expectedSize = expectedIntegrity?.sizeBytes
+                                                                val expectedSha = expectedIntegrity?.sha256
+                                                                val actualSha = if (!expectedSha.isNullOrBlank()) {
+                                                                    id.sarama.autora.network.OtaFirmwareValidator.computeSha256Hex(bytes)
+                                                                } else {
+                                                                    null
+                                                                }
+                                                                when {
+                                                                    expectedSize != null && bytes.size != expectedSize -> {
+                                                                        localReadError = "Ditolak demi keamanan: ukuran file firmware (${bytes.size} B) tidak sesuai manifest resmi ($expectedSize B)."
+                                                                        onlineStatusNote = localReadError
+                                                                        onlineStatusIsError = true
+                                                                    }
+                                                                    expectedSha != null && actualSha != null && !actualSha.equals(expectedSha, ignoreCase = true) -> {
+                                                                        localReadError = "Ditolak demi keamanan: checksum SHA-256 tidak cocok dengan manifest resmi. Coba unduh ulang."
+                                                                        onlineStatusNote = localReadError
+                                                                        onlineStatusIsError = true
+                                                                    }
+                                                                    else -> {
+                                                                        applyValidatedFirmware(assetName, bytes)
+                                                                        if (localReadError == null) {
+                                                                            val shaBadge = if (expectedSha != null) " (SHA-256 cocok)" else ""
+                                                                            onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi$shaBadge."
+                                                                            onlineStatusIsError = false
+                                                                        }
+                                                                    }
                                                                 }
                                                             }.onFailure { err ->
                                                                 onlineStatusNote = err.message ?: "Gagal mengunduh berkas firmware."

@@ -285,4 +285,25 @@ class GitHubReleaseCheckerTest {
         assertEquals("3.0.1", fromManifest[FirmwareHardwareVariant.ESP32C3_MOTOR])
         assertEquals("3.1.0", fromManifest[FirmwareHardwareVariant.ESP32C3_CAR])
     }
+
+    @Test
+    fun parseFirmwareVersionsManifestFull_parsesSha256AndSizeAndKeepsLegacyCompatible() {
+        val legacy = """{"app":"2.6.86","esp8266":"3.0.20","esp32c3_motor":"3.0.22","esp32c3_car":"3.0.16"}"""
+        val parsedLegacy = GitHubReleaseChecker.parseFirmwareVersionsManifestFull(legacy)
+        assertEquals("3.0.20", parsedLegacy.versions[FirmwareHardwareVariant.ESP8266_MOTOR])
+        assertTrue(parsedLegacy.integrity.isEmpty())
+
+        val sha8266 = "a".repeat(64)
+        val shaMotor = "b".repeat(64)
+        val shaCar = "c".repeat(64)
+        val hardened = """{"app":"2.7.3","esp8266":"3.0.20","esp32c3_motor":"3.0.23","esp32c3_car":"3.0.17","assets":{"esp8266":{"sha256":"$sha8266","size":418208},"esp32c3_motor":{"sha256":"$shaMotor","size":1365344},"esp32c3_car":{"sha256":"$shaCar","size":1340080}}}"""
+        val parsedHardened = GitHubReleaseChecker.parseFirmwareVersionsManifestFull(hardened)
+        assertEquals("3.0.23", parsedHardened.versions[FirmwareHardwareVariant.ESP32C3_MOTOR])
+        assertEquals(sha8266, parsedHardened.integrity[FirmwareHardwareVariant.ESP8266_MOTOR]?.sha256)
+        assertEquals(418208, parsedHardened.integrity[FirmwareHardwareVariant.ESP8266_MOTOR]?.sizeBytes)
+        assertEquals(shaMotor, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_MOTOR]?.sha256)
+        assertEquals(1365344, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_MOTOR]?.sizeBytes)
+        assertEquals(shaCar, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_CAR]?.sha256)
+        assertEquals(1340080, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_CAR]?.sizeBytes)
+    }
 }
