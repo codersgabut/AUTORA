@@ -351,20 +351,30 @@ fun GuideAndAboutScreen(
 
                     1 -> {
                         item(key = "creator_hero_panel") {
+                            val accent = MaterialTheme.colorScheme.primary
+                            val heroBrush = remember(accent, isDark) {
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        accent.copy(alpha = if (isDark) 0.16f else 0.09f),
+                                        Color.Transparent
+                                    )
+                                )
+                            }
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(24.dp),
                                 color = cardBg,
-                                tonalElevation = if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        .background(heroBrush)
+                                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     val creatorIconBitmap by rememberBundledDrawableBitmap(
                                         resId = R.drawable.ic_autora_app_logo,
@@ -372,13 +382,13 @@ fun GuideAndAboutScreen(
                                     )
                                     if (creatorIconBitmap != null) {
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(20.dp),
                                             color = Color(0xFF09111C),
                                             border = androidx.compose.foundation.BorderStroke(
-                                                width = if (isDark) 1.5.dp else 1.dp,
-                                                color = if (isDark) Color(0xFF8EB8E0) else Color(0xFF2C4562)
+                                                width = 1.5.dp,
+                                                color = accent.copy(alpha = if (isDark) 0.55f else 0.35f)
                                             ),
-                                            modifier = Modifier.size(50.dp)
+                                            modifier = Modifier.size(68.dp)
                                         ) {
                                             Image(
                                                 bitmap = creatorIconBitmap!!,
@@ -390,46 +400,71 @@ fun GuideAndAboutScreen(
                                     } else {
                                         Box(
                                             modifier = Modifier
-                                                .size(50.dp)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .size(68.dp)
+                                                .clip(RoundedCornerShape(20.dp))
                                                 .background(MaterialTheme.colorScheme.primaryContainer),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = id.sarama.autora.ui.components.SaramaDesignTokens.filledVehicleIcon(isCar),
                                                 contentDescription = "Ikon Autora",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(26.dp)
+                                                tint = accent,
+                                                modifier = Modifier.size(34.dp)
                                             )
                                         }
                                     }
+
                                     Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         id.sarama.autora.ui.components.AnimatedSaramaBrandTitle(
                                             text = if (isCar) "Autora - Mobil" else "Autora - Motor",
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.headlineSmall,
                                             baseColor = MaterialTheme.colorScheme.onSurface,
-                                            textAlign = TextAlign.Start
+                                            textAlign = TextAlign.Center
                                         )
                                         Text(
-                                            text = if (isCar) {
-                                                "Kendali Kunci Mobil Pintar • v${BuildConfig.VERSION_NAME}"
-                                            } else {
-                                                "Kendali Kunci Motor Pintar • v${BuildConfig.VERSION_NAME}"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = creatorName,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            text = if (isCar) "Sistem Kendali Kunci Mobil Pintar" else "Sistem Kendali Kunci Motor Pintar",
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1
+                                            textAlign = TextAlign.Center
                                         )
+                                    }
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = accent.copy(alpha = if (isDark) 0.18f else 0.12f),
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                accent.copy(alpha = if (isDark) 0.42f else 0.30f)
+                                            )
+                                        ) {
+                                            Text(
+                                                text = "v${BuildConfig.VERSION_NAME}",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = accent,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (isDark) 0.65f else 0.85f)
+                                        ) {
+                                            Text(
+                                                text = creatorName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -439,9 +474,9 @@ fun GuideAndAboutScreen(
                             val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
                             val isModuleConn = uiState?.isModuleConnected == true
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = cardBg,
-                                tonalElevation = if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -449,14 +484,14 @@ fun GuideAndAboutScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Text(
                                         text = "VERSI & PEMBARUAN",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     val liveFwVer = uiState?.espHandshakeConfig?.firmwareVersion?.takeIf { it.isNotBlank() }
                                     val effectiveFwVer = GitHubReleaseChecker.resolveEffectiveFirmwareReleaseVersion(
@@ -466,32 +501,32 @@ fun GuideAndAboutScreen(
                                     val fwDisplayValue = GitHubReleaseChecker.formatFirmwareDisplayVersion(
                                         moduleFirmwareVersion = liveFwVer,
                                         installedReleaseTag = installedFwReleaseTag
-                                    ) ?: if (isModuleConn) "Terhubung" else "—"
+                                    ) ?: if (isModuleConn) "Aktif" else "—"
                                     val fwSubLabel = when {
                                         connectedVariant != null -> connectedVariant.productSeries
                                         isModuleConn -> "Perangkat aktif"
-                                        else -> "Belum terhubung"
+                                        else -> "Ketuk untuk kelola"
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(14.dp),
                                             color = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest,
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.35f else 0.28f)
+                                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
                                             ),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Column(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
                                             ) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
                                                     Box(
                                                         modifier = Modifier
@@ -500,7 +535,7 @@ fun GuideAndAboutScreen(
                                                             .background(MaterialTheme.colorScheme.primary)
                                                     )
                                                     Text(
-                                                        text = "Versi Aplikasi",
+                                                        text = "Aplikasi",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -508,12 +543,12 @@ fun GuideAndAboutScreen(
                                                 Text(
                                                     text = "v${BuildConfig.VERSION_NAME}",
                                                     fontFamily = JetBrainsMonoFamily,
-                                                    style = MaterialTheme.typography.titleSmall,
+                                                    style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
-                                                    text = "Aplikasi Android",
+                                                    text = "Android",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     maxLines = 1
@@ -521,29 +556,29 @@ fun GuideAndAboutScreen(
                                             }
                                         }
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(14.dp),
                                             color = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest,
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
                                                 if (isModuleConn) {
-                                                    onlineTint.copy(alpha = if (isDark) 0.45f else 0.40f)
+                                                    onlineTint.copy(alpha = if (isDark) 0.42f else 0.36f)
                                                 } else {
-                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
                                                 }
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .clickable { requestOpenOtaDialog() }
                                                 .testTag("tile_ota_firmware_update")
                                         ) {
                                             Column(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
                                             ) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
                                                     Box(
                                                         modifier = Modifier
@@ -552,7 +587,7 @@ fun GuideAndAboutScreen(
                                                             .background(if (isModuleConn) onlineTint else MaterialTheme.colorScheme.outline)
                                                     )
                                                     Text(
-                                                        text = "Versi Perangkat",
+                                                        text = "Perangkat",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -560,7 +595,7 @@ fun GuideAndAboutScreen(
                                                 Text(
                                                     text = fwDisplayValue,
                                                     fontFamily = JetBrainsMonoFamily,
-                                                    style = MaterialTheme.typography.titleSmall,
+                                                    style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isModuleConn) {
                                                         MaterialTheme.colorScheme.onSurface
@@ -596,7 +631,7 @@ fun GuideAndAboutScreen(
                                             }
                                         },
                                         enabled = !isCheckingUpdate && !isDownloadingApk,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
@@ -611,13 +646,14 @@ fun GuideAndAboutScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.Refresh,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(17.dp)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = if (isCheckingUpdate) "Memeriksa Pembaruan..." else "Periksa Pembaruan",
-                                            style = MaterialTheme.typography.labelMedium
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                     releaseCheckResult?.let { result ->
@@ -652,8 +688,8 @@ fun GuideAndAboutScreen(
                                                 ReleaseCheckDisplay(
                                                     boxBg = infoAccent.copy(alpha = 0.12f),
                                                     statusColor = infoAccent,
-                                                    statusTitle = "Pembaruan Aplikasi Tersedia (v${result.release.normalizedVersion})",
-                                                    statusDetail = "Versi baru v${result.release.normalizedVersion} siap diunduh (saat ini v${BuildConfig.VERSION_NAME}).",
+                                                    statusTitle = "Tersedia Versi Baru v${result.release.normalizedVersion}",
+                                                    statusDetail = "Siap diunduh dan dipasang (saat ini v${BuildConfig.VERSION_NAME}).",
                                                     openUrl = result.release.releaseUrl
                                                 )
                                             }
@@ -661,8 +697,8 @@ fun GuideAndAboutScreen(
                                                 ReleaseCheckDisplay(
                                                     boxBg = okAccent.copy(alpha = 0.12f),
                                                     statusColor = okAccent,
-                                                    statusTitle = "Aplikasi Sudah Versi Terbaru",
-                                                    statusDetail = "Aplikasi sudah menggunakan versi terbaru (v${BuildConfig.VERSION_NAME}).",
+                                                    statusTitle = "Sudah Versi Terbaru",
+                                                    statusDetail = "Autora v${BuildConfig.VERSION_NAME} adalah versi terkini.",
                                                     openUrl = result.release.releaseUrl
                                                 )
                                             }
@@ -670,7 +706,7 @@ fun GuideAndAboutScreen(
                                                 ReleaseCheckDisplay(
                                                     boxBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
                                                     statusColor = MaterialTheme.colorScheme.error,
-                                                    statusTitle = "Gagal Memeriksa Pembaruan",
+                                                    statusTitle = "Gagal Memeriksa",
                                                     statusDetail = result.message,
                                                     openUrl = null
                                                 )
@@ -679,18 +715,29 @@ fun GuideAndAboutScreen(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .background(display.boxBg)
                                                 .padding(12.dp)
                                                 .testTag("card_github_update_result"),
                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text(
-                                                text = display.statusTitle,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                color = display.statusColor
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(8.dp)
+                                                        .clip(CircleShape)
+                                                        .background(display.statusColor)
+                                                )
+                                                Text(
+                                                    text = display.statusTitle,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = display.statusColor
+                                                )
+                                            }
                                             Text(
                                                 text = display.statusDetail,
                                                 style = MaterialTheme.typography.bodySmall,
@@ -816,37 +863,36 @@ fun GuideAndAboutScreen(
                                                     )
                                                 }
                                             }
-                                            if (latestRelease != null) {
-                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                                            if (latestRelease != null && connectedVariant != null) {
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                                 val fwStatusTitle = when {
-                                                    connectedVariant == null -> "Firmware Perangkat (Belum Terhubung)"
-                                                    isFwUpToDate -> "Firmware Perangkat Sudah Terbaru ($targetFwLabel)"
+                                                    isFwUpToDate -> "Firmware Terbaru ($targetFwLabel)"
                                                     fwAssetForConnected != null -> "Pembaruan Firmware Tersedia ($targetFwLabel)"
-                                                    else -> "Pembaruan Firmware Belum Tersedia untuk ${connectedVariant.productSeries}"
+                                                    else -> "Belum Tersedia untuk ${connectedVariant.productSeries}"
                                                 }
                                                 val fwStatusColor = when {
-                                                    connectedVariant == null -> MaterialTheme.colorScheme.onSurfaceVariant
                                                     isFwUpToDate -> okAccent
                                                     fwAssetForConnected != null -> infoAccent
                                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                                 }
-                                                Text(
-                                                    text = fwStatusTitle,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = fwStatusColor
-                                                )
-                                                Text(
-                                                    text = when {
-                                                        connectedVariant == null -> "Hubungkan perangkat agar aplikasi mencocokkan firmware khusus seri perangkat Anda secara otomatis."
-                                                        isFwUpToDate -> "Firmware ${connectedVariant.displayLabel} sudah menggunakan versi terbaru ($targetFwLabel)."
-                                                        fwAssetForConnected != null -> "Firmware $targetFwLabel siap diperbarui untuk ${connectedVariant.displayLabel}."
-                                                        else -> "Rilis ${latestRelease.tagName} belum menyertakan berkas firmware untuk seri perangkat ini."
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                if (connectedVariant != null && fwAssetForConnected != null && !isFwUpToDate) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(7.dp)
+                                                            .clip(CircleShape)
+                                                            .background(fwStatusColor)
+                                                    )
+                                                    Text(
+                                                        text = fwStatusTitle,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = fwStatusColor
+                                                    )
+                                                }
+                                                if (fwAssetForConnected != null && !isFwUpToDate) {
                                                     FilledTonalButton(
                                                         onClick = { requestOpenOtaDialog() },
                                                         shape = RoundedCornerShape(10.dp),
@@ -872,9 +918,9 @@ fun GuideAndAboutScreen(
                             val waAccent = if (isDark) StatusOnline else StatusOnlineLight
                             val tgAccent = if (isDark) StatusInfo else StatusInfoLight
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = cardBg,
-                                tonalElevation = if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -882,8 +928,8 @@ fun GuideAndAboutScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -892,31 +938,31 @@ fun GuideAndAboutScreen(
                                         Icon(
                                             imageVector = Icons.Filled.SupportAgent,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = "LAYANAN & KONTAK RESMI",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = "BANTUAN & KONTAK",
+                                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = waAccent.copy(alpha = if (isDark) 0.14f else 0.10f),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = waAccent.copy(alpha = if (isDark) 0.14f else 0.09f),
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                waAccent.copy(alpha = if (isDark) 0.42f else 0.35f)
+                                                waAccent.copy(alpha = if (isDark) 0.40f else 0.32f)
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .clickable {
                                                     openExternalSupportUrl(
                                                         context = context,
@@ -930,26 +976,34 @@ fun GuideAndAboutScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.Chat,
-                                                    contentDescription = "WhatsApp",
-                                                    tint = waAccent,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .clip(CircleShape)
+                                                        .background(waAccent.copy(alpha = 0.18f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                                        contentDescription = "WhatsApp",
+                                                        tint = waAccent,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = "WhatsApp",
-                                                        style = MaterialTheme.typography.labelMedium,
+                                                        style = MaterialTheme.typography.labelLarge,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         maxLines = 1
                                                     )
                                                     Text(
-                                                        text = "Bantuan cepat",
+                                                        text = "Respon cepat",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = waAccent,
                                                         maxLines = 1
@@ -959,15 +1013,15 @@ fun GuideAndAboutScreen(
                                         }
 
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = tgAccent.copy(alpha = if (isDark) 0.14f else 0.10f),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = tgAccent.copy(alpha = if (isDark) 0.14f else 0.09f),
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                tgAccent.copy(alpha = if (isDark) 0.42f else 0.35f)
+                                                tgAccent.copy(alpha = if (isDark) 0.40f else 0.32f)
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .clickable {
                                                     openExternalSupportUrl(
                                                         context = context,
@@ -981,26 +1035,34 @@ fun GuideAndAboutScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                                    contentDescription = "Telegram",
-                                                    tint = tgAccent,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .clip(CircleShape)
+                                                        .background(tgAccent.copy(alpha = 0.18f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                                        contentDescription = "Telegram",
+                                                        tint = tgAccent,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = "Telegram",
-                                                        style = MaterialTheme.typography.labelMedium,
+                                                        style = MaterialTheme.typography.labelLarge,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         maxLines = 1
                                                     )
                                                     Text(
-                                                        text = "Dukungan resmi",
+                                                        text = "Kanal resmi",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = tgAccent,
                                                         maxLines = 1
@@ -1010,10 +1072,10 @@ fun GuideAndAboutScreen(
                                         }
                                     }
 
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                                     CreatorDetailRow(
                                         icon = Icons.Filled.Email,
-                                        label = "Surel Kontak",
+                                        label = "Surel",
                                         value = creatorEmail,
                                         monospace = true,
                                         testTagName = "btn_creator_email",
@@ -1026,6 +1088,18 @@ fun GuideAndAboutScreen(
                                     )
                                 }
                             }
+                        }
+
+                        item(key = "creator_footer") {
+                            Text(
+                                text = "Autora SmartKey • © 2026 SaramaByteCraft",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                            )
                         }
                     }
                 }
