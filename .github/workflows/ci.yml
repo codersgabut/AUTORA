@@ -467,8 +467,10 @@ jobs:
 
           publish_to_repo "${GITHUB_REPOSITORY}" "${GH_TOKEN}"
 
-          if [ -n "$PUBLIC_RELEASE_TOKEN" ]; then
-            publish_to_repo "codersgabut-smartkey/Autora-Releases" "${PUBLIC_RELEASE_TOKEN}"
-          else
-            echo "::warning::Secret PUBLIC_RELEASE_TOKEN belum diset; mirror rilis publik ke codersgabut-smartkey/Autora-Releases dilewati."
+          if [ "${GITHUB_REPOSITORY}" != "codersgabut-smartkey/Autora-Releases" ]; then
+            if [ -n "$PUBLIC_RELEASE_TOKEN" ]; then
+              publish_to_repo "codersgabut-smartkey/Autora-Releases" "${PUBLIC_RELEASE_TOKEN}"
+            else
+              echo "::warning::Secret PUBLIC_RELEASE_TOKEN belum diset; mirror rilis publik ke codersgabut-smartkey/Autora-Releases dilewati."
+            fi
           fi

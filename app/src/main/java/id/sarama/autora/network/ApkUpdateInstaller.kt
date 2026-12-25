@@ -22,6 +22,7 @@ sealed interface ApkInstallLaunchResult {
 
 object ApkUpdateInstaller {
     private val TRUSTED_DOWNLOAD_PREFIXES = listOf(
+        "https://github.com/codersgabut/AUTORA/releases/download/",
         "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/",
         "https://github.com/codersgabut-smartkey/autora/releases/download/"
     )

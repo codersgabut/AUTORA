@@ -12,6 +12,11 @@ class ApkUpdateInstallerTest {
     fun isTrustedApkDownloadUrl_acceptsOnlyOfficialReleaseApks() {
         assertTrue(
             ApkUpdateInstaller.isTrustedApkDownloadUrl(
+                "https://github.com/codersgabut/AUTORA/releases/download/v2.7.6/Autora-v2.7.6.apk"
+            )
+        )
+        assertTrue(
+            ApkUpdateInstaller.isTrustedApkDownloadUrl(
                 "https://github.com/codersgabut-smartkey/Autora-Releases/releases/download/v2.6.64/Autora-v2.6.64.apk"
             )
         )
