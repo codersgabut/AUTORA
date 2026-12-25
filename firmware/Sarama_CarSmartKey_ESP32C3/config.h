@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.17"
+#define FIRMWARE_VERSION            "3.0.18"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -108,7 +108,7 @@ static const uint8_t       ALARM_VIB_MAX_CYCLES      = 3;        // Batas maks 3
 static const unsigned long PUSH_EMERGENCY_STOP_HOLD_MS = 2000UL; // Saat rem tangan turun (melaju), matikan mesin via tombol wajib tahan 2 dtk
 static const unsigned long HIJACK_WARN_MS            = 30000UL;  // Anti-Begal Tahap 1: 0..30 dtk beep peringatan di kabin
 static const unsigned long HIJACK_SIREN_MS           = 60000UL;  // Anti-Begal Tahap 2: 30..60 dtk sirine + hazard penuh
-static const unsigned long HIJACK_FORCE_CUTOFF_MS    = 90000UL;  // Anti-Begal Tahap 3: >60 dtk tunggu rem diinjak, maks 90 dtk paksa cut-off
+static const unsigned long HIJACK_STOP_HOLD_MS       = 3000UL;   // Anti-Begal Tahap 3: rem kaki ditahan >= 3 dtk atau rem tangan ditarik >= 3 dtk (mobil berhenti)
 static const unsigned long HIJACK_OVERRIDE_WINDOW_MS = 5000UL;   // Batas waktu 5x klik tombol + rem + rem tangan untuk pembatalan darurat oleh pemilik
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
 static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover

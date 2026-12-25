@@ -130,8 +130,8 @@ void prosesInputFisikMobil(unsigned long now) {
         tombolEmergencyStopFired = false;
         if (remStable) {
           // Emergency Override Pemilik saat HP habis baterai di jalan:
-          // Wajib menepi & tarik rem tangan + injak rem kaki + tekan tombol Push Start 5x dalam 5 dtk saat Tahap 1 (HIJACK_WARN)
-          if (hijackStage == HIJACK_WARN && handbrakeStable) {
+          // Wajib menepi & tarik rem tangan + injak rem kaki + tekan tombol Push Start 5x dalam 5 dtk di tahap aktif mana pun sebelum mesin dimatikan
+          if ((hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) && handbrakeStable) {
             if (hijackOverrideClicks == 0 || elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
               hijackOverrideClicks  = 1;
               hijackOverrideFirstMs = now;
@@ -145,9 +145,9 @@ void prosesInputFisikMobil(unsigned long now) {
               SARAMA_LOGLN(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem Tangan + Rem Kaki + 5x Push Start)."));
               broadcastStatusAll();
             }
-          } else if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN) {
-            // Abaikan klik override saat mobil masih melaju / sudah masuk tahap sirine penuh
-            SARAMA_LOGLN(F("[ANTI-BEGAL] Override ditolak: wajib menepi & aktifkan rem tangan saat Tahap 1."));
+          } else if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) {
+            // Abaikan klik override saat mobil belum berhenti / rem tangan belum ditarik
+            SARAMA_LOGLN(F("[ANTI-BEGAL] Override ditolak: wajib menepi & aktifkan rem tangan sebelum mesin dimatikan."));
           } else if (!mesinHidup && startState == START_IDLE) {
             aksiStartMesin(false);
           } else if (handbrakeStable) {
@@ -418,17 +418,30 @@ void prosesInputFisikMobil(unsigned long now) {
       } else if (hijackStage == HIJACK_SIREN) {
         if (elapsedSince(now, hijackStartedMs) >= HIJACK_SIREN_MS) {
           hijackStage = HIJACK_WAIT_BRAKE;
-          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu pedal rem diinjak untuk cut-off aman!"));
+          hijackStopHoldStartMs = 0;
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu mobil berhenti (rem ditahan >= 3 dtk atau rem tangan ditarik) tanpa cut-off paksa saat melaju."));
           broadcastStatusAll();
         }
       } else if (hijackStage == HIJACK_WAIT_BRAKE) {
-        if (remStable || elapsedSince(now, hijackStartedMs) >= HIJACK_FORCE_CUTOFF_MS) {
-          SARAMA_LOGLN(F("[ANTI-BEGAL] Cut-Off Aman dieksekusi -> mesin mati, Immobilizer dikunci permanen!"));
-          aksiMatikanMesin(false);
-          setModeAman(true);
-          flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
-          triggerAlarmPintu(now, false, "anti_begal");
-          return;
+        if (hijackOverrideClicks > 0 && elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
+          hijackOverrideClicks  = 0;
+          hijackOverrideFirstMs = 0;
+        }
+        const bool overrideInProgress = (hijackOverrideClicks > 0);
+        const bool stopSignal = (remStable || handbrakeStable);
+        if (stopSignal && !overrideInProgress) {
+          if (hijackStopHoldStartMs == 0) {
+            hijackStopHoldStartMs = now;
+          } else if (elapsedSince(now, hijackStopHoldStartMs) >= HIJACK_STOP_HOLD_MS) {
+            SARAMA_LOGLN(F("[ANTI-BEGAL] Mobil berhenti -> Cut-Off Aman dieksekusi, mesin mati & Immobilizer dikunci permanen!"));
+            aksiMatikanMesin(false);
+            setModeAman(true);
+            flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
+            triggerAlarmPintu(now, false, "anti_begal");
+            return;
+          }
+        } else {
+          hijackStopHoldStartMs = 0;
         }
       }
     }

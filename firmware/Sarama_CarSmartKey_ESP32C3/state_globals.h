@@ -147,6 +147,7 @@ unsigned long hijackStartedMs            = 0;
 unsigned long hijackLastWarnBeepMs       = 0;
 uint8_t       hijackOverrideClicks       = 0;
 unsigned long hijackOverrideFirstMs      = 0;
+unsigned long hijackStopHoldStartMs      = 0;
 bool     remoteStartActive       = false;
 unsigned long remoteStartEndAtMs = 0;
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk

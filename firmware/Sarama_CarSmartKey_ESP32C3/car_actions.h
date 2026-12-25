@@ -279,6 +279,7 @@ void resetAntiBegalState(bool stopSirenAndHazard = true) {
   hijackLastWarnBeepMs        = 0;
   hijackOverrideClicks        = 0;
   hijackOverrideFirstMs       = 0;
+  hijackStopHoldStartMs       = 0;
   if (stopSirenAndHazard && wasAlarmStage && !alarmPintuAktif) {
     disarmCarBuzCutoff();
     buzSisaBip     = 0;
