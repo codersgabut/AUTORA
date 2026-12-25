@@ -146,18 +146,20 @@ private fun CarTurbineWingCockpit(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(138.dp),
+                .height(132.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp),
+                    .height(108.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -195,8 +197,9 @@ private fun CarTurbineWingCockpit(
                 palette = palette,
                 callbacks = callbacks,
                 dialSize = 132.dp,
-                showTicks = true,
-                darkCenterOnLightMode = true
+                showTicks = false,
+                darkCenterOnLightMode = true,
+                sleekRingStyle = true
             )
         }
 
@@ -218,12 +221,14 @@ private fun CarRadialHubCockpit(
     val isDark = palette.isDark
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp),
+                .height(100.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -269,15 +274,16 @@ private fun CarRadialHubCockpit(
                 state = state,
                 palette = palette,
                 callbacks = callbacks,
-                dialSize = 98.dp,
-                showTicks = false
+                dialSize = 96.dp,
+                showTicks = false,
+                sleekRingStyle = true
             )
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
+                .height(42.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             CarPanelTile(
@@ -327,12 +333,14 @@ private fun CarConsoleCockpit(
     val consoleShape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(136.dp),
+                .height(132.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -342,15 +350,15 @@ private fun CarConsoleCockpit(
                     .clip(consoleShape)
                     .background(
                         when {
-                            palette.isGlassMode && isDark -> Color(0x660E1621)
+                            palette.isGlassMode && isDark -> Color(0x660B1623)
                             palette.isGlassMode -> Color(0x88EBF2FA)
-                            isDark -> Color(0xFF0E1621)
+                            isDark -> Color(0xFF0B1623)
                             else -> Color(0xFFEBF2FA)
                         }
                     )
                     .border(
                         1.dp,
-                        if (isDark) Color(0xFF28384D) else Color(0xFFCBD8E6),
+                        if (isDark) Color(0xFF22364A) else Color(0xFFCBD8E6),
                         consoleShape
                     )
                     .padding(6.dp),
@@ -390,7 +398,8 @@ private fun CarConsoleCockpit(
                 palette = palette,
                 callbacks = callbacks,
                 dialSize = 132.dp,
-                showTicks = true
+                showTicks = false,
+                sleekRingStyle = true
             )
         }
 
@@ -398,7 +407,7 @@ private fun CarConsoleCockpit(
             state = state,
             palette = palette,
             callbacks = callbacks,
-            tileShape = RoundedCornerShape(13.dp)
+            tileShape = RoundedCornerShape(14.dp)
         )
     }
 }
@@ -412,12 +421,14 @@ private fun CarArcHudCockpit(
     val isDark = palette.isDark
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp),
+                .height(44.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CarPanelTile(
@@ -451,13 +462,13 @@ private fun CarArcHudCockpit(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp),
+                .height(100.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(82.dp)
+                    .height(80.dp)
             ) {
                 val cy = size.height / 2f
                 val cx = size.width / 2f
@@ -482,8 +493,9 @@ private fun CarArcHudCockpit(
                 state = state,
                 palette = palette,
                 callbacks = callbacks,
-                dialSize = 98.dp,
-                showTicks = true
+                dialSize = 96.dp,
+                showTicks = false,
+                sleekRingStyle = true
             )
         }
 
@@ -491,7 +503,7 @@ private fun CarArcHudCockpit(
             state = state,
             palette = palette,
             callbacks = callbacks,
-            tileShape = RoundedCornerShape(13.dp)
+            tileShape = RoundedCornerShape(14.dp)
         )
     }
 }
@@ -506,12 +518,14 @@ private fun CarShieldCockpit(
     val bracketColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.42f)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(148.dp),
+                .height(140.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -539,8 +553,9 @@ private fun CarShieldCockpit(
                     state = state,
                     palette = palette,
                     callbacks = callbacks,
-                    dialSize = 138.dp,
-                    showTicks = true
+                    dialSize = 132.dp,
+                    showTicks = false,
+                    sleekRingStyle = true
                 )
             }
 
