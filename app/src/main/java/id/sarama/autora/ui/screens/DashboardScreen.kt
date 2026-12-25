@@ -30,12 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
@@ -383,6 +385,7 @@ fun DashboardScreen(
                             }
                         },
                         onOpenMotorsScreen = onOpenMotorsScreen,
+                        viewportHeight = viewportHeight,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
                 }
@@ -790,28 +793,43 @@ private fun AutoFitCockpitLayout(
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
-        val minDockPx = 138.dp.roundToPx()
+        val minDockPx = when {
+            viewportHeight < 660.dp -> 88.dp
+            viewportHeight < 740.dp -> 102.dp
+            viewportHeight < 810.dp -> 118.dp
+            else -> 132.dp
+        }.roundToPx()
 
         val topPlaceable = measurables[0].measure(
             constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         )
-        val remainingH = if (viewportPx > 0) {
-            viewportPx - topPlaceable.height
+        val maxTopAllowedPx = (viewportPx - minDockPx).coerceAtLeast(1)
+        val fitScale = if (viewportPx > 0 && topPlaceable.height > maxTopAllowedPx && viewportHeight >= 520.dp) {
+            (maxTopAllowedPx.toFloat() / topPlaceable.height.toFloat()).coerceIn(0.80f, 1f)
         } else {
-            minDockPx
+            1f
         }
-
+        val effectiveTopH = (topPlaceable.height * fitScale).roundToInt()
+        val remainingH = if (viewportPx > 0) viewportPx - effectiveTopH else minDockPx
         val dockTargetH = if (remainingH >= minDockPx) remainingH else minDockPx
         val bottomPlaceable = measurables[1].measure(
             constraints.copy(minHeight = dockTargetH, maxHeight = dockTargetH)
         )
 
-        val totalH = topPlaceable.height + bottomPlaceable.height
+        val totalH = effectiveTopH + bottomPlaceable.height
         val layoutH = maxOf(viewportPx, totalH)
 
         layout(maxW, layoutH) {
-            topPlaceable.placeRelative(0, 0)
-            bottomPlaceable.placeRelative(0, topPlaceable.height)
+            if (fitScale < 0.999f) {
+                topPlaceable.placeRelativeWithLayer(0, 0) {
+                    scaleX = fitScale
+                    scaleY = fitScale
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+            } else {
+                topPlaceable.placeRelative(0, 0)
+            }
+            bottomPlaceable.placeRelative(0, effectiveTopH)
         }
     }
 }

@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.theme.LocalCockpitDesignTokens
@@ -58,6 +60,7 @@ fun PremiumAutomotiveCockpit(
     onToggleValetMode: () -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
     onOpenMotorsScreen: () -> Unit = {},
+    viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
 ) {
     var manualSirenActive by remember { mutableStateOf(false) }
@@ -71,6 +74,21 @@ fun PremiumAutomotiveCockpit(
     }
     val tokens = LocalCockpitDesignTokens.current
     val palette = rememberGlowingCockpitPalette()
+    val heroStageHeight = if (viewportHeight.isSpecified) {
+        when {
+            viewportHeight < 600.dp -> 86.dp
+            viewportHeight < 650.dp -> 94.dp
+            viewportHeight < 710.dp -> 104.dp
+            viewportHeight < 770.dp -> 116.dp
+            viewportHeight < 830.dp -> 128.dp
+            else -> 142.dp
+        }
+    } else {
+        132.dp
+    }
+    val isCompactShell = viewportHeight.isSpecified && viewportHeight < 780.dp
+    val shellVerticalPad = if (isCompactShell) 4.dp else 7.dp
+    val shellGap = if (isCompactShell) 4.dp else 6.dp
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
@@ -97,14 +115,14 @@ fun PremiumAutomotiveCockpit(
                 .fillMaxWidth()
                 .then(
                     if (hasCustomBg) {
-                        Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
+                        Modifier.padding(horizontal = 2.dp, vertical = if (isCompactShell) 2.dp else 4.dp)
                     } else {
                         Modifier
                             .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
-                            .padding(horizontal = 9.dp, vertical = 8.dp)
+                            .padding(horizontal = 9.dp, vertical = shellVerticalPad)
                     }
                 ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(shellGap)
         ) {
             CockpitHeroStageCard(
                 uiState = uiState,
@@ -115,7 +133,8 @@ fun PremiumAutomotiveCockpit(
                 onOpenVehiclePicker = onOpenVehiclePicker,
                 onRefreshConnection = onRefreshConnection,
                 onToggleGloveMode = onToggleGloveMode,
-                onToggleFloating = onToggleFloating
+                onToggleFloating = onToggleFloating,
+                heroHeight = heroStageHeight
             )
 
             // Banner Hardware Mismatch & Profil Garasi Kosong kini melayang di CockpitFloatingOverlayStack

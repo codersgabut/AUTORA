@@ -847,7 +847,7 @@ internal fun MotorDailyActionGrid3x3(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         // Saklar Kunci Motor Khusus: KONTAK ON / OFF (pill terpusat di bawah Starter)
         MotorIgnitionSwitchBar(
@@ -875,7 +875,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = { actions.callbacks.onFindMotor() },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             if (actions.state.hasSeatActuator) {
                 ReferencePanelTile(
@@ -889,7 +889,7 @@ internal fun MotorDailyActionGrid3x3(
                     onClick = { actions.callbacks.onOpenSeat() },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 42.dp)
+                        .heightIn(min = 38.dp)
                 )
             } else {
                 ReferencePanelTile(
@@ -903,7 +903,7 @@ internal fun MotorDailyActionGrid3x3(
                     onClick = { actions.callbacks.onToggleHazard() },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 42.dp)
+                        .heightIn(min = 38.dp)
                 )
             }
             ReferencePanelTile(
@@ -917,7 +917,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onOpenWarmUpSheet,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
 
@@ -939,7 +939,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleVibrationSensor,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             ReferencePanelTile(
                 title = "MODE SENYAP",
@@ -952,7 +952,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleSilence,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             ReferencePanelTile(
                 title = "HEMAT DAYA",
@@ -965,7 +965,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onRequestPowerSave,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
                     .alpha(if (powerSaveAllowed) 1f else 0.45f)
             )
         }
@@ -986,7 +986,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleRemoteRf,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             ReferencePanelTile(
                 title = "AUTO-START",
@@ -999,7 +999,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
                     .alpha(if (autoStartEditable) 1f else 0.45f)
             )
             ReferencePanelTile(
@@ -1013,7 +1013,7 @@ internal fun MotorDailyActionGrid3x3(
                 onClick = actions.onToggleValetMode,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
     }

@@ -665,7 +665,7 @@ internal fun CarDailyActionGrid(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         // Baris 2 Kontrol Utama: ACC | KONTAK ON/OFF
         Row(
@@ -683,7 +683,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleAcc,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = if (state.ignitionOn) "KONTAK ON" else "KONTAK OFF",
@@ -696,7 +696,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleKontakOn,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
 
@@ -717,7 +717,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onOpenWarmUp,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = if (state.sirenActive) "STOP CARI" else "CARI MOBIL",
@@ -730,7 +730,7 @@ internal fun CarDailyActionGrid(
                 onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = "MODE SENYAP",
@@ -743,7 +743,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleSilence,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
 
@@ -770,7 +770,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleAntiBegal,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = when {
@@ -787,7 +787,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleModeAman,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
 
@@ -807,7 +807,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleAlarmBrake,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = "REMOTE FISIK",
@@ -820,7 +820,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleRemoteRf,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
             CarPanelTile(
                 title = "MODE BENGKEL",
@@ -833,7 +833,7 @@ internal fun CarDailyActionGrid(
                 onClick = callbacks.onToggleValetMode,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 38.dp)
             )
         }
     }

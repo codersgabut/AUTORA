@@ -148,6 +148,7 @@ internal fun CockpitHeroStageCard(
     onRefreshConnection: () -> Unit,
     onToggleGloveMode: () -> Unit = {},
     onToggleFloating: () -> Unit = {},
+    heroHeight: androidx.compose.ui.unit.Dp = if (showRadarRing) 156.dp else 146.dp,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCockpitDesignTokens.current
@@ -197,7 +198,7 @@ internal fun CockpitHeroStageCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. Top Brand + Mode Stang + Tombol Melayang + Motor/Mobil + Theme Icon Row
         Row(
@@ -371,7 +372,7 @@ internal fun CockpitHeroStageCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (showRadarRing) 156.dp else 146.dp)
+                .height(heroHeight)
                 .clip(heroShape)
                 .background(
                     Brush.verticalGradient(
