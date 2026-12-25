@@ -77,58 +77,55 @@ private fun CarQuadrantCockpit(
     palette: CarCockpitPalette,
     callbacks: CarCockpitCallbacks
 ) {
+    val sideCardShape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Box(
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(138.dp),
-            contentAlignment = Alignment.Center
+                .height(132.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            CarPanelTile(
+                title = "KUNCI PINTU",
+                subtitle = "",
+                iconRes = R.drawable.ic_car_lock,
+                accent = palette.neonCyan,
+                isActive = state.doorsLocked,
+                palette = palette,
+                shape = sideCardShape,
+                onClick = callbacks.onLockDoors,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(106.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                CarPanelTile(
-                    title = "KUNCI PINTU",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_car_lock,
-                    accent = palette.neonCyan,
-                    isActive = state.doorsLocked,
-                    palette = palette,
-                    shape = carQuadrantShape(CarCutoutCorner.BOTTOM_END),
-                    onClick = callbacks.onLockDoors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-                Spacer(modifier = Modifier.width(108.dp))
-                CarPanelTile(
-                    title = "BUKA PINTU",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_car_unlock,
-                    accent = palette.neonGreen,
-                    isActive = !state.doorsLocked,
-                    palette = palette,
-                    shape = carQuadrantShape(CarCutoutCorner.BOTTOM_START),
-                    onClick = callbacks.onUnlockDoors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-            }
+                    .weight(1f)
+                    .height(114.dp)
+            )
 
             CarMetallicStarterDial(
                 state = state,
                 palette = palette,
                 callbacks = callbacks,
-                dialSize = 138.dp,
-                showTicks = true
+                dialSize = 132.dp,
+                showTicks = false,
+                sleekRingStyle = true
+            )
+
+            CarPanelTile(
+                title = "BUKA PINTU",
+                subtitle = "",
+                iconRes = R.drawable.ic_car_unlock,
+                accent = palette.neonGreen,
+                isActive = !state.doorsLocked,
+                palette = palette,
+                shape = sideCardShape,
+                onClick = callbacks.onUnlockDoors,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(114.dp)
             )
         }
 
@@ -136,7 +133,7 @@ private fun CarQuadrantCockpit(
             state = state,
             palette = palette,
             callbacks = callbacks,
-            tileShape = RoundedCornerShape(13.dp)
+            tileShape = RoundedCornerShape(14.dp)
         )
     }
 }

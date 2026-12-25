@@ -70,71 +70,68 @@ fun MotorReferenceCockpitSection(
 }
 
 // ============================================================================
-// TEMA 1: SARAMA QUADRANT (Mockup #2 Dark + Light Mode #1)
+// TEMA 1: AUTORA QUADRANT (Deep Navy / Dark-Cyan Cyberpunk Kokpit Motor)
 // ============================================================================
 @Composable
 private fun SaramaQuadrantMotorCockpit(
     actions: MotorCockpitBindings,
     palette: MotorCockpitPalette
 ) {
+    val sideCardShape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Box(
+        CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(138.dp),
-            contentAlignment = Alignment.Center
+                .height(132.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            ReferencePanelTile(
+                title = "MODE AMAN",
+                subtitle = "",
+                iconRes = R.drawable.ic_motor_antitheft,
+                accent = palette.neonCyan,
+                isActive = actions.lockAman,
+                palette = palette,
+                shape = sideCardShape,
+                onClick = { actions.callbacks.onModeAman() },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(106.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                ReferencePanelTile(
-                    title = "MODE AMAN",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_motor_antitheft,
-                    accent = palette.neonAmber,
-                    isActive = actions.lockAman,
-                    palette = palette,
-                    shape = quadrantCutoutShape(CutoutCorner.BOTTOM_END),
-                    onClick = { actions.callbacks.onModeAman() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-                Spacer(modifier = Modifier.width(108.dp))
-                ReferencePanelTile(
-                    title = "MODE NORMAL",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_motor_ignition,
-                    accent = palette.neonCyan,
-                    isActive = !actions.lockAman,
-                    palette = palette,
-                    shape = quadrantCutoutShape(CutoutCorner.BOTTOM_START),
-                    onClick = { actions.callbacks.onModeNormal() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-            }
+                    .weight(1f)
+                    .height(114.dp)
+            )
 
             MetallicCenterStartDial(
                 actions = actions,
                 palette = palette,
-                dialSize = 138.dp,
-                showTicks = true
+                dialSize = 132.dp,
+                showTicks = false,
+                sleekRingStyle = true
+            )
+
+            ReferencePanelTile(
+                title = "MODE NORMAL",
+                subtitle = "",
+                iconRes = R.drawable.ic_motor_ignition,
+                accent = palette.neonCyan,
+                isActive = !actions.lockAman,
+                palette = palette,
+                shape = sideCardShape,
+                onClick = { actions.callbacks.onModeNormal() },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(114.dp)
             )
         }
 
         MotorDailyActionGrid3x3(
             actions = actions,
             palette = palette,
-            tileShape = RoundedCornerShape(13.dp)
+            tileShape = RoundedCornerShape(14.dp)
         )
     }
 }

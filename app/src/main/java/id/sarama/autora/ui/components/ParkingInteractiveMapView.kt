@@ -71,6 +71,7 @@ fun ParkingInteractiveMapView(
     label: String,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    seamlessContainer: Boolean = false,
     mapHeight: Dp = 195.dp,
     onTapMap: (() -> Unit)? = null
 ) {
@@ -125,7 +126,7 @@ fun ParkingInteractiveMapView(
     val accent = MaterialTheme.colorScheme.primary
     val bgTop = if (isDark) Color(0xFF0C1725) else Color(0xFFEAF3FB)
     val bgBottom = if (isDark) Color(0xFF070F18) else Color(0xFFF6FAFF)
-    val gridColor = if (isDark) Color(0x1864B5F6) else Color(0x201E3A5F)
+    val gridColor = if (isDark) Color(0x1464B5F6) else Color(0x1A1E3A5F)
     val glassBg = if (isDark) Color(0xCC0B1420) else Color(0xE6FFFFFF)
     val glassBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF1E3A5F).copy(alpha = 0.14f)
 
@@ -139,18 +140,25 @@ fun ParkingInteractiveMapView(
                     Modifier.fillMaxSize()
                 }
             )
-            .clip(containerShape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .border(
-                width = 1.dp,
-                color = accent.copy(alpha = if (isDark) 0.34f else 0.25f),
-                shape = containerShape
+            .then(
+                if (seamlessContainer) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(containerShape)
+                        .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+                        .border(
+                            width = 1.dp,
+                            color = accent.copy(alpha = if (isDark) 0.34f else 0.25f),
+                            shape = containerShape
+                        )
+                }
             )
             .clickable(onClick = onTapMap ?: openInMaps)
     ) {
         // Offline radar-grid backdrop + live expanding radar ripple around pin
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 26.dp.toPx()
+            val step = 24.dp.toPx()
             var x = step
             while (x < size.width) {
                 drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
@@ -161,21 +169,34 @@ fun ParkingInteractiveMapView(
                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
                 y += step
             }
-            val center = Offset(size.width * 0.5f, size.height * if (interactive) 0.34f else 0.42f)
-            val maxR = size.minDimension * 0.42f
+            val center = Offset(
+                size.width * 0.5f,
+                size.height * when {
+                    interactive -> 0.34f
+                    seamlessContainer -> 0.50f
+                    else -> 0.42f
+                }
+            )
+            val maxR = size.minDimension * if (seamlessContainer) 0.48f else 0.42f
 
-            // Static reference rings
+            // Static concentric golden/accuracy reference rings
             drawCircle(
-                color = accuracyColor.copy(alpha = if (isDark) 0.12f else 0.10f),
+                color = accuracyColor.copy(alpha = if (isDark) 0.16f else 0.12f),
                 radius = maxR,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
             )
             drawCircle(
-                color = accuracyColor.copy(alpha = if (isDark) 0.22f else 0.18f),
-                radius = maxR * 0.52f,
+                color = accuracyColor.copy(alpha = if (isDark) 0.24f else 0.18f),
+                radius = maxR * 0.72f,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
+            )
+            drawCircle(
+                color = accuracyColor.copy(alpha = if (isDark) 0.34f else 0.24f),
+                radius = maxR * 0.44f,
+                center = center,
+                style = Stroke(width = 1.1.dp.toPx())
             )
 
             // Animated expanding radar pulse
@@ -193,11 +214,14 @@ fun ParkingInteractiveMapView(
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(horizontal = if (interactive) 10.dp else 7.dp, vertical = if (interactive) 9.dp else 6.dp)
+                .padding(
+                    horizontal = if (interactive) 10.dp else 4.dp,
+                    vertical = if (interactive) 9.dp else 4.dp
+                )
                 .clip(RoundedCornerShape(999.dp))
                 .background(glassBg)
-                .border(1.dp, accuracyColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                .padding(horizontal = if (interactive) 8.dp else 6.dp, vertical = if (interactive) 3.5.dp else 2.5.dp),
+                .border(1.dp, accuracyColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                .padding(horizontal = if (interactive) 8.dp else 7.dp, vertical = if (interactive) 3.5.dp else 2.5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -222,17 +246,17 @@ fun ParkingInteractiveMapView(
             modifier = Modifier
                 .align(if (interactive) Alignment.TopCenter else Alignment.Center)
                 .then(if (interactive) Modifier.padding(top = 44.dp) else Modifier)
-                .size(if (interactive) 44.dp else 36.dp)
+                .size(if (interactive) 44.dp else 38.dp)
                 .clip(CircleShape)
-                .background(accuracyColor.copy(alpha = if (isDark) 0.22f else 0.16f))
-                .border(1.6.dp, accuracyColor, CircleShape),
+                .background(accuracyColor.copy(alpha = if (isDark) 0.24f else 0.16f))
+                .border(1.8.dp, accuracyColor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.LocationOn,
                 contentDescription = safeLabel,
                 tint = accuracyColor,
-                modifier = Modifier.size(if (interactive) 23.dp else 20.dp)
+                modifier = Modifier.size(if (interactive) 23.dp else 21.dp)
             )
         }
 

@@ -82,11 +82,10 @@ fun ThemedCockpitUtilityDock(
                 ),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Baris 1 (Adaptif mengisi sisa ruang): Lokasi Parkir — Kiri 56% (peta), Kanan 44% (hari+tanggal lengkap, lat/long, navigasi)
+            // Baris 1 (Kartu Tunggal Terpadu tanpa kotak dalam): Kiri 54% (radar sonar langsung), Kanan 46% (tanggal, koordinat, tombol Navigasi)
             val savedSpot = uiState.settings.lastParkingSpot
             if (savedSpot != null) {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val mapCardShape = RoundedCornerShape(16.dp)
                 val fullDayDateLabel = remember(savedSpot.savedAtMs) {
                     java.text.SimpleDateFormat("EEEE, dd MMM yyyy", java.util.Locale.forLanguageTag("id-ID"))
                         .format(java.util.Date(savedSpot.savedAtMs))
@@ -110,52 +109,51 @@ fun ThemedCockpitUtilityDock(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(mapCardShape)
-                        .background(
-                            when {
-                                hasCustomBg && palette.isDark -> Color(0x7A0B121C)
-                                hasCustomBg -> Color(0x9EFFFFFF)
-                                else -> palette.shellBgTop.copy(alpha = 0.92f)
+                        .then(
+                            if (hasCustomBg) {
+                                val glassShape = RoundedCornerShape(18.dp)
+                                Modifier
+                                    .clip(glassShape)
+                                    .background(if (palette.isDark) Color(0x7A0B121C) else Color(0x9EFFFFFF))
+                                    .border(1.dp, palette.neonCyan.copy(alpha = 0.45f), glassShape)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            } else {
+                                Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                             }
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = palette.neonCyan.copy(alpha = if (hasCustomBg) 0.55f else 0.40f),
-                            shape = mapCardShape
-                        )
-                        .padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Sisi Kiri 56%: Tampilan Peta Mini Langsung (titik Bikora/Autora di tengah, tinggi adaptif)
+                    // Sisi Kiri 54%: Radar sonar langsung di atas latar kartu utama (tanpa kotak dalam)
                     ParkingInteractiveMapView(
                         latitude = savedSpot.latitude,
                         longitude = savedSpot.longitude,
                         accuracyMeters = savedSpot.accuracyMeters,
                         label = pinLabel,
                         interactive = false,
+                        seamlessContainer = true,
                         mapHeight = androidx.compose.ui.unit.Dp.Unspecified,
                         onTapMap = onOpenParkingSheet,
                         modifier = Modifier
-                            .weight(0.56f)
+                            .weight(0.54f)
                             .fillMaxHeight()
                     )
 
-                    // Sisi Kanan 44%: Info waktu & koordinat ringkas + tombol Navigasi nyaman disentuh
+                    // Sisi Kanan 46%: Info tanggal & koordinat + tombol pill Navigasi
                     Column(
                         modifier = Modifier
-                            .weight(0.44f)
+                            .weight(0.46f)
                             .fillMaxHeight()
                             .clickable(onClick = onOpenParkingSheet)
-                            .padding(start = 3.dp, end = 2.dp, top = 2.dp, bottom = 0.dp),
+                            .padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = fullDayDateLabel,
                                 fontFamily = ChakraPetchFamily,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.inkPrimary,
                                 maxLines = 1,
@@ -168,7 +166,7 @@ fun ThemedCockpitUtilityDock(
                                     savedSpot.latitude,
                                     savedSpot.longitude
                                 ),
-                                fontSize = 9.sp,
+                                fontSize = 9.5.sp,
                                 lineHeight = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = palette.neonCyan,
@@ -177,14 +175,14 @@ fun ThemedCockpitUtilityDock(
                             )
                         }
 
-                        val navShape = RoundedCornerShape(10.dp)
+                        val navShape = RoundedCornerShape(12.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(34.dp)
+                                .height(36.dp)
                                 .clip(navShape)
-                                .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.22f else 0.14f))
-                                .border(1.dp, palette.neonCyan.copy(alpha = 0.65f), navShape)
+                                .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.18f else 0.12f))
+                                .border(1.dp, palette.neonCyan.copy(alpha = 0.72f), navShape)
                                 .clickable {
                                     id.sarama.autora.network.ParkingLocationHelper.openWalkingNavigation(
                                         context = context,
@@ -193,7 +191,7 @@ fun ThemedCockpitUtilityDock(
                                         label = pinLabel
                                     )
                                 }
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
@@ -203,13 +201,13 @@ fun ThemedCockpitUtilityDock(
                                 ),
                                 contentDescription = "Arahkan ke Google Maps",
                                 tint = palette.neonCyan,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(14.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "Navigasi",
                                 fontFamily = ChakraPetchFamily,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.neonCyan,
                                 maxLines = 1,

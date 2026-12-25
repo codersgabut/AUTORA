@@ -100,17 +100,17 @@ internal fun rememberGlowingCockpitPalette(): GlowingCockpitPalette {
         if (isDark) {
             GlowingCockpitPalette(
                 isDark = true,
-                shellBgTop = Color(0xFF0A0F16),
-                shellBgBottom = Color(0xFF0E1621),
-                cardBg = Color(0xFF121C28),
-                cardBorder = Color(0x2894A3B8),
+                shellBgTop = Color(0xFF07121B),
+                shellBgBottom = Color(0xFF0A1723),
+                cardBg = Color(0xFF0E1D2B),
+                cardBorder = Color(0x2E7FA6C7),
                 inkPrimary = Color(0xFFF1F5F9),
-                inkMuted = Color(0xFF94A3B8),
+                inkMuted = Color(0xFF8EA8BD),
                 themeAccent = tokens.accentGlow,
                 neonGreen = Color(0xFF10E88A),
-                neonCyan = Color(0xFF00D8FF),
-                neonRed = Color(0xFFFF3B5C),
-                neonAmber = Color(0xFFFF9F1C),
+                neonCyan = Color(0xFF00D2FF),
+                neonRed = Color(0xFFE74C3C),
+                neonAmber = Color(0xFFE67E22),
                 neonGold = Color(0xFFFACC15)
             )
         } else {
@@ -220,19 +220,19 @@ internal fun CockpitHeroStageCard(
                         text = vehicleTitle.uppercase(Locale.ROOT),
                         style = TextStyle(
                             fontFamily = ChakraPetchFamily,
-                            fontSize = 15.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp
                         ),
                         signalStatus = heroSignalStatus,
-                        baseColor = palette.inkPrimary,
+                        baseColor = if (palette.isDark) Color(0xFFB3F3FF) else palette.inkPrimary,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = "Pilih kendaraan",
-                        tint = palette.inkMuted,
-                        modifier = Modifier.size(16.dp)
+                        tint = if (palette.isDark) Color(0xFFB3F3FF).copy(alpha = 0.85f) else palette.inkMuted,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
                 val subtitleLine = if (uiState.hasMissingProfileForActiveMode) {
@@ -244,7 +244,7 @@ internal fun CockpitHeroStageCard(
                     text = subtitleLine,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = palette.themeAccent,
+                    color = palette.themeAccent.copy(alpha = if (palette.isDark) 0.88f else 1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

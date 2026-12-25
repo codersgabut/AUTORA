@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -251,13 +252,14 @@ internal fun MetallicCenterStartDial(
     dialSize: Dp = 140.dp,
     showTicks: Boolean = true,
     darkCenterOnLightMode: Boolean = false,
+    sleekRingStyle: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
     val useDarkFace = isDark || darkCenterOnLightMode
-    val amberGlow = if (useDarkFace) Color(0xFFFF9800) else palette.neonAmber
-    val cyanGlow = if (useDarkFace) Color(0xFF00E5FF) else palette.neonCyan
+    val amberGlow = if (useDarkFace) Color(0xFFE67E22) else palette.neonAmber
+    val cyanGlow = if (useDarkFace) Color(0xFF00D2FF) else palette.neonCyan
 
     val ringPrimary by animateColorAsState(
         targetValue = when {
@@ -272,7 +274,7 @@ internal fun MetallicCenterStartDial(
         targetValue = when {
             actions.starterPressed -> amberGlow
             actions.ignitionOn -> cyanGlow
-            else -> amberGlow.copy(alpha = 0.72f)
+            else -> amberGlow.copy(alpha = 0.85f)
         },
         animationSpec = tween(160),
         label = "dial_ring_secondary"
@@ -288,10 +290,10 @@ internal fun MetallicCenterStartDial(
             .size(dialSize)
             .scale(if (actions.starterPressed) 0.94f else 1f)
             .shadow(
-                elevation = if (!isDark) 0.dp else if (actions.starterPressed) 20.dp else 16.dp,
+                elevation = if (!isDark) 0.dp else if (actions.starterPressed) 22.dp else 18.dp,
                 shape = CircleShape,
-                ambientColor = ringPrimary.copy(alpha = if (actions.starterPressed) 0.78f else 0.55f),
-                spotColor = ringSecondary.copy(alpha = if (actions.starterPressed) 0.78f else 0.55f)
+                ambientColor = ringPrimary.copy(alpha = if (actions.starterPressed) 0.80f else 0.58f),
+                spotColor = ringSecondary.copy(alpha = if (actions.starterPressed) 0.80f else 0.55f)
             )
             .clip(CircleShape)
             .pointerInput(Unit) {
@@ -316,7 +318,7 @@ internal fun MetallicCenterStartDial(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        ringPrimary.copy(alpha = if (isDark) 0.34f else 0.22f),
+                        ringPrimary.copy(alpha = if (isDark) 0.36f else 0.22f),
                         ringSecondary.copy(alpha = if (isDark) 0.14f else 0.08f),
                         Color.Transparent
                     ),
@@ -327,31 +329,52 @@ internal fun MetallicCenterStartDial(
                 center = center
             )
 
-            // 2. Brushed metallic chrome bezel
             val bezelOuter = radius * 0.96f
-            val bezelStroke = radius * 0.13f
-            drawCircle(
-                brush = Brush.sweepGradient(
-                    colors = if (isDark) {
-                        listOf(
-                            Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFE2E8F0),
-                            Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF1E293B), Color(0xFF94A3B8)
-                        )
-                    } else {
-                        listOf(
-                            Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFFFFFFF),
-                            Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFE2E8F0)
-                        )
-                    },
+            val bezelStroke = if (sleekRingStyle) radius * 0.08f else radius * 0.13f
+
+            // 2. Outer bezel (sleek dark slate ring for Autora Quadrant, brushed chrome for other themes)
+            if (sleekRingStyle) {
+                drawCircle(
+                    color = if (useDarkFace) Color(0xFF0A1622) else Color(0xFFE2E8F0),
+                    radius = bezelOuter,
                     center = center
-                ),
-                radius = bezelOuter - bezelStroke / 2f,
-                center = center,
-                style = Stroke(width = bezelStroke)
-            )
+                )
+                drawCircle(
+                    brush = Brush.verticalGradient(
+                        colors = if (useDarkFace) {
+                            listOf(ringPrimary.copy(alpha = 0.50f), Color(0xFF1A2D40), ringSecondary.copy(alpha = 0.45f))
+                        } else {
+                            listOf(ringPrimary.copy(alpha = 0.45f), Color(0xFFCBD5E1), ringSecondary.copy(alpha = 0.38f))
+                        }
+                    ),
+                    radius = bezelOuter - 1.dp.toPx(),
+                    center = center,
+                    style = Stroke(width = 1.4.dp.toPx())
+                )
+            } else {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFE2E8F0),
+                                Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF1E293B), Color(0xFF94A3B8)
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFFFFFFF),
+                                Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFE2E8F0)
+                            )
+                        },
+                        center = center
+                    ),
+                    radius = bezelOuter - bezelStroke / 2f,
+                    center = center,
+                    style = Stroke(width = bezelStroke)
+                )
+            }
 
             // 3. Radial instrument tick marks (like Mockup #2 & #7)
-            if (showTicks) {
+            if (showTicks && !sleekRingStyle) {
                 val tickOuter = bezelOuter - bezelStroke * 0.15f
                 val tickInner = bezelOuter - bezelStroke * 0.85f
                 val tickCount = 36
@@ -387,7 +410,7 @@ internal fun MetallicCenterStartDial(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = if (useDarkFace) {
-                        listOf(Color(0xFF1C2736), Color(0xFF0E1520), Color(0xFF080D14))
+                        listOf(Color(0xFF102030), Color(0xFF0A1420), Color(0xFF060D15))
                     } else {
                         listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFFE2E8F0))
                     },
@@ -398,8 +421,8 @@ internal fun MetallicCenterStartDial(
                 center = center
             )
 
-            // 5. Dual neon glowing inner arc (amber + cyan)
-            val arcR = innerR * 0.88f
+            // 5. Dual neon glowing inner arc (cyan primary + warm amber bottom arc)
+            val arcR = if (sleekRingStyle) innerR * 0.92f else innerR * 0.88f
             val arcRect = Rect(
                 left = center.x - arcR,
                 top = center.y - arcR,
@@ -408,33 +431,33 @@ internal fun MetallicCenterStartDial(
             )
             // Soft outer neon halo stroke
             drawArc(
-                color = ringPrimary.copy(alpha = 0.30f),
+                color = ringPrimary.copy(alpha = if (sleekRingStyle) 0.38f else 0.30f),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = arcRect.topLeft,
+                size = Size(arcRect.width, arcRect.height),
+                style = Stroke(width = if (sleekRingStyle) 6.dp.toPx() else 4.5.dp.toPx(), cap = StrokeCap.Round)
+            )
+            // Primary cyan/amber arc
+            drawArc(
+                color = ringPrimary,
                 startAngle = 140f,
                 sweepAngle = 260f,
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = if (sleekRingStyle) 2.6.dp.toPx() else 2.2.dp.toPx(), cap = StrokeCap.Round)
             )
-            // Primary amber/red arc
-            drawArc(
-                color = ringPrimary,
-                startAngle = 145f,
-                sweepAngle = 250f,
-                useCenter = false,
-                topLeft = arcRect.topLeft,
-                size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
-            )
-            // Counter cyan arc at bottom
+            // Counter amber/cyan arc at bottom
             drawArc(
                 color = ringSecondary,
-                startAngle = 50f,
-                sweepAngle = 80f,
+                startAngle = 52f,
+                sweepAngle = 76f,
                 useCenter = false,
                 topLeft = arcRect.topLeft,
                 size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = if (sleekRingStyle) 2.2.dp.toPx() else 1.8.dp.toPx(), cap = StrokeCap.Round)
             )
         }
 
@@ -505,25 +528,25 @@ internal fun ReferencePanelTile(
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
     val targetBgTop = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.24f)
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.25f)
         isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
-        isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
+        isDark -> if (isGlass) Color(0x800B1623) else Color(0xFF0E1B28)
         else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
     val targetBgBottom = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.11f)
+        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.13f)
         isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.07f)
-        isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
+        isDark -> if (isGlass) Color(0x78070F19) else Color(0xFF09131D)
         else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
     val targetBorderColor = if (isActive) {
-        accent.copy(alpha = if (isDark) 0.90f else 0.80f)
+        accent.copy(alpha = if (isDark) 0.92f else 0.80f)
     } else if (isDark) {
-        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
+        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF22364A)
     } else {
         if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
-    val targetIconTint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F)
+    val targetIconTint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.88f) else Color(0xFF1E3A5F)
 
     val bgTop by androidx.compose.animation.animateColorAsState(
         targetValue = targetBgTop,
@@ -641,35 +664,59 @@ internal fun ReferencePanelTile(
 }
 
 @Composable
+internal fun CockpitSectionHeader(
+    title: String,
+    palette: MotorCockpitPalette,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        fontFamily = ChakraPetchFamily,
+        fontSize = 9.5.sp,
+        lineHeight = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.2.sp,
+        color = if (palette.isDark) Color(0xFF7D9BB3) else Color(0xFF64748B),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 1.dp)
+    )
+}
+
+@Composable
 internal fun MotorIgnitionSwitchBar(
     ignitionOn: Boolean,
     palette: MotorCockpitPalette,
     shape: Shape,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    centeredPill: Boolean = true
 ) {
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
     val accent = palette.neonAmber
+    val pillShape = if (centeredPill) RoundedCornerShape(999.dp) else shape
     val targetBgTop = when {
-        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.24f)
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.25f)
         ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
-        isDark -> if (isGlass) Color(0x800D1622) else Color(0xFF131D2B)
+        isDark -> if (isGlass) Color(0x800B1623) else Color(0xFF0E1B28)
         else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
     }
     val targetBgBottom = when {
-        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.11f)
+        ignitionOn && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.12f)
         ignitionOn && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.07f)
-        isDark -> if (isGlass) Color(0x78080E17) else Color(0xFF0C131D)
+        isDark -> if (isGlass) Color(0x78070F19) else Color(0xFF09131D)
         else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
     }
     val targetBorderColor = if (ignitionOn) {
-        accent.copy(alpha = if (isDark) 0.90f else 0.80f)
+        accent.copy(alpha = if (isDark) 0.92f else 0.80f)
     } else if (isDark) {
-        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF263549)
+        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF22364A)
     } else {
         if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
     }
-    val targetIconTint = if (ignitionOn) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF1E3A5F)
+    val targetIconTint = if (ignitionOn) accent else if (isDark) accent.copy(alpha = 0.90f) else Color(0xFF1E3A5F)
 
     val bgTop by androidx.compose.animation.animateColorAsState(
         targetValue = targetBgTop,
@@ -719,68 +766,80 @@ internal fun MotorIgnitionSwitchBar(
         }
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 42.dp)
-            .graphicsLayer {
-                scaleX = popScale.value
-                scaleY = popScale.value
-            }
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .drawBehind {
-                if (sheenProgress.value < 1f) {
-                    val x = -size.width * 0.4f + sheenProgress.value * (size.width * 1.8f)
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, accent.copy(alpha = 0.30f), Color.Transparent),
-                            startX = x - size.width * 0.35f,
-                            endX = x + size.width * 0.35f
-                        )
-                    )
-                }
-            }
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_dial_contact),
-            contentDescription = "Kontak",
-            tint = iconTint,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = if (ignitionOn) "KONTAK ON" else "KONTAK OFF",
-            fontFamily = ChakraPetchFamily,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-            letterSpacing = 0.6.sp
-        )
+        Row(
+            modifier = Modifier
+                .then(
+                    if (centeredPill) {
+                        Modifier.widthIn(min = 186.dp, max = 236.dp)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                )
+                .heightIn(min = 38.dp)
+                .graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                }
+                .clip(pillShape)
+                .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+                .drawBehind {
+                    if (sheenProgress.value < 1f) {
+                        val x = -size.width * 0.4f + sheenProgress.value * (size.width * 1.8f)
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, accent.copy(alpha = 0.30f), Color.Transparent),
+                                startX = x - size.width * 0.35f,
+                                endX = x + size.width * 0.35f
+                            )
+                        )
+                    }
+                }
+                .border(
+                    width = borderWidth,
+                    color = borderColor,
+                    shape = pillShape
+                )
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_dial_contact),
+                contentDescription = "Kontak",
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (ignitionOn) "KONTAK ON" else "KONTAK OFF",
+                fontFamily = ChakraPetchFamily,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                letterSpacing = 0.8.sp
+            )
+        }
     }
 }
 
 /**
- * Grid 3x3 Aksi Harian Cepat Khusus Motor (Opsi A — 0 duplikat dengan Dial Starter Tengah):
- * Saklar Atas: KONTAK ON / OFF
- * Baris 1: CARI MOTOR | REMOTE RF | PEMANASAN
- * Baris 2: SENSOR GETAR | MODE SENYAP | MODE STANG
- * Baris 3: AUTO-START* | HEMAT DAYA* | MODE BENGKEL
+ * Grid Aksi Harian Motor terstruktur dalam 2 kelompok jelas (0 duplikat dengan Dial Starter Tengah):
+ * Saklar Atas: KONTAK ON / OFF (pill terpusat)
+ * AKSI CEPAT: CARI MOTOR | BUKA JOK (atau HAZARD) | PANASKAN
+ * KEAMANAN & SISTEM:
+ *   Baris 1: SENSOR GETAR | MODE SENYAP | HEMAT DAYA
+ *   Baris 2: REMOTE FISIK | AUTO-START | MODE BENGKEL
  */
 @Composable
 internal fun MotorDailyActionGrid3x3(
     actions: MotorCockpitBindings,
     palette: MotorCockpitPalette,
-    tileShape: Shape = RoundedCornerShape(13.dp)
+    tileShape: Shape = RoundedCornerShape(14.dp)
 ) {
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
@@ -788,17 +847,19 @@ internal fun MotorDailyActionGrid3x3(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // Saklar Kunci Motor Khusus: KONTAK ON / OFF (0 duplikat dengan Dial Starter Tengah)
+        // Saklar Kunci Motor Khusus: KONTAK ON / OFF (pill terpusat di bawah Starter)
         MotorIgnitionSwitchBar(
             ignitionOn = actions.ignitionOn,
             palette = palette,
             shape = tileShape,
-            onClick = { actions.callbacks.onToggleIgnition() }
+            onClick = { actions.callbacks.onToggleIgnition() },
+            centeredPill = true
         )
 
-        // Baris 1: CARI MOTOR | REMOTE RF | PEMANASAN
+        // Seksi 1: AKSI CEPAT (CARI MOTOR | BUKA JOK | PANASKAN)
+        CockpitSectionHeader(title = "AKSI CEPAT", palette = palette)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -812,65 +873,6 @@ internal fun MotorDailyActionGrid3x3(
                 palette = palette,
                 shape = tileShape,
                 onClick = { actions.callbacks.onFindMotor() },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-            )
-            ReferencePanelTile(
-                title = "REMOTE FISIK",
-                subtitle = "",
-                iconRes = R.drawable.ic_util_rf,
-                accent = palette.neonAmber,
-                isActive = actions.remoteRfOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = actions.onToggleRemoteRf,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-            )
-            ReferencePanelTile(
-                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds} dtk" else "PANASKAN",
-                subtitle = "",
-                iconRes = R.drawable.ic_quick_warmup,
-                accent = palette.neonAmber,
-                isActive = actions.warmUpRunning,
-                palette = palette,
-                shape = tileShape,
-                onClick = actions.onOpenWarmUpSheet,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-            )
-        }
-
-        // Baris 2: SENSOR GETAR | MODE SENYAP | MODE STANG
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ReferencePanelTile(
-                title = "SENSOR GETAR",
-                subtitle = "",
-                iconRes = R.drawable.ic_act_shock,
-                accent = palette.neonAmber,
-                isActive = actions.vibOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = actions.onToggleVibrationSensor,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-            )
-            ReferencePanelTile(
-                title = "MODE SENYAP",
-                subtitle = "",
-                iconRes = R.drawable.ic_act_silent,
-                accent = palette.neonRed,
-                isActive = actions.silentOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = actions.onToggleSilence,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 42.dp)
@@ -904,26 +906,53 @@ internal fun MotorDailyActionGrid3x3(
                         .heightIn(min = 42.dp)
                 )
             }
+            ReferencePanelTile(
+                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds} dtk" else "PANASKAN",
+                subtitle = "",
+                iconRes = R.drawable.ic_quick_warmup,
+                accent = palette.neonAmber,
+                isActive = actions.warmUpRunning,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onOpenWarmUpSheet,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+            )
         }
 
-        // Baris 3: AUTO-START* | HEMAT DAYA* | MODE BENGKEL
+        // Seksi 2: KEAMANAN & SISTEM (3x2 grid)
+        CockpitSectionHeader(title = "KEAMANAN & SISTEM", palette = palette)
+        // Baris 1: SENSOR GETAR | MODE SENYAP | HEMAT DAYA
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ReferencePanelTile(
-                title = "AUTO-START",
+                title = "SENSOR GETAR",
                 subtitle = "",
-                iconRes = R.drawable.ic_act_autostart,
-                accent = palette.neonCyan,
-                isActive = autoStartLit,
+                iconRes = R.drawable.ic_act_shock,
+                accent = palette.neonAmber,
+                isActive = actions.vibOn,
                 palette = palette,
                 shape = tileShape,
-                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+                onClick = actions.onToggleVibrationSensor,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 42.dp)
-                    .alpha(if (autoStartEditable) 1f else 0.45f)
+            )
+            ReferencePanelTile(
+                title = "MODE SENYAP",
+                subtitle = "",
+                iconRes = R.drawable.ic_act_silent,
+                accent = palette.neonRed,
+                isActive = actions.silentOn,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onToggleSilence,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
             )
             ReferencePanelTile(
                 title = "HEMAT DAYA",
@@ -938,6 +967,40 @@ internal fun MotorDailyActionGrid3x3(
                     .weight(1f)
                     .heightIn(min = 42.dp)
                     .alpha(if (powerSaveAllowed) 1f else 0.45f)
+            )
+        }
+
+        // Baris 2: REMOTE FISIK | AUTO-START | MODE BENGKEL
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ReferencePanelTile(
+                title = "REMOTE FISIK",
+                subtitle = "",
+                iconRes = R.drawable.ic_util_rf,
+                accent = palette.neonAmber,
+                isActive = actions.remoteRfOn,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onToggleRemoteRf,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+            )
+            ReferencePanelTile(
+                title = "AUTO-START",
+                subtitle = "",
+                iconRes = R.drawable.ic_act_autostart,
+                accent = palette.neonCyan,
+                isActive = autoStartLit,
+                palette = palette,
+                shape = tileShape,
+                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+                    .alpha(if (autoStartEditable) 1f else 0.45f)
             )
             ReferencePanelTile(
                 title = "MODE BENGKEL",
