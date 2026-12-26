@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,9 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import kotlin.math.roundToInt
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.theme.LocalCockpitDesignTokens
@@ -109,9 +114,11 @@ fun PremiumAutomotiveCockpit(
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
     val useFramelessShell = hasCustomBg || !uiState.isCarMode
+    val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 560.dp
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(if (fillAvailableHeight) Modifier.fillMaxHeight() else Modifier)
             .then(
                 if (useFramelessShell) {
                     Modifier
@@ -130,6 +137,7 @@ fun PremiumAutomotiveCockpit(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (fillAvailableHeight) Modifier.fillMaxHeight() else Modifier)
                 .then(
                     if (useFramelessShell) {
                         Modifier.padding(horizontal = 2.dp, vertical = if (isCompactShell) 2.dp else 4.dp)
@@ -156,19 +164,25 @@ fun PremiumAutomotiveCockpit(
             )
 
             // Banner Hardware Mismatch & Profil Garasi Kosong kini melayang di CockpitFloatingOverlayStack
-            // agar tinggi kartu kokpit & dock bawah selalu statis.
+            // agar tinggi header/hero atas & dock parkir bawah selalu tetap di semua tema.
             val isHardwareMismatch = uiState.isVehicleModeHardwareMismatch
 
-            AnimatedContent(
-                targetState = Triple(
-                    if (uiState.isCarMode) tokens.carTheme else tokens.motorTheme,
-                    uiState.isCarMode,
-                    palette.isDark
-                ),
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
-                modifier = Modifier.alpha(if (isHardwareMismatch) 0.42f else 1f),
-                label = "glowing_cockpit_layout"
-            ) { (_, isCar, _) ->
+            ProportionalMiddleControlSlot(
+                fillAvailableHeight = fillAvailableHeight,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier)
+            ) {
+                AnimatedContent(
+                    targetState = Triple(
+                        if (uiState.isCarMode) tokens.carTheme else tokens.motorTheme,
+                        uiState.isCarMode,
+                        palette.isDark
+                    ),
+                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+                    modifier = Modifier.alpha(if (isHardwareMismatch) 0.42f else 1f),
+                    label = "glowing_cockpit_layout"
+                ) { (_, isCar, _) ->
                 if (!isCar) {
                     id.sarama.autora.feature.motor.MotorReferenceCockpitSection(
                         motorTheme = tokens.motorTheme,
@@ -310,6 +324,60 @@ fun PremiumAutomotiveCockpit(
                         )
                     )
                 }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Mengisi sisa ruang vertikal di antara panggung Hero Motor (atas) dan dock Lokasi Parkir (bawah):
+ * - Bila klaster tombol lebih tinggi dari sisa ruang, di-scale proporsional 1:1 (dial tetap bulat).
+ * - Bila klaster tombol lebih pendek dari sisa ruang, diposisikan seimbang di tengah tanpa gepeng.
+ */
+@Composable
+private fun ProportionalMiddleControlSlot(
+    fillAvailableHeight: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(
+        content = content,
+        modifier = modifier
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val placeable = measurables.firstOrNull()?.measure(
+            constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        )
+        if (placeable == null) {
+            return@Layout layout(maxW, 0) {}
+        }
+        val availableH = if (fillAvailableHeight && constraints.hasBoundedHeight) {
+            constraints.maxHeight
+        } else {
+            placeable.height
+        }
+        if (!fillAvailableHeight || !constraints.hasBoundedHeight || availableH <= 0) {
+            return@Layout layout(maxW, placeable.height) {
+                placeable.placeRelative(0, 0)
+            }
+        }
+        val fitScale = if (placeable.height > availableH) {
+            (availableH.toFloat() / placeable.height.toFloat()).coerceIn(0.76f, 1f)
+        } else {
+            1f
+        }
+        val effectiveH = (placeable.height * fitScale).roundToInt()
+        val topOffset = ((availableH - effectiveH) / 2).coerceAtLeast(0)
+        layout(maxW, availableH) {
+            if (fitScale < 0.999f) {
+                placeable.placeRelativeWithLayer(0, topOffset) {
+                    scaleX = fitScale
+                    scaleY = fitScale
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+            } else {
+                placeable.placeRelative(0, topOffset)
             }
         }
     }

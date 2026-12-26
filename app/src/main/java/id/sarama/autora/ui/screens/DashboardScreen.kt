@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,14 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
@@ -307,13 +306,15 @@ fun DashboardScreen(
                 .widthIn(max = 680.dp)
                 .verticalScroll(rememberScrollState()),
             topContent = {
+                val pinToViewport = viewportHeight >= 560.dp
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 5.dp),
+                        .then(if (pinToViewport) Modifier.fillMaxHeight() else Modifier)
+                        .padding(top = 2.dp, bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // ZONE 1: Kokpit Otomotif Premium 6-Tema (mengisi dari atas dulu, stabil di semua tema)
+                    // ZONE 1 & 2: Header + Hero Motor tetap di atas, menu tombol mengisi sisa ruang di tengah
                     id.sarama.autora.ui.components.PremiumAutomotiveCockpit(
                         uiState = uiState,
                         onSelectVehicleMode = onUpdateVehicleMode,
@@ -386,7 +387,9 @@ fun DashboardScreen(
                         },
                         onOpenMotorsScreen = onOpenMotorsScreen,
                         viewportHeight = viewportHeight,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp)
+                            .then(if (pinToViewport) Modifier.weight(1f) else Modifier)
                     )
                 }
             },
@@ -772,10 +775,11 @@ fun DashboardScreen(
 
 
 /**
- * Mengisi kokpit dari atas dulu dan mengunci tinggi dock Lokasi Parkir / Google Maps
- * agar seragam identik di seluruh tema (baik saat lokasi tersimpan maupun kosong).
- * Bila layar sangat pendek/landscape atau font besar, dial & teks tetap proporsional 1:1
- * (tanpa gepeng) dan dapat digulir mulus ke bawah.
+ * Tata letak 3-zona tetap:
+ * 1. Atas: Header + Hero Motor menempel dari paling atas dengan tinggi identik di semua tema.
+ * 2. Bawah: Dock Lokasi Parkir / Google Maps menempel di paling bawah dengan tinggi identik.
+ * 3. Tengah: Menu tombol menyesuaikan sisa ruang secara proporsional 1:1 (tanpa gepeng).
+ * Pada layar sangat pendek / landscape (< 560.dp), konten tetap dapat digulir mulus.
  */
 @Composable
 private fun AutoFitCockpitLayout(
@@ -794,35 +798,31 @@ private fun AutoFitCockpitLayout(
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
         val fixedDockPx = (if (viewportHeight < 620.dp) 92.dp else 104.dp).roundToPx()
+        val pinToViewport = viewportHeight >= 560.dp && viewportPx > fixedDockPx
 
-        val topPlaceable = measurables[0].measure(
-            constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-        )
-        val maxTopAllowedPx = (viewportPx - fixedDockPx).coerceAtLeast(1)
-        val fitScale = if (viewportPx > 0 && topPlaceable.height > maxTopAllowedPx && viewportHeight >= 520.dp) {
-            (maxTopAllowedPx.toFloat() / topPlaceable.height.toFloat()).coerceIn(0.80f, 1f)
-        } else {
-            1f
-        }
-        val effectiveTopH = (topPlaceable.height * fitScale).roundToInt()
         val bottomPlaceable = measurables[1].measure(
             constraints.copy(minHeight = fixedDockPx, maxHeight = fixedDockPx)
         )
 
-        val totalH = effectiveTopH + bottomPlaceable.height
-        val layoutH = maxOf(viewportPx, totalH)
-
-        layout(maxW, layoutH) {
-            if (fitScale < 0.999f) {
-                topPlaceable.placeRelativeWithLayer(0, 0) {
-                    scaleX = fitScale
-                    scaleY = fitScale
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                }
-            } else {
+        if (pinToViewport) {
+            val topSlotPx = (viewportPx - fixedDockPx).coerceAtLeast(1)
+            val topPlaceable = measurables[0].measure(
+                constraints.copy(minHeight = topSlotPx, maxHeight = topSlotPx)
+            )
+            layout(maxW, viewportPx) {
                 topPlaceable.placeRelative(0, 0)
+                bottomPlaceable.placeRelative(0, topSlotPx)
             }
-            bottomPlaceable.placeRelative(0, effectiveTopH)
+        } else {
+            val topPlaceable = measurables[0].measure(
+                constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            )
+            val totalH = topPlaceable.height + bottomPlaceable.height
+            val layoutH = maxOf(viewportPx, totalH)
+            layout(maxW, layoutH) {
+                topPlaceable.placeRelative(0, 0)
+                bottomPlaceable.placeRelative(0, topPlaceable.height)
+            }
         }
     }
 }
