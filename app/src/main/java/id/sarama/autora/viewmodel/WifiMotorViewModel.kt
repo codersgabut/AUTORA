@@ -201,6 +201,8 @@ class WifiMotorViewModel(
             hasExtendedRemote = local.hasExtendedRemote,
             remoteFisikOn = local.remoteFisikOn,
             isStarterPressed = local.isStarterPressed,
+            moduleBatOffsetMv = local.moduleBatOffsetMv,
+            starterCooldownSeconds = local.starterCooldownSeconds,
             smartClickCount = local.smartClickCount,
             isSmartProcessing = local.isSmartProcessing,
             engineStartedInCycle = local.engineStartedInCycle,
@@ -866,6 +868,30 @@ class WifiMotorViewModel(
                 }
                 is MotorCommandResult.Failure -> {
                     emitCommandFeedback("Gagal mengubah Akses Remote Fisik: ${res.message}", isError = true)
+                }
+            }
+        }
+    }
+
+    fun setBatteryOffsetMv(offsetMv: Int) {
+        val clamped = offsetMv.coerceIn(-500, 500)
+        viewModelScope.launch {
+            when (val res = repository.sendRawCommand("fitur/kalibrasi_aki/$clamped")) {
+                is MotorCommandResult.Success -> {
+                    val confirmedMv = res.parsedStatus?.batOffsetMv ?: clamped
+                    val updatedVolts = res.parsedStatus?.batteryVolts?.takeIf { it > 0.1f }
+                    transientState.update {
+                        it.copy(
+                            moduleBatOffsetMv = confirmedMv,
+                            moduleBatteryVolts = updatedVolts ?: it.moduleBatteryVolts
+                        )
+                    }
+                    val sign = if (confirmedMv > 0) "+" else ""
+                    val vLabel = String.format(java.util.Locale.US, "%s%.2f V", sign, confirmedMv / 1000f)
+                    emitCommandFeedback("Kalibrasi tegangan aki disimpan ($vLabel).", isError = false)
+                }
+                is MotorCommandResult.Failure -> {
+                    emitCommandFeedback("Gagal menyimpan kalibrasi aki: ${res.message}", isError = true)
                 }
             }
         }

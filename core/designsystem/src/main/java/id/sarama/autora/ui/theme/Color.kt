@@ -39,7 +39,7 @@ enum class MotorCockpitTheme(
 ) {
     MOTOSPORT_CYAN(
         title = "Cyber Halo",
-        subtitle = "Busur ganda Mode Aman/Normal, sayap Cari/Panaskan, dial neon 1-tombol + switch Auto-Start",
+        subtitle = "Busur ganda Mode Aman/Normal, sayap Cari/Panaskan, dial neon 1-tombol & kartu Auto-Start",
         previewHex = 0xFF00E5FF,
         secondaryHex = 0xFFFF9800,
         defaultDensity = CockpitDensity.STANDARD

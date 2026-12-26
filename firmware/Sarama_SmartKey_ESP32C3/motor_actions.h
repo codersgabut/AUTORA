@@ -114,6 +114,14 @@ bool isStarterInCooldown(unsigned long now) {
   return true;
 }
 
+uint8_t getStarterCooldownRemainingSec(unsigned long now) {
+  if (!isStarterInCooldown(now)) return 0;
+  unsigned long remMs = (unsigned long)(starterCooldownUntilMs - now);
+  unsigned long sec = (remMs + 999UL) / 1000UL;
+  if (sec > 30UL) sec = 30UL;
+  return (uint8_t)sec;
+}
+
 void recordStarterCrankAttempt(unsigned long now) {
   if (starterBurstWindowStartMs == 0 || elapsedSince(now, starterBurstWindowStartMs) > STARTER_COOLDOWN_WINDOW_MS) {
     starterBurstWindowStartMs = now;
@@ -623,6 +631,24 @@ void actionSetRfAllowNoPhone(bool allow) {
   saveConfig();
   flushConfigNow();
   queueBeep(allow ? 2 : 1);
+  broadcastWsStatus();
+}
+
+void actionSetBatOffsetMv(int16_t offsetMv) {
+  int16_t clamped = offsetMv;
+  if (clamped < BATTERY_OFFSET_MV_MIN) clamped = BATTERY_OFFSET_MV_MIN;
+  if (clamped > BATTERY_OFFSET_MV_MAX) clamped = BATTERY_OFFSET_MV_MAX;
+  if (batOffsetMv == clamped) {
+    cachedBatteryVolts = readBatteryVoltageV();
+    broadcastWsStatus();
+    return;
+  }
+  batOffsetMv = clamped;
+  batOffsetMvDirty = true;
+  saveConfig();
+  flushConfigNow();
+  cachedBatteryVolts = readBatteryVoltageV();
+  queueBeep(1);
   broadcastWsStatus();
 }
 

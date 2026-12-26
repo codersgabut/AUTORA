@@ -170,11 +170,11 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[640];
+  static char bleStatusBuf[704];
   int len = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true}"),
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -196,12 +196,14 @@ void notifyBleStatus() {
     (unsigned int)cfg.starterCrankMs,
     (unsigned int)cfg.fuelPumpDelayMs,
     cachedBatteryVolts,
+    (int)batOffsetMv,
     lastCrankMinVolts,
     cachedTempC,
     moduleTempHighActive ? "true" : "false",
     lastAlarmReason,
     batteryLowActive ? "true" : "false",
-    batteryOverchargeActive ? "true" : "false"
+    batteryOverchargeActive ? "true" : "false",
+    (unsigned int)getStarterCooldownRemainingSec(millis())
   );
   if (len > 0 && len < (int)sizeof(bleStatusBuf)) {
     sendBleRawText(bleStatusBuf, (size_t)len);

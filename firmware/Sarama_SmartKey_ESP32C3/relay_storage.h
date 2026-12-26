@@ -240,11 +240,11 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
 }
 
 void flushConfigNow() {
-  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) return;
+  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty && !batOffsetMvDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
   bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
-  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) {
+  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty && !batOffsetMvDirty) {
     eepromDirty = false;
     return;
   }
@@ -275,6 +275,17 @@ void flushConfigNow() {
     EEPROM.write(EEPROM_EXT_RF_NOPHONE_ADDR, EEPROM_EXT_RF_NOPHONE_MAGIC);
     EEPROM.write(EEPROM_EXT_RF_NOPHONE_ADDR + 1, rfAllowNoPhone ? 1 : 0);
     rfAllowNoPhoneDirty = false;
+  }
+  if (batOffsetMvDirty) {
+    uint16_t raw = (uint16_t)batOffsetMv;
+    uint8_t hi = (uint8_t)((raw >> 8) & 0xFF);
+    uint8_t lo = (uint8_t)(raw & 0xFF);
+    uint8_t chk = (uint8_t)(hi ^ lo ^ 0x5A);
+    EEPROM.write(EEPROM_EXT_BAT_CAL_ADDR, EEPROM_EXT_BAT_CAL_MAGIC);
+    EEPROM.write(EEPROM_EXT_BAT_CAL_ADDR + 1, hi);
+    EEPROM.write(EEPROM_EXT_BAT_CAL_ADDR + 2, lo);
+    EEPROM.write(EEPROM_EXT_BAT_CAL_ADDR + 3, chk);
+    batOffsetMvDirty = false;
   }
   EEPROM.commit();
   eepromDirty = false;
@@ -463,6 +474,22 @@ void loadConfig() {
     rfAllowNoPhone = false;
   }
   rfAllowNoPhoneDirty = false;
+
+  uint8_t extBatMagic = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR);
+  uint8_t extBatHi    = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 1);
+  uint8_t extBatLo    = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 2);
+  uint8_t extBatChk   = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 3);
+  if (extBatMagic == EEPROM_EXT_BAT_CAL_MAGIC && extBatChk == (uint8_t)(extBatHi ^ extBatLo ^ 0x5A)) {
+    int16_t parsedMv = (int16_t)(((uint16_t)extBatHi << 8) | (uint16_t)extBatLo);
+    if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {
+      batOffsetMv = parsedMv;
+    } else {
+      batOffsetMv = 0;
+    }
+  } else {
+    batOffsetMv = 0;
+  }
+  batOffsetMvDirty = false;
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel
@@ -484,7 +511,8 @@ float readBatteryVoltageV() {
   float avgMv = (float)(samples[1] + samples[2] + samples[3]) / 3.0f;
   float adcV = avgMv / 1000.0f;
   if (adcV < 0.05f) return 0.0f;
-  return (adcV * BATTERY_DIVIDER_RATIO) + BATTERY_DIODE_DROP_V;
+  float calibratedV = (adcV * BATTERY_DIVIDER_RATIO) + BATTERY_DIODE_DROP_V + ((float)batOffsetMv / 1000.0f);
+  return (calibratedV < 0.0f) ? 0.0f : calibratedV;
 }
 
 float readInternalTempC() {

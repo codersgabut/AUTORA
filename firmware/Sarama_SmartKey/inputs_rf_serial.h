@@ -911,8 +911,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     actionMatikanFromSmartStarter();
   }
 
-  // 2c. OEM Auto-OFF Kontak Idle 3 Menit (Anti-Aki Tekor)
-  //     Jika kontak dinyalakan lewat Aplikasi/RF namun selama 3 menit tidak pernah distarter (bukan kunci fisik/bengkel/warmup),
+  // 2c. OEM Auto-OFF Kontak Idle 2 Menit (Anti-Aki Tekor)
+  //     Jika kontak dinyalakan lewat Aplikasi/RF namun selama 2 menit tidak pernah distarter (bukan kunci fisik/bengkel/warmup),
   //     otomatis matikan kontak agar lampu utama & pompa bensin tidak menguras aki.
   if (!smartKeyStarterActive &&
       kontakOn &&
@@ -924,8 +924,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       !starterPreDelayActive &&
       dsPhase == DS_IDLE &&
       kontakTurnedOnAtMs > 0 &&
-      elapsedSince(now, kontakTurnedOnAtMs) >= 180000UL) {
-    Serial.println(F("[OEM SAFETY] 3 menit Kontak ON dari Aplikasi/RF tanpa starter -> Otomatis matikan kontak (anti-aki tekor)."));
+      elapsedSince(now, kontakTurnedOnAtMs) >= IDLE_IGNITION_AUTO_OFF_MS) {
+    Serial.println(F("[OEM SAFETY] 2 menit Kontak ON dari Aplikasi/RF tanpa starter -> Otomatis matikan kontak (anti-aki tekor)."));
     actionKontakOff();
   }
 

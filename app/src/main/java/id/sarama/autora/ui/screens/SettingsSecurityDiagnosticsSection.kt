@@ -355,3 +355,118 @@ internal fun SettingsSecurityDiagnosticsSection(
         }
     }
 }
+
+@Composable
+internal fun BatteryCalibrationSettingsSection(
+    isModuleConnected: Boolean,
+    batteryVolts: Float?,
+    batOffsetMv: Int,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onSaveOffsetMv: (Int) -> Unit
+) {
+    val draftMvState = androidx.compose.runtime.remember(batOffsetMv) {
+        androidx.compose.runtime.mutableIntStateOf(batOffsetMv.coerceIn(-500, 500))
+    }
+    val draftMv = draftMvState.intValue
+    val offsetSign = if (batOffsetMv > 0) "+" else ""
+    val offsetSummary = String.format(Locale.US, "%s%.2f V", offsetSign, batOffsetMv / 1000f)
+    val draftSign = if (draftMv > 0) "+" else ""
+    val draftLabel = String.format(Locale.US, "%s%.2f V (%d mV)", draftSign, draftMv / 1000f, draftMv)
+    val liveVoltLabel = batteryVolts?.takeIf { it > 0.1f }?.let {
+        String.format(Locale.US, "%.2f V", it)
+    } ?: "-- V"
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onToggleExpanded)
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Kalibrasi Tegangan Aki (Teknisi)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Terbaca $liveVoltLabel • Offset $offsetSummary",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (expanded) "Tutup kalibrasi aki" else "Buka kalibrasi aki",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Sesuaikan offset jika pembacaan tegangan aki berbeda tipis dari avometer (-0.50 V s/d +0.50 V). Disimpan permanen di EEPROM modul ESP32-C3.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Target Offset: $draftLabel",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                androidx.compose.material3.Slider(
+                    value = draftMv.toFloat(),
+                    onValueChange = { raw ->
+                        val snapped = (kotlin.math.round(raw / 10f) * 10f).toInt().coerceIn(-500, 500)
+                        draftMvState.intValue = snapped
+                    },
+                    valueRange = -500f..500f,
+                    enabled = isModuleConnected
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            draftMvState.intValue = 0
+                            onSaveOffsetMv(0)
+                        },
+                        enabled = isModuleConnected && (batOffsetMv != 0 || draftMv != 0),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Reset 0.00 V", maxLines = 1)
+                    }
+                    androidx.compose.material3.Button(
+                        onClick = { onSaveOffsetMv(draftMv) },
+                        enabled = isModuleConnected && draftMv != batOffsetMv,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Simpan", maxLines = 1)
+                    }
+                }
+                if (!isModuleConnected) {
+                    Text(
+                        text = "Hubungkan motor untuk menyimpan kalibrasi aki ke modul.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+

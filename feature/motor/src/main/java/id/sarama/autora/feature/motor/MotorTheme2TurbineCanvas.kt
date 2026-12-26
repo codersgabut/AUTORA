@@ -707,6 +707,8 @@ private fun TurbineInsetCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
+    val isGlass = palette.isGlassMode
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
@@ -715,10 +717,10 @@ private fun TurbineInsetCard(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1622))
-                    else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFF8FAFC))
-                    else if (isDark) listOf(Color(0xFF132230), Color(0xFF0A141E))
-                    else listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
+                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1622).copy(alpha = if (isGlass) 0.78f else 1f))
+                    else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFF8FAFC).copy(alpha = if (isGlass) 0.84f else 1f))
+                    else if (isDark) listOf(Color(0xFF132230).copy(alpha = if (isGlass) 0.76f else 1f), Color(0xFF0A141E).copy(alpha = if (isGlass) 0.76f else 1f))
+                    else listOf(Color(0xFFFFFFFF).copy(alpha = if (isGlass) 0.84f else 1f), Color(0xFFF1F5F9).copy(alpha = if (isGlass) 0.84f else 1f))
                 )
             )
             .border(
@@ -726,7 +728,10 @@ private fun TurbineInsetCard(
                 color = if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF283A4E) else Color(0xFFCBD5E1),
                 shape = shape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

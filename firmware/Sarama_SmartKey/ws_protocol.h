@@ -34,7 +34,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -55,6 +55,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     (int)cfg.rssiThreshold,
     (unsigned int)cfg.starterCrankMs,
     (unsigned int)cfg.fuelPumpDelayMs,
+    (unsigned int)getStarterCooldownRemainingSec(millis()),
     lastAutoEvent,
     (unsigned long)autoEventSeq,
     (int)starterClickCount,

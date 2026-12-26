@@ -78,6 +78,7 @@ internal fun StealthHexMotorCockpit(
         else -> "Terputus"
     }
 
+    val isGlass = palette.isGlassMode
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -89,7 +90,14 @@ internal fun StealthHexMotorCockpit(
                 .fillMaxWidth()
                 .height(26.dp)
                 .clip(hexStripShape)
-                .background(if (isDark) Color(0xFF0D131A) else Color(0xFFFFFFFF))
+                .background(
+                    when {
+                        isGlass && isDark -> Color(0x880D131A)
+                        isGlass -> Color(0xC8FFFFFF)
+                        isDark -> Color(0xFF0D131A)
+                        else -> Color(0xFFFFFFFF)
+                    }
+                )
                 .border(1.dp, if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1), hexStripShape)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -113,6 +121,7 @@ internal fun StealthHexMotorCockpit(
                 accent = cyan,
                 isActive = actions.lockAman,
                 isDark = isDark,
+                isGlass = isGlass,
                 ledOnEnd = true,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -126,6 +135,7 @@ internal fun StealthHexMotorCockpit(
                 accent = emerald,
                 isActive = !actions.lockAman,
                 isDark = isDark,
+                isGlass = isGlass,
                 ledOnEnd = false,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -151,11 +161,9 @@ internal fun StealthHexMotorCockpit(
                     accent = cyan,
                     isActive = false,
                     isDark = isDark,
+                    isGlass = isGlass,
                     height = 50.dp,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.callbacks.onFindMotor()
-                    }
+                    onClick = { actions.callbacks.onFindMotor() }
                 )
                 StealthHexActionTile(
                     title = "REMOTE FISIK",
@@ -163,11 +171,9 @@ internal fun StealthHexMotorCockpit(
                     accent = voltGold,
                     isActive = actions.remoteRfOn,
                     isDark = isDark,
+                    isGlass = isGlass,
                     height = 50.dp,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onToggleRemoteRf()
-                    }
+                    onClick = actions.onToggleRemoteRf
                 )
             }
 
@@ -188,11 +194,9 @@ internal fun StealthHexMotorCockpit(
                     accent = amber,
                     isActive = actions.warmUpRunning,
                     isDark = isDark,
+                    isGlass = isGlass,
                     height = 50.dp,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onOpenWarmUpSheet()
-                    }
+                    onClick = actions.onOpenWarmUpSheet
                 )
                 StealthHexActionTile(
                     title = "MODE SENYAP",
@@ -200,11 +204,9 @@ internal fun StealthHexMotorCockpit(
                     accent = cyan,
                     isActive = actions.silentOn,
                     isDark = isDark,
+                    isGlass = isGlass,
                     height = 50.dp,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onToggleSilence()
-                    }
+                    onClick = actions.onToggleSilence
                 )
             }
         }
@@ -220,6 +222,7 @@ internal fun StealthHexMotorCockpit(
                 accent = cyan,
                 isActive = autoStartLit,
                 isDark = isDark,
+                isGlass = isGlass,
                 height = 44.dp,
                 enabled = autoStartEditable,
                 onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
@@ -231,12 +234,10 @@ internal fun StealthHexMotorCockpit(
                 accent = red,
                 isActive = actions.vibOn,
                 isDark = isDark,
+                isGlass = isGlass,
                 height = 44.dp,
                 isCrimson = true,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    actions.onToggleVibrationSensor()
-                },
+                onClick = actions.onToggleVibrationSensor,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -250,6 +251,7 @@ internal fun StealthHexMotorCockpit(
                 accent = emerald,
                 isActive = false,
                 isDark = isDark,
+                isGlass = isGlass,
                 height = 42.dp,
                 enabled = powerSaveAllowed,
                 onClick = { if (powerSaveAllowed) actions.onRequestPowerSave() },
@@ -261,6 +263,7 @@ internal fun StealthHexMotorCockpit(
                 accent = voltGold,
                 isActive = actions.valetOn,
                 isDark = isDark,
+                isGlass = isGlass,
                 height = 42.dp,
                 onClick = actions.onToggleValetMode,
                 modifier = Modifier.weight(1f)
@@ -297,11 +300,13 @@ private fun StealthHexHeaderButton(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isGlass: Boolean = false,
     ledOnEnd: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = rememberChamferedShape(cutDp = 11.dp)
+    val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Box(
         modifier = modifier
             .height(48.dp)
@@ -313,10 +318,10 @@ private fun StealthHexHeaderButton(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0E151D))
-                    else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF))
-                    else if (isDark) listOf(Color(0xFF1A222C), Color(0xFF0D131A))
-                    else listOf(Color(0xFFFFFFFF), Color(0xFFE7EEF4))
+                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0E151D).copy(alpha = alphaBase))
+                    else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
+                    else if (isDark) listOf(Color(0xFF1A222C).copy(alpha = alphaBase), Color(0xFF0D131A).copy(alpha = alphaBase))
+                    else listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFE7EEF4).copy(alpha = alphaBase))
                 )
             )
             .border(
@@ -370,14 +375,17 @@ private fun StealthHexActionTile(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isGlass: Boolean = false,
     height: Dp,
     isCrimson: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val shape = rememberChamferedShape(cutDp = 9.dp)
     val crimsonAura = isCrimson && isDark
+    val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -392,11 +400,11 @@ private fun StealthHexActionTile(
             .background(
                 Brush.radialGradient(
                     when {
-                        isActive && isDark -> listOf(accent.copy(alpha = if (isCrimson) 0.36f else 0.24f), Color(0xFF0D131A))
-                        isActive -> listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF))
-                        crimsonAura -> listOf(accent.copy(alpha = 0.20f), Color(0xFF14181F), Color(0xFF0D131A))
-                        isDark -> listOf(Color(0xFF19222C), Color(0xFF0D131A))
-                        else -> listOf(Color(0xFFFFFFFF), Color(0xFFE7EEF4))
+                        isActive && isDark -> listOf(accent.copy(alpha = if (isCrimson) 0.36f else 0.24f), Color(0xFF0D131A).copy(alpha = alphaBase))
+                        isActive -> listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
+                        crimsonAura -> listOf(accent.copy(alpha = 0.20f), Color(0xFF14181F).copy(alpha = alphaBase), Color(0xFF0D131A).copy(alpha = alphaBase))
+                        isDark -> listOf(Color(0xFF19222C).copy(alpha = alphaBase), Color(0xFF0D131A).copy(alpha = alphaBase))
+                        else -> listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFE7EEF4).copy(alpha = alphaBase))
                     }
                 )
             )
@@ -405,7 +413,10 @@ private fun StealthHexActionTile(
                 color = if (isActive) accent else if (crimsonAura) accent.copy(alpha = 0.42f) else if (isDark) Color(0xFF384656) else Color(0xFFCBD5E1),
                 shape = shape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -453,7 +464,7 @@ private fun StealthHexReactorDial(
         animationSpec = tween(160),
         label = "hex_reactor_ring"
     )
-    val gesture = rememberOneButtonDialModifier(actions)
+    val gesture = rememberOneButtonDialModifier(actions, ringInsetRatio = 0.17f)
     val octShape = rememberChamferedShape(cutDp = 24.dp)
 
     Box(

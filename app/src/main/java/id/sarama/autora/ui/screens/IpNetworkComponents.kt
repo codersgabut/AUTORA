@@ -383,7 +383,7 @@ internal fun WifiProvisioningDialog(
     val isDark = isCockpitDarkTheme()
     val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
     val vehicleLower = if (isCarMode) "mobil" else "motor"
-    val setupSsidLabel = if (isCarMode) "Car_Setup_XXXX" else "Bikora_Setup_XXXX / Moto_Setup_XXXX"
+    val setupSsidLabel = if (isCarMode) "Car_Setup_XXXX" else "Autora_Setup_XXXX / Bikora_Setup_XXXX"
     val okTint = if (isDark) StatusOnline else StatusOnlineLight
     val errTint = if (isDark) StatusDanger else StatusDangerLight
 

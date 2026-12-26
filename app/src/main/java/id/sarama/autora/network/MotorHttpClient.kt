@@ -49,7 +49,9 @@ data class ModuleStatusBits(
     val emergencyPinSet: Boolean = false,
     val physicalKeyOn: Boolean = false,
     val moduleTempHigh: Boolean = false,
-    val lastAlarmReason: String? = null
+    val lastAlarmReason: String? = null,
+    val batOffsetMv: Int? = null,
+    val starterCooldownSec: Int = 0
 )
 
 sealed class MotorCommandResult {
@@ -933,9 +935,9 @@ class MotorHttpClient(
         } catch (e: IOException) {
             val msg = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Perangkat belum terhubung. Pastikan Wi-Fi HP tersambung ke Bikora_Setup_XXXX, Moto_Setup_XXXX, atau Car_Setup_XXXX."
+                    "Perangkat belum terhubung. Pastikan Wi-Fi HP tersambung ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX."
                 else ->
-                    "Tidak dapat menjangkau perangkat. Sambungkan Wi-Fi HP ke Bikora_Setup_XXXX, Moto_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
+                    "Tidak dapat menjangkau perangkat. Sambungkan Wi-Fi HP ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
             }
             Result.failure(IllegalStateException(msg))
         }
@@ -1205,7 +1207,12 @@ class MotorHttpClient(
                             emergencyPinSet = optBool("emergPinSet", false),
                             physicalKeyOn = optBool("physicalKeyOn", false),
                             moduleTempHigh = optBool("tempHigh", false),
-                            lastAlarmReason = optStr("lastAlarm").trim().takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
+                            lastAlarmReason = optStr("lastAlarm").trim().takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) },
+                            batOffsetMv = ((map["batOffsetMv"] as? Number)?.toInt()
+                                ?: (map["batOffsetMv"] as? String)?.toIntOrNull())?.coerceIn(-500, 500),
+                            starterCooldownSec = ((map["starterCooldownSec"] as? Number)?.toInt()
+                                ?: (map["starterCooldownSec"] as? String)?.toIntOrNull()
+                                ?: 0).coerceIn(0, 30)
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

@@ -216,6 +216,7 @@ fun SettingsHubScreen(
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
     onSelectRfAllowNoPhone: (Boolean) -> Unit = {},
+    onSetBatteryOffsetMv: (Int) -> Unit = {},
     onSetEmergencyPin: (String) -> Unit = {},
     onDisableEmergencyPin: () -> Unit = {},
     onClearSecurityEventLog: () -> Unit = {},
@@ -263,6 +264,7 @@ fun SettingsHubScreen(
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
     var rfAllowNoPhoneExpanded by remember { mutableStateOf(false) }
+    var batteryCalExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
     var navMenuPositionExpanded by remember { mutableStateOf(false) }
     var categoryHistoryRaw by rememberSaveable { mutableStateOf(SettingsCategory.CONNECTION.name) }
@@ -1121,6 +1123,16 @@ fun SettingsHubScreen(
                                         onDisallowNoPhone = {
                                             onSelectRfAllowNoPhone(false)
                                         }
+                                    )
+                                }
+                                if (!isCar) {
+                                    BatteryCalibrationSettingsSection(
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        batteryVolts = uiState.moduleBatteryVolts,
+                                        batOffsetMv = uiState.moduleBatOffsetMv,
+                                        expanded = batteryCalExpanded,
+                                        onToggleExpanded = { batteryCalExpanded = !batteryCalExpanded },
+                                        onSaveOffsetMv = onSetBatteryOffsetMv
                                     )
                                 }
                             }

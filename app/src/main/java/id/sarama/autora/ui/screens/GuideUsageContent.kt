@@ -33,7 +33,7 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Hubungkan Wi-Fi HP ke \"Bikora_Setup_XXXX\" atau \"Moto_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+                detail = "Hubungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" atau \"Bikora_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",

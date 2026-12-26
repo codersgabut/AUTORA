@@ -57,6 +57,8 @@ internal object ModuleTelemetryParser {
         val lastAlarmReason = (jsonObj["lastAlarm"] as? String)
             ?.trim()
             ?.takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
+        val batOffsetMv = (jsonObj["batOffsetMv"] as? Number)?.toInt()?.coerceIn(-500, 500)
+        val starterCooldownSec = (jsonObj["starterCooldownSec"] as? Number)?.toInt()?.coerceIn(0, 30)
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -90,7 +92,9 @@ internal object ModuleTelemetryParser {
                 emergencyPinSet = emergencyPinSet,
                 physicalKeyOn = physicalKeyOn,
                 moduleTempHigh = moduleTempHigh,
-                lastAlarmReason = lastAlarmReason
+                lastAlarmReason = lastAlarmReason,
+                batOffsetMv = batOffsetMv,
+                starterCooldownSec = starterCooldownSec
             )
         )
     }

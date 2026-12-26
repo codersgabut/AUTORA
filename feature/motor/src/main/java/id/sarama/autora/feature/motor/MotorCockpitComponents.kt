@@ -2,6 +2,9 @@ package id.sarama.autora.feature.motor
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -380,66 +385,174 @@ internal fun normalizeAngle360(rawDeg: Double): Float {
     return a.toFloat()
 }
 
+private enum class StarterHoldPhase {
+    IDLE,
+    CHARGING,
+    CRANKING
+}
+
 @Composable
 internal fun rememberOneButtonDialModifier(
-    actions: MotorCockpitBindings
+    actions: MotorCockpitBindings,
+    ringInsetRatio: Float = 0.065f
 ): Modifier {
     val haptic = LocalHapticFeedback.current
     val latestIgnitionOn by rememberUpdatedState(actions.ignitionOn)
     val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
+    val latestOnline by rememberUpdatedState(actions.state.isOnline)
     val latestToggleIgnition by rememberUpdatedState(actions.callbacks.onToggleIgnition)
     val latestIgnitionOff by rememberUpdatedState(actions.callbacks.onIgnitionOff)
     val latestStarterPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
     val latestStarterRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
 
-    DisposableEffect(Unit) {
-        onDispose { latestStarterRelease() }
+    var holdPhase by remember { mutableStateOf(StarterHoldPhase.IDLE) }
+    val effectivePhase = when {
+        actions.starterPressed -> StarterHoldPhase.CRANKING
+        else -> holdPhase
+    }
+    val holdProgress = remember { Animatable(0f) }
+    val ringAlpha by animateFloatAsState(
+        targetValue = if (effectivePhase == StarterHoldPhase.IDLE) 0f else 1f,
+        animationSpec = tween(durationMillis = if (effectivePhase == StarterHoldPhase.IDLE) 180 else 90),
+        label = "starter_hold_ring_alpha"
+    )
+
+    LaunchedEffect(effectivePhase) {
+        when (effectivePhase) {
+            StarterHoldPhase.IDLE -> {
+                holdProgress.snapTo(0f)
+            }
+            StarterHoldPhase.CHARGING -> {
+                holdProgress.snapTo(0f)
+                holdProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 260, easing = LinearEasing)
+                )
+            }
+            StarterHoldPhase.CRANKING -> {
+                holdProgress.snapTo(0.08f)
+                holdProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 2400, easing = LinearEasing)
+                )
+            }
+        }
     }
 
-    return Modifier.pointerInput(Unit) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false)
-            val ignOn = latestIgnitionOn
-            val engOn = latestEngineStarted
-            when {
-                !ignOn -> {
-                    val up = waitForUpOrCancellation()
-                    if (up != null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        latestToggleIgnition()
-                    }
-                }
-                engOn -> {
-                    val up = waitForUpOrCancellation()
-                    if (up != null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        latestIgnitionOff()
-                    }
-                }
-                else -> {
-                    var upBeforeHold: PointerInputChange? = null
-                    val endedEarly = withTimeoutOrNull(260L) {
-                        upBeforeHold = waitForUpOrCancellation()
-                        true
-                    } != null
-                    if (endedEarly) {
-                        if (upBeforeHold != null) {
+    DisposableEffect(Unit) {
+        onDispose {
+            holdPhase = StarterHoldPhase.IDLE
+            latestStarterRelease()
+        }
+    }
+
+    return Modifier
+        .drawWithContent {
+            drawContent()
+            if (ringAlpha > 0.01f) {
+                val radius = (size.minDimension / 2f) * (1f - ringInsetRatio).coerceIn(0.60f, 0.96f)
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2f, radius * 2f)
+                val progress = holdProgress.value.coerceIn(0f, 1f)
+                val sweep = (progress * 360f).coerceAtLeast(10f)
+                val isCranking = effectivePhase == StarterHoldPhase.CRANKING
+                val activeColor = if (isCranking) Color(0xFF00E676) else Color(0xFFFFB300)
+                val trackStroke = 3.2.dp.toPx()
+
+                // Subtle OEM track
+                drawCircle(
+                    color = activeColor.copy(alpha = 0.18f * ringAlpha),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = trackStroke)
+                )
+                // Soft luminous halo underlay
+                drawArc(
+                    color = activeColor.copy(alpha = 0.30f * ringAlpha),
+                    startAngle = -90f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = trackStroke * 2.1f, cap = StrokeCap.Round)
+                )
+                // Crisp OEM progress arc
+                drawArc(
+                    color = activeColor.copy(alpha = 0.96f * ringAlpha),
+                    startAngle = -90f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = trackStroke, cap = StrokeCap.Round)
+                )
+                // Bright tip dot on leading edge
+                val endRad = (-90.0 + sweep) * PI / 180.0
+                val tip = Offset(
+                    x = center.x + (cos(endRad) * radius).toFloat(),
+                    y = center.y + (sin(endRad) * radius).toFloat()
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.92f * ringAlpha),
+                    radius = 2.6.dp.toPx(),
+                    center = tip
+                )
+            }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                val ignOn = latestIgnitionOn
+                val engOn = latestEngineStarted
+                val online = latestOnline
+                when {
+                    !ignOn -> {
+                        val up = waitForUpOrCancellation()
+                        if (up != null) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestToggleIgnition()
+                        }
+                    }
+                    engOn -> {
+                        val up = waitForUpOrCancellation()
+                        if (up != null) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             latestIgnitionOff()
                         }
-                    } else {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        latestStarterPressDown()
-                        try {
-                            waitForUpOrCancellation()
-                        } finally {
-                            latestStarterRelease()
+                    }
+                    else -> {
+                        if (online) {
+                            holdPhase = StarterHoldPhase.CHARGING
+                        }
+                        var upBeforeHold: PointerInputChange? = null
+                        val endedEarly = withTimeoutOrNull(260L) {
+                            upBeforeHold = waitForUpOrCancellation()
+                            true
+                        } != null
+                        if (endedEarly) {
+                            holdPhase = StarterHoldPhase.IDLE
+                            if (upBeforeHold != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                latestIgnitionOff()
+                            }
+                        } else {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (online) {
+                                holdPhase = StarterHoldPhase.CRANKING
+                            }
+                            latestStarterPressDown()
+                            try {
+                                waitForUpOrCancellation()
+                            } finally {
+                                holdPhase = StarterHoldPhase.IDLE
+                                latestStarterRelease()
+                            }
                         }
                     }
                 }
             }
         }
-    }
 }
 
 internal fun DrawScope.drawCarbonWeave(
@@ -1115,6 +1228,7 @@ internal fun CyberHaloKeylessToggleCard(
 ) {
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
+    val haptic = LocalHapticFeedback.current
     val accent = palette.neonCyan
     val cardShape = RoundedCornerShape(14.dp)
 
@@ -1173,7 +1287,10 @@ internal fun CyberHaloKeylessToggleCard(
             .clip(cardShape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = cardShape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -1211,6 +1328,7 @@ internal fun CyberHaloHorizontalStatusTile(
 ) {
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
 
     val bgTop by animateColorAsState(
@@ -1277,7 +1395,10 @@ internal fun CyberHaloHorizontalStatusTile(
                 }
             )
             .border(width = if (isActive) 1.35.dp else 1.dp, color = borderColor, shape = shape)
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -1315,6 +1436,7 @@ internal fun CyberHaloCompactHorizontalTile(
 ) {
     val isDark = palette.isDark
     val isGlass = palette.isGlassMode
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(10.dp)
 
     val bgTop by animateColorAsState(
@@ -1370,7 +1492,10 @@ internal fun CyberHaloCompactHorizontalTile(
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = shape)
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

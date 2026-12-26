@@ -851,6 +851,25 @@ static bool dispatchMotorHttpControlCmd(const String& subCmd) {
     }
     return true;
   }
+  else if (startsWithIgnoreCase(subCmd, "fitur/kalibrasi_aki/")) {
+    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
+    int mv = subCmd.substring(20).toInt();
+    if (mv >= BATTERY_OFFSET_MV_MIN && mv <= BATTERY_OFFSET_MV_MAX) {
+      actionSetBatOffsetMv((int16_t)mv);
+      char jsonBuf[896];
+      size_t len = formatWsStatusJson(jsonBuf, sizeof(jsonBuf), nullptr);
+      if (len > 0) {
+        server.sendHeader(F("Connection"), F("close"));
+        server.send(200, F("application/json"), jsonBuf);
+      } else {
+        sendStatusResponse();
+      }
+    } else {
+      server.sendHeader(F("Connection"), F("close"));
+      server.send(400, F("text/plain"), F("Offset kalibrasi aki harus antara -500 sampai +500 mV."));
+    }
+    return true;
+  }
   else if (startsWithIgnoreCase(subCmd, "fitur/pin_darurat/set/")) {
     if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
     String pinArg = subCmd.substring(22);

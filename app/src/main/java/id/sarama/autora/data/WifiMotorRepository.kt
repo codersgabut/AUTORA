@@ -1323,7 +1323,7 @@ class WifiMotorRepository(
             liveVehicleType = _liveSnapshot.value.detectedVehicleType,
             deviceSerialFallback = settings?.deviceSerial.orEmpty()
         ) == VehicleMode.CAR
-        val showSeat = !isCarMode && (motor?.hasSeatActuator ?: true)
+        val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
         MotorWidgetProvider.updateAllWidgetsNow(
             context = context,
             title = title,

@@ -312,6 +312,14 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             }
 
             val isBlePush = event.ip == id.sarama.autora.network.MotorBleClient.BLE_HOST_LABEL
+            val incomingCooldownSec = (event.starterCooldownSec ?: parsed?.starterCooldownSec ?: 0).coerceAtLeast(0)
+            val prevCooldownSec = transientState.value.starterCooldownSeconds
+            if (incomingCooldownSec > 0 && (prevCooldownSec == 0 || incomingCooldownSec > prevCooldownSec)) {
+                emitCommandFeedback(
+                    "Dinamo starter sedang pendinginan ($incomingCooldownSec dtk) — tunggu sebentar.",
+                    isError = true
+                )
+            }
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
                 val stableLatency = current.lastCommandLatencyMs ?: 1L
@@ -326,6 +334,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     lastCommandLatencyMs = stableLatency,
                     moduleRssi = stableRssi,
                     moduleBatteryVolts = event.batteryVolts ?: current.moduleBatteryVolts,
+                    moduleBatOffsetMv = event.batOffsetMv ?: parsed?.batOffsetMv ?: current.moduleBatOffsetMv,
+                    starterCooldownSeconds = incomingCooldownSec,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
                     moduleTempHigh = event.moduleTempHigh ?: current.moduleTempHigh,

@@ -394,7 +394,7 @@ private fun TelemetryMiniCell(
         )
         Spacer(modifier = Modifier.width(5.dp))
         Column(verticalArrangement = Arrangement.Center) {
-            Text(text = label, fontSize = 7.5.sp, lineHeight = 8.5.sp, color = Color(0xFF8CA6BD), maxLines = 1)
+            Text(text = label, fontSize = 8.5.sp, lineHeight = 9.5.sp, color = Color(0xFF8CA6BD), maxLines = 1)
             Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 9.5.sp, lineHeight = 10.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -556,8 +556,11 @@ private fun QuadrantUtilityCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
+    val isGlass = palette.isGlassMode
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
     val isRedActive = isActive && title == "SENSOR GETAR"
+    val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
             .height(42.dp)
@@ -570,18 +573,21 @@ private fun QuadrantUtilityCard(
             .clip(shape)
             .background(
                 if (isRedActive && isDark) {
-                    Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.14f), Color(0xFF081520)))
+                    Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.14f), Color(0xFF081520).copy(alpha = alphaBase)))
                 } else {
                     Brush.verticalGradient(
-                        if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B))
-                        else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF))
-                        else if (isDark) listOf(Color(0xFF0C1E2E), Color(0xFF081520))
-                        else listOf(Color(0xFFFFFFFF), Color(0xFFF4F8FC))
+                        if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B).copy(alpha = alphaBase))
+                        else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
+                        else if (isDark) listOf(Color(0xFF0C1E2E).copy(alpha = alphaBase), Color(0xFF081520).copy(alpha = alphaBase))
+                        else listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFF4F8FC).copy(alpha = alphaBase))
                     )
                 }
             )
             .border(1.dp, if (isActive) accent.copy(alpha = 0.88f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

@@ -76,6 +76,14 @@ inline bool isStarterInCooldown(unsigned long now) {
   return true;
 }
 
+uint8_t getStarterCooldownRemainingSec(unsigned long now) {
+  if (!isStarterInCooldown(now)) return 0;
+  unsigned long remMs = (unsigned long)(starterCooldownUntilMs - now);
+  unsigned long sec = (remMs + 999UL) / 1000UL;
+  if (sec > 30UL) sec = 30UL;
+  return (uint8_t)sec;
+}
+
 inline void recordStarterCrankAttempt(unsigned long now) {
   if (starterBurstWindowStartMs == 0 || elapsedSince(now, starterBurstWindowStartMs) > STARTER_COOLDOWN_WINDOW_MS) {
     starterBurstWindowStartMs = now;

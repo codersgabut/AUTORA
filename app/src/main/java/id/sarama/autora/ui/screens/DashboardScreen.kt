@@ -274,7 +274,7 @@ fun DashboardScreen(
                             message = uiState.lowBatteryAlertMessage,
                             onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                             onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: true)
+                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
                         )
                     }
                 }
@@ -369,6 +369,10 @@ fun DashboardScreen(
                             if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
                             if (uiState.warmUpTimer.isRunning) {
                                 warmUpPopupHidden = false
+                                return@PremiumAutomotiveCockpit
+                            }
+                            if (!uiState.isCarMode && !isLiveConnected) {
+                                onPromptOffline()
                                 return@PremiumAutomotiveCockpit
                             }
                             runWithManualSafetyIfNeeded("Panaskan Mesin $vehicleWord") {

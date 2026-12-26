@@ -176,6 +176,7 @@ unsigned long    autoRelockStartedMs       = 0;
 uint8_t          starterCrankBurstCount    = 0;
 unsigned long    starterBurstWindowStartMs = 0;
 unsigned long    starterCooldownUntilMs    = 0;
+uint8_t          getStarterCooldownRemainingSec(unsigned long now);
 
 uint8_t       beepRemaining           = 0;
 bool          beepIsHigh              = false;

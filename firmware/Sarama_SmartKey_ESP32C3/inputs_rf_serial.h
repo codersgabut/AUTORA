@@ -927,7 +927,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     actionMatikanFromSmartStarter();
   }
 
-  // 2c. OEM Auto-OFF Kontak Idle 3 Menit (Anti-Aki Tekor)
+  // 2c. OEM Auto-OFF Kontak Idle 2 Menit (Anti-Aki Tekor)
   if (!smartKeyStarterActive &&
       kontakOn &&
       !engineStartedInCycle &&
@@ -939,8 +939,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       !starterPreDelayActive &&
       dsPhase == DS_IDLE &&
       kontakTurnedOnAtMs > 0 &&
-      elapsedSince(now, kontakTurnedOnAtMs) >= 180000UL) {
-    SARAMA_LOGLN(F("[OEM SAFETY] 3 menit Kontak ON dari Aplikasi/RF tanpa starter -> Otomatis matikan kontak (anti-aki tekor)."));
+      elapsedSince(now, kontakTurnedOnAtMs) >= IDLE_IGNITION_AUTO_OFF_MS) {
+    SARAMA_LOGLN(F("[OEM SAFETY] 2 menit Kontak ON dari Aplikasi/RF tanpa starter -> Otomatis matikan kontak (anti-aki tekor)."));
     actionKontakOff();
   }
 

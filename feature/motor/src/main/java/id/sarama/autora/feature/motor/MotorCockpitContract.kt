@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
  */
 @Immutable
 data class MotorCockpitState(
-    val hasSeatActuator: Boolean = false,
     val ignitionOn: Boolean = false,
     val engineStartedInCycle: Boolean = false,
     val lockModeAman: Boolean = true,
@@ -21,7 +20,6 @@ data class MotorCockpitState(
     val valetModeOn: Boolean = false,
     val remoteRfOn: Boolean = true,
     val isStarterPressed: Boolean = false,
-    val hazardOn: Boolean = false,
     val batteryVolts: Float? = null,
     val tempC: Float? = null,
     val isOnline: Boolean = false,
@@ -43,11 +41,8 @@ data class MotorCockpitCallbacks(
     val onModeAman: () -> Unit,
     val onModeNormal: () -> Unit,
     val onToggleIgnition: () -> Unit,
-    val onDirectStart: () -> Unit,
     val onIgnitionOff: () -> Unit,
     val onFindMotor: () -> Unit,
-    val onOpenSeat: () -> Unit,
-    val onToggleGloveMode: () -> Unit,
     val onOpenWarmUp: () -> Unit,
     val onToggleVibration: () -> Unit,
     val onToggleSilence: () -> Unit,
@@ -56,6 +51,5 @@ data class MotorCockpitCallbacks(
     val onToggleValetMode: () -> Unit = {},
     val onToggleRemoteRf: () -> Unit = {},
     val onStarterPressDown: () -> Unit = {},
-    val onStarterRelease: () -> Unit = {},
-    val onToggleHazard: () -> Unit = {}
+    val onStarterRelease: () -> Unit = {}
 )

@@ -144,7 +144,7 @@ internal fun TacticalCrownMotorCockpit(
             )
             Text(
                 text = "Suhu: $tempText  •  Aki: $battText",
-                fontSize = 8.sp,
+                fontSize = 8.5.sp,
                 lineHeight = 10.sp,
                 color = if (isDark) Color(0xFF94A8BD) else Color(0xFF475569),
                 maxLines = 1
@@ -426,6 +426,7 @@ internal fun TacticalCrownMotorCockpit(
                 accent = cyan,
                 isActive = false,
                 isDark = isDark,
+                isGlass = palette.isGlassMode,
                 onClick = actions.onRequestPowerSave,
                 modifier = Modifier
                     .weight(1f)
@@ -437,6 +438,7 @@ internal fun TacticalCrownMotorCockpit(
                 accent = red,
                 isActive = actions.vibOn,
                 isDark = isDark,
+                isGlass = palette.isGlassMode,
                 isRedShield = true,
                 onClick = actions.onToggleVibrationSensor,
                 modifier = Modifier.weight(1f)
@@ -449,6 +451,7 @@ internal fun TacticalCrownMotorCockpit(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val shape = RoundedCornerShape(12.dp)
+            val botBgAlpha = if (palette.isGlassMode) (if (isDark) 0.78f else 0.84f) else 1f
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -458,11 +461,14 @@ internal fun TacticalCrownMotorCockpit(
                     .background(
                         if (autoStartLit && isDark) green.copy(alpha = 0.20f)
                         else if (autoStartLit) green.copy(alpha = 0.14f)
-                        else if (isDark) Color(0xFF0E1D2E)
-                        else Color(0xFFFFFFFF)
+                        else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
+                        else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
                     )
                     .border(1.dp, if (autoStartLit) green.copy(alpha = 0.90f) else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
-                    .clickable(enabled = autoStartEditable) { actions.onToggleAutoStart() }
+                    .clickable(enabled = autoStartEditable) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        actions.onToggleAutoStart()
+                    }
                     .padding(horizontal = 6.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -494,11 +500,14 @@ internal fun TacticalCrownMotorCockpit(
                     .background(
                         if (actions.valetOn && isDark) palette.neonGold.copy(alpha = 0.20f)
                         else if (actions.valetOn) palette.neonGold.copy(alpha = 0.14f)
-                        else if (isDark) Color(0xFF0E1D2E)
-                        else Color(0xFFFFFFFF)
+                        else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
+                        else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
                     )
                     .border(1.dp, if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
-                    .clickable(onClick = actions.onToggleValetMode)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        actions.onToggleValetMode()
+                    }
                     .padding(horizontal = 6.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -649,8 +658,8 @@ private fun CrownClusterLabel(
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = if (maxLines > 1) 7.8.sp else 7.6.sp,
-            lineHeight = 8.6.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 9.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
             textAlign = TextAlign.Center,
@@ -745,12 +754,15 @@ private fun CrownLargeRectCard(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isGlass: Boolean = false,
     isRedShield: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(14.dp)
     val redAura = isRedShield && isDark
+    val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
             .height(48.dp)
@@ -763,11 +775,11 @@ private fun CrownLargeRectCard(
             .background(
                 Brush.radialGradient(
                     when {
-                        isActive && isDark -> listOf(accent.copy(alpha = if (isRedShield) 0.40f else 0.28f), Color(0xFF0B1826))
-                        isActive -> listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF))
-                        redAura -> listOf(accent.copy(alpha = 0.22f), Color(0xFF131D2B), Color(0xFF0B1826))
-                        isDark -> listOf(Color(0xFF142638), Color(0xFF0B1826))
-                        else -> listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
+                        isActive && isDark -> listOf(accent.copy(alpha = if (isRedShield) 0.40f else 0.28f), Color(0xFF0B1826).copy(alpha = alphaBase))
+                        isActive -> listOf(accent.copy(alpha = 0.16f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
+                        redAura -> listOf(accent.copy(alpha = 0.22f), Color(0xFF131D2B).copy(alpha = alphaBase), Color(0xFF0B1826).copy(alpha = alphaBase))
+                        isDark -> listOf(Color(0xFF142638).copy(alpha = alphaBase), Color(0xFF0B1826).copy(alpha = alphaBase))
+                        else -> listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFF1F5F9).copy(alpha = alphaBase))
                     }
                 )
             )
@@ -776,7 +788,10 @@ private fun CrownLargeRectCard(
                 color = if (isActive) accent.copy(alpha = 0.92f) else if (redAura) accent.copy(alpha = 0.45f) else if (isDark) Color(0xFF28425E) else Color(0xFFCBD8E6),
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

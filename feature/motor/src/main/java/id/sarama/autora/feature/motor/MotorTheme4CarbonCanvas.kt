@@ -323,6 +323,7 @@ internal fun CarbonConsoleMotorCockpit(
                     accent = cyan,
                     isActive = autoStartLit,
                     isDark = isDark,
+                    isGlass = palette.isGlassMode,
                     enabled = autoStartEditable,
                     onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
                     modifier = Modifier.weight(1f)
@@ -333,6 +334,7 @@ internal fun CarbonConsoleMotorCockpit(
                     accent = cyan,
                     isActive = actions.remoteRfOn,
                     isDark = isDark,
+                    isGlass = palette.isGlassMode,
                     onClick = actions.onToggleRemoteRf,
                     modifier = Modifier.weight(1f)
                 )
@@ -342,6 +344,7 @@ internal fun CarbonConsoleMotorCockpit(
                     accent = red,
                     isActive = actions.vibOn,
                     isDark = isDark,
+                    isGlass = palette.isGlassMode,
                     isDangerStyle = true,
                     onClick = actions.onToggleVibrationSensor,
                     modifier = Modifier.weight(1f)
@@ -363,7 +366,14 @@ internal fun CarbonConsoleMotorCockpit(
                 .fillMaxWidth()
                 .height(26.dp)
                 .clip(stripShape)
-                .background(if (isDark) Color(0xFF101922) else Color(0xFFFFFFFF))
+                .background(
+                    when {
+                        palette.isGlassMode && isDark -> Color(0x88101922)
+                        palette.isGlassMode -> Color(0xC8FFFFFF)
+                        isDark -> Color(0xFF101922)
+                        else -> Color(0xFFFFFFFF)
+                    }
+                )
                 .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), stripShape)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -494,13 +504,16 @@ private fun CarbonBottomDoubleBezelButton(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isGlass: Boolean = false,
     isDangerStyle: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
     val crimsonLit = isDangerStyle && isActive
+    val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
             .height(46.dp)
@@ -513,11 +526,11 @@ private fun CarbonBottomDoubleBezelButton(
             .clip(shape)
             .background(
                 Brush.radialGradient(
-                    if (isActive && isDark) listOf(accent.copy(alpha = if (isDangerStyle) 0.40f else 0.28f), Color(0xFF0E1720))
-                    else if (isActive) listOf(accent.copy(alpha = 0.20f), Color(0xFFF8FAFC))
-                    else if (isDangerStyle && isDark) listOf(Color(0xFF33151B), Color(0xFF0F1720))
-                    else if (isDark) listOf(Color(0xFF1D2B38), Color(0xFF0F1720))
-                    else listOf(Color(0xFFFFFFFF), Color(0xFFE7EEF4))
+                    if (isActive && isDark) listOf(accent.copy(alpha = if (isDangerStyle) 0.40f else 0.28f), Color(0xFF0E1720).copy(alpha = alphaBase))
+                    else if (isActive) listOf(accent.copy(alpha = 0.20f), Color(0xFFF8FAFC).copy(alpha = alphaBase))
+                    else if (isDangerStyle && isDark) listOf(Color(0xFF33151B).copy(alpha = alphaBase), Color(0xFF0F1720).copy(alpha = alphaBase))
+                    else if (isDark) listOf(Color(0xFF1D2B38).copy(alpha = alphaBase), Color(0xFF0F1720).copy(alpha = alphaBase))
+                    else listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFE7EEF4).copy(alpha = alphaBase))
                 )
             )
             .border(
@@ -525,7 +538,10 @@ private fun CarbonBottomDoubleBezelButton(
                 color = if (crimsonLit) Color(0xFFFF8A80) else if (isActive) accent.copy(alpha = 0.90f) else if (isDark) Color(0xFF3B4F63) else Color(0xFFCBD5E1),
                 shape = shape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -540,8 +556,8 @@ private fun CarbonBottomDoubleBezelButton(
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 8.2.sp,
-            lineHeight = 9.2.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 9.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
             textAlign = TextAlign.Center,

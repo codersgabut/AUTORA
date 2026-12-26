@@ -81,6 +81,13 @@ bool         rfAllowNoPhone      = false; // Default false: wajib HP (BLE teraut
 bool         rfAllowNoPhoneDirty = false;
 void         actionSetRfAllowNoPhone(bool allow);
 
+static const int     EEPROM_EXT_BAT_CAL_ADDR  = 420;
+static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC = 0xA9;
+int16_t      batOffsetMv         = 0;     // Offset kalibrasi tegangan aki (-500..+500 mV, default 0)
+bool         batOffsetMvDirty    = false;
+void         actionSetBatOffsetMv(int16_t offsetMv);
+uint8_t      getStarterCooldownRemainingSec(unsigned long now);
+
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;
 bool engineStartedInCycle       = false;
