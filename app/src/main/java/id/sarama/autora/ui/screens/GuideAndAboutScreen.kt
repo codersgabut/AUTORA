@@ -109,9 +109,9 @@ fun GuideAndAboutScreen(
     onOpenPinSettings: () -> Unit = {}
 ) {
     val isCar = uiState?.isCarMode == true
-    val activeGuideSteps = remember(isCar) { if (isCar) carUsageGuideSteps else usageGuideSteps }
+    val activeGuideCategories = remember(isCar) { if (isCar) carGuideCategories else motorGuideCategories }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var expandedStepId by remember { mutableStateOf("hotspot") }
+    var expandedCategoryId by remember(isCar) { mutableStateOf<String?>(null) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var releaseCheckResult by remember(uiState?.availableAppUpdate) {
         mutableStateOf<ReleaseCheckResult?>(
@@ -310,17 +310,13 @@ fun GuideAndAboutScreen(
                                         }
                                     }
                                     Text(
-                                        text = if (isCar) "Mulai Cepat Autora - Mobil" else "Mulai Cepat Autora - Motor",
+                                        text = if (isCar) "Panduan Autora - Mobil" else "Panduan Autora - Motor",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (isCar) {
-                                            "5 langkah ringkas dari pemasangan awal perangkat Autora - Mobil hingga kendali Kunci Sentral, Kelistrikan Kabin, dan Hidup/Mati Mesin harian."
-                                        } else {
-                                            "5 langkah ringkas dari pemasangan awal perangkat baru hingga kendali harian, Remote Fisik, dan penghematan aki."
-                                        },
+                                        text = "4 kategori ringkas sesuai fitur utama. Ketuk kategori di bawah untuk membuka penjelasannya.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -328,21 +324,21 @@ fun GuideAndAboutScreen(
                             }
                         }
 
-                        activeGuideSteps.forEach { step ->
-                            item(key = "guide_step_${step.id}") {
-                                val isExpanded = expandedStepId == step.id
-                                PremiumGuideStepCard(
-                                    step = step,
+                        activeGuideCategories.forEach { category ->
+                            item(key = "guide_category_${category.id}") {
+                                val isExpanded = expandedCategoryId == category.id
+                                GuideCategoryAccordionCard(
+                                    category = category,
                                     isExpanded = isExpanded,
                                     onToggle = {
-                                        expandedStepId = if (isExpanded) "" else step.id
+                                        expandedCategoryId = if (isExpanded) null else category.id
                                     },
-                                    actionLabel = if (step.id == "hotspot" && onOpenWifiProvisioning != null) {
+                                    actionLabel = if (category.showWifiAction && onOpenWifiProvisioning != null) {
                                         "Buka Pengaturan Wi-Fi"
                                     } else {
                                         null
                                     },
-                                    onActionClick = if (step.id == "hotspot") onOpenWifiProvisioning else null
+                                    onActionClick = if (category.showWifiAction) onOpenWifiProvisioning else null
                                 )
                             }
                         }

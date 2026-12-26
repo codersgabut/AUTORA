@@ -53,12 +53,12 @@ import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 
 
-internal val GuideStepShape = RoundedCornerShape(20.dp)
+internal val GuideCategoryShape = RoundedCornerShape(18.dp)
 internal val SupportRowShape = RoundedCornerShape(16.dp)
 
 @Composable
-internal fun PremiumGuideStepCard(
-    step: GuideStep,
+internal fun GuideCategoryAccordionCard(
+    category: GuideCategory,
     isExpanded: Boolean,
     onToggle: () -> Unit,
     actionLabel: String? = null,
@@ -75,7 +75,7 @@ internal fun PremiumGuideStepCard(
             isDark -> MaterialTheme.colorScheme.surfaceContainer
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
         },
-        label = "guide_card_${step.id}"
+        label = "guide_card_${category.id}"
     )
     val badgeBg by animateColorAsState(
         targetValue = if (isExpanded) {
@@ -83,11 +83,11 @@ internal fun PremiumGuideStepCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        label = "guide_badge_${step.id}"
+        label = "guide_badge_${category.id}"
     )
 
     Surface(
-        shape = GuideStepShape,
+        shape = GuideCategoryShape,
         color = cardColor,
         tonalElevation = if (isDark && !hasCustomBg) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
         shadowElevation = 0.dp,
@@ -102,14 +102,14 @@ internal fun PremiumGuideStepCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(GuideStepShape)
+            .clip(GuideCategoryShape)
             .clickable(onClick = onToggle)
-            .testTag("guide_step_${step.id}")
+            .testTag("guide_category_${category.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 13.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -118,16 +118,16 @@ internal fun PremiumGuideStepCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = step.icon,
+                        imageVector = category.icon,
                         contentDescription = null,
                         tint = if (isExpanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
 
@@ -137,21 +137,21 @@ internal fun PremiumGuideStepCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = step.number,
+                            text = category.number,
                             fontFamily = JetBrainsMonoFamily,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = step.title,
+                            text = category.title,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
-                        text = step.summary,
+                        text = category.summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -159,7 +159,7 @@ internal fun PremiumGuideStepCard(
 
                 Icon(
                     imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "Tutup panduan" else "Buka panduan",
+                    contentDescription = if (isExpanded) "Tutup kategori" else "Buka kategori",
                     tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -172,11 +172,11 @@ internal fun PremiumGuideStepCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    step.points.forEach { point ->
+                    category.topics.forEach { topic ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -187,14 +187,25 @@ internal fun PremiumGuideStepCard(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                                 modifier = Modifier
-                                    .padding(top = 2.dp)
+                                    .padding(top = 3.dp)
                                     .size(14.dp)
                             )
-                            Text(
-                                text = point,
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    text = topic.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = topic.detail,
+                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                     if (!actionLabel.isNullOrBlank() && onActionClick != null) {
@@ -203,9 +214,9 @@ internal fun PremiumGuideStepCard(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp)
+                                .padding(top = 2.dp)
                                 .minimumInteractiveComponentSize()
-                                .testTag("btn_guide_step_action_${step.id}")
+                                .testTag("btn_guide_category_action_${category.id}")
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.WifiTethering,

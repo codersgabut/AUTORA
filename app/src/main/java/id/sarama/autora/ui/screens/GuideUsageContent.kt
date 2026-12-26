@@ -2,153 +2,254 @@ package id.sarama.autora.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatterySaver
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 
-internal data class GuideStep(
+internal data class GuideTopic(
+    val title: String,
+    val detail: String
+)
+
+internal data class GuideCategory(
     val id: String,
     val number: String,
     val title: String,
     val summary: String,
-    val points: List<String>,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val topics: List<GuideTopic>,
+    val showWifiAction: Boolean = false
 )
 
-
-internal val usageGuideSteps = listOf(
-    GuideStep(
-        id = "hotspot",
+internal val motorGuideCategories = listOf(
+    GuideCategory(
+        id = "koneksi",
         number = "01",
-        title = "Pasangkan Perangkat Baru & Hotspot HP",
-        summary = "Hubungkan perangkat motor ke Hotspot HP dengan cepat tanpa kabel",
+        title = "Koneksi & Pemasangan",
+        summary = "Pasang perangkat baru, sambung otomatis, ganti HP & garasi",
         icon = Icons.Filled.WifiTethering,
-        points = listOf(
-            "Untuk perangkat baru atau ganti HP: sambungkan Wi-Fi HP ke \"Bikora_Setup_XXXX\" atau \"Moto_Setup_XXXX\" (sesuai nama jaringan yang muncul) menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup demi keamanan jika tidak digunakan selama 10 menit.",
-            "Ketuk tombol Buka Pengaturan Wi-Fi di bawah (atau lewat menu Jaringan → Pasangkan Perangkat / Ganti HP), lalu ketuk Cek Perangkat agar Kode Perangkat otomatis terisi di layar.",
-            "Masukkan Nama & Sandi Hotspot HP lalu simpan. Untuk pemakaian harian, cukup aktifkan Hotspot HP (atau Bluetooth bagi varian yang mendukung) dan tunggu 3–5 detik hingga motor terhubung otomatis."
+        showWifiAction = true,
+        topics = listOf(
+            GuideTopic(
+                title = "Pasang Perangkat Baru",
+                detail = "Hubungkan Wi-Fi HP ke \"Bikora_Setup_XXXX\" atau \"Moto_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+            ),
+            GuideTopic(
+                title = "Sambung Otomatis",
+                detail = "Cukup aktifkan Hotspot HP atau Bluetooth di dekat motor. Aplikasi akan tersambung otomatis dalam 3–5 detik."
+            ),
+            GuideTopic(
+                title = "Ganti HP atau Hotspot",
+                detail = "Saat terhubung (Mode Normal & kontak mati), buka Jaringan → Atur Ulang Koneksi. Jika tanpa HP lama, tekan Tombol 4 Remote 3× cepat lalu tahan ±2,5 detik."
+            ),
+            GuideTopic(
+                title = "Garasi Multi-Kendaraan",
+                detail = "Ketuk nama motor di pojok kiri atas untuk menambah kendaraan, berpindah profil, atau mengganti foto motor."
+            )
         )
     ),
-    GuideStep(
-        id = "autoscan",
+    GuideCategory(
+        id = "kontrol",
         number = "02",
-        title = "Pencarian Otomatis",
-        summary = "Temukan dan sambungkan perangkat motor secara instan",
-        icon = Icons.Filled.Radar,
-        points = listOf(
-            "Ketuk Cari Motor di halaman utama atau menu Jaringan untuk mendeteksi dan menyambungkan perangkat secara instan.",
-            "Pencarian otomatis latar belakang akan langsung menyambungkan aplikasi begitu Hotspot HP atau Bluetooth aktif di dekat motor."
-        )
-    ),
-    GuideStep(
-        id = "serial",
-        number = "03",
-        title = "Kode Perangkat & Proteksi Pemilik",
-        summary = "Kode unik per perangkat, terkunci rapat & dapat diperbarui nirkabel",
-        icon = Icons.Filled.Key,
-        points = listOf(
-            "Setiap perangkat memiliki Kode Perangkat unik yang langsung terbaca saat pemasangan awal, atau dapat Anda ubah sendiri saat menyimpan Hotspot.",
-            "Begitu motor tersambung, Kode Perangkat disembunyikan secara otomatis — jika ada percobaan salah berulang, akses otomatis terkunci sementara selama 20 detik.",
-            "Pembaruan Perangkat: periksa dan pasang pembaruan perangkat secara nirkabel lewat menu Tentang → Periksa Pembaruan atau Setelan → Pembaruan Perangkat saat terhubung Hotspot HP."
-        )
-    ),
-    GuideStep(
-        id = "control",
-        number = "04",
-        title = "Kendali Harian & Remote Fisik",
-        summary = "Kontak terpisah, Starter Tekan & Tahan, Peta Parkir, Mode Bengkel & Remote 4 Tombol",
+        title = "Kontrol Kokpit & Tampilan",
+        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang, parkir & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
-        points = listOf(
-            "Starter Tekan & Tahan: nyalakan saklar KONTAK ON terlebih dahulu, lalu tekan dan tahan tombol bulat STARTER hingga mesin menyala dan lepaskan jari untuk berhenti memutar starter seketika. Untuk mematikan mesin, cukup ketuk KONTAK OFF.",
-            "Pintasan Header Atas: akses cepat Mode Stang, Tombol Melayang, ganti Mode Motor/Mobil, dan 6 Tema Kokpit langsung dari pojok kanan atas.",
-            "Peta Lokasi Parkir: lokasi parkir motor tersimpan terpisah dari mobil, lengkap dengan titik koordinat dan pintasan Navigasi Google Maps.",
-            "Otomatis Dekat (Auto-Start): saat Mode Normal dan HP terhubung, cukup mendekat agar kontak menyala lalu mesin distarter otomatis; saat menjauh mesin mati otomatis.",
-            "Starter Fisik 3x Klik (Mode Aman): tekan tombol starter stang 3x cepat saat HP pemilik dekat untuk menyalakan kontak, lalu tekan 1x lagi untuk starter. Tekan 3x cepat lagi saat mesin hidup untuk mematikan mesin & mengunci Mode Aman.",
-            "Mode Bengkel: aktifkan saat menitipkan motor di bengkel atau tempat cuci agar motor dapat dinyalakan dengan kunci fisik tanpa harus meninggalkan HP atau remote Anda.",
-            "Remote Fisik 4 Tombol:\n• Tombol 1: Kunci Mode Aman | 2× cepat saat mesin hidup = Sirene Anti-Begal (10 dtk) | tahan 2–3 dtk = Hemat Daya.\n• Tombol 2: Buka Mode Normal | tahan 2–3 dtk = Bangunkan Koneksi HP.\n• Tombol 3: Cari Motor.\n• Tombol 4: Hidup/Mati Mesin (tahan 2–3 dtk) | Ganti HP (3× cepat + tahan tombol ke-4).",
-            "Pendaftaran 4 tombol remote fisik tersedia tanpa kabel di Setelan → Perangkat → Daftarkan 4 Tombol Remote."
+        topics = listOf(
+            GuideTopic(
+                title = "Tombol Tengah 1-Tombol",
+                detail = "1× klik untuk KONTAK ON → tekan & tahan untuk STARTER hingga mesin hidup lalu lepas → 1× klik lagi untuk KONTAK OFF."
+            ),
+            GuideTopic(
+                title = "Mode Aman & Mode Normal",
+                detail = "Mode Aman mengunci starter dan menyalakan alarm. Mode Normal membuka akses kendaraan agar siap dipakai."
+            ),
+            GuideTopic(
+                title = "Auto-Start & Panaskan Mesin",
+                detail = "Auto-Start menyalakan motor otomatis saat HP mendekat dan mematikan saat menjauh. Panaskan menyalakan mesin otomatis sesuai durasi timer."
+            ),
+            GuideTopic(
+                title = "Mode Senyap & Cari Motor",
+                detail = "Mode Senyap mematikan bunyi sirene/beep, namun lampu sein/hazard tetap berkedip sebagai isyarat. Cari Motor memicu sinyal lokasi di parkiran."
+            ),
+            GuideTopic(
+                title = "Mode Bengkel",
+                detail = "Aktifkan saat servis atau cuci motor agar kendaraan bisa dinyalakan dengan kunci fisik tanpa meninggalkan HP atau remote."
+            ),
+            GuideTopic(
+                title = "Mode Stang, Melayang & Notifikasi",
+                detail = "Aktifkan Mode Stang (tombol besar + pengaman tahan 1 detik) dan Tombol Melayang dari ikon header atas, atau tambahkan pintasan di Panel Notifikasi HP."
+            ),
+            GuideTopic(
+                title = "Lokasi Parkir & 6 Tema Kokpit",
+                detail = "Simpan titik parkir dan buka navigasi Google Maps dari dock bawah. Ketuk ikon palet untuk ganti 6 tema, atau atur latar galeri di Setelan."
+            )
         )
     ),
-    GuideStep(
-        id = "safety",
-        number = "05",
-        title = "Ganti HP, Kunci Otomatis & Hemat Daya",
-        summary = "Atur ulang koneksi dari Aplikasi/Remote, kunci otomatis 45 detik & hemat aki",
+    GuideCategory(
+        id = "keamanan",
+        number = "03",
+        title = "Keamanan & Remote Fisik",
+        summary = "Remote 4 tombol, Sensor Getar, Anti-Begal, Kunci Aplikasi & darurat",
+        icon = Icons.Filled.Shield,
+        topics = listOf(
+            GuideTopic(
+                title = "Remote Fisik 4 Tombol",
+                detail = "T1: Mode Aman (2× cepat saat hidup = Anti-Begal, tahan 2–3 dtk = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4: Hidup/Mati Mesin (tahan)."
+            ),
+            GuideTopic(
+                title = "Daftarkan Remote Fisik",
+                detail = "Tambah atau atur ulang 4 tombol remote tanpa kabel lewat Setelan → Daftarkan 4 Tombol Remote."
+            ),
+            GuideTopic(
+                title = "Sensor Getar & Kunci Otomatis",
+                detail = "Atur sensitivitas getar di Setelan. Jika Mode Normal tidak dinyalakan selama 45 detik, sistem mengunci kembali ke Mode Aman."
+            ),
+            GuideTopic(
+                title = "Anti-Begal & Peringatan Anti-Lupa",
+                detail = "Anti-Begal mengamankan motor dari kunci paksa/perampasan. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
+            ),
+            GuideTopic(
+                title = "Kunci Aplikasi & Sidik Jari",
+                detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Sidik Jari di Setelan untuk mengunci aplikasi serta memverifikasi perintah starter."
+            ),
+            GuideTopic(
+                title = "Starter Fisik 3× Klik (Darurat)",
+                detail = "Saat HP pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tekan 1× lagi untuk starter. Tekan 3× cepat lagi untuk mematikan."
+            )
+        )
+    ),
+    GuideCategory(
+        id = "perawatan",
+        number = "04",
+        title = "Hemat Daya & Perawatan",
+        summary = "Mode Hemat Daya, setelan starter/pompa, pantauan aki & update OTA",
         icon = Icons.Filled.BatterySaver,
-        points = listOf(
-            "Ganti HP / Ganti Hotspot (2 Cara): saat HP lama masih terhubung lewat Hotspot HP (Mode Normal & kontak mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi. Jika HP lama tidak tersedia, tekan Tombol 4 Remote Fisik 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga terdengar 4x bunyi pendek agar \"Bikora_Setup_XXXX\" / \"Moto_Setup_XXXX\" aktif kembali.",
-            "Kunci Otomatis 45 Detik: jika motor sudah dibuka ke Mode Normal namun kontak tidak dinyalakan selama 45 detik, sistem otomatis mengunci kembali ke Mode Aman.",
-            "Mode Aman mengunci starter serta melindungi kunci kontak fisik dan getaran bodi dengan sirene alarm saat motor ditinggal parkir.",
-            "Mode Hemat Daya: aktif lewat tombol Hemat Daya di kokpit, tahan Tombol 1 Remote Fisik 2–3 detik saat kontak mati, atau otomatis setelah 12 jam parkir. Syarat keamanan: minimal 1 tombol Remote Fisik wajib sudah terdaftar agar motor selalu dapat dibangunkan kembali.",
-            "Bangun dari Mode Hemat Daya: tahan Tombol 2 Remote Fisik 2–3 detik hingga terdengar 2x bunyi pendek agar koneksi HP aktif kembali."
+        topics = listOf(
+            GuideTopic(
+                title = "Aktifkan Mode Hemat Daya",
+                detail = "Ketuk Hemat Daya di kokpit, tahan Tombol 1 Remote 2–3 detik (kontak mati), atau otomatis setelah 12 jam parkir. Wajib minimal 1 remote terdaftar."
+            ),
+            GuideTopic(
+                title = "Bangunkan dari Hemat Daya",
+                detail = "Tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 2× bunyi pendek agar koneksi HP aktif kembali."
+            ),
+            GuideTopic(
+                title = "Setelan Starter & Pompa",
+                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Setelan Starter & Pompa."
+            ),
+            GuideTopic(
+                title = "Pantauan Aki & Suhu Modul",
+                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit, lengkap dengan peringatan otomatis jika aki lemah atau suhu tinggi."
+            ),
+            GuideTopic(
+                title = "Kode Perangkat & Pembaruan (OTA)",
+                detail = "Kode Perangkat tersimpan aman dan terkunci otomatis. Periksa pembaruan firmware & aplikasi secara nirkabel di tab Tentang → Periksa Pembaruan."
+            )
         )
     )
 )
 
-internal val carUsageGuideSteps = listOf(
-    GuideStep(
-        id = "hotspot",
+internal val carGuideCategories = listOf(
+    GuideCategory(
+        id = "koneksi",
         number = "01",
-        title = "Pasangkan Perangkat Mobil & Hotspot HP",
-        summary = "Hubungkan perangkat Autora - Mobil ke Hotspot HP atau Bluetooth dekat dengan cepat",
+        title = "Koneksi & Pemasangan",
+        summary = "Pasang perangkat mobil, koneksi ganda, ganti HP & garasi",
         icon = Icons.Filled.WifiTethering,
-        points = listOf(
-            "Untuk perangkat baru atau ganti HP: sambungkan Wi-Fi HP ke \"Car_Setup_XXXX\" menggunakan sandi pada stiker perangkat. Mode Pengaturan Awal otomatis menutup setelah 10 menit demi keamanan.",
-            "Ketuk tombol Buka Pengaturan Wi-Fi di bawah (atau lewat menu Jaringan → Pasangkan Perangkat / Ganti HP), lalu ketuk Cek Perangkat agar Kode Perangkat otomatis terisi.",
-            "Simpan Nama & Sandi Hotspot HP. Untuk pemakaian harian, aktifkan Hotspot HP atau Bluetooth agar mobil langsung terhubung otomatis."
+        showWifiAction = true,
+        topics = listOf(
+            GuideTopic(
+                title = "Pasang Perangkat Baru",
+                detail = "Hubungkan Wi-Fi HP ke \"Car_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+            ),
+            GuideTopic(
+                title = "Sambung Otomatis",
+                detail = "Aktifkan Hotspot HP atau Bluetooth di dekat mobil untuk koneksi ganda yang cepat dan stabil."
+            ),
+            GuideTopic(
+                title = "Ganti HP atau Hotspot",
+                detail = "Saat terhubung (Mode Normal & mesin mati), buka Jaringan → Atur Ulang Koneksi agar \"Car_Setup_XXXX\" aktif kembali."
+            ),
+            GuideTopic(
+                title = "Garasi Multi-Kendaraan",
+                detail = "Ketuk nama mobil di pojok kiri atas untuk menambah kendaraan, berpindah profil, atau mengganti foto mobil."
+            )
         )
     ),
-    GuideStep(
-        id = "autoscan",
+    GuideCategory(
+        id = "kontrol",
         number = "02",
-        title = "Pencarian Otomatis & Koneksi Ganda",
-        summary = "Deteksi perangkat mobil otomatis melalui Hotspot HP maupun Bluetooth jarak dekat",
-        icon = Icons.Filled.Radar,
-        points = listOf(
-            "Ketuk Cari & Sambungkan Mobil di menu Jaringan untuk mendeteksi perangkat mobil secara instan.",
-            "Saat berada di dekat mobil, koneksi langsung Hotspot HP dan Bluetooth jarak dekat menjaga respons tombol tetap cepat dan stabil."
-        )
-    ),
-    GuideStep(
-        id = "serial",
-        number = "03",
-        title = "Kode Perangkat & Proteksi Pemilik",
-        summary = "Setiap perangkat mobil dilindungi kode unik dan pembaruan nirkabel",
-        icon = Icons.Filled.Key,
-        points = listOf(
-            "Setiap perangkat mobil memiliki Kode Perangkat unik yang wajib cocok antara aplikasi dan perangkat kendaraan.",
-            "Begitu tersambung, kode disembunyikan secara otomatis. Percobaan akses salah berulang akan mengunci akses sementara demi keamanan kendaraan.",
-            "Pembaruan Perangkat: cek dan pasang pembaruan perangkat mobil secara nirkabel lewat menu Tentang → Periksa Pembaruan saat tersambung Hotspot HP."
-        )
-    ),
-    GuideStep(
-        id = "control",
-        number = "04",
-        title = "Kendali Harian Mobil",
-        summary = "Kunci Sentral, ACC, Kontak ON, Starter Tekan & Tahan, Anti-Begal & True Immobilizer",
+        title = "Kontrol Kabin & Tampilan",
+        summary = "ACC/Kontak/Starter, Kunci Sentral, Menu Lainnya, parkir & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
-        points = listOf(
-            "True Immobilizer & Anti-Begal: sistem otomatis memutus jalur bahan bakar/ECU saat Mode Aman aktif atau daya perangkat dicabut, mendeteksi upaya sambung paksa kunci kontak, serta tombol ANTI-BEGAL melindungi mobil secara bertahap bila dirampas saat mesin menyala.",
-            "ACC, Kontak ON & Starter Tekan & Tahan: nyalakan kelistrikan kabin (ACC) atau KONTAK ON secara terpisah, lalu tekan & tahan tombol bulat STARTER hingga mesin menyala. Starter jarak jauh mewajibkan rem tangan aktif (posisi netral) dan seluruh pintu tertutup.",
-            "Menu LAINNYA: fitur Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel tersusun rapi di popup LAINNYA agar kokpit tetap lega 1 layar.",
-            "Peta Parkir Mobil & Navigasi: lokasi parkir mobil tercatat terpisah dari motor, lengkap dengan koordinat dan pintasan langsung ke Google Maps."
+        topics = listOf(
+            GuideTopic(
+                title = "ACC, Kontak ON & Starter",
+                detail = "Nyalakan ACC atau Kontak ON terpisah, lalu tekan & tahan tombol Starter hingga mesin hidup (wajib rem tangan aktif & semua pintu tertutup)."
+            ),
+            GuideTopic(
+                title = "Kunci Sentral & Mode Aman",
+                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan perlindungan alarm dan True Immobilizer."
+            ),
+            GuideTopic(
+                title = "Menu Lainnya",
+                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel dari popup Lainnya agar layar kabin tetap lega."
+            ),
+            GuideTopic(
+                title = "Lokasi Parkir & 6 Tema Kabin",
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau latar galeri di Setelan."
+            )
         )
     ),
-    GuideStep(
-        id = "safety",
-        number = "05",
-        title = "Ganti HP, Sensor Pintu/Rem & Hemat Daya",
-        summary = "Atur ulang koneksi dari aplikasi, proteksi kabin aktif & hemat aki mobil",
+    GuideCategory(
+        id = "keamanan",
+        number = "03",
+        title = "Keamanan & Darurat",
+        summary = "True Immobilizer, Anti-Begal, Sensor Pintu/Rem, PIN Darurat & Kunci Aplikasi",
+        icon = Icons.Filled.Shield,
+        topics = listOf(
+            GuideTopic(
+                title = "True Immobilizer & Anti-Begal",
+                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat tombol Anti-Begal diaktifkan."
+            ),
+            GuideTopic(
+                title = "Sensor Pintu, Rem & Getar",
+                detail = "Alarm otomatis berbunyi jika pintu dibuka paksa, rem diinjak, atau bodi bergetar saat Mode Aman aktif."
+            ),
+            GuideTopic(
+                title = "PIN Darurat Push Start",
+                detail = "Jika HP habis baterai di Mode Aman: injak rem + tahan tombol Push Start 3 detik (1× bunyi panjang), lepas rem, lalu ketuk 4 digit PIN (angka 1–5)."
+            ),
+            GuideTopic(
+                title = "Kunci Aplikasi & Anti-Lupa",
+                detail = "Aktifkan PIN, Pola, atau Sidik Jari di Setelan untuk mengunci aplikasi serta peringatan otomatis saat menjauh dan kontak masih ON."
+            )
+        )
+    ),
+    GuideCategory(
+        id = "perawatan",
+        number = "04",
+        title = "Hemat Daya & Perawatan",
+        summary = "Hemat aki 12V, proteksi starter/alternator, pantauan aki & update OTA",
         icon = Icons.Filled.BatterySaver,
-        points = listOf(
-            "PIN Darurat Hybrid (Push Start): jika HP habis baterai saat Mode Aman, injak rem + tahan tombol Push Start 3 detik (1× bunyi panjang), lalu lepas rem dan ketuk 4 digit PIN Anda (angka 1–5).",
-            "Ganti HP / Ganti Hotspot: saat mobil terhubung lewat Hotspot HP (Mode Normal & mesin mati), buka Jaringan → Pasangkan Perangkat / Ganti HP → Atur Ulang Koneksi agar jaringan \"Car_Setup_XXXX\" aktif kembali.",
-            "Mode Aman mengaktifkan alarm terhadap pembukaan pintu paksa, injakan rem, maupun getaran bodi saat mobil ditinggal parkir.",
-            "Proteksi Alternator Otomatis memutus starter seketika begitu mesin terdeteksi menyala, serta melindungi dinamo starter dengan jeda pendinginan otomatis.",
-            "Mode Hemat Daya menjaga konsumsi arus aki 12V tetap minimal saat mobil diparkir dalam waktu lama."
+        topics = listOf(
+            GuideTopic(
+                title = "Mode Hemat Daya",
+                detail = "Menjaga konsumsi arus aki 12V tetap minimal saat mobil diparkir dalam waktu lama."
+            ),
+            GuideTopic(
+                title = "Proteksi Alternator & Starter",
+                detail = "Memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan untuk menjaga dinamo starter."
+            ),
+            GuideTopic(
+                title = "Pantauan Aki & Suhu Modul",
+                detail = "Cek tegangan aki, drop tegangan saat crank, dan suhu modul langsung dari kokpit beserta peringatan otomatis."
+            ),
+            GuideTopic(
+                title = "Kode Perangkat & Pembaruan (OTA)",
+                detail = "Kode Perangkat terkunci otomatis setelah terhubung. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan."
+            )
         )
     )
 )
-
