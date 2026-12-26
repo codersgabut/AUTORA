@@ -56,8 +56,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -71,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -78,6 +82,12 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+internal enum class CenterDialStage {
+    KONTAK_ON,
+    READY_STARTER,
+    CRANKING,
+    KONTAK_OFF
+}
 
 internal data class MotorCockpitBindings(
     val state: MotorCockpitState,
@@ -94,6 +104,10 @@ internal data class MotorCockpitBindings(
     val valetOn: Boolean get() = state.valetModeOn
     val remoteRfOn: Boolean get() = state.remoteRfOn
     val starterPressed: Boolean get() = state.isStarterPressed
+    val batteryVolts: Float? get() = state.batteryVolts
+    val tempC: Float? get() = state.tempC
+    val isOnline: Boolean get() = state.isOnline
+    val isBleActive: Boolean get() = state.isBleActive
     val onToggleAutoStart: () -> Unit get() = callbacks.onToggleKeyless
     val onToggleSilence: () -> Unit get() = callbacks.onToggleSilence
     val onToggleVibrationSensor: () -> Unit get() = callbacks.onToggleVibration
@@ -102,19 +116,36 @@ internal data class MotorCockpitBindings(
     val onToggleValetMode: () -> Unit get() = callbacks.onToggleValetMode
     val onToggleRemoteRf: () -> Unit get() = callbacks.onToggleRemoteRf
 
+    val centerStage: CenterDialStage
+        get() = when {
+            !ignitionOn -> CenterDialStage.KONTAK_ON
+            starterPressed -> CenterDialStage.CRANKING
+            engineStarted -> CenterDialStage.KONTAK_OFF
+            else -> CenterDialStage.READY_STARTER
+        }
+
     val centerLabel: String
-        get() = "STARTER"
+        get() = when (centerStage) {
+            CenterDialStage.KONTAK_ON -> "KONTAK ON"
+            CenterDialStage.READY_STARTER -> "STARTER"
+            CenterDialStage.CRANKING -> "STARTER..."
+            CenterDialStage.KONTAK_OFF -> "KONTAK OFF"
+        }
 
     val centerSubtitle: String
-        get() = when {
-            starterPressed -> "Sedang Starter"
-            ignitionOn -> "Tekan & Tahan"
-            else -> "Kontak Mati"
+        get() = when (centerStage) {
+            CenterDialStage.KONTAK_ON -> "1× Klik"
+            CenterDialStage.READY_STARTER -> "Tahan • Klik OFF"
+            CenterDialStage.CRANKING -> "Lepas Jika Hidup"
+            CenterDialStage.KONTAK_OFF -> "1× Klik Matikan"
         }
 
     @get:DrawableRes
     val centerIconRes: Int
-        get() = R.drawable.ic_motor_start
+        get() = when (centerStage) {
+            CenterDialStage.KONTAK_OFF -> R.drawable.ic_hud_power_off
+            else -> R.drawable.ic_motor_start
+        }
 }
 
 // ============================================================================
@@ -265,35 +296,34 @@ internal fun MetallicCenterStartDial(
     sleekRingStyle: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
     val useDarkFace = isDark || darkCenterOnLightMode
+    val stage = actions.centerStage
     val amberGlow = if (useDarkFace) Color(0xFFE67E22) else palette.neonAmber
     val cyanGlow = if (useDarkFace) Color(0xFF00D2FF) else palette.neonCyan
+    val dangerGlow = if (useDarkFace) Color(0xFFFF5252) else palette.neonRed
 
     val ringPrimary by animateColorAsState(
-        targetValue = when {
-            actions.starterPressed -> palette.neonGreen
-            actions.ignitionOn -> amberGlow
-            else -> cyanGlow
+        targetValue = when (stage) {
+            CenterDialStage.CRANKING -> palette.neonGreen
+            CenterDialStage.KONTAK_OFF -> dangerGlow
+            CenterDialStage.READY_STARTER -> amberGlow
+            CenterDialStage.KONTAK_ON -> cyanGlow
         },
         animationSpec = tween(160),
         label = "dial_ring_primary"
     )
     val ringSecondary by animateColorAsState(
-        targetValue = when {
-            actions.starterPressed -> amberGlow
-            actions.ignitionOn -> cyanGlow
-            else -> amberGlow.copy(alpha = 0.85f)
+        targetValue = when (stage) {
+            CenterDialStage.CRANKING -> amberGlow
+            CenterDialStage.KONTAK_OFF -> amberGlow
+            CenterDialStage.READY_STARTER -> cyanGlow
+            CenterDialStage.KONTAK_ON -> amberGlow.copy(alpha = 0.85f)
         },
         animationSpec = tween(160),
         label = "dial_ring_secondary"
     )
-    val latestPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
-    val latestRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
-    DisposableEffect(Unit) {
-        onDispose { latestRelease() }
-    }
+    val dialGesture = rememberOneButtonDialModifier(actions)
 
     Box(
         modifier = modifier
@@ -306,18 +336,7 @@ internal fun MetallicCenterStartDial(
                 spotColor = ringSecondary.copy(alpha = if (actions.starterPressed) 0.80f else 0.55f)
             )
             .clip(CircleShape)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    latestPressDown()
-                    try {
-                        waitForUpOrCancellation()
-                    } finally {
-                        latestRelease()
-                    }
-                }
-            },
+            .then(dialGesture),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1035,7 +1054,7 @@ internal fun MotorDailyActionGrid3x3(
 
 private enum class CyberHaloSector { AMAN, NORMAL, FIND, WARMUP }
 
-private fun polarPoint(cx: Float, cy: Float, radius: Float, angleDeg: Float): Offset {
+internal fun polarPoint(cx: Float, cy: Float, radius: Float, angleDeg: Float): Offset {
     val rad = angleDeg * (PI / 180.0)
     return Offset(
         x = cx + (radius * cos(rad)).toFloat(),
@@ -1043,7 +1062,7 @@ private fun polarPoint(cx: Float, cy: Float, radius: Float, angleDeg: Float): Of
     )
 }
 
-private fun buildAnnularSectorPath(
+internal fun buildAnnularSectorPath(
     cx: Float,
     cy: Float,
     innerR: Float,
@@ -1062,10 +1081,180 @@ private fun buildAnnularSectorPath(
     close()
 }
 
-private fun normalizeAngle360(rawDeg: Double): Float {
+internal fun normalizeAngle360(rawDeg: Double): Float {
     var a = rawDeg % 360.0
     if (a < 0.0) a += 360.0
     return a.toFloat()
+}
+
+@Composable
+internal fun rememberOneButtonDialModifier(
+    actions: MotorCockpitBindings
+): Modifier {
+    val haptic = LocalHapticFeedback.current
+    val latestIgnitionOn by rememberUpdatedState(actions.ignitionOn)
+    val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
+    val latestToggleIgnition by rememberUpdatedState(actions.callbacks.onToggleIgnition)
+    val latestIgnitionOff by rememberUpdatedState(actions.callbacks.onIgnitionOff)
+    val latestStarterPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
+    val latestStarterRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
+
+    DisposableEffect(Unit) {
+        onDispose { latestStarterRelease() }
+    }
+
+    return Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            val ignOn = latestIgnitionOn
+            val engOn = latestEngineStarted
+            when {
+                !ignOn -> {
+                    val up = waitForUpOrCancellation()
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        latestToggleIgnition()
+                    }
+                }
+                engOn -> {
+                    val up = waitForUpOrCancellation()
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestIgnitionOff()
+                    }
+                }
+                else -> {
+                    var upBeforeHold: PointerInputChange? = null
+                    val endedEarly = withTimeoutOrNull(260L) {
+                        upBeforeHold = waitForUpOrCancellation()
+                        true
+                    } != null
+                    if (endedEarly) {
+                        if (upBeforeHold != null) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestIgnitionOff()
+                        }
+                    } else {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestStarterPressDown()
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            latestStarterRelease()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun DrawScope.drawCarbonWeave(
+    clipShapePath: Path,
+    isDark: Boolean
+) {
+    clipPath(clipShapePath) {
+        val baseTop = if (isDark) Color(0xFF141C24) else Color(0xFFDFE6EE)
+        val baseBottom = if (isDark) Color(0xFF0A1016) else Color(0xFFCBD5E1)
+        drawRect(Brush.verticalGradient(listOf(baseTop, baseBottom)))
+
+        val stripeStep = 7.dp.toPx()
+        val stripeStroke = 2.6.dp.toPx()
+        val sheenColor = if (isDark) Color(0x28FFFFFF) else Color(0x240F172A)
+        val darkColor = if (isDark) Color(0x36000000) else Color(0x16FFFFFF)
+        val maxSpan = size.width + size.height
+        var offset = -size.height
+        var toggle = false
+        while (offset < maxSpan) {
+            drawLine(
+                color = if (toggle) sheenColor else darkColor,
+                start = Offset(offset, 0f),
+                end = Offset(offset + size.height, size.height),
+                strokeWidth = stripeStroke
+            )
+            offset += stripeStep
+            toggle = !toggle
+        }
+        var cross = 0f
+        toggle = false
+        val crossStep = 14.dp.toPx()
+        while (cross < maxSpan) {
+            drawLine(
+                color = if (toggle) Color(0x14FFFFFF) else Color(0x18000000),
+                start = Offset(cross, size.height),
+                end = Offset(cross + size.height, 0f),
+                strokeWidth = 1.4.dp.toPx()
+            )
+            cross += crossStep
+            toggle = !toggle
+        }
+    }
+}
+
+@Composable
+internal fun MotorSleekToggleSwitch(
+    isActive: Boolean,
+    activeColor: Color,
+    isDark: Boolean,
+    width: Dp = 36.dp,
+    height: Dp = 19.dp,
+    labelInside: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val trackColor by animateColorAsState(
+        targetValue = if (isActive) {
+            activeColor.copy(alpha = if (isDark) 0.88f else 0.90f)
+        } else if (isDark) {
+            Color(0xFF223446)
+        } else {
+            Color(0xFFCBD5E1)
+        },
+        animationSpec = tween(200),
+        label = "sleek_sw_track"
+    )
+    val thumbProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 560f),
+        label = "sleek_sw_thumb"
+    )
+    val thumbSize = height - 4.dp
+    val travelDp = (width - height).coerceAtLeast(0.dp)
+    Box(
+        modifier = modifier
+            .size(width = width, height = height)
+            .clip(CircleShape)
+            .background(trackColor)
+            .border(
+                width = 0.8.dp,
+                color = if (isActive) activeColor.copy(alpha = 0.96f) else if (isDark) Color(0xFF3E5972) else Color(0xFF94A3B8),
+                shape = CircleShape
+            )
+            .padding(2.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (!labelInside.isNullOrBlank()) {
+            Text(
+                text = labelInside,
+                fontFamily = ChakraPetchFamily,
+                fontSize = 6.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isActive) Color(0xFF04131E) else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
+                maxLines = 1,
+                modifier = Modifier
+                    .align(if (isActive) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(horizontal = 4.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .graphicsLayer {
+                    translationX = thumbProgress * travelDp.toPx()
+                }
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(Color.White)
+        )
+    }
 }
 
 @Composable
@@ -1075,35 +1264,34 @@ internal fun CyberHaloCenterStarterDial(
     dialSize: Dp = 110.dp,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
+    val stage = actions.centerStage
     val amberCore = if (isDark) Color(0xFFFF8A2B) else Color(0xFFEA580C)
     val amberDeep = if (isDark) Color(0xFFF97316) else Color(0xFFC2410C)
     val cyanAccent = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
+    val dangerAccent = if (isDark) Color(0xFFFF5252) else Color(0xFFDC2626)
 
     val ringPrimary by animateColorAsState(
-        targetValue = when {
-            actions.starterPressed -> palette.neonGreen
-            actions.ignitionOn -> Color(0xFFFFA940)
-            else -> amberCore
+        targetValue = when (stage) {
+            CenterDialStage.CRANKING -> palette.neonGreen
+            CenterDialStage.KONTAK_OFF -> dangerAccent
+            CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
+            CenterDialStage.KONTAK_ON -> amberCore
         },
         animationSpec = tween(160),
         label = "cyber_dial_primary"
     )
     val ringGlowAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = when {
-            actions.starterPressed -> 0.56f
-            actions.ignitionOn -> 0.52f
-            else -> 0.36f
+        targetValue = when (stage) {
+            CenterDialStage.CRANKING -> 0.58f
+            CenterDialStage.KONTAK_OFF -> 0.56f
+            CenterDialStage.READY_STARTER -> 0.52f
+            CenterDialStage.KONTAK_ON -> 0.36f
         },
         animationSpec = tween(180),
         label = "cyber_dial_glow_alpha"
     )
-    val latestPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
-    val latestRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
-    DisposableEffect(Unit) {
-        onDispose { latestRelease() }
-    }
+    val dialGesture = rememberOneButtonDialModifier(actions)
 
     Box(
         modifier = modifier
@@ -1113,21 +1301,10 @@ internal fun CyberHaloCenterStarterDial(
                 elevation = if (isDark) 20.dp else 0.dp,
                 shape = CircleShape,
                 ambientColor = ringPrimary.copy(alpha = ringGlowAlpha),
-                spotColor = amberDeep.copy(alpha = ringGlowAlpha)
+                spotColor = ringPrimary.copy(alpha = ringGlowAlpha)
             )
             .clip(CircleShape)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    latestPressDown()
-                    try {
-                        waitForUpOrCancellation()
-                    } finally {
-                        latestRelease()
-                    }
-                }
-            },
+            .then(dialGesture),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1231,30 +1408,36 @@ internal fun CyberHaloCenterStarterDial(
             Icon(
                 painter = painterResource(id = actions.centerIconRes),
                 contentDescription = actions.centerLabel,
-                tint = if (actions.starterPressed) palette.neonGreen else cyanAccent,
+                tint = when (stage) {
+                    CenterDialStage.CRANKING -> palette.neonGreen
+                    CenterDialStage.KONTAK_OFF -> dangerAccent
+                    CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
+                    CenterDialStage.KONTAK_ON -> cyanAccent
+                },
                 modifier = Modifier.size(26.dp)
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
+                fontSize = 10.5.sp,
+                lineHeight = 11.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                letterSpacing = 0.5.sp,
+                letterSpacing = 0.4.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
             Text(
                 text = actions.centerSubtitle,
-                fontSize = 8.sp,
-                lineHeight = 9.5.sp,
+                fontSize = 7.5.sp,
+                lineHeight = 9.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = when {
-                    actions.starterPressed -> palette.neonGreen
-                    actions.ignitionOn -> if (isDark) Color(0xFFFDE68A) else Color(0xFFB45309)
-                    else -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+                color = when (stage) {
+                    CenterDialStage.CRANKING -> palette.neonGreen
+                    CenterDialStage.KONTAK_OFF -> if (isDark) Color(0xFFFF9A9A) else Color(0xFFB91C1C)
+                    CenterDialStage.READY_STARTER -> if (isDark) Color(0xFFFDE68A) else Color(0xFFB45309)
+                    CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
                 },
                 textAlign = TextAlign.Center,
                 maxLines = 1,

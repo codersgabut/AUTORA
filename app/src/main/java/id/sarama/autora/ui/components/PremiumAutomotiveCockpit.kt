@@ -92,9 +92,8 @@ fun PremiumAutomotiveCockpit(
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
-    val isCyberHalo = !uiState.isCarMode &&
-        tokens.motorTheme == id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN
-    val useFramelessShell = hasCustomBg || isCyberHalo
+    val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
+    val useFramelessShell = hasCustomBg || !uiState.isCarMode
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -131,7 +130,7 @@ fun PremiumAutomotiveCockpit(
                 uiState = uiState,
                 palette = palette,
                 showRadarRing = false,
-                isCyberHaloStyle = isCyberHalo,
+                motorTheme = activeMotorTheme,
                 onSelectVehicleMode = onSelectVehicleMode,
                 onCycleThemeStyle = onCycleThemeStyle,
                 onOpenVehiclePicker = onOpenVehiclePicker,
@@ -171,7 +170,11 @@ fun PremiumAutomotiveCockpit(
                             valetModeOn = uiState.settings.valetModeEnabled,
                             remoteRfOn = uiState.remoteFisikOn,
                             isStarterPressed = uiState.isStarterPressed,
-                            hazardOn = uiState.carHazardOn
+                            hazardOn = uiState.carHazardOn,
+                            batteryVolts = uiState.moduleBatteryVolts,
+                            tempC = uiState.moduleTempC,
+                            isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
+                            isBleActive = uiState.isBleActive
                         ),
                         palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
                             isDark = palette.isDark,

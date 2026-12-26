@@ -21,7 +21,11 @@ data class MotorCockpitState(
     val valetModeOn: Boolean = false,
     val remoteRfOn: Boolean = true,
     val isStarterPressed: Boolean = false,
-    val hazardOn: Boolean = false
+    val hazardOn: Boolean = false,
+    val batteryVolts: Float? = null,
+    val tempC: Float? = null,
+    val isOnline: Boolean = false,
+    val isBleActive: Boolean = false
 )
 
 @Immutable
