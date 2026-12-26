@@ -641,17 +641,17 @@ internal fun CyberHaloCenterStarterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyanAccent
                 },
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(25.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
+                fontSize = 10.sp,
+                lineHeight = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                letterSpacing = 0.4.sp,
+                letterSpacing = 0.3.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
@@ -684,23 +684,23 @@ internal fun CyberHaloRadialControlCluster(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(194.dp)
+            .height(180.dp)
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val cx = widthPx * 0.50f
-        val cy = with(density) { 104.dp.toPx() }
+        val cy = with(density) { 96.dp.toPx() }
 
-        val dialDiameter = 108.dp
+        val dialDiameter = 100.dp
         val dialR = with(density) { (dialDiameter / 2f).toPx() }
-        val arcInR = dialR + with(density) { 9.dp.toPx() }
-        val arcOutR = dialR + with(density) { 38.dp.toPx() }
+        val arcInR = dialR + with(density) { 8.dp.toPx() }
+        val arcOutR = dialR + with(density) { 34.dp.toPx() }
         val arcMidR = (arcInR + arcOutR) * 0.5f
-        val arcCornerR = with(density) { 11.dp.toPx() }
+        val arcCornerR = with(density) { 10.dp.toPx() }
 
-        val wingInR = dialR + with(density) { 9.dp.toPx() }
-        val wingOutR = minOf(widthPx * 0.49f, dialR + with(density) { 104.dp.toPx() })
-        val wingContentR = dialR + with(density) { 49.dp.toPx() }
-        val wingCornerR = with(density) { 14.dp.toPx() }
+        val wingInR = dialR + with(density) { 8.dp.toPx() }
+        val wingOutR = minOf(widthPx * 0.49f, dialR + with(density) { 98.dp.toPx() })
+        val wingContentR = dialR + with(density) { 45.dp.toPx() }
+        val wingCornerR = with(density) { 12.dp.toPx() }
 
         val leftArcStart = 206f
         val arcSweep = 58f
@@ -1156,7 +1156,7 @@ internal fun CyberHaloKeylessToggleCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(42.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (isActive && isDark) {
@@ -1174,7 +1174,7 @@ internal fun CyberHaloKeylessToggleCard(
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = cardShape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1182,14 +1182,14 @@ internal fun CyberHaloKeylessToggleCard(
             painter = painterResource(id = R.drawable.ic_act_autostart),
             contentDescription = "AUTO-START",
             tint = iconTint,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = "AUTO-START",
             fontFamily = ChakraPetchFamily,
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 10.5.sp,
             fontWeight = FontWeight.Bold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
             textAlign = TextAlign.Center,
@@ -1253,7 +1253,7 @@ internal fun CyberHaloHorizontalStatusTile(
     val isCrimsonActive = isActive && accent == palette.neonRed
     Column(
         modifier = modifier
-            .height(46.dp)
+            .height(42.dp)
             .then(
                 if (isCrimsonActive && isDark) {
                     Modifier.shadow(
@@ -1278,7 +1278,7 @@ internal fun CyberHaloHorizontalStatusTile(
             )
             .border(width = if (isActive) 1.35.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1286,7 +1286,7 @@ internal fun CyberHaloHorizontalStatusTile(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = iconTint,
-            modifier = Modifier.size(17.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
@@ -1354,7 +1354,7 @@ internal fun CyberHaloCompactHorizontalTile(
 
     Column(
         modifier = modifier
-            .height(44.dp)
+            .height(40.dp)
             .then(
                 if (isActive && isDark) {
                     Modifier.shadow(
@@ -1371,7 +1371,7 @@ internal fun CyberHaloCompactHorizontalTile(
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 3.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1379,7 +1379,7 @@ internal fun CyberHaloCompactHorizontalTile(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = iconTint,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(14.5.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

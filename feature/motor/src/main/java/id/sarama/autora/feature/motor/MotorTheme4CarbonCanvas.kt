@@ -99,37 +99,37 @@ internal fun CarbonConsoleMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. Smooth Metallic Header Tab + Woven Carbon-Fiber Console Deck
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(266.dp)
+                .height(248.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
-            val tabH = with(density) { 26.dp.toPx() }
+            val tabH = with(density) { 24.dp.toPx() }
             val cx = w * 0.50f
-            val dialSize = 104.dp
+            val dialSize = 96.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val dialCy = with(density) { 120.dp.toPx() }
-            val cutR = dialR + with(density) { 9.dp.toPx() }
+            val dialCy = with(density) { 112.dp.toPx() }
+            val cutR = dialR + with(density) { 8.dp.toPx() }
             val padX = with(density) { 10.dp.toPx() }
             val outerR = with(density) { 12.dp.toPx() }
             val tipR = with(density) { 8.dp.toPx() }
             val midOuterR = with(density) { 11.dp.toPx() }
             val midTipR = with(density) { 7.dp.toPx() }
 
-            val topBtnTop = with(density) { 34.dp.toPx() }
-            val topBtnBot = with(density) { 115.dp.toPx() }
+            val topBtnTop = with(density) { 30.dp.toPx() }
+            val topBtnBot = with(density) { 107.dp.toPx() }
             val topLeftRight = cx - with(density) { 4.dp.toPx() }
             val topRightLeft = cx + with(density) { 4.dp.toPx() }
 
-            val midBtnTop = with(density) { 126.dp.toPx() }
-            val midBtnBot = with(density) { 190.dp.toPx() }
-            val midLeftRight = cx - with(density) { 34.dp.toPx() }
-            val midRightLeft = cx + with(density) { 34.dp.toPx() }
+            val midBtnTop = with(density) { 118.dp.toPx() }
+            val midBtnBot = with(density) { 178.dp.toPx() }
+            val midLeftRight = cx - with(density) { 32.dp.toPx() }
+            val midRightLeft = cx + with(density) { 32.dp.toPx() }
 
             val amanPath = remember(w, cx, dialCy, cutR) {
                 buildRoundedConcaveRectPath(padX, topBtnTop, topLeftRight, topBtnBot, cx, dialCy, cutR, outerR, tipR, CutoutCorner.BOTTOM_END)
@@ -254,7 +254,7 @@ internal fun CarbonConsoleMotorCockpit(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .height(26.dp),
+                    .height(24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -309,12 +309,12 @@ internal fun CarbonConsoleMotorCockpit(
                 }
             )
 
-            // Bottom 3-Button Double-Bezel Row inside Carbon Deck (y = 203..257dp)
+            // Bottom 3-Button Row inside Carbon Deck (flat single-border buttons, no nested box)
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, bottom = 9.dp),
+                    .padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CarbonBottomDoubleBezelButton(
@@ -361,7 +361,7 @@ internal fun CarbonConsoleMotorCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
+                .height(26.dp)
                 .clip(stripShape)
                 .background(if (isDark) Color(0xFF101922) else Color(0xFFFFFFFF))
                 .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), stripShape)
@@ -437,25 +437,13 @@ private fun DrawScope.drawDoubleBezelCarbonButton(
                 radius = 95.dp.toPx()
             )
         )
-        drawPath(path, color = accent.copy(alpha = if (isDark) 0.32f else 0.18f), style = Stroke(5.dp.toPx(), join = StrokeJoin.Round))
+        drawPath(path, color = accent.copy(alpha = if (isDark) 0.32f else 0.18f), style = Stroke(4.dp.toPx(), join = StrokeJoin.Round))
     }
-    // Thick outer gunmetal bezel
+    // Single crisp metallic / neon border (no triple stacked frames)
     drawPath(
         path,
-        color = if (isDark) Color(0xFF3C4F62) else Color(0xFF94A3B8),
-        style = Stroke(width = 3.6.dp.toPx(), join = StrokeJoin.Round)
-    )
-    // Inner dark recessed channel
-    drawPath(
-        path,
-        color = if (isDark) Color(0xFF111B24) else Color(0xFFE2E8F0),
-        style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round)
-    )
-    // Crisp inner neon / brushed-silver border
-    drawPath(
-        path,
-        color = if (isActive) accent else if (isDark) Color(0xFF5D7388) else Color(0xFFCBD5E1),
-        style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
+        color = if (isActive) accent else if (isDark) Color(0xFF475E75) else Color(0xFFCBD5E1),
+        style = Stroke(width = if (isActive) 1.4.dp.toPx() else 1.1.dp.toPx(), join = StrokeJoin.Round)
     )
 }
 
@@ -511,69 +499,55 @@ private fun CarbonBottomDoubleBezelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val outer = RoundedCornerShape(13.dp)
-    val inner = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     val crimsonLit = isDangerStyle && isActive
-    Box(
+    Column(
         modifier = modifier
-            .height(54.dp)
+            .height(46.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (crimsonLit && isDark) {
-                    Modifier.shadow(12.dp, outer, ambientColor = accent.copy(alpha = 0.60f), spotColor = accent.copy(alpha = 0.60f))
+                    Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.56f), spotColor = accent.copy(alpha = 0.56f))
                 } else Modifier
             )
-            .clip(outer)
-            .background(if (isDark) Color(0xFF1A2530) else Color(0xFFCBD5E1))
+            .clip(shape)
+            .background(
+                Brush.radialGradient(
+                    if (isActive && isDark) listOf(accent.copy(alpha = if (isDangerStyle) 0.40f else 0.28f), Color(0xFF0E1720))
+                    else if (isActive) listOf(accent.copy(alpha = 0.20f), Color(0xFFF8FAFC))
+                    else if (isDangerStyle && isDark) listOf(Color(0xFF33151B), Color(0xFF0F1720))
+                    else if (isDark) listOf(Color(0xFF1D2B38), Color(0xFF0F1720))
+                    else listOf(Color(0xFFFFFFFF), Color(0xFFE7EEF4))
+                )
+            )
             .border(
-                width = 1.4.dp,
-                color = if (isActive) accent.copy(alpha = 0.92f) else if (isDark) Color(0xFF475C70) else Color(0xFF94A3B8),
-                shape = outer
+                width = if (isActive) 1.3.dp else 1.dp,
+                color = if (crimsonLit) Color(0xFFFF8A80) else if (isActive) accent.copy(alpha = 0.90f) else if (isDark) Color(0xFF3B4F63) else Color(0xFFCBD5E1),
+                shape = shape
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(2.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(inner)
-                .background(
-                    Brush.radialGradient(
-                        if (isActive && isDark) listOf(accent.copy(alpha = if (isDangerStyle) 0.40f else 0.28f), Color(0xFF0E1720))
-                        else if (isActive) listOf(accent.copy(alpha = 0.20f), Color(0xFFF8FAFC))
-                        else if (isDangerStyle && isDark) listOf(Color(0xFF33151B), Color(0xFF0F1720))
-                        else if (isDark) listOf(Color(0xFF1D2B38), Color(0xFF0F1720))
-                        else listOf(Color(0xFFFFFFFF), Color(0xFFE7EEF4))
-                    )
-                )
-                .border(
-                    width = 0.9.dp,
-                    color = if (crimsonLit) Color(0xFFFF8A80).copy(alpha = 0.60f) else if (isActive) accent.copy(alpha = 0.45f) else if (isDark) Color(0xFF28394A) else Color(0xFFD5E1EC),
-                    shape = inner
-                )
-                .padding(horizontal = 4.dp, vertical = 5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = title,
-                tint = if (isActive) accent else if (isDangerStyle && isDark) Color(0xFFFF8A80) else if (isDark) Color(0xFFD6E2ED) else Color(0xFF334E68),
-                modifier = Modifier.size(19.dp)
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = title,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 8.2.sp,
-                lineHeight = 9.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = title,
+            tint = if (isActive) accent else if (isDangerStyle && isDark) Color(0xFFFF8A80) else if (isDark) Color(0xFFD6E2ED) else Color(0xFF334E68),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = title,
+            fontFamily = ChakraPetchFamily,
+            fontSize = 8.2.sp,
+            lineHeight = 9.2.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -641,14 +615,14 @@ private fun CarbonMetallicCenterDial(
                 painter = painterResource(id = actions.centerIconRes),
                 contentDescription = actions.centerLabel,
                 tint = ringColor,
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(23.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 10.sp,
-                lineHeight = 11.sp,
+                fontSize = 9.5.sp,
+                lineHeight = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                 textAlign = TextAlign.Center,

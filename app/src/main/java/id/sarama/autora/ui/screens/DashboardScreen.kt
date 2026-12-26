@@ -794,10 +794,10 @@ private fun AutoFitCockpitLayout(
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
         val minDockPx = when {
-            viewportHeight < 660.dp -> 88.dp
-            viewportHeight < 740.dp -> 102.dp
-            viewportHeight < 810.dp -> 118.dp
-            else -> 132.dp
+            viewportHeight < 660.dp -> 78.dp
+            viewportHeight < 740.dp -> 88.dp
+            viewportHeight < 810.dp -> 96.dp
+            else -> 106.dp
         }.roundToPx()
 
         val topPlaceable = measurables[0].measure(

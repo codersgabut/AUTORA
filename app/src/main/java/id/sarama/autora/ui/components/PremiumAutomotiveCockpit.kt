@@ -74,21 +74,36 @@ fun PremiumAutomotiveCockpit(
     }
     val tokens = LocalCockpitDesignTokens.current
     val palette = rememberGlowingCockpitPalette()
-    val heroStageHeight = if (viewportHeight.isSpecified) {
-        when {
-            viewportHeight < 600.dp -> 86.dp
-            viewportHeight < 650.dp -> 94.dp
-            viewportHeight < 710.dp -> 104.dp
-            viewportHeight < 770.dp -> 116.dp
-            viewportHeight < 830.dp -> 128.dp
-            else -> 142.dp
+    val heroStageHeight = if (!uiState.isCarMode) {
+        if (viewportHeight.isSpecified) {
+            when {
+                viewportHeight < 600.dp -> 138.dp
+                viewportHeight < 650.dp -> 154.dp
+                viewportHeight < 710.dp -> 172.dp
+                viewportHeight < 770.dp -> 192.dp
+                viewportHeight < 830.dp -> 208.dp
+                else -> 222.dp
+            }
+        } else {
+            196.dp
         }
     } else {
-        132.dp
+        if (viewportHeight.isSpecified) {
+            when {
+                viewportHeight < 600.dp -> 86.dp
+                viewportHeight < 650.dp -> 94.dp
+                viewportHeight < 710.dp -> 104.dp
+                viewportHeight < 770.dp -> 116.dp
+                viewportHeight < 830.dp -> 128.dp
+                else -> 142.dp
+            }
+        } else {
+            132.dp
+        }
     }
     val isCompactShell = viewportHeight.isSpecified && viewportHeight < 780.dp
     val shellVerticalPad = if (isCompactShell) 4.dp else 7.dp
-    val shellGap = if (isCompactShell) 4.dp else 6.dp
+    val shellGap = if (!uiState.isCarMode) 3.dp else if (isCompactShell) 4.dp else 6.dp
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()

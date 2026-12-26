@@ -111,7 +111,7 @@ internal fun TacticalCrownMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. Centered Bold Status & Real Telemetry Line
         Column(
@@ -155,38 +155,38 @@ internal fun TacticalCrownMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(224.dp)
+                .height(206.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
-            val cy = with(density) { 124.dp.toPx() }
+            val cy = with(density) { 114.dp.toPx() }
 
-            val dialSize = 98.dp
+            val dialSize = 90.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val bracketR = dialR + with(density) { 8.dp.toPx() }
-            val cutR = dialR + with(density) { 14.dp.toPx() }
-            val topInR = dialR + with(density) { 13.dp.toPx() }
-            val topOutR = dialR + with(density) { 60.dp.toPx() }
+            val bracketR = dialR + with(density) { 7.dp.toPx() }
+            val cutR = dialR + with(density) { 13.dp.toPx() }
+            val topInR = dialR + with(density) { 12.dp.toPx() }
+            val topOutR = dialR + with(density) { 54.dp.toPx() }
             val topMidR = (topInR + topOutR) * 0.52f
-            val topCornerR = with(density) { 11.dp.toPx() }
+            val topCornerR = with(density) { 10.dp.toPx() }
 
             val padX = with(density) { 16.dp.toPx() }
-            val lowTop = cy + with(density) { 26.dp.toPx() }
+            val lowTop = cy + with(density) { 23.dp.toPx() }
             val lowBot = h - with(density) { 4.dp.toPx() }
-            val lowLeftRight = cx - with(density) { 42.dp.toPx() }
-            val lowRightLeft = cx + with(density) { 42.dp.toPx() }
-            val lowOuterR = with(density) { 13.dp.toPx() }
-            val lowTipR = with(density) { 9.dp.toPx() }
+            val lowLeftRight = cx - with(density) { 38.dp.toPx() }
+            val lowRightLeft = cx + with(density) { 38.dp.toPx() }
+            val lowOuterR = with(density) { 12.dp.toPx() }
+            val lowTipR = with(density) { 8.dp.toPx() }
 
-            val peakOffset = minOf(w * 0.29f, with(density) { 104.dp.toPx() })
-            val peakY = cy - with(density) { 48.dp.toPx() }
-            val wingBotY = cy + with(density) { 20.dp.toPx() }
+            val peakOffset = minOf(w * 0.29f, with(density) { 100.dp.toPx() })
+            val peakY = cy - with(density) { 44.dp.toPx() }
+            val wingBotY = cy + with(density) { 18.dp.toPx() }
             val shieldTipR = with(density) { 8.dp.toPx() }
-            val shieldOuterR = with(density) { 12.dp.toPx() }
-            val shieldPeakR = with(density) { 14.dp.toPx() }
+            val shieldOuterR = with(density) { 11.dp.toPx() }
+            val shieldPeakR = with(density) { 13.dp.toPx() }
             val shieldArcInsetX = with(density) { 4.dp.toPx() }
-            val shieldArcOffsetY = with(density) { 24.dp.toPx() }
+            val shieldArcOffsetY = with(density) { 22.dp.toPx() }
 
             val amanPath = remember(cx, cy, topInR, topOutR, topCornerR) {
                 buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 218f, 48f, topCornerR)
@@ -452,7 +452,7 @@ internal fun TacticalCrownMotorCockpit(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp)
+                    .height(42.dp)
                     .alpha(if (autoStartEditable) 1f else 0.45f)
                     .clip(shape)
                     .background(
@@ -463,7 +463,7 @@ internal fun TacticalCrownMotorCockpit(
                     )
                     .border(1.dp, if (autoStartLit) green.copy(alpha = 0.90f) else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
                     .clickable(enabled = autoStartEditable) { actions.onToggleAutoStart() }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -471,7 +471,7 @@ internal fun TacticalCrownMotorCockpit(
                     painter = painterResource(id = R.drawable.ic_act_autostart),
                     contentDescription = "Auto-Start",
                     tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -489,7 +489,7 @@ internal fun TacticalCrownMotorCockpit(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp)
+                    .height(42.dp)
                     .clip(shape)
                     .background(
                         if (actions.valetOn && isDark) palette.neonGold.copy(alpha = 0.20f)
@@ -499,7 +499,7 @@ internal fun TacticalCrownMotorCockpit(
                     )
                     .border(1.dp, if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
                     .clickable(onClick = actions.onToggleValetMode)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -507,7 +507,7 @@ internal fun TacticalCrownMotorCockpit(
                     painter = painterResource(id = R.drawable.ic_util_workshop),
                     contentDescription = "Mode Bengkel",
                     tint = if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -753,7 +753,7 @@ private fun CrownLargeRectCard(
     val redAura = isRedShield && isDark
     Column(
         modifier = modifier
-            .height(56.dp)
+            .height(48.dp)
             .then(
                 if (isRedShield && isActive && isDark) {
                     Modifier.shadow(12.dp, shape, ambientColor = accent.copy(alpha = 0.55f), spotColor = accent.copy(alpha = 0.55f))
@@ -777,7 +777,7 @@ private fun CrownLargeRectCard(
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -785,7 +785,7 @@ private fun CrownLargeRectCard(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive || isRedShield) accent else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
-            modifier = Modifier.size(21.dp)
+            modifier = Modifier.size(19.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

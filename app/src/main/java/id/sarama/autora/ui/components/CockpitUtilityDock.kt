@@ -218,22 +218,70 @@ fun ThemedCockpitUtilityDock(
                     }
                 }
             } else {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .then(
+                            if (hasCustomBg) {
+                                val glassShape = RoundedCornerShape(18.dp)
+                                Modifier
+                                    .clip(glassShape)
+                                    .background(if (palette.isDark) Color(0x7A0B121C) else Color(0x9EFFFFFF))
+                                    .border(1.dp, palette.neonCyan.copy(alpha = 0.45f), glassShape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clickable(onClick = onOpenParkingSheet)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CockpitCompactUtilityCard(
-                        title = "Lokasi Parkir",
-                        subtitle = "Simpan Lokasi",
-                        iconRes = id.sarama.autora.core.designsystem.R.drawable.ic_btn_parking_pin,
-                        accent = palette.neonCyan,
-                        isActive = false,
-                        palette = palette,
-                        isGlassMode = hasCustomBg,
-                        onClick = onOpenParkingSheet,
-                        modifier = Modifier.fillMaxWidth()
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.16f else 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(
+                                id = id.sarama.autora.core.designsystem.R.drawable.ic_btn_parking_pin
+                            ),
+                            contentDescription = "Lokasi Parkir",
+                            tint = palette.neonCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "Lokasi Parkir",
+                            fontFamily = ChakraPetchFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Ketuk untuk simpan lokasi parkir",
+                            fontSize = 10.sp,
+                            color = palette.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "Simpan",
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.neonCyan,
+                        maxLines = 1
                     )
                 }
             }

@@ -63,7 +63,7 @@ private fun CyberHaloMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 

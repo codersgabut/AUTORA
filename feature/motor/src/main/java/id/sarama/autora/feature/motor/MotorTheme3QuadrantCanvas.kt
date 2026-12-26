@@ -91,14 +91,14 @@ internal fun QuadrantGaugeMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. Slim 3-Column Dark-Glass Telemetry Bar with micro-icons
         val barShape = RoundedCornerShape(12.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp)
+                .height(34.dp)
                 .clip(barShape)
                 .background(
                     if (palette.isGlassMode && isDark) Color(0x7A0C1E2E)
@@ -118,7 +118,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 valueColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
                 modifier = Modifier.weight(1f)
             )
-            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
+            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
             TelemetryMiniCell(
                 iconRes = R.drawable.ic_quick_warmup,
                 iconTint = cyan,
@@ -127,7 +127,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 valueColor = cyan,
                 modifier = Modifier.weight(1f)
             )
-            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
+            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
             TelemetryMiniCell(
                 iconRes = R.drawable.ic_motor_antitheft,
                 iconTint = if (actions.lockAman || actions.ignitionOn) green else cyan,
@@ -142,18 +142,18 @@ internal fun QuadrantGaugeMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(204.dp)
+                .height(184.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
             val cy = h * 0.50f
             val gap = with(density) { 6.dp.toPx() }
-            val dialSize = 124.dp
+            val dialSize = 112.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val cutR = with(density) { 67.dp.toPx() }
-            val outerR = with(density) { 14.dp.toPx() }
-            val tipR = with(density) { 9.dp.toPx() }
+            val cutR = with(density) { 60.dp.toPx() }
+            val outerR = with(density) { 13.dp.toPx() }
+            val tipR = with(density) { 8.dp.toPx() }
 
             val midXLeft = cx - gap / 2f
             val midXRight = cx + gap / 2f
@@ -189,7 +189,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .size(qW, qH)
-                    .padding(end = 30.dp, bottom = 16.dp)
+                    .padding(end = 26.dp, bottom = 14.dp)
             )
             QuadrantContentOverlay(
                 title = "MODE NORMAL",
@@ -204,7 +204,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(qW, qH)
-                    .padding(start = 30.dp, bottom = 16.dp)
+                    .padding(start = 26.dp, bottom = 14.dp)
             )
             QuadrantContentOverlay(
                 title = "CARI MOTOR",
@@ -219,7 +219,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .size(qW, qH)
-                    .padding(end = 30.dp, top = 16.dp)
+                    .padding(end = 26.dp, top = 14.dp)
             )
             QuadrantContentOverlay(
                 title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
@@ -234,7 +234,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(qW, qH)
-                    .padding(start = 30.dp, top = 16.dp)
+                    .padding(start = 26.dp, top = 14.dp)
             )
 
             // Center 40-Tick Tachometer Gauge Dial (1-Button Multi-Status)
@@ -422,7 +422,7 @@ private fun QuadrantContentOverlay(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.85f) else Color(0xFF334E68),
-            modifier = Modifier.size(21.dp)
+            modifier = Modifier.size(19.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
@@ -527,14 +527,14 @@ private fun QuadrantGaugeCenterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyan
                 },
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(23.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 11.5.sp,
+                fontSize = 10.sp,
+                lineHeight = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
@@ -560,7 +560,7 @@ private fun QuadrantUtilityCard(
     val isRedActive = isActive && title == "SENSOR GETAR"
     Column(
         modifier = modifier
-            .height(46.dp)
+            .height(42.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (isRedActive && isDark) {
@@ -582,7 +582,7 @@ private fun QuadrantUtilityCard(
             )
             .border(1.dp, if (isActive) accent.copy(alpha = 0.88f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -590,7 +590,7 @@ private fun QuadrantUtilityCard(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(17.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

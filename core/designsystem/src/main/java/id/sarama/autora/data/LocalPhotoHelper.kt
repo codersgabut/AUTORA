@@ -228,10 +228,11 @@ fun rememberMotorPhotoBitmap(
 fun rememberBundledDrawableBitmap(
     resId: Int,
     maxDimension: Int = 1280,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    preserveAlpha: Boolean = false
 ): State<ImageBitmap?> {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val cacheKey = remember(resId, maxDimension) { "res:$resId@$maxDimension" }
+    val cacheKey = remember(resId, maxDimension, preserveAlpha) { "res:$resId@$maxDimension:$preserveAlpha" }
     val cached = remember(cacheKey, enabled) {
         if (!enabled) null else BitmapMemoryCache.get(cacheKey)
     }
@@ -250,7 +251,7 @@ fun rememberBundledDrawableBitmap(
                 val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeResource(context.resources, resId, boundsOpts)
                 val opts = BitmapFactory.Options().apply {
-                    inPreferredConfig = Bitmap.Config.RGB_565
+                    inPreferredConfig = if (preserveAlpha) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
                     inSampleSize = calculateInSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, maxDimension)
                 }
                 BitmapFactory.decodeResource(context.resources, resId, opts)?.asImageBitmap()?.also { decoded ->

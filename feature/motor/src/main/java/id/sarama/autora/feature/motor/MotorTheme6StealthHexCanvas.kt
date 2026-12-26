@@ -80,14 +80,14 @@ internal fun StealthHexMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. Slim Real Telemetry Header Strip
         val hexStripShape = rememberChamferedShape(cutDp = 8.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
+                .height(26.dp)
                 .clip(hexStripShape)
                 .background(if (isDark) Color(0xFF0D131A) else Color(0xFFFFFFFF))
                 .border(1.dp, if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1), hexStripShape)
@@ -143,7 +143,7 @@ internal fun StealthHexMotorCockpit(
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 StealthHexActionTile(
                     title = "CARI MOTOR",
@@ -151,7 +151,7 @@ internal fun StealthHexMotorCockpit(
                     accent = cyan,
                     isActive = false,
                     isDark = isDark,
-                    height = 56.dp,
+                    height = 50.dp,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.callbacks.onFindMotor()
@@ -163,7 +163,7 @@ internal fun StealthHexMotorCockpit(
                     accent = voltGold,
                     isActive = actions.remoteRfOn,
                     isDark = isDark,
-                    height = 56.dp,
+                    height = 50.dp,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onToggleRemoteRf()
@@ -175,12 +175,12 @@ internal fun StealthHexMotorCockpit(
             StealthHexReactorDial(
                 actions = actions,
                 palette = palette,
-                dialSize = 112.dp
+                dialSize = 102.dp
             )
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 StealthHexActionTile(
                     title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
@@ -188,7 +188,7 @@ internal fun StealthHexMotorCockpit(
                     accent = amber,
                     isActive = actions.warmUpRunning,
                     isDark = isDark,
-                    height = 56.dp,
+                    height = 50.dp,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onOpenWarmUpSheet()
@@ -200,7 +200,7 @@ internal fun StealthHexMotorCockpit(
                     accent = cyan,
                     isActive = actions.silentOn,
                     isDark = isDark,
-                    height = 56.dp,
+                    height = 50.dp,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onToggleSilence()
@@ -220,7 +220,7 @@ internal fun StealthHexMotorCockpit(
                 accent = cyan,
                 isActive = autoStartLit,
                 isDark = isDark,
-                height = 50.dp,
+                height = 44.dp,
                 enabled = autoStartEditable,
                 onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
                 modifier = Modifier.weight(1f)
@@ -231,7 +231,7 @@ internal fun StealthHexMotorCockpit(
                 accent = red,
                 isActive = actions.vibOn,
                 isDark = isDark,
-                height = 50.dp,
+                height = 44.dp,
                 isCrimson = true,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -250,7 +250,7 @@ internal fun StealthHexMotorCockpit(
                 accent = emerald,
                 isActive = false,
                 isDark = isDark,
-                height = 48.dp,
+                height = 42.dp,
                 enabled = powerSaveAllowed,
                 onClick = { if (powerSaveAllowed) actions.onRequestPowerSave() },
                 modifier = Modifier.weight(1f)
@@ -261,7 +261,7 @@ internal fun StealthHexMotorCockpit(
                 accent = voltGold,
                 isActive = actions.valetOn,
                 isDark = isDark,
-                height = 48.dp,
+                height = 42.dp,
                 onClick = actions.onToggleValetMode,
                 modifier = Modifier.weight(1f)
             )
@@ -304,7 +304,7 @@ private fun StealthHexHeaderButton(
     val shape = rememberChamferedShape(cutDp = 11.dp)
     Box(
         modifier = modifier
-            .height(54.dp)
+            .height(48.dp)
             .then(
                 if (isActive && isDark) {
                     Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.40f), spotColor = accent.copy(alpha = 0.40f))
@@ -325,7 +325,7 @@ private fun StealthHexHeaderButton(
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         // Subtle corner LED tick indicator
         Box(
@@ -345,7 +345,7 @@ private fun StealthHexHeaderButton(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
                 tint = if (isActive) accent else if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155),
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(

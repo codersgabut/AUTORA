@@ -81,21 +81,21 @@ internal fun TurbineWingMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Unified 3-Pod Wing Console + Carbon Bridge + Lower Shield Panel
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(318.dp)
+                .height(292.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val cx = w * 0.50f
-            val dialSize = 112.dp
+            val dialSize = 104.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val dialCy = with(density) { 66.dp.toPx() }
-            val shieldTop = with(density) { 128.dp.toPx() }
-            val shieldBot = with(density) { 282.dp.toPx() }
+            val dialCy = with(density) { 60.dp.toPx() }
+            val shieldTop = with(density) { 118.dp.toPx() }
+            val shieldBot = with(density) { 258.dp.toPx() }
 
             // Background Sculpted Metallic Canvas: 4 layered metallic structures
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -105,8 +105,8 @@ internal fun TurbineWingMotorCockpit(
                 val bezelStroke = if (isDark) Color(0xFF5D748B) else Color(0xFF94A3B8)
 
                 // LAYER 1: Diagonal Carbon-Fiber Connecting Bridge underneath the wing console
-                val bridgeTop = dialCy + 34.dp.toPx()
-                val bridgeBot = shieldTop + 14.dp.toPx()
+                val bridgeTop = dialCy + 30.dp.toPx()
+                val bridgeBot = shieldTop + 12.dp.toPx()
                 val bridgePath = Path().apply {
                     moveTo(w * 0.14f, bridgeTop)
                     lineTo(w * 0.86f, bridgeTop)
@@ -122,10 +122,10 @@ internal fun TurbineWingMotorCockpit(
                 )
 
                 // LAYER 2: Unified Sculpted 3D Gunmetal 3-Pod Outer Chassis
-                val bossR = dialR + 12.dp.toPx()
-                val shoulderTop = 26.dp.toPx()
-                val shoulderBot = 104.dp.toPx()
-                val outerR = 16.dp.toPx()
+                val bossR = dialR + 11.dp.toPx()
+                val shoulderTop = 24.dp.toPx()
+                val shoulderBot = 96.dp.toPx()
+                val outerR = 15.dp.toPx()
                 val chassisPath = Path().apply {
                     moveTo(outerR, shoulderTop)
                     cubicTo(w * 0.24f, shoulderTop - 4.dp.toPx(), cx - bossR * 1.05f, shoulderTop - 5.dp.toPx(), cx - bossR * 0.72f, dialCy - bossR * 0.78f)
@@ -154,24 +154,24 @@ internal fun TurbineWingMotorCockpit(
                 drawPath(
                     chassisPath,
                     color = Color.Black.copy(alpha = if (isDark) 0.45f else 0.10f),
-                    style = Stroke(width = 4.dp.toPx(), join = StrokeJoin.Round)
+                    style = Stroke(width = 3.2.dp.toPx(), join = StrokeJoin.Round)
                 )
                 drawPath(
                     chassisPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(bezelStroke, bezelStroke.copy(alpha = 0.42f), if (isDark) Color(0xFF1F2D3C) else Color(0xFF94A3B8))
                     ),
-                    style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                    style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
                 )
 
                 // LAYER 3: Recessed Tapered Trapezoidal Wing Buttons INSIDE the Chassis
                 val insetX = 7.dp.toPx()
-                val wingHoleR = dialR + 9.dp.toPx()
+                val wingHoleR = dialR + 8.dp.toPx()
                 val innerRect = Rect(cx - wingHoleR, dialCy - wingHoleR, cx + wingHoleR, dialCy + wingHoleR)
-                val outTop = 33.dp.toPx()
-                val outBot = 97.dp.toPx()
-                val inTop = 24.dp.toPx()
-                val inBot = 106.dp.toPx()
+                val outTop = 30.dp.toPx()
+                val outBot = 90.dp.toPx()
+                val inTop = 22.dp.toPx()
+                val inBot = 98.dp.toPx()
 
                 val dyTop = (dialCy - inTop).coerceIn(0f, wingHoleR - 1f)
                 val dyBot = (inBot - dialCy).coerceIn(0f, wingHoleR - 1f)
@@ -313,7 +313,7 @@ internal fun TurbineWingMotorCockpit(
                 // LAYER 4: Sculpted Lower Gunmetal Shield Panel with wide center-bottom cradle notch
                 val sr = 20.dp.toPx()
                 val notchHalfW = 88.dp.toPx()
-                val notchDrop = 16.dp.toPx()
+                val notchDrop = 14.dp.toPx()
                 val shieldPath = Path().apply {
                     moveTo(sr, shieldTop)
                     lineTo(w - sr, shieldTop)
@@ -340,12 +340,7 @@ internal fun TurbineWingMotorCockpit(
                         else listOf(Color(0xFFF8FAFC), Color(0xFFE8EEF4), Color(0xFFDCE4ED))
                     )
                 )
-                // Double-bezel outer gunmetal rim
-                drawPath(
-                    shieldPath,
-                    color = if (isDark) Color(0xFF121C26) else Color(0xFFCBD5E1),
-                    style = Stroke(width = 4.dp.toPx(), join = StrokeJoin.Round)
-                )
+                // Single crisp metallic rim
                 drawPath(
                     shieldPath,
                     brush = Brush.verticalGradient(
@@ -354,23 +349,23 @@ internal fun TurbineWingMotorCockpit(
                             if (isDark) Color(0xFF233446) else Color(0xFFCBD5E1)
                         )
                     ),
-                    style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                    style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round)
                 )
                 // Top specular gradient trim line
                 drawLine(
                     brush = Brush.horizontalGradient(listOf(Color.Transparent, cyan.copy(alpha = 0.55f), amber.copy(alpha = 0.55f), Color.Transparent)),
                     start = Offset(w * 0.14f, shieldTop + 1.5.dp.toPx()),
                     end = Offset(w * 0.86f, shieldTop + 1.5.dp.toPx()),
-                    strokeWidth = 1.6.dp.toPx()
+                    strokeWidth = 1.5.dp.toPx()
                 )
             }
 
             // Left Wing Tap Area: MODE AMAN
             Column(
                 modifier = Modifier
-                    .offset { IntOffset(with(density) { 8.dp.toPx() }.roundToInt(), with(density) { 33.dp.toPx() }.roundToInt()) }
+                    .offset { IntOffset(with(density) { 8.dp.toPx() }.roundToInt(), with(density) { 30.dp.toPx() }.roundToInt()) }
                     .width(with(density) { (cx - dialR - 18.dp.toPx()).coerceAtLeast(48f).toDp() })
-                    .height(64.dp)
+                    .height(60.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -383,13 +378,13 @@ internal fun TurbineWingMotorCockpit(
                     painter = painterResource(id = R.drawable.ic_motor_antitheft),
                     contentDescription = "Mode Aman",
                     tint = if (actions.lockAman) cyan else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "MODE AMAN",
                     fontFamily = ChakraPetchFamily,
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
                     textAlign = TextAlign.Center,
@@ -400,9 +395,9 @@ internal fun TurbineWingMotorCockpit(
             // Right Wing Tap Area: MODE NORMAL
             Column(
                 modifier = Modifier
-                    .offset { IntOffset((cx + dialR + with(density) { 10.dp.toPx() }).roundToInt(), with(density) { 33.dp.toPx() }.roundToInt()) }
+                    .offset { IntOffset((cx + dialR + with(density) { 10.dp.toPx() }).roundToInt(), with(density) { 30.dp.toPx() }.roundToInt()) }
                     .width(with(density) { (cx - dialR - 18.dp.toPx()).coerceAtLeast(48f).toDp() })
-                    .height(64.dp)
+                    .height(60.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -415,13 +410,13 @@ internal fun TurbineWingMotorCockpit(
                     painter = painterResource(id = R.drawable.ic_motor_ignition),
                     contentDescription = "Mode Normal",
                     tint = if (!actions.lockAman) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "MODE NORMAL",
                     fontFamily = ChakraPetchFamily,
-                    fontSize = 9.5.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
                     textAlign = TextAlign.Center,
@@ -439,16 +434,16 @@ internal fun TurbineWingMotorCockpit(
                 }
             )
 
-            // 2x2 Inset Double-Bordered Cards inside Lower Shield Panel
+            // 2x2 Flat Action Cards inside Lower Shield Panel (no card-inside-card)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 142.dp, start = 14.dp, end = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(top = 130.dp, start = 12.dp, end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Top-Left: AUTO-START (uniform button, no toggle switch)
                     TurbineInsetCard(
@@ -474,7 +469,7 @@ internal fun TurbineWingMotorCockpit(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Bottom-Left: PANASKAN
                     TurbineInsetCard(
@@ -499,85 +494,67 @@ internal fun TurbineWingMotorCockpit(
                 }
             }
 
-            // Wide Protruding Luminous Crimson-Red Center-Bottom Button: SENSOR GETAR
+            // Wide Protruding Luminous Crimson-Red Center-Bottom Button: SENSOR GETAR (single flat button, no nested box)
             val vibActive = actions.vibOn
-            val vibOuter = RoundedCornerShape(16.dp)
-            val vibInner = RoundedCornerShape(13.dp)
-            Box(
+            val vibShape = RoundedCornerShape(14.dp)
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 2.dp)
-                    .width(164.dp)
-                    .height(46.dp)
+                    .width(156.dp)
+                    .height(42.dp)
                     .then(
                         if (isDark) {
                             Modifier.shadow(
-                                elevation = if (vibActive) 16.dp else 8.dp,
-                                shape = vibOuter,
-                                ambientColor = red.copy(alpha = if (vibActive) 0.78f else 0.42f),
-                                spotColor = red.copy(alpha = if (vibActive) 0.78f else 0.42f)
+                                elevation = if (vibActive) 14.dp else 6.dp,
+                                shape = vibShape,
+                                ambientColor = red.copy(alpha = if (vibActive) 0.72f else 0.38f),
+                                spotColor = red.copy(alpha = if (vibActive) 0.72f else 0.38f)
                             )
                         } else Modifier
                     )
-                    .clip(vibOuter)
-                    .background(if (isDark) Color(0xFF1F090C) else Color(0xFFFCA5A5))
+                    .clip(vibShape)
+                    .background(
+                        Brush.verticalGradient(
+                            if (vibActive) {
+                                listOf(Color(0xFFE74C3C), Color(0xFFB91C1C), Color(0xFF991B1B))
+                            } else if (isDark) {
+                                listOf(Color(0xFF4E121A), Color(0xFF2A0A0F))
+                            } else {
+                                listOf(Color(0xFFFEE2E2), Color(0xFFFECACA))
+                            }
+                        )
+                    )
                     .border(
-                        width = if (vibActive) 1.6.dp else 1.2.dp,
+                        width = 1.4.dp,
                         color = if (vibActive) Color(0xFFFF8A80) else red.copy(alpha = 0.72f),
-                        shape = vibOuter
+                        shape = vibShape
                     )
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onToggleVibrationSensor()
                     }
-                    .padding(2.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(vibInner)
-                        .background(
-                            Brush.verticalGradient(
-                                if (vibActive) {
-                                    listOf(Color(0xFFE74C3C), Color(0xFFB91C1C), Color(0xFF991B1B))
-                                } else if (isDark) {
-                                    listOf(Color(0xFF4E121A), Color(0xFF2A0A0F))
-                                } else {
-                                    listOf(Color(0xFFFEE2E2), Color(0xFFFECACA))
-                                }
-                            )
-                        )
-                        .border(
-                            width = 0.9.dp,
-                            color = if (vibActive) Color(0xFFFFB4AB).copy(alpha = 0.55f) else red.copy(alpha = 0.38f),
-                            shape = vibInner
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_act_shock),
-                            contentDescription = "Sensor Getar",
-                            tint = if (vibActive) Color.White else if (isDark) Color(0xFFFF8A80) else red,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "SENSOR GETAR",
-                            fontFamily = ChakraPetchFamily,
-                            fontSize = 9.5.sp,
-                            lineHeight = 10.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (vibActive) Color.White else if (isDark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
-                }
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_act_shock),
+                    contentDescription = "Sensor Getar",
+                    tint = if (vibActive) Color.White else if (isDark) Color(0xFFFF8A80) else red,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "SENSOR GETAR",
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (vibActive) Color.White else if (isDark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
             }
         }
 
@@ -730,53 +707,47 @@ private fun TurbineInsetCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
-    val outer = RoundedCornerShape(14.dp)
-    val inner = RoundedCornerShape(11.dp)
-    Box(
+    val shape = RoundedCornerShape(12.dp)
+    Column(
         modifier = modifier
-            .height(56.dp)
+            .height(48.dp)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(outer)
-            .background(if (isDark) Color(0xFF080F17) else Color(0xFFD5DFE9))
-            .border(1.dp, if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF283A4E) else Color(0xFF94A3B8), outer)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(2.5.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(inner)
-                .background(
-                    Brush.verticalGradient(
-                        if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1622))
-                        else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFF8FAFC))
-                        else if (isDark) listOf(Color(0xFF132230), Color(0xFF0A141E))
-                        else listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
-                    )
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1622))
+                    else if (isActive) listOf(accent.copy(alpha = 0.16f), Color(0xFFF8FAFC))
+                    else if (isDark) listOf(Color(0xFF132230), Color(0xFF0A141E))
+                    else listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
                 )
-                .border(0.8.dp, if (isActive) accent.copy(alpha = 0.45f) else if (isDark) Color(0xFF1E3245) else Color(0xFFCBD5E1), inner)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = title,
-                tint = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
-                modifier = Modifier.size(19.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = title,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 9.5.sp,
-                lineHeight = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            .border(
+                width = if (isActive) 1.2.dp else 1.dp,
+                color = if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF283A4E) else Color(0xFFCBD5E1),
+                shape = shape
             )
-        }
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = title,
+            tint = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = title,
+            fontFamily = ChakraPetchFamily,
+            fontSize = 9.sp,
+            lineHeight = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

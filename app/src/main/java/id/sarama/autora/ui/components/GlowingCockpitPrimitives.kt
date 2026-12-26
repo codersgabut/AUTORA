@@ -176,7 +176,8 @@ internal fun CockpitHeroStageCard(
     val bundledHero by rememberBundledDrawableBitmap(
         resId = tokens.heroDrawableRes,
         maxDimension = 960,
-        enabled = !customPhotoExists
+        enabled = !customPhotoExists,
+        preserveAlpha = isMotorCanvasStyle
     )
     val heroBitmap = customPhoto ?: bundledHero
 
@@ -206,40 +207,21 @@ internal fun CockpitHeroStageCard(
         )
     }
 
+    val actionBtnSize = if (isMotorCanvasStyle) 35.dp else 38.dp
+    val actionIconSize = if (isMotorCanvasStyle) 17.dp else 18.dp
+    val useBundledMotorHero = isMotorCanvasStyle && !customPhotoExists
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 6.dp else 5.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 2.dp else 5.dp)
     ) {
         // 1. Top Brand + Mode Stang + Tombol Melayang + Motor/Mobil + Theme Icon Row
-        val headerCapsuleShape = RoundedCornerShape(16.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
                     if (isMotorCanvasStyle) {
-                        Modifier
-                            .clip(headerCapsuleShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    if (palette.isDark) {
-                                        listOf(Color(0xFF0E1D2D), Color(0xFF091522))
-                                    } else {
-                                        listOf(Color(0xFFFFFFFF), Color(0xFFF1F6FB))
-                                    }
-                                )
-                            )
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.verticalGradient(
-                                    if (palette.isDark) {
-                                        listOf(palette.themeAccent.copy(alpha = 0.42f), Color(0x2A1E3A5F))
-                                    } else {
-                                        listOf(Color(0xFFC5D8E8), Color(0xFFB3CAE0))
-                                    }
-                                ),
-                                shape = headerCapsuleShape
-                            )
-                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                        Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                     } else {
                         Modifier
                     }
@@ -297,13 +279,13 @@ internal fun CockpitHeroStageCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 5.dp else 6.dp)
             ) {
                 // Motor-only 1-tap Mode Stang (Glove Cockpit) icon button
                 if (!isCar) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(actionBtnSize)
                             .clip(CircleShape)
                             .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.14f else 0.10f))
                             .border(1.dp, palette.neonCyan.copy(alpha = 0.55f), CircleShape)
@@ -315,7 +297,7 @@ internal fun CockpitHeroStageCard(
                             painter = painterResource(id = id.sarama.autora.core.designsystem.R.drawable.ic_quick_handlebar),
                             contentDescription = "Mode Stang",
                             tint = palette.neonCyan,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(actionIconSize)
                         )
                     }
                 }
@@ -323,7 +305,7 @@ internal fun CockpitHeroStageCard(
                 // Floating widget icon button (dekat Mode Stang di Motor, dekat ikon Mobil di Mobil)
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(actionBtnSize)
                         .clip(CircleShape)
                         .background(
                             if (floatingRunning) {
@@ -349,7 +331,7 @@ internal fun CockpitHeroStageCard(
                         painter = painterResource(id = id.sarama.autora.core.designsystem.R.drawable.ic_btn_floating_widget),
                         contentDescription = "Tombol Melayang",
                         tint = if (floatingRunning) palette.neonGreen else palette.inkPrimary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(actionIconSize)
                     )
                 }
 
@@ -357,7 +339,7 @@ internal fun CockpitHeroStageCard(
                 val nextMode = if (isCar) VehicleMode.MOTOR else VehicleMode.CAR
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(actionBtnSize)
                         .clip(CircleShape)
                         .background(palette.cardBg)
                         .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), CircleShape)
@@ -374,14 +356,14 @@ internal fun CockpitHeroStageCard(
                         ),
                         contentDescription = if (isCar) "Mode Mobil" else "Mode Motor",
                         tint = palette.themeAccent,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(if (isMotorCanvasStyle) 18.dp else 19.dp)
                     )
                 }
 
                 // 6-Theme quick cycle icon button
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(actionBtnSize)
                         .clip(CircleShape)
                         .background(palette.themeAccent.copy(alpha = if (palette.isDark) 0.16f else 0.12f))
                         .border(1.dp, palette.themeAccent.copy(alpha = 0.65f), CircleShape)
@@ -393,7 +375,7 @@ internal fun CockpitHeroStageCard(
                         imageVector = Icons.Filled.Palette,
                         contentDescription = "Ganti Tema",
                         tint = palette.themeAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(actionIconSize)
                     )
                 }
             }
@@ -413,38 +395,44 @@ internal fun CockpitHeroStageCard(
             isConnecting -> "MENGHUBUNGKAN…"
             else -> "TERPUTUS • SAMBUNG"
         }
-        val useBundledMotorHero = isMotorCanvasStyle && !customPhotoExists
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(heroHeight)
-                .clip(heroShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = if (palette.isDark) {
-                            listOf(MaterialTheme.colorScheme.background, palette.shellBgBottom)
-                        } else {
-                            listOf(Color(0xFFEAF2FA), Color(0xFFF5F8FC))
-                        }
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = if (isMotorCanvasStyle) {
-                            if (palette.isDark) {
-                                listOf(palette.themeAccent.copy(alpha = 0.42f), Color(0x3800E5FF))
-                            } else {
-                                listOf(palette.themeAccent.copy(alpha = 0.55f), Color(0x5500A3C4))
-                            }
-                        } else {
-                            listOf(
-                                Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.70f),
-                                palette.themeAccent.copy(alpha = if (palette.isDark) 0.35f else 0.25f)
+                .then(
+                    if (useBundledMotorHero) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .clip(heroShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = if (palette.isDark) {
+                                        listOf(MaterialTheme.colorScheme.background, palette.shellBgBottom)
+                                    } else {
+                                        listOf(Color(0xFFEAF2FA), Color(0xFFF5F8FC))
+                                    }
+                                )
                             )
-                        }
-                    ),
-                    shape = heroShape
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.verticalGradient(
+                                    colors = if (isMotorCanvasStyle) {
+                                        if (palette.isDark) {
+                                            listOf(palette.themeAccent.copy(alpha = 0.42f), Color(0x3800E5FF))
+                                        } else {
+                                            listOf(palette.themeAccent.copy(alpha = 0.55f), Color(0x5500A3C4))
+                                        }
+                                    } else {
+                                        listOf(
+                                            Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.70f),
+                                            palette.themeAccent.copy(alpha = if (palette.isDark) 0.35f else 0.25f)
+                                        )
+                                    }
+                                ),
+                                shape = heroShape
+                            )
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -458,25 +446,22 @@ internal fun CockpitHeroStageCard(
                 )
             }
 
-            // Subtle dark vignette / light veil for crisp badge readability
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = when {
-                                useBundledMotorHero && palette.isDark ->
-                                    listOf(Color(0x30060B11), Color.Transparent, Color(0x6E060B11))
-                                useBundledMotorHero ->
-                                    listOf(Color(0x24FFFFFF), Color.Transparent, Color(0x48FFFFFF))
-                                palette.isDark ->
+            // Subtle dark vignette / light veil only when NOT using feathered bundled Motor hero
+            if (!useBundledMotorHero) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = if (palette.isDark) {
                                     listOf(Color(0x70060B11), Color(0x14060B11), Color(0xB8060B11))
-                                else ->
+                                } else {
                                     listOf(Color(0x60FFFFFF), Color(0x10FFFFFF), Color(0x98FFFFFF))
-                            }
+                                }
+                            )
                         )
-                    )
-            )
+                )
+            }
 
             // Vector Hero Pedestal overlay ONLY when user uploaded a custom gallery photo
             // (bundled Motor hero renders already have the exact 3D glowing studio pedestal baked in!)
@@ -702,7 +687,10 @@ internal fun CockpitHeroStageCard(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                    .padding(
+                        horizontal = if (useBundledMotorHero) 4.dp else 9.dp,
+                        vertical = if (useBundledMotorHero) 2.dp else 7.dp
+                    ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -740,7 +728,11 @@ internal fun CockpitHeroStageCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, bottom = 7.dp),
+                    .padding(
+                        start = if (useBundledMotorHero) 4.dp else 8.dp,
+                        end = if (useBundledMotorHero) 4.dp else 8.dp,
+                        bottom = if (useBundledMotorHero) 2.dp else 7.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -927,32 +919,34 @@ internal fun CockpitHeroStageCard(
                 }
             }
 
-            // Flagship Ambient Floor Glow Line at bottom edge of hero frame
-            val ambientFloorColor by animateColorAsState(
-                targetValue = when {
-                    uiState.alarmVibrationAlert != null || uiState.carAlarmDoor || uiState.carAlarmBrake -> palette.neonRed
-                    isEngineRunning -> palette.neonGreen
-                    uiState.lockModeAman || (isCar && uiState.carDoorsLocked) -> palette.neonGreen
-                    else -> palette.neonCyan
-                },
-                animationSpec = tween(260),
-                label = "hero_ambient_floor"
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                ambientFloorColor.copy(alpha = 0.85f),
-                                Color.Transparent
+            // Flagship Ambient Floor Glow Line at bottom edge of framed hero (skip for frameless bundled Motor hero)
+            if (!useBundledMotorHero) {
+                val ambientFloorColor by animateColorAsState(
+                    targetValue = when {
+                        uiState.alarmVibrationAlert != null || uiState.carAlarmDoor || uiState.carAlarmBrake -> palette.neonRed
+                        isEngineRunning -> palette.neonGreen
+                        uiState.lockModeAman || (isCar && uiState.carDoorsLocked) -> palette.neonGreen
+                        else -> palette.neonCyan
+                    },
+                    animationSpec = tween(260),
+                    label = "hero_ambient_floor"
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    ambientFloorColor.copy(alpha = 0.85f),
+                                    Color.Transparent
+                                )
                             )
                         )
-                    )
-            )
+                )
+            }
         }
     }
 }
