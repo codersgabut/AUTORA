@@ -87,132 +87,212 @@ internal fun TurbineWingMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(312.dp)
+                .height(318.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
-            val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
-            val dialSize = 114.dp
+            val dialSize = 112.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val dialCy = with(density) { 64.dp.toPx() }
-            val wingTop = with(density) { 20.dp.toPx() }
-            val wingBot = with(density) { 108.dp.toPx() }
-            val shieldTop = with(density) { 126.dp.toPx() }
-            val shieldBot = with(density) { 276.dp.toPx() }
+            val dialCy = with(density) { 66.dp.toPx() }
+            val shieldTop = with(density) { 128.dp.toPx() }
+            val shieldBot = with(density) { 282.dp.toPx() }
 
-            // Background Sculpted Metallic Canvas: Carbon bridge, Wing housings, Shield contour
+            // Background Sculpted Metallic Canvas: 4 layered metallic structures
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val frameTop = if (isDark) Color(0xFF283644) else Color(0xFFCBD5E1)
-                val frameMid = if (isDark) Color(0xFF121C26) else Color(0xFFE2E8F0)
-                val frameBot = if (isDark) Color(0xFF0A121A) else Color(0xFFCBD5E1)
-                val bezelStroke = if (isDark) Color(0xFF475C70) else Color(0xFF94A3B8)
+                val frameTop = if (isDark) Color(0xFF344658) else Color(0xFFD5E0EC)
+                val frameMid = if (isDark) Color(0xFF1A2633) else Color(0xFFE6EDF5)
+                val frameBot = if (isDark) Color(0xFF0D1620) else Color(0xFFCBD5E1)
+                val bezelStroke = if (isDark) Color(0xFF5D748B) else Color(0xFF94A3B8)
 
-                // 1. Diagonal Carbon-Fiber Connecting Bridge underneath the wing console
+                // LAYER 1: Diagonal Carbon-Fiber Connecting Bridge underneath the wing console
+                val bridgeTop = dialCy + 34.dp.toPx()
+                val bridgeBot = shieldTop + 14.dp.toPx()
                 val bridgePath = Path().apply {
-                    moveTo(w * 0.14f, wingBot - 16.dp.toPx())
-                    lineTo(w * 0.86f, wingBot - 16.dp.toPx())
-                    lineTo(w * 0.90f, shieldTop + 26.dp.toPx())
-                    lineTo(w * 0.10f, shieldTop + 26.dp.toPx())
+                    moveTo(w * 0.14f, bridgeTop)
+                    lineTo(w * 0.86f, bridgeTop)
+                    lineTo(w * 0.89f, bridgeBot)
+                    lineTo(w * 0.11f, bridgeBot)
                     close()
                 }
                 drawCarbonWeave(bridgePath, isDark)
                 drawPath(
                     path = bridgePath,
-                    color = bezelStroke.copy(alpha = if (isDark) 0.55f else 0.7f),
+                    color = bezelStroke.copy(alpha = if (isDark) 0.50f else 0.65f),
                     style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round)
                 )
 
-                // 2. Sculpted Gunmetal 3-Pod Wing Console backing (exact circle-wing intersection)
-                val wingHoleR = dialR + 7.dp.toPx()
-                val dyTop = (dialCy - wingTop).coerceIn(0f, wingHoleR - 1f)
-                val dyBot = (wingBot - dialCy).coerceIn(0f, wingHoleR - 1f)
-                val dxTop = kotlin.math.sqrt((wingHoleR * wingHoleR - dyTop * dyTop).coerceAtLeast(0f))
-                val halfAngleTop = Math.toDegrees(kotlin.math.asin((dyTop / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
-                val halfAngleBot = Math.toDegrees(kotlin.math.asin((dyBot / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
+                // LAYER 2: Unified Sculpted 3D Gunmetal 3-Pod Outer Chassis
+                val bossR = dialR + 12.dp.toPx()
+                val shoulderTop = 26.dp.toPx()
+                val shoulderBot = 104.dp.toPx()
+                val outerR = 16.dp.toPx()
+                val chassisPath = Path().apply {
+                    moveTo(outerR, shoulderTop)
+                    cubicTo(w * 0.18f, shoulderTop - 5.dp.toPx(), cx - bossR * 1.15f, shoulderTop - 8.dp.toPx(), cx - bossR * 0.78f, dialCy - bossR * 0.72f)
+                    cubicTo(cx - bossR * 0.48f, dialCy - bossR * 1.05f, cx + bossR * 0.48f, dialCy - bossR * 1.05f, cx + bossR * 0.78f, dialCy - bossR * 0.72f)
+                    cubicTo(cx + bossR * 1.15f, shoulderTop - 8.dp.toPx(), w * 0.82f, shoulderTop - 5.dp.toPx(), w - outerR, shoulderTop)
+                    quadraticTo(w, shoulderTop, w, shoulderTop + outerR)
+                    lineTo(w, shoulderBot - outerR)
+                    quadraticTo(w, shoulderBot, w - outerR, shoulderBot)
+                    cubicTo(w * 0.82f, shoulderBot + 5.dp.toPx(), cx + bossR * 1.15f, shoulderBot + 8.dp.toPx(), cx + bossR * 0.78f, dialCy + bossR * 0.72f)
+                    cubicTo(cx + bossR * 0.48f, dialCy + bossR * 1.05f, cx - bossR * 0.48f, dialCy + bossR * 1.05f, cx - bossR * 0.78f, dialCy + bossR * 0.72f)
+                    cubicTo(cx - bossR * 1.15f, shoulderBot + 8.dp.toPx(), w * 0.18f, shoulderBot + 5.dp.toPx(), outerR, shoulderBot)
+                    quadraticTo(0f, shoulderBot, 0f, shoulderBot - outerR)
+                    lineTo(0f, shoulderTop + outerR)
+                    quadraticTo(0f, shoulderTop, outerR, shoulderTop)
+                    close()
+                }
+                drawPath(
+                    chassisPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(frameTop, frameMid, frameBot),
+                        startY = dialCy - bossR,
+                        endY = dialCy + bossR
+                    )
+                )
+                // Recessed inner shadow rim & outer specular metallic highlight
+                drawPath(
+                    chassisPath,
+                    color = Color.Black.copy(alpha = if (isDark) 0.45f else 0.10f),
+                    style = Stroke(width = 4.dp.toPx(), join = StrokeJoin.Round)
+                )
+                drawPath(
+                    chassisPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(bezelStroke, bezelStroke.copy(alpha = 0.42f), if (isDark) Color(0xFF1F2D3C) else Color(0xFF94A3B8))
+                    ),
+                    style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                )
+
+                // LAYER 3: Recessed Tapered Trapezoidal Wing Buttons INSIDE the Chassis
+                val insetX = 7.dp.toPx()
+                val wingHoleR = dialR + 9.dp.toPx()
                 val innerRect = Rect(cx - wingHoleR, dialCy - wingHoleR, cx + wingHoleR, dialCy + wingHoleR)
+                val outTop = 33.dp.toPx()
+                val outBot = 97.dp.toPx()
+                val inTop = 24.dp.toPx()
+                val inBot = 106.dp.toPx()
+
+                val dyTop = (dialCy - inTop).coerceIn(0f, wingHoleR - 1f)
+                val dyBot = (inBot - dialCy).coerceIn(0f, wingHoleR - 1f)
+                val dxTop = kotlin.math.sqrt((wingHoleR * wingHoleR - dyTop * dyTop).coerceAtLeast(0f))
+                val dxBot = kotlin.math.sqrt((wingHoleR * wingHoleR - dyBot * dyBot).coerceAtLeast(0f))
+                val halfAngTop = Math.toDegrees(kotlin.math.asin((dyTop / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
+                val halfAngBot = Math.toDegrees(kotlin.math.asin((dyBot / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
+                val wr = 10.dp.toPx()
 
                 val leftWingPath = Path().apply {
-                    val r = 18.dp.toPx()
-                    moveTo(r, wingTop)
-                    lineTo(cx - dxTop, wingTop)
-                    arcTo(innerRect, 180f + halfAngleTop, -(halfAngleTop + halfAngleBot), false)
-                    lineTo(r, wingBot)
-                    quadraticTo(0f, wingBot, 0f, wingBot - r)
-                    lineTo(0f, wingTop + r)
-                    quadraticTo(0f, wingTop, r, wingTop)
+                    moveTo(insetX + wr, outTop)
+                    lineTo(cx - dxTop, inTop)
+                    arcTo(innerRect, 180f + halfAngTop, -(halfAngTop + halfAngBot), false)
+                    lineTo(insetX + wr, outBot)
+                    quadraticTo(insetX, outBot, insetX, outBot - wr)
+                    lineTo(insetX, outTop + wr)
+                    quadraticTo(insetX, outTop, insetX + wr, outTop)
                     close()
                 }
                 val rightWingPath = Path().apply {
-                    val r = 18.dp.toPx()
-                    moveTo(w - r, wingTop)
-                    lineTo(cx + dxTop, wingTop)
-                    arcTo(innerRect, -halfAngleTop, halfAngleTop + halfAngleBot, false)
-                    lineTo(w - r, wingBot)
-                    quadraticTo(w, wingBot, w, wingBot - r)
-                    lineTo(w, wingTop + r)
-                    quadraticTo(w, wingTop, w - r, wingTop)
+                    moveTo(w - insetX - wr, outTop)
+                    lineTo(cx + dxTop, inTop)
+                    arcTo(innerRect, -halfAngTop, halfAngTop + halfAngBot, false)
+                    lineTo(w - insetX - wr, outBot)
+                    quadraticTo(w - insetX, outBot, w - insetX, outBot - wr)
+                    lineTo(w - insetX, outTop + wr)
+                    quadraticTo(w - insetX, outTop, w - insetX - wr, outTop)
                     close()
                 }
 
                 val leftActive = actions.lockAman
                 val rightActive = !actions.lockAman
 
-                // Left Wing metallic fill + active cyan glow border
+                // Left Wing dark glass + radial cyan glow
                 drawPath(
                     leftWingPath,
                     brush = Brush.verticalGradient(
-                        if (leftActive && isDark) listOf(Color(0xFF12283A), Color(0xFF0A1622))
-                        else listOf(frameTop.copy(alpha = 0.78f), frameMid, frameBot)
+                        if (isDark) listOf(Color(0xFF10202F), Color(0xFF07111A))
+                        else listOf(Color(0xFFFFFFFF), Color(0xFFE7EFF7))
                     )
                 )
                 if (leftActive) {
-                    drawPath(leftWingPath, color = cyan.copy(alpha = 0.28f), style = Stroke(4.5.dp.toPx(), join = StrokeJoin.Round))
+                    drawPath(
+                        leftWingPath,
+                        brush = Brush.radialGradient(
+                            colors = listOf(cyan.copy(alpha = if (isDark) 0.34f else 0.18f), Color.Transparent),
+                            center = Offset(cx - wingHoleR - 30.dp.toPx(), dialCy),
+                            radius = 90.dp.toPx()
+                        )
+                    )
+                    drawPath(leftWingPath, color = cyan.copy(alpha = 0.30f), style = Stroke(4.5.dp.toPx(), join = StrokeJoin.Round))
                 }
                 drawPath(
                     leftWingPath,
-                    color = if (leftActive) cyan else bezelStroke.copy(alpha = 0.75f),
-                    style = Stroke(width = if (leftActive) 1.6.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
+                    color = if (leftActive) cyan else bezelStroke.copy(alpha = 0.55f),
+                    style = Stroke(width = if (leftActive) 1.8.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
                 )
 
-                // Right Wing metallic fill + active green glow border
+                // Right Wing dark glass + radial emerald glow
                 drawPath(
                     rightWingPath,
                     brush = Brush.verticalGradient(
-                        if (rightActive && isDark) listOf(Color(0xFF0E2922), Color(0xFF0A1622))
-                        else listOf(frameTop.copy(alpha = 0.78f), frameMid, frameBot)
+                        if (isDark) listOf(Color(0xFF0E2320), Color(0xFF07111A))
+                        else listOf(Color(0xFFFFFFFF), Color(0xFFE7EFF7))
                     )
                 )
                 if (rightActive) {
-                    drawPath(rightWingPath, color = green.copy(alpha = 0.28f), style = Stroke(4.5.dp.toPx(), join = StrokeJoin.Round))
+                    drawPath(
+                        rightWingPath,
+                        brush = Brush.radialGradient(
+                            colors = listOf(green.copy(alpha = if (isDark) 0.34f else 0.18f), Color.Transparent),
+                            center = Offset(cx + wingHoleR + 30.dp.toPx(), dialCy),
+                            radius = 90.dp.toPx()
+                        )
+                    )
+                    drawPath(rightWingPath, color = green.copy(alpha = 0.30f), style = Stroke(4.5.dp.toPx(), join = StrokeJoin.Round))
                 }
                 drawPath(
                     rightWingPath,
-                    color = if (rightActive) green else bezelStroke.copy(alpha = 0.75f),
-                    style = Stroke(width = if (rightActive) 1.6.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
+                    color = if (rightActive) green else bezelStroke.copy(alpha = 0.55f),
+                    style = Stroke(width = if (rightActive) 1.8.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
                 )
 
-                // Horizontal Glowing LED Bars on inner top corners of Left (cyan) & Right (green) wings
-                val ledW = 24.dp.toPx()
+                // Glowing Horizontal LED Pills with outer halo near upper-inner corners
+                val ledW = 20.dp.toPx()
                 val ledH = 4.dp.toPx()
-                val leftLedX = cx - wingHoleR - ledW + 4.dp.toPx()
-                val rightLedX = cx + wingHoleR - 4.dp.toPx()
-                val ledY = wingTop + 9.dp.toPx()
+                val leftLedX = cx - dxBot - ledW + 2.dp.toPx()
+                val rightLedX = cx + dxBot - 2.dp.toPx()
+                val ledY = inTop + 9.dp.toPx()
+                if (leftActive) {
+                    drawRoundRect(
+                        color = cyan.copy(alpha = 0.42f),
+                        topLeft = Offset(leftLedX - 2.dp.toPx(), ledY - 2.dp.toPx()),
+                        size = Size(ledW + 4.dp.toPx(), ledH + 4.dp.toPx()),
+                        cornerRadius = CornerRadius(ledH, ledH)
+                    )
+                }
                 drawRoundRect(
-                    color = if (leftActive) cyan else cyan.copy(alpha = 0.28f),
+                    color = if (leftActive) cyan else cyan.copy(alpha = 0.25f),
                     topLeft = Offset(leftLedX, ledY),
                     size = Size(ledW, ledH),
                     cornerRadius = CornerRadius(ledH / 2f, ledH / 2f)
                 )
+                if (rightActive) {
+                    drawRoundRect(
+                        color = green.copy(alpha = 0.42f),
+                        topLeft = Offset(rightLedX - 2.dp.toPx(), ledY - 2.dp.toPx()),
+                        size = Size(ledW + 4.dp.toPx(), ledH + 4.dp.toPx()),
+                        cornerRadius = CornerRadius(ledH, ledH)
+                    )
+                }
                 drawRoundRect(
-                    color = if (rightActive) green else green.copy(alpha = 0.28f),
+                    color = if (rightActive) green else green.copy(alpha = 0.25f),
                     topLeft = Offset(rightLedX, ledY),
                     size = Size(ledW, ledH),
                     cornerRadius = CornerRadius(ledH / 2f, ledH / 2f)
                 )
 
-                // 3. Lower Sculpted Gunmetal Shield Panel with center-bottom cradle notch
+                // LAYER 4: Sculpted Lower Gunmetal Shield Panel with wide center-bottom cradle notch
                 val sr = 20.dp.toPx()
-                val notchHalfW = 70.dp.toPx()
+                val notchHalfW = 88.dp.toPx()
                 val notchDrop = 16.dp.toPx()
                 val shieldPath = Path().apply {
                     moveTo(sr, shieldTop)
@@ -240,32 +320,38 @@ internal fun TurbineWingMotorCockpit(
                         else listOf(Color(0xFFF8FAFC), Color(0xFFE8EEF4), Color(0xFFDCE4ED))
                     )
                 )
+                // Double-bezel outer gunmetal rim
+                drawPath(
+                    shieldPath,
+                    color = if (isDark) Color(0xFF121C26) else Color(0xFFCBD5E1),
+                    style = Stroke(width = 4.dp.toPx(), join = StrokeJoin.Round)
+                )
                 drawPath(
                     shieldPath,
                     brush = Brush.verticalGradient(
                         listOf(
-                            if (isDark) Color(0xFF53697E) else Color(0xFF94A3B8),
+                            if (isDark) Color(0xFF5D748B) else Color(0xFF94A3B8),
                             if (isDark) Color(0xFF233446) else Color(0xFFCBD5E1)
                         )
                     ),
                     style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
                 )
-                // Inner metallic trim line along top of shield
+                // Top specular gradient trim line
                 drawLine(
-                    brush = Brush.horizontalGradient(listOf(Color.Transparent, cyan.copy(alpha = 0.45f), amber.copy(alpha = 0.45f), Color.Transparent)),
+                    brush = Brush.horizontalGradient(listOf(Color.Transparent, cyan.copy(alpha = 0.55f), amber.copy(alpha = 0.55f), Color.Transparent)),
                     start = Offset(w * 0.14f, shieldTop + 1.5.dp.toPx()),
                     end = Offset(w * 0.86f, shieldTop + 1.5.dp.toPx()),
-                    strokeWidth = 1.5.dp.toPx()
+                    strokeWidth = 1.6.dp.toPx()
                 )
             }
 
             // Left Wing Tap Area: MODE AMAN
             Column(
                 modifier = Modifier
-                    .offset { IntOffset(with(density) { 4.dp.toPx() }.roundToInt(), with(density) { 30.dp.toPx() }.roundToInt()) }
-                    .width(with(density) { (cx - dialR - 12.dp.toPx()).toDp() })
-                    .height(68.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .offset { IntOffset(with(density) { 8.dp.toPx() }.roundToInt(), with(density) { 33.dp.toPx() }.roundToInt()) }
+                    .width(with(density) { (cx - dialR - 18.dp.toPx()).coerceAtLeast(48f).toDp() })
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.callbacks.onModeAman()
@@ -294,10 +380,10 @@ internal fun TurbineWingMotorCockpit(
             // Right Wing Tap Area: MODE NORMAL
             Column(
                 modifier = Modifier
-                    .offset { IntOffset((cx + dialR + with(density) { 8.dp.toPx() }).roundToInt(), with(density) { 30.dp.toPx() }.roundToInt()) }
-                    .width(with(density) { (cx - dialR - 12.dp.toPx()).toDp() })
-                    .height(68.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .offset { IntOffset((cx + dialR + with(density) { 10.dp.toPx() }).roundToInt(), with(density) { 33.dp.toPx() }.roundToInt()) }
+                    .width(with(density) { (cx - dialR - 18.dp.toPx()).coerceAtLeast(48f).toDp() })
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.callbacks.onModeNormal()
@@ -337,7 +423,7 @@ internal fun TurbineWingMotorCockpit(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 138.dp, start = 14.dp, end = 14.dp),
+                    .padding(top = 142.dp, start = 14.dp, end = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -393,64 +479,84 @@ internal fun TurbineWingMotorCockpit(
                 }
             }
 
-            // Protruding Glowing Crimson-Red Center-Bottom Button: SENSOR GETAR
+            // Wide Protruding Luminous Crimson-Red Center-Bottom Button: SENSOR GETAR
             val vibActive = actions.vibOn
-            val vibShape = RoundedCornerShape(16.dp)
+            val vibOuter = RoundedCornerShape(16.dp)
+            val vibInner = RoundedCornerShape(13.dp)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 2.dp)
-                    .width(126.dp)
-                    .height(44.dp)
+                    .width(164.dp)
+                    .height(46.dp)
                     .then(
-                        if (isDark && vibActive) {
-                            Modifier.shadow(14.dp, vibShape, ambientColor = red.copy(alpha = 0.72f), spotColor = red.copy(alpha = 0.72f))
+                        if (isDark) {
+                            Modifier.shadow(
+                                elevation = if (vibActive) 16.dp else 8.dp,
+                                shape = vibOuter,
+                                ambientColor = red.copy(alpha = if (vibActive) 0.78f else 0.42f),
+                                spotColor = red.copy(alpha = if (vibActive) 0.78f else 0.42f)
+                            )
                         } else Modifier
                     )
-                    .clip(vibShape)
-                    .background(
-                        Brush.verticalGradient(
-                            if (vibActive) {
-                                listOf(Color(0xFFE74C3C), Color(0xFFB91C1C), Color(0xFF7F1D1D))
-                            } else if (isDark) {
-                                listOf(Color(0xFF28191C), Color(0xFF171012))
-                            } else {
-                                listOf(Color(0xFFFEE2E2), Color(0xFFFECACA))
-                            }
-                        )
-                    )
+                    .clip(vibOuter)
+                    .background(if (isDark) Color(0xFF1F090C) else Color(0xFFFCA5A5))
                     .border(
                         width = if (vibActive) 1.6.dp else 1.2.dp,
-                        color = if (vibActive) Color(0xFFFF8A80) else red.copy(alpha = 0.55f),
-                        shape = vibShape
+                        color = if (vibActive) Color(0xFFFF8A80) else red.copy(alpha = 0.72f),
+                        shape = vibOuter
                     )
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onToggleVibrationSensor()
-                    },
+                    }
+                    .padding(2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(vibInner)
+                        .background(
+                            Brush.verticalGradient(
+                                if (vibActive) {
+                                    listOf(Color(0xFFE74C3C), Color(0xFFB91C1C), Color(0xFF991B1B))
+                                } else if (isDark) {
+                                    listOf(Color(0xFF4E121A), Color(0xFF2A0A0F))
+                                } else {
+                                    listOf(Color(0xFFFEE2E2), Color(0xFFFECACA))
+                                }
+                            )
+                        )
+                        .border(
+                            width = 0.9.dp,
+                            color = if (vibActive) Color(0xFFFFB4AB).copy(alpha = 0.55f) else red.copy(alpha = 0.38f),
+                            shape = vibInner
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_act_shock),
-                        contentDescription = "Sensor Getar",
-                        tint = if (vibActive) Color.White else red,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "SENSOR GETAR",
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 9.sp,
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (vibActive) Color.White else if (isDark) Color(0xFFF1F5F9) else Color(0xFF7F1D1D),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_act_shock),
+                            contentDescription = "Sensor Getar",
+                            tint = if (vibActive) Color.White else if (isDark) Color(0xFFFF8A80) else red,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "SENSOR GETAR",
+                            fontFamily = ChakraPetchFamily,
+                            fontSize = 9.5.sp,
+                            lineHeight = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (vibActive) Color.White else if (isDark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

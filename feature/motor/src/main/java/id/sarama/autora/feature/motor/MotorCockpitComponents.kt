@@ -175,22 +175,202 @@ internal fun polarPoint(cx: Float, cy: Float, radius: Float, angleDeg: Float): O
     )
 }
 
-internal fun buildAnnularSectorPath(
+internal fun buildRoundedAnnularSectorPath(
     cx: Float,
     cy: Float,
     innerR: Float,
     outerR: Float,
     startAngleDeg: Float,
-    sweepAngleDeg: Float
+    sweepAngleDeg: Float,
+    cornerR: Float
 ): Path = Path().apply {
-    val outerRect = Rect(cx - outerR, cy - outerR, cx + outerR, cy + outerR)
-    val innerRect = Rect(cx - innerR, cy - innerR, cx + innerR, cy + innerR)
-    val startOuter = polarPoint(cx, cy, outerR, startAngleDeg)
-    val endInner = polarPoint(cx, cy, innerR, startAngleDeg + sweepAngleDeg)
-    moveTo(startOuter.x, startOuter.y)
-    arcTo(outerRect, startAngleDeg, sweepAngleDeg, false)
-    lineTo(endInner.x, endInner.y)
-    arcTo(innerRect, startAngleDeg + sweepAngleDeg, -sweepAngleDeg, false)
+    val safeOuter = outerR.coerceAtLeast(innerR + 2f)
+    val safeInner = innerR.coerceAtLeast(1f)
+    val r = cornerR.coerceIn(0f, (safeOuter - safeInner) * 0.42f)
+    val endAngleDeg = startAngleDeg + sweepAngleDeg
+    val dOutDeg = Math.toDegrees((r / safeOuter).toDouble()).toFloat().coerceAtMost(sweepAngleDeg * 0.35f)
+    val dInDeg = Math.toDegrees((r / safeInner).toDouble()).toFloat().coerceAtMost(sweepAngleDeg * 0.35f)
+
+    val outerRect = Rect(cx - safeOuter, cy - safeOuter, cx + safeOuter, cy + safeOuter)
+    val innerRect = Rect(cx - safeInner, cy - safeInner, cx + safeInner, cy + safeInner)
+
+    val startOuterIn = polarPoint(cx, cy, safeOuter - r, startAngleDeg)
+    val startOuterCorner = polarPoint(cx, cy, safeOuter, startAngleDeg)
+    val startOuterArc = polarPoint(cx, cy, safeOuter, startAngleDeg + dOutDeg)
+
+    val endOuterCorner = polarPoint(cx, cy, safeOuter, endAngleDeg)
+    val endOuterIn = polarPoint(cx, cy, safeOuter - r, endAngleDeg)
+
+    val endInnerOut = polarPoint(cx, cy, safeInner + r, endAngleDeg)
+    val endInnerCorner = polarPoint(cx, cy, safeInner, endAngleDeg)
+    val endInnerArc = polarPoint(cx, cy, safeInner, endAngleDeg - dInDeg)
+
+    val startInnerCorner = polarPoint(cx, cy, safeInner, startAngleDeg)
+    val startInnerOut = polarPoint(cx, cy, safeInner + r, startAngleDeg)
+
+    moveTo(startOuterArc.x, startOuterArc.y)
+    arcTo(outerRect, startAngleDeg + dOutDeg, (sweepAngleDeg - 2f * dOutDeg).coerceAtLeast(0.5f), false)
+    quadraticTo(endOuterCorner.x, endOuterCorner.y, endOuterIn.x, endOuterIn.y)
+    lineTo(endInnerOut.x, endInnerOut.y)
+    quadraticTo(endInnerCorner.x, endInnerCorner.y, endInnerArc.x, endInnerArc.y)
+    arcTo(innerRect, endAngleDeg - dInDeg, -(sweepAngleDeg - 2f * dInDeg).coerceAtLeast(0.5f), false)
+    quadraticTo(startInnerCorner.x, startInnerCorner.y, startInnerOut.x, startInnerOut.y)
+    lineTo(startOuterIn.x, startOuterIn.y)
+    quadraticTo(startOuterCorner.x, startOuterCorner.y, startOuterArc.x, startOuterArc.y)
+    close()
+}
+
+internal fun buildRoundedConcaveRectPath(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+    cx: Float,
+    cy: Float,
+    cutR: Float,
+    outerR: Float,
+    tipR: Float,
+    corner: CutoutCorner
+): Path = Path().apply {
+    val w = (right - left).coerceAtLeast(4f)
+    val h = (bottom - top).coerceAtLeast(4f)
+    val r = outerR.coerceIn(0f, minOf(w, h) * 0.42f)
+    val safeCutR = cutR.coerceAtLeast(2f)
+    val cutRect = Rect(cx - safeCutR, cy - safeCutR, cx + safeCutR, cy + safeCutR)
+
+    when (corner) {
+        CutoutCorner.BOTTOM_END -> {
+            val dx = (cx - right).coerceIn(0f, safeCutR - 1f)
+            val dy = (cy - bottom).coerceIn(0f, safeCutR - 1f)
+            val yRight = cy - kotlin.math.sqrt((safeCutR * safeCutR - dx * dx).coerceAtLeast(0f))
+            val xBot = cx - kotlin.math.sqrt((safeCutR * safeCutR - dy * dy).coerceAtLeast(0f))
+            val startAng = Math.toDegrees(kotlin.math.atan2((yRight - cy).toDouble(), (right - cx).toDouble())).toFloat()
+            val endAng = Math.toDegrees(kotlin.math.atan2((bottom - cy).toDouble(), (xBot - cx).toDouble())).toFloat()
+            val rawSweep = endAng - startAng // expected negative (e.g. -65 deg)
+            val absSweep = kotlin.math.abs(rawSweep)
+            val safeTip = tipR.coerceIn(0f, minOf(absSweep * 0.3f * (safeCutR * PI.toFloat() / 180f), (yRight - top - r).coerceAtLeast(0f), (xBot - left - r).coerceAtLeast(0f)))
+            val dTip = Math.toDegrees((safeTip / safeCutR).toDouble()).toFloat().coerceAtMost((absSweep * 0.30f).coerceAtLeast(0f))
+            val sweepStart = startAng - dTip
+            val sweepEnd = endAng + dTip
+            val arcStartPt = polarPoint(cx, cy, safeCutR, sweepStart)
+
+            moveTo(left + r, top)
+            lineTo(right - r, top)
+            quadraticTo(right, top, right, top + r)
+            lineTo(right, (yRight - safeTip).coerceAtLeast(top + r))
+            quadraticTo(right, yRight, arcStartPt.x, arcStartPt.y)
+            arcTo(cutRect, sweepStart, sweepEnd - sweepStart, false)
+            quadraticTo(xBot, bottom, (xBot - safeTip).coerceAtLeast(left + r), bottom)
+            lineTo(left + r, bottom)
+            quadraticTo(left, bottom, left, bottom - r)
+            lineTo(left, top + r)
+            quadraticTo(left, top, left + r, top)
+        }
+        CutoutCorner.BOTTOM_START -> {
+            val dx = (left - cx).coerceIn(0f, safeCutR - 1f)
+            val dy = (cy - bottom).coerceIn(0f, safeCutR - 1f)
+            val xBot = cx + kotlin.math.sqrt((safeCutR * safeCutR - dy * dy).coerceAtLeast(0f))
+            val yLeft = cy - kotlin.math.sqrt((safeCutR * safeCutR - dx * dx).coerceAtLeast(0f))
+            val startAng = Math.toDegrees(kotlin.math.atan2((bottom - cy).toDouble(), (xBot - cx).toDouble())).toFloat()
+            val endAng = Math.toDegrees(kotlin.math.atan2((yLeft - cy).toDouble(), (left - cx).toDouble())).toFloat()
+            val absSweep = kotlin.math.abs(endAng - startAng)
+            val safeTip = tipR.coerceIn(0f, minOf(absSweep * 0.3f * (safeCutR * PI.toFloat() / 180f), (right - r - xBot).coerceAtLeast(0f), (yLeft - top - r).coerceAtLeast(0f)))
+            val dTip = Math.toDegrees((safeTip / safeCutR).toDouble()).toFloat().coerceAtMost((absSweep * 0.30f).coerceAtLeast(0f))
+            val sweepStart = startAng - dTip
+            val sweepEnd = endAng + dTip
+            val arcStartPt = polarPoint(cx, cy, safeCutR, sweepStart)
+
+            moveTo(left + r, top)
+            lineTo(right - r, top)
+            quadraticTo(right, top, right, top + r)
+            lineTo(right, bottom - r)
+            quadraticTo(right, bottom, right - r, bottom)
+            lineTo((xBot + safeTip).coerceAtMost(right - r), bottom)
+            quadraticTo(xBot, bottom, arcStartPt.x, arcStartPt.y)
+            arcTo(cutRect, sweepStart, sweepEnd - sweepStart, false)
+            quadraticTo(left, yLeft, left, (yLeft - safeTip).coerceAtLeast(top + r))
+            lineTo(left, top + r)
+            quadraticTo(left, top, left + r, top)
+        }
+        CutoutCorner.TOP_END -> {
+            val dx = (cx - right).coerceIn(0f, safeCutR - 1f)
+            val dy = (top - cy).coerceIn(0f, safeCutR - 1f)
+            val xTop = cx - kotlin.math.sqrt((safeCutR * safeCutR - dy * dy).coerceAtLeast(0f))
+            val yRight = cy + kotlin.math.sqrt((safeCutR * safeCutR - dx * dx).coerceAtLeast(0f))
+            val startAng = Math.toDegrees(kotlin.math.atan2((top - cy).toDouble(), (xTop - cx).toDouble())).toFloat()
+            val endAng = Math.toDegrees(kotlin.math.atan2((yRight - cy).toDouble(), (right - cx).toDouble())).toFloat()
+            val absSweep = kotlin.math.abs(endAng - startAng)
+            val safeTip = tipR.coerceIn(0f, minOf(absSweep * 0.3f * (safeCutR * PI.toFloat() / 180f), (xTop - left - r).coerceAtLeast(0f), (bottom - r - yRight).coerceAtLeast(0f)))
+            val dTip = Math.toDegrees((safeTip / safeCutR).toDouble()).toFloat().coerceAtMost((absSweep * 0.30f).coerceAtLeast(0f))
+            val sweepStart = startAng - dTip
+            val sweepEnd = endAng + dTip
+            val arcStartPt = polarPoint(cx, cy, safeCutR, sweepStart)
+
+            moveTo(left + r, top)
+            lineTo((xTop - safeTip).coerceAtLeast(left + r), top)
+            quadraticTo(xTop, top, arcStartPt.x, arcStartPt.y)
+            arcTo(cutRect, sweepStart, sweepEnd - sweepStart, false)
+            quadraticTo(right, yRight, right, (yRight + safeTip).coerceAtMost(bottom - r))
+            lineTo(right, bottom - r)
+            quadraticTo(right, bottom, right - r, bottom)
+            lineTo(left + r, bottom)
+            quadraticTo(left, bottom, left, bottom - r)
+            lineTo(left, top + r)
+            quadraticTo(left, top, left + r, top)
+        }
+        CutoutCorner.TOP_START -> {
+            val dx = (left - cx).coerceIn(0f, safeCutR - 1f)
+            val dy = (top - cy).coerceIn(0f, safeCutR - 1f)
+            val yLeft = cy + kotlin.math.sqrt((safeCutR * safeCutR - dx * dx).coerceAtLeast(0f))
+            val xTop = cx + kotlin.math.sqrt((safeCutR * safeCutR - dy * dy).coerceAtLeast(0f))
+            val startAng = Math.toDegrees(kotlin.math.atan2((yLeft - cy).toDouble(), (left - cx).toDouble())).toFloat()
+            val endAng = Math.toDegrees(kotlin.math.atan2((top - cy).toDouble(), (xTop - cx).toDouble())).toFloat()
+            val absSweep = kotlin.math.abs(endAng - startAng)
+            val safeTip = tipR.coerceIn(0f, minOf(absSweep * 0.3f * (safeCutR * PI.toFloat() / 180f), (bottom - r - yLeft).coerceAtLeast(0f), (right - r - xTop).coerceAtLeast(0f)))
+            val dTip = Math.toDegrees((safeTip / safeCutR).toDouble()).toFloat().coerceAtMost((absSweep * 0.30f).coerceAtLeast(0f))
+            val sweepStart = startAng - dTip
+            val sweepEnd = endAng + dTip
+            val arcStartPt = polarPoint(cx, cy, safeCutR, sweepStart)
+
+            moveTo((xTop + safeTip).coerceAtMost(right - r), top)
+            lineTo(right - r, top)
+            quadraticTo(right, top, right, top + r)
+            lineTo(right, bottom - r)
+            quadraticTo(right, bottom, right - r, bottom)
+            lineTo(left + r, bottom)
+            quadraticTo(left, bottom, left, bottom - r)
+            lineTo(left, (yLeft + safeTip).coerceAtMost(bottom - r))
+            quadraticTo(left, yLeft, arcStartPt.x, arcStartPt.y)
+            arcTo(cutRect, sweepStart, sweepEnd - sweepStart, false)
+            quadraticTo(xTop, top, (xTop + safeTip).coerceAtMost(right - r), top)
+        }
+    }
+    close()
+}
+
+internal fun buildRoundedPolygonPath(points: List<Offset>, cornerR: Float): Path = Path().apply {
+    if (points.size < 3) return@apply
+    val n = points.size
+    for (i in 0 until n) {
+        val prev = points[(i - 1 + n) % n]
+        val curr = points[i]
+        val next = points[(i + 1) % n]
+
+        val v1x = prev.x - curr.x
+        val v1y = prev.y - curr.y
+        val len1 = hypot(v1x, v1y).coerceAtLeast(1e-3f)
+
+        val v2x = next.x - curr.x
+        val v2y = next.y - curr.y
+        val len2 = hypot(v2x, v2y).coerceAtLeast(1e-3f)
+
+        val d = minOf(cornerR, len1 * 0.42f, len2 * 0.42f).coerceAtLeast(0f)
+        val p1 = Offset(curr.x + v1x / len1 * d, curr.y + v1y / len1 * d)
+        val p2 = Offset(curr.x + v2x / len2 * d, curr.y + v2y / len2 * d)
+
+        if (i == 0) moveTo(p1.x, p1.y) else lineTo(p1.x, p1.y)
+        quadraticTo(curr.x, curr.y, p2.x, p2.y)
+    }
     close()
 }
 
@@ -513,35 +693,37 @@ internal fun CyberHaloRadialControlCluster(
 
         val dialDiameter = 110.dp
         val dialR = with(density) { (dialDiameter / 2f).toPx() }
-        val arcInR = dialR + with(density) { 8.dp.toPx() }
-        val arcOutR = dialR + with(density) { 36.dp.toPx() }
+        val arcInR = dialR + with(density) { 9.dp.toPx() }
+        val arcOutR = dialR + with(density) { 38.dp.toPx() }
         val arcMidR = (arcInR + arcOutR) * 0.5f
+        val arcCornerR = with(density) { 11.dp.toPx() }
 
-        val wingInR = dialR + with(density) { 8.dp.toPx() }
-        val wingOutR = minOf(widthPx * 0.485f, dialR + with(density) { 104.dp.toPx() })
-        val wingContentR = dialR + with(density) { 48.dp.toPx() }
+        val wingInR = dialR + with(density) { 9.dp.toPx() }
+        val wingOutR = minOf(widthPx * 0.49f, dialR + with(density) { 106.dp.toPx() })
+        val wingContentR = dialR + with(density) { 49.dp.toPx() }
+        val wingCornerR = with(density) { 14.dp.toPx() }
 
         val leftArcStart = 206f
-        val arcSweep = 59f
-        val rightArcStart = 275f
-        val leftWingStart = 142f
-        val wingSweep = 57f
-        val rightWingStart = -19f // 341..398 (mod 360)
+        val arcSweep = 58f
+        val rightArcStart = 276f
+        val leftWingStart = 140f
+        val wingSweep = 58f
+        val rightWingStart = -18f // 342..400 (mod 360)
 
-        val leftArcPath = remember(cx, cy, arcInR, arcOutR) {
-            buildAnnularSectorPath(cx, cy, arcInR, arcOutR, leftArcStart, arcSweep)
+        val leftArcPath = remember(cx, cy, arcInR, arcOutR, arcCornerR) {
+            buildRoundedAnnularSectorPath(cx, cy, arcInR, arcOutR, leftArcStart, arcSweep, arcCornerR)
         }
-        val rightArcPath = remember(cx, cy, arcInR, arcOutR) {
-            buildAnnularSectorPath(cx, cy, arcInR, arcOutR, rightArcStart, arcSweep)
+        val rightArcPath = remember(cx, cy, arcInR, arcOutR, arcCornerR) {
+            buildRoundedAnnularSectorPath(cx, cy, arcInR, arcOutR, rightArcStart, arcSweep, arcCornerR)
         }
-        val leftWingPath = remember(cx, cy, wingInR, wingOutR) {
-            buildAnnularSectorPath(cx, cy, wingInR, wingOutR, leftWingStart, wingSweep)
+        val leftWingPath = remember(cx, cy, wingInR, wingOutR, wingCornerR) {
+            buildRoundedAnnularSectorPath(cx, cy, wingInR, wingOutR, leftWingStart, wingSweep, wingCornerR)
         }
-        val rightWingPath = remember(cx, cy, wingInR, wingOutR) {
-            buildAnnularSectorPath(cx, cy, wingInR, wingOutR, rightWingStart, wingSweep)
+        val rightWingPath = remember(cx, cy, wingInR, wingOutR, wingCornerR) {
+            buildRoundedAnnularSectorPath(cx, cy, wingInR, wingOutR, rightWingStart, wingSweep, wingCornerR)
         }
 
-        // Canvas layer: concentric arcs, concave radial fade wings & ambient glow
+        // Canvas layer: concentric rounded arcs, concave radial fade wings & ambient glow
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -556,7 +738,7 @@ internal fun CyberHaloRadialControlCluster(
                                 dist in arcInR..arcOutR && deg in leftArcStart..(leftArcStart + arcSweep) -> CyberHaloSector.AMAN
                                 dist in arcInR..arcOutR && deg in rightArcStart..(rightArcStart + arcSweep) -> CyberHaloSector.NORMAL
                                 dist in wingInR..wingOutR && deg in leftWingStart..(leftWingStart + wingSweep) -> CyberHaloSector.FIND
-                                dist in wingInR..wingOutR && (deg >= 341f || deg <= 38f) -> CyberHaloSector.WARMUP
+                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 40f) -> CyberHaloSector.WARMUP
                                 else -> null
                             }
                             pressedSector = sector
@@ -584,7 +766,7 @@ internal fun CyberHaloRadialControlCluster(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     latestFindMotor()
                                 }
-                                dist in wingInR..wingOutR && (deg >= 341f || deg <= 38f) -> {
+                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 40f) -> {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     latestWarmUp()
                                 }
@@ -597,13 +779,13 @@ internal fun CyberHaloRadialControlCluster(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        cyan.copy(alpha = if (isDark) 0.14f else 0.08f),
+                        cyan.copy(alpha = if (isDark) 0.16f else 0.09f),
                         Color.Transparent
                     ),
                     center = Offset(cx, cy),
-                    radius = dialR * 2.15f
+                    radius = dialR * 2.2f
                 ),
-                radius = dialR * 2.15f,
+                radius = dialR * 2.2f,
                 center = Offset(cx, cy)
             )
 
@@ -613,20 +795,30 @@ internal fun CyberHaloRadialControlCluster(
                 path = leftArcPath,
                 brush = Brush.radialGradient(
                     colors = when {
-                        leftArcActive && isDark -> listOf(cyan.copy(alpha = 0.24f + leftArcPressBoost), cyan.copy(alpha = 0.42f + leftArcPressBoost))
+                        leftArcActive && isDark -> listOf(cyan.copy(alpha = 0.22f + leftArcPressBoost), cyan.copy(alpha = 0.44f + leftArcPressBoost))
                         leftArcActive && !isDark -> listOf(cyan.copy(alpha = 0.16f + leftArcPressBoost), cyan.copy(alpha = 0.28f + leftArcPressBoost))
-                        isDark -> listOf(Color(0xFF0C1724), Color(0xFF132232))
+                        isDark -> listOf(Color(0xFF0C1724), Color(0xFF152536))
                         else -> listOf(Color(0xFFEDF3F8), Color(0xFFFFFFFF))
                     },
                     center = Offset(cx, cy),
                     radius = arcOutR
                 )
             )
+            // Subtle top-edge specular sheen
+            drawPath(
+                path = leftArcPath,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = if (isDark) 0.16f else 0.45f), Color.Transparent),
+                    startY = cy - arcOutR,
+                    endY = cy - arcInR * 0.4f
+                ),
+                style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round)
+            )
             if (leftArcActive) {
                 drawPath(
                     path = leftArcPath,
-                    color = cyan.copy(alpha = if (isDark) 0.28f else 0.16f),
-                    style = Stroke(width = 5.dp.toPx(), join = StrokeJoin.Round)
+                    color = cyan.copy(alpha = if (isDark) 0.30f else 0.16f),
+                    style = Stroke(width = 5.5.dp.toPx(), join = StrokeJoin.Round)
                 )
                 drawPath(
                     path = leftArcPath,
@@ -647,20 +839,29 @@ internal fun CyberHaloRadialControlCluster(
                 path = rightArcPath,
                 brush = Brush.radialGradient(
                     colors = when {
-                        rightArcActive && isDark -> listOf(green.copy(alpha = 0.22f + rightArcPressBoost), green.copy(alpha = 0.40f + rightArcPressBoost))
+                        rightArcActive && isDark -> listOf(green.copy(alpha = 0.22f + rightArcPressBoost), green.copy(alpha = 0.42f + rightArcPressBoost))
                         rightArcActive && !isDark -> listOf(green.copy(alpha = 0.15f + rightArcPressBoost), green.copy(alpha = 0.26f + rightArcPressBoost))
-                        isDark -> listOf(Color(0xFF0C1724), Color(0xFF132232))
+                        isDark -> listOf(Color(0xFF0C1724), Color(0xFF152536))
                         else -> listOf(Color(0xFFEDF3F8), Color(0xFFFFFFFF))
                     },
                     center = Offset(cx, cy),
                     radius = arcOutR
                 )
             )
+            drawPath(
+                path = rightArcPath,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = if (isDark) 0.16f else 0.45f), Color.Transparent),
+                    startY = cy - arcOutR,
+                    endY = cy - arcInR * 0.4f
+                ),
+                style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round)
+            )
             if (rightArcActive) {
                 drawPath(
                     path = rightArcPath,
-                    color = green.copy(alpha = if (isDark) 0.28f else 0.16f),
-                    style = Stroke(width = 5.dp.toPx(), join = StrokeJoin.Round)
+                    color = green.copy(alpha = if (isDark) 0.30f else 0.16f),
+                    style = Stroke(width = 5.5.dp.toPx(), join = StrokeJoin.Round)
                 )
                 drawPath(
                     path = rightArcPath,
@@ -675,7 +876,7 @@ internal fun CyberHaloRadialControlCluster(
                 )
             }
 
-            // 3. Left Wing (CARI MOTOR — concave radial fade with cyan glow)
+            // 3. Left Wing (CARI MOTOR — cool dark-slate/cyan glass radial fade)
             val findPressed = pressedSector == CyberHaloSector.FIND
             val leftWingOuterX = cx - wingOutR
             val leftWingInnerX = cx - wingInR
@@ -685,14 +886,14 @@ internal fun CyberHaloRadialControlCluster(
                     colors = if (isDark) {
                         listOf(
                             Color.Transparent,
-                            Color(0x30122A3F).copy(alpha = if (findPressed) 0.42f else 0.24f),
-                            Color(0xCC132638).copy(alpha = if (findPressed) 0.90f else 0.78f)
+                            Color(0xFF12283C).copy(alpha = if (findPressed) 0.46f else 0.28f),
+                            Color(0xFF173147).copy(alpha = if (findPressed) 0.92f else 0.80f)
                         )
                     } else {
                         listOf(
                             Color.Transparent,
                             cyan.copy(alpha = if (findPressed) 0.18f else 0.08f),
-                            cyan.copy(alpha = if (findPressed) 0.26f else 0.16f)
+                            cyan.copy(alpha = if (findPressed) 0.28f else 0.16f)
                         )
                     },
                     startX = leftWingOuterX,
@@ -704,32 +905,41 @@ internal fun CyberHaloRadialControlCluster(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color(0xFF38BDF8).copy(alpha = if (findPressed) 0.75f else if (isDark) 0.36f else 0.42f),
-                        Color(0xFF38BDF8).copy(alpha = if (findPressed) 1f else if (isDark) 0.72f else 0.68f)
+                        Color(0xFF38BDF8).copy(alpha = if (findPressed) 0.78f else if (isDark) 0.36f else 0.42f),
+                        Color(0xFF7DD3FC).copy(alpha = if (findPressed) 1f else if (isDark) 0.78f else 0.70f)
                     ),
                     startX = leftWingOuterX,
                     endX = leftWingInnerX
                 ),
-                style = Stroke(width = if (findPressed) 1.7.dp.toPx() else 1.25.dp.toPx(), join = StrokeJoin.Round)
+                style = Stroke(width = if (findPressed) 1.7.dp.toPx() else 1.3.dp.toPx(), join = StrokeJoin.Round)
             )
 
-            // 4. Right Wing (PANASKAN — concave radial fade with warm amber-orange glow)
-            val warmActive = actions.warmUpRunning || pressedSector == CyberHaloSector.WARMUP
+            // 4. Right Wing (PANASKAN — matches cool dark-slate/cyan standby in ref; amber ONLY when active/pressed)
+            val warmLit = actions.warmUpRunning || pressedSector == CyberHaloSector.WARMUP
             val rightWingInnerX = cx + wingInR
             val rightWingOuterX = cx + wingOutR
             drawPath(
                 path = rightWingPath,
                 brush = Brush.horizontalGradient(
-                    colors = if (isDark) {
-                        listOf(
-                            Color(0xFFE67E22).copy(alpha = if (warmActive) 0.46f else 0.32f),
-                            Color(0xFFB45309).copy(alpha = if (warmActive) 0.26f else 0.16f),
+                    colors = when {
+                        warmLit && isDark -> listOf(
+                            amber.copy(alpha = 0.46f),
+                            Color(0xFFB45309).copy(alpha = 0.24f),
                             Color.Transparent
                         )
-                    } else {
-                        listOf(
-                            amber.copy(alpha = if (warmActive) 0.28f else 0.18f),
-                            amber.copy(alpha = if (warmActive) 0.12f else 0.08f),
+                        warmLit -> listOf(
+                            amber.copy(alpha = 0.28f),
+                            amber.copy(alpha = 0.12f),
+                            Color.Transparent
+                        )
+                        isDark -> listOf(
+                            Color(0xFF173147).copy(alpha = 0.80f),
+                            Color(0xFF12283C).copy(alpha = 0.28f),
+                            Color.Transparent
+                        )
+                        else -> listOf(
+                            cyan.copy(alpha = 0.16f),
+                            cyan.copy(alpha = 0.08f),
                             Color.Transparent
                         )
                     },
@@ -737,18 +947,33 @@ internal fun CyberHaloRadialControlCluster(
                     endX = rightWingOuterX
                 )
             )
+            if (warmLit) {
+                drawPath(
+                    path = rightWingPath,
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(amber.copy(alpha = 0.42f), amber.copy(alpha = 0.16f), Color.Transparent),
+                        startX = rightWingInnerX,
+                        endX = rightWingOuterX
+                    ),
+                    style = Stroke(width = 4.5.dp.toPx(), join = StrokeJoin.Round)
+                )
+            }
             drawPath(
                 path = rightWingPath,
                 brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        amber.copy(alpha = if (warmActive) 1f else if (isDark) 0.92f else 0.80f),
-                        amber.copy(alpha = if (warmActive) 0.78f else if (isDark) 0.56f else 0.48f),
-                        Color.Transparent
-                    ),
+                    colors = if (warmLit) {
+                        listOf(amber, amber.copy(alpha = 0.72f), Color.Transparent)
+                    } else {
+                        listOf(
+                            Color(0xFF7DD3FC).copy(alpha = if (isDark) 0.78f else 0.70f),
+                            Color(0xFF38BDF8).copy(alpha = if (isDark) 0.36f else 0.42f),
+                            Color.Transparent
+                        )
+                    },
                     startX = rightWingInnerX,
                     endX = rightWingOuterX
                 ),
-                style = Stroke(width = if (warmActive) 1.8.dp.toPx() else 1.4.dp.toPx(), join = StrokeJoin.Round)
+                style = Stroke(width = if (warmLit) 1.8.dp.toPx() else 1.3.dp.toPx(), join = StrokeJoin.Round)
             )
         }
 
@@ -762,7 +987,7 @@ internal fun CyberHaloRadialControlCluster(
             maxLines = 1,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 6.dp, top = 14.dp)
+                .padding(start = 4.dp, top = 8.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -779,7 +1004,7 @@ internal fun CyberHaloRadialControlCluster(
             maxLines = 1,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(end = 6.dp, top = 14.dp)
+                .padding(end = 4.dp, top = 8.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -853,7 +1078,7 @@ internal fun CyberHaloRadialControlCluster(
             Icon(
                 painter = painterResource(id = R.drawable.ic_quick_warmup),
                 contentDescription = "Panaskan",
-                tint = amber,
+                tint = if (actions.warmUpRunning || pressedSector == CyberHaloSector.WARMUP) amber else cyan,
                 modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.height(3.dp))
@@ -1026,11 +1251,32 @@ internal fun CyberHaloHorizontalStatusTile(
         label = "cyber_status_icon"
     )
 
+    val isCrimsonActive = isActive && accent == palette.neonRed
     Column(
         modifier = modifier
             .height(46.dp)
+            .then(
+                if (isCrimsonActive && isDark) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = shape,
+                        ambientColor = accent.copy(alpha = 0.48f),
+                        spotColor = accent.copy(alpha = 0.48f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+            .background(
+                if (isCrimsonActive && isDark) {
+                    Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = 0.36f), accent.copy(alpha = 0.14f), Color(0xFF0A1420))
+                    )
+                } else {
+                    Brush.verticalGradient(listOf(bgTop, bgBottom))
+                }
+            )
             .border(width = if (isActive) 1.35.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),

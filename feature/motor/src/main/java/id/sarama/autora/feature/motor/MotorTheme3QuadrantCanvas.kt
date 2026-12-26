@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -94,12 +93,12 @@ internal fun QuadrantGaugeMotorCockpit(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // 1. Slim 3-Column Dark-Glass Telemetry Bar
+        // 1. Slim 3-Column Dark-Glass Telemetry Bar with micro-icons
         val barShape = RoundedCornerShape(12.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(38.dp)
                 .clip(barShape)
                 .background(
                     if (palette.isGlassMode && isDark) Color(0x7A0C1E2E)
@@ -107,15 +106,31 @@ internal fun QuadrantGaugeMotorCockpit(
                     else Color(0xFFFFFFFF)
                 )
                 .border(1.dp, if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), barShape)
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            TelemetryMiniCell(label = "Aki", value = battText, valueColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A), modifier = Modifier.weight(1f))
-            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
-            TelemetryMiniCell(label = "Suhu", value = tempText, valueColor = cyan, modifier = Modifier.weight(1f))
-            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
             TelemetryMiniCell(
+                iconRes = R.drawable.ic_act_batt_saver,
+                iconTint = if (isDark) Color(0xFF94AFC7) else Color(0xFF475569),
+                label = "Aki",
+                value = battText,
+                valueColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                modifier = Modifier.weight(1f)
+            )
+            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
+            TelemetryMiniCell(
+                iconRes = R.drawable.ic_quick_warmup,
+                iconTint = cyan,
+                label = "Suhu",
+                value = tempText,
+                valueColor = cyan,
+                modifier = Modifier.weight(1f)
+            )
+            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
+            TelemetryMiniCell(
+                iconRes = R.drawable.ic_motor_antitheft,
+                iconTint = if (actions.lockAman || actions.ignitionOn) green else cyan,
                 label = "Status",
                 value = statusText,
                 valueColor = if (actions.lockAman || actions.ignitionOn) green else cyan,
@@ -123,43 +138,43 @@ internal fun QuadrantGaugeMotorCockpit(
             )
         }
 
-        // 2. 4 Concave Corner Quadrants Hugging Central 36-Tick Gauge Dial
+        // 2. 4 Rounded Concave Corner Quadrants Hugging Wide 40-Tick Gauge Dial
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(194.dp)
+                .height(204.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
             val cy = h * 0.50f
             val gap = with(density) { 6.dp.toPx() }
-            val dialSize = 114.dp
+            val dialSize = 124.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val cutR = dialR + with(density) { 10.dp.toPx() }
+            val cutR = with(density) { 67.dp.toPx() }
             val outerR = with(density) { 14.dp.toPx() }
+            val tipR = with(density) { 9.dp.toPx() }
 
             val midXLeft = cx - gap / 2f
             val midXRight = cx + gap / 2f
             val midYTop = cy - gap / 2f
             val midYBot = cy + gap / 2f
 
-            // Helper to draw quadrant shape with concave circular cutout facing center dial
-            val tlPath = buildQuadrantArcPath(0f, 0f, midXLeft, midYTop, cx, cy, cutR, outerR, CutoutCorner.BOTTOM_END)
-            val trPath = buildQuadrantArcPath(midXRight, 0f, w, midYTop, cx, cy, cutR, outerR, CutoutCorner.BOTTOM_START)
-            val blPath = buildQuadrantArcPath(0f, midYBot, midXLeft, h, cx, cy, cutR, outerR, CutoutCorner.TOP_END)
-            val brPath = buildQuadrantArcPath(midXRight, midYBot, w, h, cx, cy, cutR, outerR, CutoutCorner.TOP_START)
+            val tlPath = buildRoundedConcaveRectPath(0f, 0f, midXLeft, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_END)
+            val trPath = buildRoundedConcaveRectPath(midXRight, 0f, w, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_START)
+            val blPath = buildRoundedConcaveRectPath(0f, midYBot, midXLeft, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_END)
+            val brPath = buildRoundedConcaveRectPath(midXRight, midYBot, w, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_START)
 
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawQuadrantStyle(tlPath, amber, actions.lockAman, isDark, palette.isGlassMode, Offset(0f, 0f), w * 0.5f)
-                drawQuadrantStyle(trPath, cyan, !actions.lockAman, isDark, palette.isGlassMode, Offset(w, 0f), w * 0.5f)
-                drawQuadrantStyle(blPath, cyan, false, isDark, palette.isGlassMode, Offset(0f, h), w * 0.5f)
-                drawQuadrantStyle(brPath, cyan, actions.warmUpRunning, isDark, palette.isGlassMode, Offset(w, h), w * 0.5f)
+                drawQuadrantStyle(tlPath, amber, actions.lockAman, isDark, palette.isGlassMode, Offset(0f, 0f), Offset(midXLeft, midYTop), w * 0.52f)
+                drawQuadrantStyle(trPath, cyan, !actions.lockAman, isDark, palette.isGlassMode, Offset(w, 0f), Offset(midXRight, midYTop), w * 0.52f)
+                drawQuadrantStyle(blPath, cyan, false, isDark, palette.isGlassMode, Offset(0f, h), Offset(midXLeft, midYBot), w * 0.52f)
+                drawQuadrantStyle(brPath, cyan, actions.warmUpRunning, isDark, palette.isGlassMode, Offset(w, h), Offset(midXRight, midYBot), w * 0.52f)
             }
 
             // Tap targets + content for 4 quadrants
-            val qW = with(density) { (midXLeft).toDp() }
-            val qH = with(density) { (midYTop).toDp() }
+            val qW = with(density) { midXLeft.toDp() }
+            val qH = with(density) { midYTop.toDp() }
 
             QuadrantContentOverlay(
                 title = "MODE AMAN",
@@ -174,7 +189,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .size(qW, qH)
-                    .padding(end = 26.dp, bottom = 14.dp)
+                    .padding(end = 30.dp, bottom = 16.dp)
             )
             QuadrantContentOverlay(
                 title = "MODE NORMAL",
@@ -189,7 +204,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(qW, qH)
-                    .padding(start = 26.dp, bottom = 14.dp)
+                    .padding(start = 30.dp, bottom = 16.dp)
             )
             QuadrantContentOverlay(
                 title = "CARI MOTOR",
@@ -204,7 +219,7 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .size(qW, qH)
-                    .padding(end = 26.dp, top = 14.dp)
+                    .padding(end = 30.dp, top = 16.dp)
             )
             QuadrantContentOverlay(
                 title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
@@ -219,10 +234,10 @@ internal fun QuadrantGaugeMotorCockpit(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(qW, qH)
-                    .padding(start = 26.dp, top = 14.dp)
+                    .padding(start = 30.dp, top = 16.dp)
             )
 
-            // Center 36-Tick Tachometer Gauge Dial (1-Button Multi-Status)
+            // Center 40-Tick Tachometer Gauge Dial (1-Button Multi-Status)
             QuadrantGaugeCenterDial(
                 actions = actions,
                 palette = palette,
@@ -312,89 +327,6 @@ internal fun QuadrantGaugeMotorCockpit(
     }
 }
 
-private fun buildQuadrantArcPath(
-    left: Float,
-    top: Float,
-    right: Float,
-    bottom: Float,
-    cx: Float,
-    cy: Float,
-    cutR: Float,
-    r: Float,
-    corner: CutoutCorner
-): Path = Path().apply {
-    val cutRect = Rect(cx - cutR, cy - cutR, cx + cutR, cy + cutR)
-    when (corner) {
-        CutoutCorner.BOTTOM_END -> {
-            moveTo(left + r, top)
-            lineTo(right - r, top)
-            quadraticTo(right, top, right, top + r)
-            val dy = (cy - bottom).coerceAtMost(cutR)
-            val dx = (cx - right).coerceAtMost(cutR)
-            lineTo(right, cy - kotlin.math.sqrt((cutR * cutR - dx * dx).coerceAtLeast(0f)))
-            val startAng = Math.toDegrees(kotlin.math.atan2(-kotlin.math.sqrt((cutR * cutR - dx * dx).coerceAtLeast(0f)).toDouble(), (-dx).toDouble())).toFloat()
-            val endAng = Math.toDegrees(kotlin.math.atan2((-dy).toDouble(), -kotlin.math.sqrt((cutR * cutR - dy * dy).coerceAtLeast(0f)).toDouble())).toFloat()
-            arcTo(cutRect, startAng, endAng - startAng, false)
-            lineTo(left + r, bottom)
-            quadraticTo(left, bottom, left, bottom - r)
-            lineTo(left, top + r)
-            quadraticTo(left, top, left + r, top)
-        }
-        CutoutCorner.BOTTOM_START -> {
-            moveTo(left + r, top)
-            lineTo(right - r, top)
-            quadraticTo(right, top, right, top + r)
-            lineTo(right, bottom - r)
-            quadraticTo(right, bottom, right - r, bottom)
-            val dy = (cy - bottom).coerceAtMost(cutR)
-            val dx = (left - cx).coerceAtMost(cutR)
-            val xHit = cx + kotlin.math.sqrt((cutR * cutR - dy * dy).coerceAtLeast(0f))
-            lineTo(xHit, bottom)
-            val startAng = Math.toDegrees(kotlin.math.atan2((-dy).toDouble(), (xHit - cx).toDouble())).toFloat()
-            val yHit = cy - kotlin.math.sqrt((cutR * cutR - dx * dx).coerceAtLeast(0f))
-            val endAng = Math.toDegrees(kotlin.math.atan2((yHit - cy).toDouble(), dx.toDouble())).toFloat()
-            arcTo(cutRect, startAng, endAng - startAng, false)
-            lineTo(left, top + r)
-            quadraticTo(left, top, left + r, top)
-        }
-        CutoutCorner.TOP_END -> {
-            moveTo(left + r, top)
-            val dy = (top - cy).coerceAtMost(cutR)
-            val dx = (cx - right).coerceAtMost(cutR)
-            val xHit = cx - kotlin.math.sqrt((cutR * cutR - dy * dy).coerceAtLeast(0f))
-            lineTo(xHit, top)
-            val startAng = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), (xHit - cx).toDouble())).toFloat()
-            val yHit = cy + kotlin.math.sqrt((cutR * cutR - dx * dx).coerceAtLeast(0f))
-            val endAng = Math.toDegrees(kotlin.math.atan2((yHit - cy).toDouble(), (-dx).toDouble())).toFloat()
-            arcTo(cutRect, startAng, endAng - startAng, false)
-            lineTo(right, bottom - r)
-            quadraticTo(right, bottom, right - r, bottom)
-            lineTo(left + r, bottom)
-            quadraticTo(left, bottom, left, bottom - r)
-            lineTo(left, top + r)
-            quadraticTo(left, top, left + r, top)
-        }
-        CutoutCorner.TOP_START -> {
-            val dy = (top - cy).coerceAtMost(cutR)
-            val dx = (left - cx).coerceAtMost(cutR)
-            val yHit = cy + kotlin.math.sqrt((cutR * cutR - dx * dx).coerceAtLeast(0f))
-            val xHit = cx + kotlin.math.sqrt((cutR * cutR - dy * dy).coerceAtLeast(0f))
-            moveTo(xHit, top)
-            lineTo(right - r, top)
-            quadraticTo(right, top, right, top + r)
-            lineTo(right, bottom - r)
-            quadraticTo(right, bottom, right - r, bottom)
-            lineTo(left + r, bottom)
-            quadraticTo(left, bottom, left, bottom - r)
-            lineTo(left, yHit)
-            val startAng = Math.toDegrees(kotlin.math.atan2((yHit - cy).toDouble(), dx.toDouble())).toFloat()
-            val endAng = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), (xHit - cx).toDouble())).toFloat()
-            arcTo(cutRect, startAng, endAng - startAng, false)
-        }
-    }
-    close()
-}
-
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawQuadrantStyle(
     path: Path,
     glow: Color,
@@ -402,6 +334,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawQuadrantStyle(
     isDark: Boolean,
     isGlass: Boolean,
     glowCenter: Offset,
+    innerCenter: Offset,
     glowRadius: Float
 ) {
     val baseFill = when {
@@ -414,25 +347,35 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawQuadrantStyle(
         path,
         brush = Brush.radialGradient(
             colors = listOf(
-                glow.copy(alpha = if (isActive) (if (isDark) 0.36f else 0.20f) else (if (isDark) 0.14f else 0.06f)),
+                glow.copy(alpha = if (isActive) (if (isDark) 0.38f else 0.22f) else (if (isDark) 0.16f else 0.07f)),
                 Color.Transparent
             ),
             center = glowCenter,
             radius = glowRadius
         )
     )
+    val borderBrush = Brush.linearGradient(
+        colors = listOf(
+            glow.copy(alpha = if (isActive) 0.96f else if (isDark) 0.62f else 0.45f),
+            if (isDark) Color(0xFF28435B).copy(alpha = 0.72f) else Color(0xFFCBD8E6)
+        ),
+        start = glowCenter,
+        end = innerCenter
+    )
     if (isActive) {
-        drawPath(path, color = glow.copy(alpha = 0.28f), style = Stroke(4.dp.toPx(), join = StrokeJoin.Round))
+        drawPath(path, color = glow.copy(alpha = 0.28f), style = Stroke(4.5.dp.toPx(), join = StrokeJoin.Round))
     }
     drawPath(
         path,
-        color = if (isActive) glow.copy(alpha = 0.92f) else glow.copy(alpha = if (isDark) 0.38f else 0.34f),
-        style = Stroke(width = if (isActive) 1.5.dp.toPx() else 1.1.dp.toPx(), join = StrokeJoin.Round)
+        brush = borderBrush,
+        style = Stroke(width = if (isActive) 1.5.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
     )
 }
 
 @Composable
 private fun TelemetryMiniCell(
+    @DrawableRes iconRes: Int,
+    iconTint: Color,
     label: String,
     value: String,
     valueColor: Color,
@@ -443,8 +386,17 @@ private fun TelemetryMiniCell(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = "$label: ", fontSize = 8.5.sp, color = Color(0xFF8CA6BD), maxLines = 1)
-        Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = label,
+            tint = iconTint,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        Column(verticalArrangement = Arrangement.Center) {
+            Text(text = label, fontSize = 7.5.sp, lineHeight = 8.5.sp, color = Color(0xFF8CA6BD), maxLines = 1)
+            Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 9.5.sp, lineHeight = 10.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -514,7 +466,7 @@ private fun QuadrantGaugeCenterDial(
         modifier = modifier
             .size(dialSize)
             .scale(if (actions.starterPressed) 0.94f else 1f)
-            .shadow(if (isDark) 18.dp else 4.dp, CircleShape, ambientColor = ringColor.copy(alpha = 0.55f), spotColor = cyan.copy(alpha = 0.45f))
+            .shadow(if (isDark) 20.dp else 4.dp, CircleShape, ambientColor = ringColor.copy(alpha = 0.55f), spotColor = cyan.copy(alpha = 0.45f))
             .clip(CircleShape)
             .then(gesture),
         contentAlignment = Alignment.Center
@@ -522,43 +474,48 @@ private fun QuadrantGaugeCenterDial(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = size.minDimension / 2f
             val c = Offset(size.width / 2f, size.height / 2f)
-            // Outer dark dial housing
-            drawCircle(if (isDark) Color(0xFF081420) else Color(0xFFE2E8F0), radius = r * 0.98f, center = c)
-            // 36 segmented amber & cyan tachometer tick marks
-            val count = 36
+            // Outer dark circular trench housing
+            drawCircle(if (isDark) Color(0xFF07121D) else Color(0xFFE2E8F0), radius = r * 0.99f, center = c)
+            // Wide 40-tick tachometer ring (warm amber 125..285 deg, vivid cyan elsewhere)
+            val count = 40
             for (i in 0 until count) {
                 val deg = i * (360f / count)
                 val rad = deg * PI / 180.0
-                val isMajor = i % 9 == 0
-                val isMid = i % 3 == 0
-                val rIn = r * (if (isMajor) 0.80f else 0.85f)
-                val rOut = r * 0.95f
-                val color = when {
-                    deg in 120f..280f -> amber.copy(alpha = if (isMajor) 1f else if (isMid) 0.8f else 0.35f)
-                    else -> cyan.copy(alpha = if (isMajor) 1f else if (isMid) 0.8f else 0.35f)
-                }
+                val isMajor = i % 5 == 0
+                val rIn = r * (if (isMajor) 0.78f else 0.83f)
+                val rOut = r * 0.94f
+                val isAmberZone = deg in 125f..285f
+                val baseColor = if (isAmberZone) amber else cyan
                 drawLine(
-                    color = color,
+                    color = baseColor.copy(alpha = if (isMajor) 1f else 0.50f),
                     start = Offset(c.x + (cos(rad) * rIn).toFloat(), c.y + (sin(rad) * rIn).toFloat()),
                     end = Offset(c.x + (cos(rad) * rOut).toFloat(), c.y + (sin(rad) * rOut).toFloat()),
-                    strokeWidth = if (isMajor) 2.2.dp.toPx() else if (isMid) 1.4.dp.toPx() else 0.8.dp.toPx(),
+                    strokeWidth = if (isMajor) 2.2.dp.toPx() else 1.1.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
-            // Inner recessed dark face
+            // Dark recessed center face
             drawCircle(
                 brush = Brush.radialGradient(
-                    if (isDark) listOf(Color(0xFF132638), Color(0xFF081420))
+                    if (isDark) listOf(Color(0xFF14283C), Color(0xFF081420))
                     else listOf(Color(0xFFFFFFFF), Color(0xFFE6EEF6)),
                     center = Offset(c.x, c.y - r * 0.18f),
                     radius = r
                 ),
-                radius = r * 0.77f,
+                radius = r * 0.69f,
                 center = c
             )
-            // Glowing ring
-            drawCircle(ringColor.copy(alpha = if (isDark) 0.38f else 0.2f), radius = r * 0.75f, center = c, style = Stroke(5.5.dp.toPx()))
-            drawCircle(ringColor, radius = r * 0.75f, center = c, style = Stroke(2.4.dp.toPx()))
+            // Blazing dual-tone amber-to-cyan inner neon ring (solid green when cranking / red when KONTAK_OFF)
+            val neonBrush = if (stage == CenterDialStage.CRANKING || stage == CenterDialStage.KONTAK_OFF) {
+                Brush.sweepGradient(listOf(ringColor, ringColor), center = c)
+            } else {
+                Brush.sweepGradient(
+                    colors = listOf(cyan, cyan, amber, amber, Color(0xFFFFB74D), amber, cyan),
+                    center = c
+                )
+            }
+            drawCircle(ringColor.copy(alpha = if (isDark) 0.40f else 0.22f), radius = r * 0.72f, center = c, style = Stroke(6.5.dp.toPx()))
+            drawCircle(brush = neonBrush, radius = r * 0.72f, center = c, style = Stroke(2.6.dp.toPx()))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(
@@ -570,7 +527,7 @@ private fun QuadrantGaugeCenterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyan
                 },
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(25.dp)
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
@@ -600,20 +557,30 @@ private fun QuadrantUtilityCard(
 ) {
     val isDark = palette.isDark
     val shape = RoundedCornerShape(12.dp)
+    val isRedActive = isActive && title == "SENSOR GETAR"
     Column(
         modifier = modifier
             .height(46.dp)
             .alpha(if (enabled) 1f else 0.45f)
+            .then(
+                if (isRedActive && isDark) {
+                    Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.48f), spotColor = accent.copy(alpha = 0.48f))
+                } else Modifier
+            )
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B))
-                    else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF))
-                    else if (isDark) listOf(Color(0xFF0C1E2E), Color(0xFF081520))
-                    else listOf(Color(0xFFFFFFFF), Color(0xFFF4F8FC))
-                )
+                if (isRedActive && isDark) {
+                    Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.14f), Color(0xFF081520)))
+                } else {
+                    Brush.verticalGradient(
+                        if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B))
+                        else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF))
+                        else if (isDark) listOf(Color(0xFF0C1E2E), Color(0xFF081520))
+                        else listOf(Color(0xFFFFFFFF), Color(0xFFF4F8FC))
+                    )
+                }
             )
-            .border(1.dp, if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
+            .border(1.dp, if (isActive) accent.copy(alpha = 0.88f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

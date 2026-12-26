@@ -472,55 +472,51 @@ internal fun CockpitHeroStageCard(
                     )
             )
 
-            // Dedicated per-theme Hero Pedestal matching each uploaded reference image
+            // Dedicated per-theme Hero Pedestal positioned cleanly beneath motorcycle tires
             if (motorTheme != null) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width * 0.50f
-                    val cy = size.height * 0.79f
+                    val cy = size.height * 0.86f
                     val radarColor = if (palette.isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
                     val amberColor = if (palette.isDark) Color(0xFFFF9800) else Color(0xFFD97706)
+                    val goldColor = if (palette.isDark) Color(0xFFFACC15) else Color(0xFFCA8A04)
                     val rxOuter = size.width * 0.35f
-                    val ryOuter = size.height * 0.17f
+                    val ryOuter = size.height * 0.095f
                     val rxMid = size.width * 0.25f
-                    val ryMid = size.height * 0.12f
+                    val ryMid = size.height * 0.065f
                     val rxInner = size.width * 0.16f
-                    val ryInner = size.height * 0.075f
+                    val ryInner = size.height * 0.04f
 
                     when (motorTheme) {
                         MotorCockpitTheme.MOTOSPORT_CYAN -> {
                             drawOval(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        radarColor.copy(alpha = if (palette.isDark) 0.22f else 0.14f),
-                                        radarColor.copy(alpha = if (palette.isDark) 0.08f else 0.04f),
+                                        radarColor.copy(alpha = if (palette.isDark) 0.18f else 0.10f),
+                                        radarColor.copy(alpha = if (palette.isDark) 0.06f else 0.03f),
                                         Color.Transparent
                                     ),
                                     center = Offset(cx, cy),
-                                    radius = rxOuter * 1.15f
+                                    radius = rxOuter * 1.1f
                                 ),
-                                topLeft = Offset(cx - rxOuter * 1.15f, cy - ryOuter * 1.4f),
-                                size = Size(rxOuter * 2.30f, ryOuter * 2.8f)
+                                topLeft = Offset(cx - rxOuter * 1.1f, cy - ryOuter * 1.3f),
+                                size = Size(rxOuter * 2.2f, ryOuter * 2.6f)
                             )
-                            drawOval(radarColor.copy(alpha = 0.32f), Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.52f), Offset(cx - rxMid, cy - ryMid), Size(rxMid * 2f, ryMid * 2f), style = Stroke(1.2.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.72f), Offset(cx - rxInner, cy - ryInner), Size(rxInner * 2f, ryInner * 2f), style = Stroke(1.4.dp.toPx()))
-                            val tickH = rxOuter * 0.12f
-                            val tickV = ryOuter * 0.24f
-                            val tickColor = radarColor.copy(alpha = 0.62f)
-                            val tickW = 1.2.dp.toPx()
+                            drawOval(radarColor.copy(alpha = 0.24f), Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.36f), Offset(cx - rxMid, cy - ryMid), Size(rxMid * 2f, ryMid * 2f), style = Stroke(1.1.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.46f), Offset(cx - rxInner, cy - ryInner), Size(rxInner * 2f, ryInner * 2f), style = Stroke(1.2.dp.toPx()))
+                            val tickH = rxOuter * 0.10f
+                            val tickColor = radarColor.copy(alpha = 0.38f)
+                            val tickW = 1.dp.toPx()
                             drawLine(tickColor, Offset(cx - rxOuter - tickH, cy), Offset(cx - rxOuter * 0.90f, cy), tickW, StrokeCap.Round)
                             drawLine(tickColor, Offset(cx + rxOuter * 0.90f, cy), Offset(cx + rxOuter + tickH, cy), tickW, StrokeCap.Round)
-                            drawLine(tickColor, Offset(cx, cy - ryOuter - tickV), Offset(cx, cy - ryOuter * 0.85f), tickW, StrokeCap.Round)
-                            drawLine(tickColor, Offset(cx, cy + ryOuter * 0.85f), Offset(cx, cy + ryOuter + tickV), tickW, StrokeCap.Round)
                         }
 
                         MotorCockpitTheme.BIKORA_RACING_AMBER -> {
-                            // Circular HUD radar ring with segmented dashed cyan outer arcs & subtle tick marks
-                            val hudR = size.minDimension * 0.43f
-                            val hudCy = size.height * 0.52f
+                            // Low-profile radar floor arcs + amber/cyan ticks beneath tires
                             drawOval(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(radarColor.copy(alpha = if (palette.isDark) 0.18f else 0.10f), Color.Transparent),
+                                    colors = listOf(radarColor.copy(alpha = if (palette.isDark) 0.15f else 0.09f), Color.Transparent),
                                     center = Offset(cx, cy),
                                     radius = rxOuter * 1.1f
                                 ),
@@ -529,88 +525,105 @@ internal fun CockpitHeroStageCard(
                             )
                             val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
                             drawArc(
-                                color = radarColor.copy(alpha = if (palette.isDark) 0.44f else 0.34f),
-                                startAngle = 148f,
-                                sweepAngle = 64f,
+                                color = radarColor.copy(alpha = if (palette.isDark) 0.36f else 0.26f),
+                                startAngle = 150f,
+                                sweepAngle = 60f,
                                 useCenter = false,
-                                topLeft = Offset(cx - hudR, hudCy - hudR),
-                                size = Size(hudR * 2f, hudR * 2f),
-                                style = Stroke(width = 1.6.dp.toPx(), pathEffect = dash)
+                                topLeft = Offset(cx - rxOuter, cy - ryOuter),
+                                size = Size(rxOuter * 2f, ryOuter * 2f),
+                                style = Stroke(width = 1.4.dp.toPx(), pathEffect = dash)
                             )
                             drawArc(
-                                color = amberColor.copy(alpha = if (palette.isDark) 0.46f else 0.36f),
-                                startAngle = -32f,
-                                sweepAngle = 64f,
+                                color = amberColor.copy(alpha = if (palette.isDark) 0.38f else 0.28f),
+                                startAngle = -30f,
+                                sweepAngle = 60f,
                                 useCenter = false,
-                                topLeft = Offset(cx - hudR, hudCy - hudR),
-                                size = Size(hudR * 2f, hudR * 2f),
-                                style = Stroke(width = 1.6.dp.toPx(), pathEffect = dash)
+                                topLeft = Offset(cx - rxOuter, cy - ryOuter),
+                                size = Size(rxOuter * 2f, ryOuter * 2f),
+                                style = Stroke(width = 1.4.dp.toPx(), pathEffect = dash)
                             )
-                            for (i in 0 until 24) {
-                                val a = (i * 15.0) * PI / 180.0
-                                if ((i in 4..8) || (i in 16..20)) continue
-                                val r1 = hudR * 0.90f
-                                val r2 = hudR * (if (i % 3 == 0) 1.00f else 0.95f)
-                                drawLine(
-                                    color = radarColor.copy(alpha = 0.28f),
-                                    start = Offset(cx + (cos(a) * r1).toFloat(), hudCy + (sin(a) * r1).toFloat()),
-                                    end = Offset(cx + (cos(a) * r2).toFloat(), hudCy + (sin(a) * r2).toFloat()),
-                                    strokeWidth = 1.dp.toPx()
-                                )
-                            }
+                            drawOval(radarColor.copy(alpha = 0.28f), Offset(cx - rxMid, cy - ryMid), Size(rxMid * 2f, ryMid * 2f), style = Stroke(1.dp.toPx()))
                         }
 
                         MotorCockpitTheme.NMAX_TOURING_SLATE -> {
-                            // Concentric glowing cyan perspective oval rings + radial floor glow
+                            // Flat concentric glowing cyan perspective oval rings
                             drawOval(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        radarColor.copy(alpha = if (palette.isDark) 0.26f else 0.16f),
-                                        radarColor.copy(alpha = if (palette.isDark) 0.08f else 0.04f),
+                                        radarColor.copy(alpha = if (palette.isDark) 0.20f else 0.12f),
                                         Color.Transparent
                                     ),
                                     center = Offset(cx, cy),
-                                    radius = rxOuter * 1.2f
+                                    radius = rxOuter * 1.15f
                                 ),
-                                topLeft = Offset(cx - rxOuter * 1.2f, cy - ryOuter * 1.4f),
-                                size = Size(rxOuter * 2.4f, ryOuter * 2.8f)
+                                topLeft = Offset(cx - rxOuter * 1.15f, cy - ryOuter * 1.3f),
+                                size = Size(rxOuter * 2.3f, ryOuter * 2.6f)
                             )
-                            drawOval(radarColor.copy(alpha = 0.26f), Offset(cx - rxOuter * 1.06f, cy - ryOuter * 1.06f), Size(rxOuter * 2.12f, ryOuter * 2.12f), style = Stroke(1.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.56f), Offset(cx - rxMid * 1.04f, cy - ryMid * 1.04f), Size(rxMid * 2.08f, ryMid * 2.08f), style = Stroke(1.6.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.80f), Offset(cx - rxInner * 1.05f, cy - ryInner * 1.05f), Size(rxInner * 2.10f, ryInner * 2.10f), style = Stroke(1.5.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.22f), Offset(cx - rxOuter * 1.04f, cy - ryOuter * 1.04f), Size(rxOuter * 2.08f, ryOuter * 2.08f), style = Stroke(1.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.36f), Offset(cx - rxMid * 1.02f, cy - ryMid * 1.02f), Size(rxMid * 2.04f, ryMid * 2.04f), style = Stroke(1.2.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.46f), Offset(cx - rxInner * 1.04f, cy - ryInner * 1.04f), Size(rxInner * 2.08f, ryInner * 2.08f), style = Stroke(1.2.dp.toPx()))
                         }
 
                         MotorCockpitTheme.STEALTH_NIGHT_OPS -> {
-                            // Raised 3D rounded-square dark gunmetal turntable pedestal with glowing cyan bevel rim
+                            // Flat 3D dark gunmetal turntable platform beneath tires
                             val platW = size.width * 0.68f
-                            val platH = size.height * 0.28f
-                            val platTop = cy - platH * 0.45f
+                            val platH = size.height * 0.15f
+                            val platTop = cy - platH * 0.50f
                             val platLeft = cx - platW * 0.5f
-                            val depth = 6.dp.toPx()
+                            val depth = 4.dp.toPx()
                             val sidePath = Path().apply {
-                                addRoundRect(RoundRect(platLeft, platTop + depth, platLeft + platW, platTop + platH + depth, CornerRadius(24f, 24f)))
+                                addRoundRect(RoundRect(platLeft, platTop + depth, platLeft + platW, platTop + platH + depth, CornerRadius(18f, 18f)))
                             }
-                            drawPath(sidePath, color = if (palette.isDark) Color(0xFF0A141E) else Color(0xFF94A3B8).copy(alpha = 0.35f))
-                            drawPath(sidePath, color = radarColor.copy(alpha = 0.32f), style = Stroke(1.dp.toPx()))
+                            drawPath(sidePath, color = if (palette.isDark) Color(0x880A141E) else Color(0x4494A3B8))
+                            drawPath(sidePath, color = radarColor.copy(alpha = 0.22f), style = Stroke(0.9.dp.toPx()))
                             val topPath = Path().apply {
-                                addRoundRect(RoundRect(platLeft, platTop, platLeft + platW, platTop + platH, CornerRadius(24f, 24f)))
+                                addRoundRect(RoundRect(platLeft, platTop, platLeft + platW, platTop + platH, CornerRadius(18f, 18f)))
                             }
                             drawPath(
                                 topPath,
                                 brush = Brush.verticalGradient(
-                                    if (palette.isDark) listOf(Color(0x88152330), Color(0xCC0D1822))
-                                    else listOf(Color(0x88CBD5E1), Color(0xAAE2E8F0))
+                                    if (palette.isDark) listOf(Color(0x55152330), Color(0x990D1822))
+                                    else listOf(Color(0x55CBD5E1), Color(0x88E2E8F0))
                                 )
                             )
-                            drawPath(topPath, color = radarColor.copy(alpha = if (palette.isDark) 0.72f else 0.55f), style = Stroke(1.4.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.48f), Offset(cx - rxMid * 0.92f, cy - ryMid * 0.85f), Size(rxMid * 1.84f, ryMid * 1.70f), style = Stroke(1.2.dp.toPx()))
+                            drawPath(topPath, color = radarColor.copy(alpha = if (palette.isDark) 0.42f else 0.34f), style = Stroke(1.1.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.30f), Offset(cx - rxMid * 0.90f, cy - ryMid * 0.90f), Size(rxMid * 1.80f, ryMid * 1.80f), style = Stroke(1.dp.toPx()))
                         }
 
                         MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> {
-                            // Glowing cyan perspective hexagonal/octagonal cyber grid platform
+                            // Tactical Crown: concentric cyan disc beneath tires + soft floating cyan sparkles
+                            drawOval(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(radarColor.copy(alpha = if (palette.isDark) 0.20f else 0.12f), Color.Transparent),
+                                    center = Offset(cx, cy),
+                                    radius = rxOuter * 1.12f
+                                ),
+                                topLeft = Offset(cx - rxOuter * 1.12f, cy - ryOuter * 1.3f),
+                                size = Size(rxOuter * 2.24f, ryOuter * 2.6f)
+                            )
+                            drawOval(radarColor.copy(alpha = 0.24f), Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.38f), Offset(cx - rxMid, cy - ryMid), Size(rxMid * 2f, ryMid * 2f), style = Stroke(1.2.dp.toPx()))
+                            drawOval(radarColor.copy(alpha = 0.46f), Offset(cx - rxInner, cy - ryInner), Size(rxInner * 2f, ryInner * 2f), style = Stroke(1.2.dp.toPx()))
+                            val sparkles = listOf(
+                                Offset(cx - rxOuter * 0.80f, cy - ryOuter * 2.4f),
+                                Offset(cx + rxOuter * 0.84f, cy - ryOuter * 2.0f),
+                                Offset(cx - rxOuter * 0.56f, cy - ryOuter * 3.2f),
+                                Offset(cx + rxOuter * 0.62f, cy - ryOuter * 2.9f)
+                            )
+                            sparkles.forEachIndexed { idx, pt ->
+                                drawCircle(
+                                    color = radarColor.copy(alpha = if (idx % 2 == 0) 0.42f else 0.28f),
+                                    radius = if (idx % 2 == 0) 1.8.dp.toPx() else 1.2.dp.toPx(),
+                                    center = pt
+                                )
+                            }
+                        }
+
+                        MotorCockpitTheme.RETRO_STREET_VOLT -> {
+                            // Stealth Hex: subtle low-profile perspective hexagonal floor frame
                             val hexOuter = Path().apply {
-                                val hw = size.width * 0.38f
-                                val hh = size.height * 0.19f
+                                val hw = size.width * 0.36f
+                                val hh = size.height * 0.095f
                                 moveTo(cx - hw * 0.62f, cy - hh)
                                 lineTo(cx + hw * 0.62f, cy - hh)
                                 lineTo(cx + hw, cy)
@@ -620,8 +633,8 @@ internal fun CockpitHeroStageCard(
                                 close()
                             }
                             val hexInner = Path().apply {
-                                val hw = size.width * 0.25f
-                                val hh = size.height * 0.12f
+                                val hw = size.width * 0.23f
+                                val hh = size.height * 0.06f
                                 moveTo(cx - hw * 0.62f, cy - hh)
                                 lineTo(cx + hw * 0.62f, cy - hh)
                                 lineTo(cx + hw, cy)
@@ -630,40 +643,10 @@ internal fun CockpitHeroStageCard(
                                 lineTo(cx - hw, cy)
                                 close()
                             }
-                            drawPath(hexOuter, color = radarColor.copy(alpha = if (palette.isDark) 0.14f else 0.08f))
-                            drawPath(hexOuter, color = radarColor.copy(alpha = if (palette.isDark) 0.62f else 0.48f), style = Stroke(1.4.dp.toPx()))
-                            drawPath(hexInner, color = radarColor.copy(alpha = if (palette.isDark) 0.42f else 0.34f), style = Stroke(1.dp.toPx()))
-                            drawLine(radarColor.copy(alpha = 0.28f), Offset(cx - size.width * 0.38f, cy), Offset(cx + size.width * 0.38f, cy), 0.9.dp.toPx())
-                        }
-
-                        MotorCockpitTheme.RETRO_STREET_VOLT -> {
-                            // Concentric cyan disc with cardinal ticks & soft glowing cyan sparkle dots
-                            drawOval(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(radarColor.copy(alpha = if (palette.isDark) 0.24f else 0.14f), Color.Transparent),
-                                    center = Offset(cx, cy),
-                                    radius = rxOuter * 1.15f
-                                ),
-                                topLeft = Offset(cx - rxOuter * 1.15f, cy - ryOuter * 1.35f),
-                                size = Size(rxOuter * 2.3f, ryOuter * 2.7f)
-                            )
-                            drawOval(radarColor.copy(alpha = 0.42f), Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.1.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.72f), Offset(cx - rxMid, cy - ryMid), Size(rxMid * 2f, ryMid * 2f), style = Stroke(1.5.dp.toPx()))
-                            drawOval(radarColor.copy(alpha = 0.88f), Offset(cx - rxInner, cy - ryInner), Size(rxInner * 2f, ryInner * 2f), style = Stroke(1.4.dp.toPx()))
-                            val sparkles = listOf(
-                                Offset(cx - rxOuter * 0.82f, cy - ryOuter * 1.9f),
-                                Offset(cx + rxOuter * 0.86f, cy - ryOuter * 1.5f),
-                                Offset(cx - rxOuter * 0.56f, cy - ryOuter * 2.6f),
-                                Offset(cx + rxOuter * 0.64f, cy - ryOuter * 2.2f),
-                                Offset(cx + rxOuter * 0.15f, cy - ryOuter * 3.0f)
-                            )
-                            sparkles.forEachIndexed { idx, pt ->
-                                drawCircle(
-                                    color = radarColor.copy(alpha = if (idx % 2 == 0) 0.72f else 0.48f),
-                                    radius = if (idx % 2 == 0) 2.dp.toPx() else 1.4.dp.toPx(),
-                                    center = pt
-                                )
-                            }
+                            drawPath(hexOuter, color = goldColor.copy(alpha = if (palette.isDark) 0.08f else 0.05f))
+                            drawPath(hexOuter, color = goldColor.copy(alpha = if (palette.isDark) 0.34f else 0.26f), style = Stroke(1.1.dp.toPx()))
+                            drawPath(hexInner, color = radarColor.copy(alpha = if (palette.isDark) 0.28f else 0.22f), style = Stroke(0.9.dp.toPx()))
+                            drawLine(radarColor.copy(alpha = 0.22f), Offset(cx - size.width * 0.36f, cy), Offset(cx + size.width * 0.36f, cy), 0.8.dp.toPx())
                         }
                     }
                 }

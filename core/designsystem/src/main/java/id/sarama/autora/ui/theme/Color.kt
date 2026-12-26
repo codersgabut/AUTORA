@@ -66,18 +66,18 @@ enum class MotorCockpitTheme(
         defaultDensity = CockpitDensity.ESSENTIAL
     ),
     GLOVE_TACTILE_HIGH_VIS(
-        title = "Orbital Petal",
-        subtitle = "Hub orbital 6 kelopak melengkung mengelilingi dial krom ber-ring cyan",
-        previewHex = 0xFF00E5FF,
-        secondaryHex = 0xFFFF7043,
-        defaultDensity = CockpitDensity.FULL_TACTICAL
-    ),
-    RETRO_STREET_VOLT(
         title = "Tactical Crown",
-        subtitle = "Mahkota 6 tombol neon biru/cyan mengelilingi dial dual-ring + kartu perisai besar",
+        subtitle = "Mahkota 6 tombol neon biru/cyan dengan busur pengapit dial + kartu perisai besar",
         previewHex = 0xFF2979FF,
         secondaryHex = 0xFFFF9800,
         defaultDensity = CockpitDensity.STANDARD
+    ),
+    RETRO_STREET_VOLT(
+        title = "Stealth Hex",
+        subtitle = "Konsol heksagonal titanium dengan dial reaktor oktagonal + panel taktis simetris",
+        previewHex = 0xFFFACC15,
+        secondaryHex = 0xFF00E5FF,
+        defaultDensity = CockpitDensity.FULL_TACTICAL
     );
 
     companion object {
