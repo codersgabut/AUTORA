@@ -69,6 +69,8 @@ fun MotorReferenceCockpitSection(
     }
 }
 
+private val UNIFIED_MOTOR_CONTROL_HEIGHT = 136.dp
+
 // ============================================================================
 // TEMA 1: AUTORA QUADRANT (Deep Navy / Dark-Cyan Cyberpunk Kokpit Motor)
 // ============================================================================
@@ -87,7 +89,7 @@ private fun SaramaQuadrantMotorCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -153,7 +155,7 @@ private fun TurbineWingMotorCockpit(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -225,100 +227,107 @@ private fun HexagonOrbitalMotorCockpit(
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        // Glowing Hexagonal Orbital Ring framing the Center Dial
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp),
-            contentAlignment = Alignment.Center
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                val outerR = size.minDimension * 0.48f
-                val ringColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.42f)
-                val accentRing = palette.neonGreen.copy(alpha = if (isDark) 0.48f else 0.36f)
+            // Glowing Hexagonal Orbital Ring framing the Center Dial
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val outerR = size.minDimension * 0.48f
+                    val ringColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.42f)
+                    val accentRing = palette.neonGreen.copy(alpha = if (isDark) 0.48f else 0.36f)
 
-                // Outer hexagonal orbital frame
-                val hexPath = Path().apply {
-                    for (i in 0 until 6) {
-                        val angle = (i * 60.0 - 30.0) * PI / 180.0
-                        val px = cx + (outerR * 1.18f * cos(angle)).toFloat()
-                        val py = cy + (outerR * sin(angle)).toFloat()
-                        if (i == 0) moveTo(px, py) else lineTo(px, py)
+                    // Outer hexagonal orbital frame
+                    val hexPath = Path().apply {
+                        for (i in 0 until 6) {
+                            val angle = (i * 60.0 - 30.0) * PI / 180.0
+                            val px = cx + (outerR * 1.18f * cos(angle)).toFloat()
+                            val py = cy + (outerR * sin(angle)).toFloat()
+                            if (i == 0) moveTo(px, py) else lineTo(px, py)
+                        }
+                        close()
                     }
-                    close()
-                }
-                drawPath(
-                    path = hexPath,
-                    color = ringColor,
-                    style = Stroke(width = 2.dp.toPx())
-                )
+                    drawPath(
+                        path = hexPath,
+                        color = ringColor,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
 
-                // Left & Right orbital radar arcs flanking the hexagon
-                val arcR = outerR * 1.38f
-                drawArc(
-                    color = accentRing,
-                    startAngle = 148f,
-                    sweepAngle = 64f,
-                    useCenter = false,
-                    topLeft = Offset(cx - arcR, cy - arcR),
-                    size = Size(arcR * 2f, arcR * 2f),
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = ringColor,
-                    startAngle = -32f,
-                    sweepAngle = 64f,
-                    useCenter = false,
-                    topLeft = Offset(cx - arcR, cy - arcR),
-                    size = Size(arcR * 2f, arcR * 2f),
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    // Left & Right orbital radar arcs flanking the hexagon
+                    val arcR = outerR * 1.38f
+                    drawArc(
+                        color = accentRing,
+                        startAngle = 148f,
+                        sweepAngle = 64f,
+                        useCenter = false,
+                        topLeft = Offset(cx - arcR, cy - arcR),
+                        size = Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = ringColor,
+                        startAngle = -32f,
+                        sweepAngle = 64f,
+                        useCenter = false,
+                        topLeft = Offset(cx - arcR, cy - arcR),
+                        size = Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+
+                MetallicCenterStartDial(
+                    actions = actions,
+                    palette = palette,
+                    dialSize = 90.dp,
+                    showTicks = false,
+                    sleekRingStyle = true
                 )
             }
 
-            MetallicCenterStartDial(
-                actions = actions,
-                palette = palette,
-                dialSize = 96.dp,
-                showTicks = false,
-                sleekRingStyle = true
-            )
-        }
-
-        // Twin chamfered hexagonal security pods directly below the orbital dial
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(42.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ReferencePanelTile(
-                title = "MODE AMAN",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_antitheft,
-                accent = palette.neonCyan,
-                isActive = actions.lockAman,
-                palette = palette,
-                shape = chamferedHexShape(0.14f),
-                onClick = { actions.callbacks.onModeAman() },
+            // Twin chamfered hexagonal security pods directly below the orbital dial
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-            ReferencePanelTile(
-                title = "MODE NORMAL",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_ignition,
-                accent = palette.neonGreen,
-                isActive = !actions.lockAman,
-                palette = palette,
-                shape = chamferedHexShape(0.14f),
-                onClick = { actions.callbacks.onModeNormal() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
+                    .fillMaxWidth()
+                    .height(40.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ReferencePanelTile(
+                    title = "MODE AMAN",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_motor_antitheft,
+                    accent = palette.neonCyan,
+                    isActive = actions.lockAman,
+                    palette = palette,
+                    shape = chamferedHexShape(0.14f),
+                    onClick = { actions.callbacks.onModeAman() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+                ReferencePanelTile(
+                    title = "MODE NORMAL",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_motor_ignition,
+                    accent = palette.neonGreen,
+                    isActive = !actions.lockAman,
+                    palette = palette,
+                    shape = chamferedHexShape(0.14f),
+                    onClick = { actions.callbacks.onModeNormal() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+            }
         }
 
         MotorDailyActionGrid3x3(
@@ -349,7 +358,7 @@ private fun ChronoConsoleMotorCockpit(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -434,103 +443,110 @@ private fun CyberArcHudMotorCockpit(
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        // Twin Top Arcs directly above the compact Start Dial
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ReferencePanelTile(
-                title = "MODE AMAN",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_antitheft,
-                accent = palette.neonCyan,
-                isActive = actions.lockAman,
-                palette = palette,
-                shape = topArcPetalShape(isLeft = true),
-                onClick = { actions.callbacks.onModeAman() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-            ReferencePanelTile(
-                title = "MODE NORMAL",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_ignition,
-                accent = palette.neonGreen,
-                isActive = !actions.lockAman,
-                palette = palette,
-                shape = topArcPetalShape(isLeft = false),
-                onClick = { actions.callbacks.onModeNormal() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-        }
-
-        // Compact Center Dial flanked by subtle glowing HUD side fins
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(
+            // Twin Top Arcs directly above the compact Start Dial
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    .height(40.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val cy = size.height / 2f
-                val cx = size.width / 2f
-                val finColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.40f)
-                val edgePad = 8.dp.toPx()
-                val dialClearance = 56.dp.toPx()
-                val rayStroke = 1.5.dp.toPx()
-                // Left & Right HUD horizontal rays
-                drawLine(
-                    brush = Brush.horizontalGradient(listOf(Color.Transparent, finColor)),
-                    start = Offset(edgePad, cy),
-                    end = Offset((cx - dialClearance).coerceAtLeast(edgePad), cy),
-                    strokeWidth = rayStroke
+                ReferencePanelTile(
+                    title = "MODE AMAN",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_motor_antitheft,
+                    accent = palette.neonCyan,
+                    isActive = actions.lockAman,
+                    palette = palette,
+                    shape = topArcPetalShape(isLeft = true),
+                    onClick = { actions.callbacks.onModeAman() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
                 )
-                drawLine(
-                    brush = Brush.horizontalGradient(listOf(finColor, Color.Transparent)),
-                    start = Offset((cx + dialClearance).coerceAtMost(size.width - edgePad), cy),
-                    end = Offset(size.width - edgePad, cy),
-                    strokeWidth = rayStroke
-                )
-                // Left & Right curved bracket arcs
-                val arcSpan = 34.dp.toPx()
-                val bracketOffset = 84.dp.toPx()
-                val bracketStroke = 2.dp.toPx()
-                drawArc(
-                    color = finColor,
-                    startAngle = 140f,
-                    sweepAngle = 80f,
-                    useCenter = false,
-                    topLeft = Offset(cx - bracketOffset, cy - arcSpan),
-                    size = Size(arcSpan * 2f, arcSpan * 2f),
-                    style = Stroke(width = bracketStroke, cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = finColor,
-                    startAngle = -40f,
-                    sweepAngle = 80f,
-                    useCenter = false,
-                    topLeft = Offset(cx + bracketOffset - arcSpan * 2f, cy - arcSpan),
-                    size = Size(arcSpan * 2f, arcSpan * 2f),
-                    style = Stroke(width = bracketStroke, cap = StrokeCap.Round)
+                ReferencePanelTile(
+                    title = "MODE NORMAL",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_motor_ignition,
+                    accent = palette.neonGreen,
+                    isActive = !actions.lockAman,
+                    palette = palette,
+                    shape = topArcPetalShape(isLeft = false),
+                    onClick = { actions.callbacks.onModeNormal() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
                 )
             }
 
-            MetallicCenterStartDial(
-                actions = actions,
-                palette = palette,
-                dialSize = 96.dp,
-                showTicks = false,
-                sleekRingStyle = true
-            )
+            // Compact Center Dial flanked by subtle glowing HUD side fins
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(74.dp)
+                ) {
+                    val cy = size.height / 2f
+                    val cx = size.width / 2f
+                    val finColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.40f)
+                    val edgePad = 8.dp.toPx()
+                    val dialClearance = 54.dp.toPx()
+                    val rayStroke = 1.5.dp.toPx()
+                    // Left & Right HUD horizontal rays
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(Color.Transparent, finColor)),
+                        start = Offset(edgePad, cy),
+                        end = Offset((cx - dialClearance).coerceAtLeast(edgePad), cy),
+                        strokeWidth = rayStroke
+                    )
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(finColor, Color.Transparent)),
+                        start = Offset((cx + dialClearance).coerceAtMost(size.width - edgePad), cy),
+                        end = Offset(size.width - edgePad, cy),
+                        strokeWidth = rayStroke
+                    )
+                    // Left & Right curved bracket arcs
+                    val arcSpan = 32.dp.toPx()
+                    val bracketOffset = 82.dp.toPx()
+                    val bracketStroke = 2.dp.toPx()
+                    drawArc(
+                        color = finColor,
+                        startAngle = 140f,
+                        sweepAngle = 80f,
+                        useCenter = false,
+                        topLeft = Offset(cx - bracketOffset, cy - arcSpan),
+                        size = Size(arcSpan * 2f, arcSpan * 2f),
+                        style = Stroke(width = bracketStroke, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = finColor,
+                        startAngle = -40f,
+                        sweepAngle = 80f,
+                        useCenter = false,
+                        topLeft = Offset(cx + bracketOffset - arcSpan * 2f, cy - arcSpan),
+                        size = Size(arcSpan * 2f, arcSpan * 2f),
+                        style = Stroke(width = bracketStroke, cap = StrokeCap.Round)
+                    )
+                }
+
+                MetallicCenterStartDial(
+                    actions = actions,
+                    palette = palette,
+                    dialSize = 90.dp,
+                    showTicks = false,
+                    sleekRingStyle = true
+                )
+            }
         }
 
         MotorDailyActionGrid3x3(
@@ -560,7 +576,7 @@ private fun TacticalShieldMotorCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(140.dp),
+                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -592,7 +608,7 @@ private fun TacticalShieldMotorCockpit(
                 MetallicCenterStartDial(
                     actions = actions,
                     palette = palette,
-                    dialSize = 132.dp,
+                    dialSize = 130.dp,
                     showTicks = false,
                     sleekRingStyle = true
                 )

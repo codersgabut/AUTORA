@@ -71,6 +71,8 @@ fun CarReferenceCockpitSection(
 // 6 CAR PRO LAYOUTS (SEMUA UNIK, 0 DUPLIKASI, MUAT 1 LAYAR)
 // ============================================================================
 
+private val UNIFIED_CAR_CONTROL_HEIGHT = 136.dp
+
 @Composable
 private fun CarQuadrantCockpit(
     state: CarCockpitState,
@@ -87,7 +89,7 @@ private fun CarQuadrantCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -153,7 +155,7 @@ private fun CarTurbineWingCockpit(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -225,93 +227,100 @@ private fun CarRadialHubCockpit(
     ) {
         CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp),
-            contentAlignment = Alignment.Center
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                val outerR = size.minDimension * 0.48f
-                val ringColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.42f)
-                val accentRing = palette.neonGreen.copy(alpha = if (isDark) 0.48f else 0.36f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val outerR = size.minDimension * 0.48f
+                    val ringColor = palette.neonCyan.copy(alpha = if (isDark) 0.55f else 0.42f)
+                    val accentRing = palette.neonGreen.copy(alpha = if (isDark) 0.48f else 0.36f)
 
-                val hexPath = Path().apply {
-                    for (i in 0 until 6) {
-                        val angle = (i * 60.0 - 30.0) * PI / 180.0
-                        val px = cx + (outerR * 1.18f * cos(angle)).toFloat()
-                        val py = cy + (outerR * sin(angle)).toFloat()
-                        if (i == 0) moveTo(px, py) else lineTo(px, py)
+                    val hexPath = Path().apply {
+                        for (i in 0 until 6) {
+                            val angle = (i * 60.0 - 30.0) * PI / 180.0
+                            val px = cx + (outerR * 1.18f * cos(angle)).toFloat()
+                            val py = cy + (outerR * sin(angle)).toFloat()
+                            if (i == 0) moveTo(px, py) else lineTo(px, py)
+                        }
+                        close()
                     }
-                    close()
-                }
-                drawPath(path = hexPath, color = ringColor, style = Stroke(width = 2.dp.toPx()))
+                    drawPath(path = hexPath, color = ringColor, style = Stroke(width = 2.dp.toPx()))
 
-                val arcR = outerR * 1.38f
-                drawArc(
-                    color = accentRing,
-                    startAngle = 148f,
-                    sweepAngle = 64f,
-                    useCenter = false,
-                    topLeft = Offset(cx - arcR, cy - arcR),
-                    size = Size(arcR * 2f, arcR * 2f),
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = ringColor,
-                    startAngle = -32f,
-                    sweepAngle = 64f,
-                    useCenter = false,
-                    topLeft = Offset(cx - arcR, cy - arcR),
-                    size = Size(arcR * 2f, arcR * 2f),
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    val arcR = outerR * 1.38f
+                    drawArc(
+                        color = accentRing,
+                        startAngle = 148f,
+                        sweepAngle = 64f,
+                        useCenter = false,
+                        topLeft = Offset(cx - arcR, cy - arcR),
+                        size = Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = ringColor,
+                        startAngle = -32f,
+                        sweepAngle = 64f,
+                        useCenter = false,
+                        topLeft = Offset(cx - arcR, cy - arcR),
+                        size = Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+
+                CarMetallicStarterDial(
+                    state = state,
+                    palette = palette,
+                    callbacks = callbacks,
+                    dialSize = 90.dp,
+                    showTicks = false,
+                    sleekRingStyle = true
                 )
             }
 
-            CarMetallicStarterDial(
-                state = state,
-                palette = palette,
-                callbacks = callbacks,
-                dialSize = 96.dp,
-                showTicks = false,
-                sleekRingStyle = true
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(42.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CarPanelTile(
-                title = "KUNCI PINTU",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_lock,
-                accent = palette.neonCyan,
-                isActive = state.doorsLocked,
-                palette = palette,
-                shape = carHexShape(0.14f),
-                onClick = callbacks.onLockDoors,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-            CarPanelTile(
-                title = "BUKA PINTU",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_unlock,
-                accent = palette.neonGreen,
-                isActive = !state.doorsLocked,
-                palette = palette,
-                shape = carHexShape(0.14f),
-                onClick = callbacks.onUnlockDoors,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
+                    .fillMaxWidth()
+                    .height(40.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CarPanelTile(
+                    title = "KUNCI PINTU",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_car_lock,
+                    accent = palette.neonCyan,
+                    isActive = state.doorsLocked,
+                    palette = palette,
+                    shape = carHexShape(0.14f),
+                    onClick = callbacks.onLockDoors,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+                CarPanelTile(
+                    title = "BUKA PINTU",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_car_unlock,
+                    accent = palette.neonGreen,
+                    isActive = !state.doorsLocked,
+                    palette = palette,
+                    shape = carHexShape(0.14f),
+                    onClick = callbacks.onUnlockDoors,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+            }
         }
 
         CarDailyActionGrid(
@@ -340,7 +349,7 @@ private fun CarConsoleCockpit(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp),
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -425,78 +434,85 @@ private fun CarArcHudCockpit(
     ) {
         CarCockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            CarPanelTile(
-                title = "KUNCI PINTU",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_lock,
-                accent = palette.neonCyan,
-                isActive = state.doorsLocked,
-                palette = palette,
-                shape = carTopArcShape(isLeft = true),
-                onClick = callbacks.onLockDoors,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-            CarPanelTile(
-                title = "BUKA PINTU",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_unlock,
-                accent = palette.neonGreen,
-                isActive = !state.doorsLocked,
-                palette = palette,
-                shape = carTopArcShape(isLeft = false),
-                onClick = callbacks.onUnlockDoors,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    .height(40.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val cy = size.height / 2f
-                val cx = size.width / 2f
-                val finColor = palette.neonAmber.copy(alpha = if (isDark) 0.55f else 0.40f)
-                val edgePad = 8.dp.toPx()
-                val dialClearance = 56.dp.toPx()
-                val rayStroke = 1.5.dp.toPx()
-                drawLine(
-                    brush = Brush.horizontalGradient(listOf(Color.Transparent, finColor)),
-                    start = Offset(edgePad, cy),
-                    end = Offset((cx - dialClearance).coerceAtLeast(edgePad), cy),
-                    strokeWidth = rayStroke
+                CarPanelTile(
+                    title = "KUNCI PINTU",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_car_lock,
+                    accent = palette.neonCyan,
+                    isActive = state.doorsLocked,
+                    palette = palette,
+                    shape = carTopArcShape(isLeft = true),
+                    onClick = callbacks.onLockDoors,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
                 )
-                drawLine(
-                    brush = Brush.horizontalGradient(listOf(finColor, Color.Transparent)),
-                    start = Offset((cx + dialClearance).coerceAtMost(size.width - edgePad), cy),
-                    end = Offset(size.width - edgePad, cy),
-                    strokeWidth = rayStroke
+                CarPanelTile(
+                    title = "BUKA PINTU",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_car_unlock,
+                    accent = palette.neonGreen,
+                    isActive = !state.doorsLocked,
+                    palette = palette,
+                    shape = carTopArcShape(isLeft = false),
+                    onClick = callbacks.onUnlockDoors,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
                 )
             }
-            CarMetallicStarterDial(
-                state = state,
-                palette = palette,
-                callbacks = callbacks,
-                dialSize = 96.dp,
-                showTicks = false,
-                sleekRingStyle = true
-            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(74.dp)
+                ) {
+                    val cy = size.height / 2f
+                    val cx = size.width / 2f
+                    val finColor = palette.neonAmber.copy(alpha = if (isDark) 0.55f else 0.40f)
+                    val edgePad = 8.dp.toPx()
+                    val dialClearance = 54.dp.toPx()
+                    val rayStroke = 1.5.dp.toPx()
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(Color.Transparent, finColor)),
+                        start = Offset(edgePad, cy),
+                        end = Offset((cx - dialClearance).coerceAtLeast(edgePad), cy),
+                        strokeWidth = rayStroke
+                    )
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(finColor, Color.Transparent)),
+                        start = Offset((cx + dialClearance).coerceAtMost(size.width - edgePad), cy),
+                        end = Offset(size.width - edgePad, cy),
+                        strokeWidth = rayStroke
+                    )
+                }
+                CarMetallicStarterDial(
+                    state = state,
+                    palette = palette,
+                    callbacks = callbacks,
+                    dialSize = 90.dp,
+                    showTicks = false,
+                    sleekRingStyle = true
+                )
+            }
         }
 
         CarDailyActionGrid(
@@ -525,7 +541,7 @@ private fun CarShieldCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(140.dp),
+                .height(UNIFIED_CAR_CONTROL_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -553,7 +569,7 @@ private fun CarShieldCockpit(
                     state = state,
                     palette = palette,
                     callbacks = callbacks,
-                    dialSize = 132.dp,
+                    dialSize = 130.dp,
                     showTicks = false,
                     sleekRingStyle = true
                 )
