@@ -87,7 +87,6 @@ private fun CyberHaloMotorCockpit(
         ) {
             CyberHaloHorizontalStatusTile(
                 title = "SENSOR GETAR",
-                statusText = if (actions.vibOn) "Aktif" else "Nonaktif",
                 iconRes = R.drawable.ic_act_shock,
                 accent = palette.neonRed,
                 isActive = actions.vibOn,
@@ -97,7 +96,6 @@ private fun CyberHaloMotorCockpit(
             )
             CyberHaloHorizontalStatusTile(
                 title = "MODE SENYAP",
-                statusText = if (actions.silentOn) "Senyap" else "Normal",
                 iconRes = R.drawable.ic_act_silent,
                 accent = palette.neonCyan,
                 isActive = actions.silentOn,

@@ -230,7 +230,6 @@ internal fun TacticalCrownMotorCockpit(
             ) {
                 CrownLowerBlock(
                     title = "CARI MOTOR",
-                    subtitle = "Sinyal & Sein",
                     iconRes = R.drawable.ic_act_find_bike,
                     accent = cyan,
                     isActive = false,
@@ -239,28 +238,9 @@ internal fun TacticalCrownMotorCockpit(
                     onClick = { actions.callbacks.onFindMotor() },
                     modifier = Modifier.width(102.dp)
                 )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
-                ) {
-                    Text(
-                        text = actions.centerSubtitle,
-                        fontSize = 7.5.sp,
-                        lineHeight = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = when (actions.centerStage) {
-                            CenterDialStage.CRANKING -> green
-                            CenterDialStage.KONTAK_OFF -> red
-                            CenterDialStage.READY_STARTER -> amber
-                            CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF9EB4C8) else Color(0xFF475569)
-                        },
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
-                    )
-                }
+                Spacer(modifier = Modifier.weight(1f))
                 CrownLowerBlock(
                     title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
-                    subtitle = "Pemanasan",
                     iconRes = R.drawable.ic_quick_warmup,
                     accent = amber,
                     isActive = actions.warmUpRunning,
@@ -279,7 +259,6 @@ internal fun TacticalCrownMotorCockpit(
         ) {
             CrownLargeRectCard(
                 title = "HEMAT DAYA",
-                subtitle = "Mode Hemat Aki",
                 iconRes = R.drawable.ic_act_batt_saver,
                 accent = cyan,
                 isActive = false,
@@ -291,7 +270,6 @@ internal fun TacticalCrownMotorCockpit(
             )
             CrownLargeRectCard(
                 title = "SENSOR GETAR",
-                subtitle = if (actions.vibOn) "Alarm Aktif" else "Alarm Nonaktif",
                 iconRes = R.drawable.ic_act_shock,
                 accent = red,
                 isActive = actions.vibOn,
@@ -302,92 +280,83 @@ internal fun TacticalCrownMotorCockpit(
             )
         }
 
-        // 4. Two Slim Bottom Cards Side-by-Side (AUTO-START emerald switch & MODE BENGKEL)
+        // 4. Two Uniform Centered Bottom Buttons (AUTO-START without switch & MODE BENGKEL)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val shape = RoundedCornerShape(12.dp)
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(46.dp)
                     .alpha(if (autoStartEditable) 1f else 0.45f)
                     .clip(shape)
-                    .background(if (isDark) Color(0xFF0E1D2E) else Color(0xFFFFFFFF))
-                    .border(1.dp, if (autoStartLit) green.copy(alpha = 0.72f) else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
+                    .background(
+                        if (autoStartLit && isDark) green.copy(alpha = 0.20f)
+                        else if (autoStartLit) green.copy(alpha = 0.14f)
+                        else if (isDark) Color(0xFF0E1D2E)
+                        else Color(0xFFFFFFFF)
+                    )
+                    .border(1.dp, if (autoStartLit) green.copy(alpha = 0.90f) else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
                     .clickable(enabled = autoStartEditable) { actions.onToggleAutoStart() }
-                    .padding(horizontal = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "AUTO-START",
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 8.8.sp,
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                        maxLines = 1
-                    )
-                    Text(
-                        text = if (autoStartLit) "Otomatis Aktif" else "Nonaktif",
-                        fontSize = 6.8.sp,
-                        lineHeight = 8.sp,
-                        color = if (autoStartLit) green else Color(0xFF8CA0B4),
-                        maxLines = 1
-                    )
-                }
-                MotorSleekToggleSwitch(
-                    isActive = autoStartLit,
-                    activeColor = green,
-                    isDark = isDark,
-                    width = 36.dp,
-                    height = 18.dp
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_act_autostart),
+                    contentDescription = "Auto-Start",
+                    tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
+                    modifier = Modifier.size(17.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "AUTO-START",
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
                 )
             }
 
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(46.dp)
                     .clip(shape)
                     .background(
-                        if (actions.valetOn && isDark) palette.neonGold.copy(alpha = 0.18f)
+                        if (actions.valetOn && isDark) palette.neonGold.copy(alpha = 0.20f)
+                        else if (actions.valetOn) palette.neonGold.copy(alpha = 0.14f)
                         else if (isDark) Color(0xFF0E1D2E)
                         else Color(0xFFFFFFFF)
                     )
                     .border(1.dp, if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
                     .clickable(onClick = actions.onToggleValetMode)
-                    .padding(horizontal = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_util_workshop),
                     contentDescription = "Mode Bengkel",
                     tint = if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(17.dp)
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MODE BENGKEL",
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 8.8.sp,
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                        maxLines = 1
-                    )
-                    Text(
-                        text = if (actions.valetOn) "Aktif • Servis" else "Normal",
-                        fontSize = 6.8.sp,
-                        lineHeight = 8.sp,
-                        color = if (actions.valetOn) palette.neonGold else Color(0xFF8CA0B4),
-                        maxLines = 1
-                    )
-                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "MODE BENGKEL",
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
             }
         }
     }
@@ -570,7 +539,6 @@ private fun TacticalCrownCenterDial(
 @Composable
 private fun CrownLowerBlock(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
@@ -632,25 +600,19 @@ private fun CrownLowerBlock(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive) accent else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 8.5.sp,
-            lineHeight = 9.5.sp,
+            fontSize = 9.sp,
+            lineHeight = 10.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = subtitle,
-            fontSize = 6.8.sp,
-            lineHeight = 8.sp,
-            color = if (isActive) accent else Color(0xFF8CA0B4),
-            maxLines = 1
         )
     }
 }
@@ -658,7 +620,6 @@ private fun CrownLowerBlock(
 @Composable
 private fun CrownLargeRectCard(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
@@ -695,23 +656,17 @@ private fun CrownLargeRectCard(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive || isRedShield) accent else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 9.sp,
-            lineHeight = 10.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-            maxLines = 1
-        )
-        Text(
-            text = subtitle,
-            fontSize = 6.8.sp,
-            lineHeight = 8.sp,
-            color = if (isActive) accent else Color(0xFF8CA0B4),
+            textAlign = TextAlign.Center,
             maxLines = 1
         )
     }

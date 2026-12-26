@@ -169,7 +169,6 @@ internal fun CarbonConsoleMotorCockpit(
             ) {
                 CarbonLedWingButton(
                     title = "MODE AMAN",
-                    subtitle = "Anti-Maling",
                     iconRes = R.drawable.ic_motor_antitheft,
                     accent = cyan,
                     isActive = actions.lockAman,
@@ -183,7 +182,6 @@ internal fun CarbonConsoleMotorCockpit(
                 )
                 CarbonLedWingButton(
                     title = "MODE NORMAL",
-                    subtitle = "Siap Jalan",
                     iconRes = R.drawable.ic_motor_ignition,
                     accent = green,
                     isActive = !actions.lockAman,
@@ -207,7 +205,6 @@ internal fun CarbonConsoleMotorCockpit(
             ) {
                 CarbonBevelSideButton(
                     title = "CARI MOTOR",
-                    subtitle = "Sinyal & Sein",
                     iconRes = R.drawable.ic_act_find_bike,
                     accent = cyan,
                     isActive = false,
@@ -221,7 +218,6 @@ internal fun CarbonConsoleMotorCockpit(
                 )
                 CarbonBevelSideButton(
                     title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
-                    subtitle = "Pemanasan",
                     iconRes = R.drawable.ic_quick_warmup,
                     accent = amber,
                     isActive = actions.warmUpRunning,
@@ -253,49 +249,17 @@ internal fun CarbonConsoleMotorCockpit(
                     .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Left: AUTO-START with cyan switch
-                val boxShape = RoundedCornerShape(12.dp)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .alpha(if (autoStartEditable) 1f else 0.45f)
-                        .clip(boxShape)
-                        .background(
-                            Brush.verticalGradient(
-                                if (isDark) listOf(Color(0xFF1A2733), Color(0xFF0E161E))
-                                else listOf(Color(0xFFFFFFFF), Color(0xFFE9EFF5))
-                            )
-                        )
-                        .border(1.2.dp, if (autoStartLit) cyan.copy(alpha = 0.78f) else if (isDark) Color(0xFF425466) else Color(0xFF94A3B8), boxShape)
-                        .clickable(enabled = autoStartEditable) { actions.onToggleAutoStart() }
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "AUTO-START",
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                        maxLines = 1
-                    )
-                    MotorSleekToggleSwitch(
-                        isActive = autoStartLit,
-                        activeColor = cyan,
-                        isDark = isDark,
-                        width = 38.dp,
-                        height = 17.dp
-                    )
-                    Text(
-                        text = if (autoStartLit) "AKTIF / ON" else "NONAKTIF",
-                        fontSize = 6.8.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (autoStartLit) cyan else Color(0xFF8CA0B4),
-                        maxLines = 1
-                    )
-                }
+                // Left: AUTO-START (uniform button, no toggle switch)
+                CarbonBottomSquareButton(
+                    title = "AUTO-START",
+                    iconRes = R.drawable.ic_act_autostart,
+                    accent = cyan,
+                    isActive = autoStartLit,
+                    isDark = isDark,
+                    enabled = autoStartEditable,
+                    onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+                    modifier = Modifier.weight(1f)
+                )
 
                 // Center: REMOTE FISIK
                 CarbonBottomSquareButton(
@@ -322,7 +286,7 @@ internal fun CarbonConsoleMotorCockpit(
             }
         }
 
-        // 2. Dual Lower Cards (Telemetri Modul & Mode Sistem)
+        // 2. Slim 1-Line Telemetry Strip + 3 Uniform Centered System Buttons
         val battText = actions.batteryVolts?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.1fV", it) } ?: "--V"
         val tempText = actions.tempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
         val connText = when {
@@ -330,74 +294,57 @@ internal fun CarbonConsoleMotorCockpit(
             actions.isOnline -> "WiFi"
             else -> "Terputus"
         }
-
+        val stripShape = RoundedCornerShape(10.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .clip(stripShape)
+                .background(if (isDark) Color(0xFF101922) else Color(0xFFFFFFFF))
+                .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), stripShape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(text = "Aki: $battText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A), maxLines = 1)
+            Text(text = "|", fontSize = 8.5.sp, color = if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1))
+            Text(text = "Suhu: $tempText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = cyan, maxLines = 1)
+            Text(text = "|", fontSize = 8.5.sp, color = if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1))
+            Text(text = connText, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (actions.isOnline) green else red, maxLines = 1)
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val cardShape = RoundedCornerShape(14.dp)
-            Column(
+            CyberHaloCompactHorizontalTile(
+                title = "MODE SENYAP",
+                iconRes = R.drawable.ic_act_silent,
+                accent = cyan,
+                isActive = actions.silentOn,
+                palette = palette,
+                onClick = actions.onToggleSilence,
+                modifier = Modifier.weight(1f)
+            )
+            CyberHaloCompactHorizontalTile(
+                title = "HEMAT DAYA",
+                iconRes = R.drawable.ic_act_batt_saver,
+                accent = green,
+                isActive = false,
+                palette = palette,
+                onClick = actions.onRequestPowerSave,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(cardShape)
-                    .background(if (isDark) Color(0xFF101922) else Color(0xFFFFFFFF))
-                    .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), cardShape)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "TELEMETRI MODUL",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = cyan,
-                    maxLines = 1
-                )
-                CarbonMiniRow("Tegangan Aki", battText, if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A), isDark)
-                CarbonMiniRow("Suhu Modul", tempText, cyan, isDark)
-                CarbonMiniRow("Koneksi", connText, if (actions.isOnline) green else red, isDark)
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(cardShape)
-                    .background(if (isDark) Color(0xFF101922) else Color(0xFFFFFFFF))
-                    .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), cardShape)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "MODE SISTEM",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
-                CarbonInteractiveRow(
-                    label = "Mode Senyap",
-                    value = if (actions.silentOn) "Aktif" else "Nonaktif",
-                    valueColor = if (actions.silentOn) cyan else Color(0xFF8EA2B5),
-                    isDark = isDark,
-                    onClick = actions.onToggleSilence
-                )
-                CarbonInteractiveRow(
-                    label = "Hemat Daya",
-                    value = if (powerSaveAllowed) "Siaga" else "Kunci",
-                    valueColor = if (powerSaveAllowed) green else Color(0xFF8EA2B5),
-                    isDark = isDark,
-                    onClick = actions.onRequestPowerSave,
-                    modifier = Modifier.alpha(if (powerSaveAllowed) 1f else 0.5f)
-                )
-                CarbonInteractiveRow(
-                    label = "Mode Bengkel",
-                    value = if (actions.valetOn) "Aktif" else "Nonaktif",
-                    valueColor = if (actions.valetOn) palette.neonGold else Color(0xFF8EA2B5),
-                    isDark = isDark,
-                    onClick = actions.onToggleValetMode
-                )
-            }
+                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
+            )
+            CyberHaloCompactHorizontalTile(
+                title = "MODE BENGKEL",
+                iconRes = R.drawable.ic_util_workshop,
+                accent = palette.neonGold,
+                isActive = actions.valetOn,
+                palette = palette,
+                onClick = actions.onToggleValetMode,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -405,7 +352,6 @@ internal fun CarbonConsoleMotorCockpit(
 @Composable
 private fun CarbonLedWingButton(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
@@ -473,17 +419,18 @@ private fun CarbonLedWingButton(
         )
         Column(
             modifier = Modifier
-                .align(if (ledOnEnd) Alignment.BottomStart else Alignment.BottomEnd)
-                .padding(top = 6.dp),
-            horizontalAlignment = if (ledOnEnd) Alignment.Start else Alignment.End
+                .align(Alignment.Center)
+                .padding(top = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
                 tint = if (isActive) accent else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(19.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = title,
                 fontFamily = ChakraPetchFamily,
@@ -491,13 +438,7 @@ private fun CarbonLedWingButton(
                 lineHeight = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                maxLines = 1
-            )
-            Text(
-                text = subtitle,
-                fontSize = 7.sp,
-                lineHeight = 8.sp,
-                color = if (isActive) accent else if (isDark) Color(0xFF8DA2B5) else Color(0xFF64748B),
+                textAlign = TextAlign.Center,
                 maxLines = 1
             )
         }
@@ -507,7 +448,6 @@ private fun CarbonLedWingButton(
 @Composable
 private fun CarbonBevelSideButton(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
@@ -571,25 +511,19 @@ private fun CarbonBevelSideButton(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = if (isActive) accent else if (isDark) Color(0xFFE2ECF5) else Color(0xFF334E68),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(19.dp)
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 9.sp,
-            lineHeight = 10.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = subtitle,
-            fontSize = 7.sp,
-            lineHeight = 8.sp,
-            color = if (isActive) accent else if (isDark) Color(0xFF8CA0B4) else Color(0xFF64748B),
-            maxLines = 1
         )
     }
 }
@@ -602,6 +536,7 @@ private fun CarbonBottomSquareButton(
     isActive: Boolean,
     isDark: Boolean,
     isDangerStyle: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -609,6 +544,7 @@ private fun CarbonBottomSquareButton(
     Column(
         modifier = modifier
             .height(56.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (isDangerStyle && isActive && isDark) {
                     Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.55f), spotColor = accent.copy(alpha = 0.55f))
@@ -624,7 +560,7 @@ private fun CarbonBottomSquareButton(
                 )
             )
             .border(1.2.dp, if (isActive) accent.copy(alpha = 0.92f) else if (isDark) Color(0xFF425466) else Color(0xFF94A3B8), shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -714,61 +650,20 @@ private fun CarbonMetallicCenterDial(
                 painter = painterResource(id = actions.centerIconRes),
                 contentDescription = actions.centerLabel,
                 tint = ringColor,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(25.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 9.sp,
-                lineHeight = 10.sp,
+                fontSize = 10.sp,
+                lineHeight = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                maxLines = 1
-            )
-            Text(
-                text = actions.centerSubtitle,
-                fontSize = 6.8.sp,
-                lineHeight = 8.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isDark) Color(0xFFD6B588) else Color(0xFF475569),
+                textAlign = TextAlign.Center,
                 maxLines = 1
             )
         }
     }
 }
 
-@Composable
-private fun CarbonMiniRow(label: String, value: String, valueColor: Color, isDark: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, fontSize = 8.sp, color = if (isDark) Color(0xFF94A8BA) else Color(0xFF64748B), maxLines = 1)
-        Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1)
-    }
-}
-
-@Composable
-private fun CarbonInteractiveRow(
-    label: String,
-    value: String,
-    valueColor: Color,
-    isDark: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 1.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, fontSize = 8.sp, color = if (isDark) Color(0xFFB4C5D6) else Color(0xFF334155), maxLines = 1)
-        Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1)
-    }
-}

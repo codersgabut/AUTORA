@@ -286,12 +286,7 @@ internal fun TurbineWingMotorCockpit(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
-                Text(
-                    text = if (actions.lockAman) "Aktif" else "Siaga",
-                    fontSize = 8.sp,
-                    color = if (actions.lockAman) cyan else if (isDark) Color(0xFF8CA0B4) else Color(0xFF64748B),
+                    textAlign = TextAlign.Center,
                     maxLines = 1
                 )
             }
@@ -323,12 +318,7 @@ internal fun TurbineWingMotorCockpit(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
-                Text(
-                    text = if (!actions.lockAman) "Siap Jalan" else "Terkunci",
-                    fontSize = 8.sp,
-                    color = if (!actions.lockAman) green else if (isDark) Color(0xFF8CA0B4) else Color(0xFF64748B),
+                    textAlign = TextAlign.Center,
                     maxLines = 1
                 )
             }
@@ -354,8 +344,11 @@ internal fun TurbineWingMotorCockpit(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Top-Left: AUTO-START with miniature ON | OFF switch inside card
-                    TurbineAutoStartCard(
+                    // Top-Left: AUTO-START (uniform button, no toggle switch)
+                    TurbineInsetCard(
+                        title = "AUTO-START",
+                        iconRes = R.drawable.ic_act_autostart,
+                        accent = cyan,
                         isActive = autoStartLit,
                         enabled = autoStartEditable,
                         palette = palette,
@@ -365,7 +358,6 @@ internal fun TurbineWingMotorCockpit(
                     // Top-Right: CARI MOTOR
                     TurbineInsetCard(
                         title = "CARI MOTOR",
-                        subtitle = "Sinyal & Sein",
                         iconRes = R.drawable.ic_act_find_bike,
                         accent = cyan,
                         isActive = false,
@@ -381,7 +373,6 @@ internal fun TurbineWingMotorCockpit(
                     // Bottom-Left: PANASKAN
                     TurbineInsetCard(
                         title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
-                        subtitle = if (actions.warmUpRunning) "Aktif" else "Mesin",
                         iconRes = R.drawable.ic_quick_warmup,
                         accent = amber,
                         isActive = actions.warmUpRunning,
@@ -392,7 +383,6 @@ internal fun TurbineWingMotorCockpit(
                     // Bottom-Right (User Decision #2): REMOTE FISIK
                     TurbineInsetCard(
                         title = "REMOTE FISIK",
-                        subtitle = if (actions.remoteRfOn) "Aktif" else "Nonaktif",
                         iconRes = R.drawable.ic_util_rf,
                         accent = amber,
                         isActive = actions.remoteRfOn,
@@ -411,7 +401,7 @@ internal fun TurbineWingMotorCockpit(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 2.dp)
                     .width(126.dp)
-                    .height(42.dp)
+                    .height(44.dp)
                     .then(
                         if (isDark && vibActive) {
                             Modifier.shadow(14.dp, vibShape, ambientColor = red.copy(alpha = 0.72f), spotColor = red.copy(alpha = 0.72f))
@@ -440,35 +430,27 @@ internal fun TurbineWingMotorCockpit(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_act_shock),
                         contentDescription = "Sensor Getar",
                         tint = if (vibActive) Color.White else red,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(17.dp)
                     )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "SENSOR GETAR",
-                            fontFamily = ChakraPetchFamily,
-                            fontSize = 9.sp,
-                            lineHeight = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (vibActive) Color.White else if (isDark) Color(0xFFF1F5F9) else Color(0xFF7F1D1D),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = if (vibActive) "AKTIF" else "NONAKTIF",
-                            fontSize = 7.sp,
-                            lineHeight = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (vibActive) Color(0xFFFFD6D6) else red.copy(alpha = 0.85f),
-                            maxLines = 1
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "SENSOR GETAR",
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 9.sp,
+                        lineHeight = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (vibActive) Color.White else if (isDark) Color(0xFFF1F5F9) else Color(0xFF7F1D1D),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -593,90 +575,18 @@ private fun TurbineCenterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyan
                 },
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(26.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 10.sp,
-                lineHeight = 11.sp,
+                fontSize = 10.5.sp,
+                lineHeight = 11.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
                 maxLines = 1
-            )
-            Text(
-                text = actions.centerSubtitle,
-                fontSize = 7.sp,
-                lineHeight = 8.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = when (stage) {
-                    CenterDialStage.CRANKING -> palette.neonGreen
-                    CenterDialStage.KONTAK_OFF -> if (isDark) Color(0xFFFF9E9E) else Color(0xFFB91C1C)
-                    CenterDialStage.READY_STARTER -> if (isDark) Color(0xFFFDE68A) else Color(0xFFB45309)
-                    CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-                },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun TurbineAutoStartCard(
-    isActive: Boolean,
-    enabled: Boolean,
-    palette: MotorCockpitPalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = palette.isDark
-    val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
-    val outer = RoundedCornerShape(14.dp)
-    val inner = RoundedCornerShape(11.dp)
-    Box(
-        modifier = modifier
-            .height(56.dp)
-            .alpha(if (enabled) 1f else 0.45f)
-            .clip(outer)
-            .background(if (isDark) Color(0xFF080F17) else Color(0xFFD5DFE9))
-            .border(1.dp, if (isActive) cyan.copy(alpha = 0.72f) else if (isDark) Color(0xFF283A4E) else Color(0xFF94A3B8), outer)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(2.5.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(inner)
-                .background(
-                    Brush.verticalGradient(
-                        if (isDark) listOf(Color(0xFF132230), Color(0xFF0A141E))
-                        else listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
-                    )
-                )
-                .border(0.8.dp, if (isDark) Color(0xFF1E3245) else Color(0xFFCBD5E1), inner)
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "AUTO-START",
-                fontFamily = ChakraPetchFamily,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                maxLines = 1
-            )
-            MotorSleekToggleSwitch(
-                isActive = isActive,
-                activeColor = cyan,
-                isDark = isDark,
-                width = 48.dp,
-                height = 19.dp,
-                labelInside = if (isActive) "ON" else "OFF"
             )
         }
     }
@@ -685,12 +595,12 @@ private fun TurbineAutoStartCard(
 @Composable
 private fun TurbineInsetCard(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
     palette: MotorCockpitPalette,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
@@ -699,13 +609,14 @@ private fun TurbineInsetCard(
     Box(
         modifier = modifier
             .height(56.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .clip(outer)
             .background(if (isDark) Color(0xFF080F17) else Color(0xFFD5DFE9))
             .border(1.dp, if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF283A4E) else Color(0xFF94A3B8), outer)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(2.5.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(inner)
@@ -718,36 +629,28 @@ private fun TurbineInsetCard(
                     )
                 )
                 .border(0.8.dp, if (isActive) accent.copy(alpha = 0.45f) else if (isDark) Color(0xFF1E3245) else Color(0xFFCBD5E1), inner)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
-                tint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.86f) else Color(0xFF334E68),
+                tint = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
                 modifier = Modifier.size(19.dp)
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 9.5.sp,
-                    lineHeight = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 7.5.sp,
-                    lineHeight = 9.sp,
-                    color = if (isActive) accent else if (isDark) Color(0xFF8CA0B4) else Color(0xFF64748B),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = title,
+                fontFamily = ChakraPetchFamily,
+                fontSize = 9.5.sp,
+                lineHeight = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

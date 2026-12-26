@@ -269,22 +269,11 @@ internal fun OrbitalPetalMotorCockpit(
                 Text(
                     text = actions.centerLabel,
                     fontFamily = ChakraPetchFamily,
-                    fontSize = 9.5.sp,
-                    lineHeight = 10.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
-                Text(
-                    text = actions.centerSubtitle,
-                    fontSize = 7.sp,
-                    lineHeight = 8.sp,
-                    color = when (actions.centerStage) {
-                        CenterDialStage.CRANKING -> green
-                        CenterDialStage.KONTAK_OFF -> red
-                        CenterDialStage.READY_STARTER -> orange
-                        CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF9FB4C7) else Color(0xFF475569)
-                    },
+                    textAlign = TextAlign.Center,
                     maxLines = 1
                 )
             }

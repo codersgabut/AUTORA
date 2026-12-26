@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -124,14 +122,6 @@ internal data class MotorCockpitBindings(
             CenterDialStage.READY_STARTER -> "STARTER"
             CenterDialStage.CRANKING -> "STARTER..."
             CenterDialStage.KONTAK_OFF -> "KONTAK OFF"
-        }
-
-    val centerSubtitle: String
-        get() = when (centerStage) {
-            CenterDialStage.KONTAK_ON -> "1× Klik"
-            CenterDialStage.READY_STARTER -> "Tahan • Klik OFF"
-            CenterDialStage.CRANKING -> "Lepas Jika Hidup"
-            CenterDialStage.KONTAK_OFF -> "1× Klik Matikan"
         }
 
     @get:DrawableRes
@@ -315,72 +305,6 @@ internal fun DrawScope.drawCarbonWeave(
 }
 
 @Composable
-internal fun MotorSleekToggleSwitch(
-    isActive: Boolean,
-    activeColor: Color,
-    isDark: Boolean,
-    width: Dp = 36.dp,
-    height: Dp = 19.dp,
-    labelInside: String? = null,
-    modifier: Modifier = Modifier
-) {
-    val trackColor by animateColorAsState(
-        targetValue = if (isActive) {
-            activeColor.copy(alpha = if (isDark) 0.88f else 0.90f)
-        } else if (isDark) {
-            Color(0xFF223446)
-        } else {
-            Color(0xFFCBD5E1)
-        },
-        animationSpec = tween(200),
-        label = "sleek_sw_track"
-    )
-    val thumbProgress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (isActive) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 560f),
-        label = "sleek_sw_thumb"
-    )
-    val thumbSize = height - 4.dp
-    val travelDp = (width - height).coerceAtLeast(0.dp)
-    Box(
-        modifier = modifier
-            .size(width = width, height = height)
-            .clip(CircleShape)
-            .background(trackColor)
-            .border(
-                width = 0.8.dp,
-                color = if (isActive) activeColor.copy(alpha = 0.96f) else if (isDark) Color(0xFF3E5972) else Color(0xFF94A3B8),
-                shape = CircleShape
-            )
-            .padding(2.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (!labelInside.isNullOrBlank()) {
-            Text(
-                text = labelInside,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 6.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (isActive) Color(0xFF04131E) else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                maxLines = 1,
-                modifier = Modifier
-                    .align(if (isActive) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(horizontal = 4.dp)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    translationX = thumbProgress * travelDp.toPx()
-                }
-                .size(thumbSize)
-                .clip(CircleShape)
-                .background(Color.White)
-        )
-    }
-}
-
-@Composable
 internal fun CyberHaloCenterStarterDial(
     actions: MotorCockpitBindings,
     palette: MotorCockpitPalette,
@@ -537,34 +461,19 @@ internal fun CyberHaloCenterStarterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyanAccent
                 },
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(28.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 11.5.sp,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                 letterSpacing = 0.4.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1
-            )
-            Text(
-                text = actions.centerSubtitle,
-                fontSize = 7.5.sp,
-                lineHeight = 9.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = when (stage) {
-                    CenterDialStage.CRANKING -> palette.neonGreen
-                    CenterDialStage.KONTAK_OFF -> if (isDark) Color(0xFFFF9A9A) else Color(0xFFB91C1C)
-                    CenterDialStage.READY_STARTER -> if (isDark) Color(0xFFFDE68A) else Color(0xFFB45309)
-                    CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-                },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -879,60 +788,28 @@ internal fun CyberHaloRadialControlCluster(
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         )
 
-        // Inside Left Arc: shield icon + AKTIF badge
-        val leftIconPos = polarPoint(cx, cy, arcMidR, 224f)
-        val iconHalf = with(density) { 8.dp.toPx() }
+        // Inside Left Arc: centered shield icon (no definition/AKTIF badge)
+        val leftIconPos = polarPoint(cx, cy, arcMidR, 235.5f)
+        val iconHalf = with(density) { 8.5.dp.toPx() }
         Icon(
             painter = painterResource(id = R.drawable.ic_motor_antitheft),
             contentDescription = "Mode Aman",
             tint = if (leftArcActive) cyan else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
             modifier = Modifier
                 .offset { IntOffset((leftIconPos.x - iconHalf).roundToInt(), (leftIconPos.y - iconHalf).roundToInt()) }
-                .size(16.dp)
+                .size(17.dp)
         )
-        if (leftArcActive) {
-            val leftTextPos = polarPoint(cx, cy, arcMidR, 251f)
-            val txtW = with(density) { 15.dp.toPx() }
-            val txtH = with(density) { 5.dp.toPx() }
-            Text(
-                text = "AKTIF",
-                fontFamily = ChakraPetchFamily,
-                fontSize = 7.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = cyan,
-                maxLines = 1,
-                modifier = Modifier.offset {
-                    IntOffset((leftTextPos.x - txtW).roundToInt(), (leftTextPos.y - txtH).roundToInt())
-                }
-            )
-        }
 
-        // Inside Right Arc: unlock icon + AKTIF badge
-        val rightIconPos = polarPoint(cx, cy, arcMidR, 316f)
+        // Inside Right Arc: centered unlock icon (no definition/AKTIF badge)
+        val rightIconPos = polarPoint(cx, cy, arcMidR, 304.5f)
         Icon(
             painter = painterResource(id = R.drawable.ic_motor_ignition),
             contentDescription = "Mode Normal",
             tint = if (rightArcActive) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
             modifier = Modifier
                 .offset { IntOffset((rightIconPos.x - iconHalf).roundToInt(), (rightIconPos.y - iconHalf).roundToInt()) }
-                .size(16.dp)
+                .size(17.dp)
         )
-        if (rightArcActive) {
-            val rightTextPos = polarPoint(cx, cy, arcMidR, 289f)
-            val txtW = with(density) { 15.dp.toPx() }
-            val txtH = with(density) { 5.dp.toPx() }
-            Text(
-                text = "AKTIF",
-                fontFamily = ChakraPetchFamily,
-                fontSize = 7.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = green,
-                maxLines = 1,
-                modifier = Modifier.offset {
-                    IntOffset((rightTextPos.x - txtW).roundToInt(), (rightTextPos.y - txtH).roundToInt())
-                }
-            )
-        }
 
         // Inside Left Wing: CARI MOTOR
         val leftWingPos = polarPoint(cx, cy, wingContentR, 172f)
@@ -1019,8 +896,8 @@ internal fun CyberHaloKeylessToggleCard(
 
     val bgTop by animateColorAsState(
         targetValue = when {
-            isActive && isDark -> Color(0xFF0D1B2A)
-            isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.18f else 0.12f)
+            isActive && isDark -> accent.copy(alpha = if (isGlass) 0.28f else 0.20f)
+            isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.20f else 0.14f)
             isDark -> if (isGlass) Color(0x800B1623) else Color(0xFF0C1826)
             else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
         },
@@ -1039,123 +916,68 @@ internal fun CyberHaloKeylessToggleCard(
     )
     val borderColor by animateColorAsState(
         targetValue = when {
-            isActive -> accent.copy(alpha = if (isDark) 0.72f else 0.72f)
+            isActive -> accent.copy(alpha = 0.90f)
             isDark -> if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF22364A)
             else -> if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
         },
         animationSpec = tween(240),
         label = "keyless_border"
     )
-    val trackColor by animateColorAsState(
-        targetValue = if (isActive) {
-            accent.copy(alpha = if (isDark) 0.90f else 0.92f)
-        } else if (isDark) {
-            Color(0xFF24374B)
-        } else {
-            Color(0xFFCBD5E1)
-        },
-        animationSpec = tween(200),
-        label = "keyless_switch_track"
-    )
-    val thumbProgress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (isActive) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 560f),
-        label = "keyless_switch_thumb"
+    val iconTint by animateColorAsState(
+        targetValue = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
+        animationSpec = tween(220),
+        label = "keyless_icon"
     )
 
-    val subtitleText = when {
-        !enabled -> "Terkunci saat mesin hidup"
-        isActive -> "AKTIF • Keyless Otomatis"
-        else -> "Nonaktif • Keyless Otomatis"
-    }
-
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(46.dp)
             .alpha(if (enabled) 1f else 0.45f)
+            .then(
+                if (isActive && isDark) {
+                    Modifier.shadow(
+                        elevation = 8.dp,
+                        shape = cardShape,
+                        ambientColor = accent.copy(alpha = 0.36f),
+                        spotColor = accent.copy(alpha = 0.36f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clip(cardShape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .border(width = if (isActive) 1.25.dp else 1.dp, color = borderColor, shape = cardShape)
+            .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = cardShape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (isActive) accent.copy(alpha = if (isDark) 0.24f else 0.16f)
-                    else if (isDark) Color(0xFF162738) else Color(0xFFE8EFF6)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_act_autostart),
-                contentDescription = "AUTO-START",
-                tint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.78f) else Color(0xFF334E68),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "AUTO-START",
-                fontFamily = ChakraPetchFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitleText,
-                fontSize = 8.5.sp,
-                lineHeight = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isActive && enabled) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // Sleek pill toggle switch
-        Box(
-            modifier = Modifier
-                .size(width = 38.dp, height = 20.dp)
-                .clip(CircleShape)
-                .background(trackColor)
-                .border(
-                    width = 0.8.dp,
-                    color = if (isActive) accent.copy(alpha = 0.95f) else if (isDark) Color(0xFF3E5972) else Color(0xFF94A3B8),
-                    shape = CircleShape
-                )
-                .padding(2.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .graphicsLayer {
-                        translationX = thumbProgress * 18.dp.toPx()
-                    }
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-            )
-        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_act_autostart),
+            contentDescription = "AUTO-START",
+            tint = iconTint,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "AUTO-START",
+            fontFamily = ChakraPetchFamily,
+            fontSize = 10.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
 internal fun CyberHaloHorizontalStatusTile(
     title: String,
-    statusText: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
@@ -1169,8 +991,8 @@ internal fun CyberHaloHorizontalStatusTile(
 
     val bgTop by animateColorAsState(
         targetValue = when {
-            isActive && isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
-            isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.20f else 0.12f)
+            isActive && isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.18f)
+            isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.20f else 0.14f)
             isDark -> if (isGlass) Color(0x800B1623) else Color(0xFF0E1B28)
             else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
         },
@@ -1189,7 +1011,7 @@ internal fun CyberHaloHorizontalStatusTile(
     )
     val borderColor by animateColorAsState(
         targetValue = if (isActive) {
-            accent.copy(alpha = if (isDark) 0.85f else 0.78f)
+            accent.copy(alpha = if (isDark) 0.90f else 0.80f)
         } else if (isDark) {
             if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF22364A)
         } else {
@@ -1204,73 +1026,35 @@ internal fun CyberHaloHorizontalStatusTile(
         label = "cyber_status_icon"
     )
 
-    Row(
+    Column(
         modifier = modifier
-            .height(38.dp)
+            .height(46.dp)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
-            .border(width = if (isActive) 1.25.dp else 1.dp, color = borderColor, shape = shape)
+            .border(width = if (isActive) 1.35.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isActive) {
-                        Brush.radialGradient(
-                            colors = listOf(
-                                accent.copy(alpha = if (isDark) 0.40f else 0.24f),
-                                accent.copy(alpha = if (isDark) 0.12f else 0.06f),
-                                Color.Transparent
-                            )
-                        )
-                    } else {
-                        Brush.radialGradient(
-                            colors = listOf(
-                                if (isDark) Color(0xFF152536) else Color(0xFFE8EFF6),
-                                if (isDark) Color(0xFF152536) else Color(0xFFE8EFF6)
-                            )
-                        )
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = title,
-                tint = iconTint,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = title,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 9.5.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = statusText,
-                fontSize = 8.5.sp,
-                lineHeight = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = title,
+            tint = iconTint,
+            modifier = Modifier.size(17.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = title,
+            fontFamily = ChakraPetchFamily,
+            fontSize = 9.5.sp,
+            lineHeight = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1323,9 +1107,9 @@ internal fun CyberHaloCompactHorizontalTile(
         label = "cyber_compact_icon"
     )
 
-    Row(
+    Column(
         modifier = modifier
-            .height(36.dp)
+            .height(44.dp)
             .then(
                 if (isActive && isDark) {
                     Modifier.shadow(
@@ -1342,28 +1126,27 @@ internal fun CyberHaloCompactHorizontalTile(
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = iconTint,
-            modifier = Modifier.size(14.dp)
+            modifier = Modifier.size(15.dp)
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 9.sp,
-            lineHeight = 10.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 9.5.sp,
             fontWeight = FontWeight.Bold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
-
-
-

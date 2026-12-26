@@ -163,12 +163,10 @@ internal fun QuadrantGaugeMotorCockpit(
 
             QuadrantContentOverlay(
                 title = "MODE AMAN",
-                subtitle = "Anti-Maling",
                 iconRes = R.drawable.ic_motor_antitheft,
                 accent = amber,
                 isActive = actions.lockAman,
                 isDark = isDark,
-                alignStart = true,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.callbacks.onModeAman()
@@ -180,12 +178,10 @@ internal fun QuadrantGaugeMotorCockpit(
             )
             QuadrantContentOverlay(
                 title = "MODE NORMAL",
-                subtitle = "Siap Jalan",
                 iconRes = R.drawable.ic_motor_ignition,
                 accent = cyan,
                 isActive = !actions.lockAman,
                 isDark = isDark,
-                alignStart = false,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.callbacks.onModeNormal()
@@ -197,12 +193,10 @@ internal fun QuadrantGaugeMotorCockpit(
             )
             QuadrantContentOverlay(
                 title = "CARI MOTOR",
-                subtitle = "Sinyal & Sein",
                 iconRes = R.drawable.ic_act_find_bike,
                 accent = cyan,
                 isActive = false,
                 isDark = isDark,
-                alignStart = true,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.callbacks.onFindMotor()
@@ -214,12 +208,10 @@ internal fun QuadrantGaugeMotorCockpit(
             )
             QuadrantContentOverlay(
                 title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
-                subtitle = "Pemanasan",
                 iconRes = R.drawable.ic_quick_warmup,
                 accent = cyan,
                 isActive = actions.warmUpRunning,
                 isDark = isDark,
-                alignStart = false,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.onOpenWarmUpSheet()
@@ -269,37 +261,16 @@ internal fun QuadrantGaugeMotorCockpit(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            // AUTO-START card with cyan AKTIF pill switch
-            val cardShape = RoundedCornerShape(12.dp)
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .alpha(if (autoStartEditable) 1f else 0.45f)
-                    .clip(cardShape)
-                    .background(if (isDark) Color(0xFF0C1E2E) else Color(0xFFFFFFFF))
-                    .border(1.dp, if (autoStartLit) cyan.copy(alpha = 0.72f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), cardShape)
-                    .clickable(enabled = autoStartEditable) { actions.onToggleAutoStart() }
-                    .padding(horizontal = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "AUTO-START",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
-                MotorSleekToggleSwitch(
-                    isActive = autoStartLit,
-                    activeColor = cyan,
-                    isDark = isDark,
-                    width = 40.dp,
-                    height = 18.dp
-                )
-            }
+            QuadrantUtilityCard(
+                title = "AUTO-START",
+                iconRes = R.drawable.ic_act_autostart,
+                accent = cyan,
+                isActive = autoStartLit,
+                palette = palette,
+                enabled = autoStartEditable,
+                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+                modifier = Modifier.weight(1f)
+            )
 
             QuadrantUtilityCard(
                 title = "MODE SENYAP",
@@ -480,12 +451,10 @@ private fun TelemetryMiniCell(
 @Composable
 private fun QuadrantContentOverlay(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
-    alignStart: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -494,7 +463,7 @@ private fun QuadrantContentOverlay(
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
@@ -511,15 +480,7 @@ private fun QuadrantContentOverlay(
             lineHeight = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-            textAlign = if (alignStart) TextAlign.Start else TextAlign.End,
-            maxLines = 1
-        )
-        Text(
-            text = subtitle,
-            fontSize = 7.5.sp,
-            lineHeight = 9.sp,
-            color = if (isActive) accent else if (isDark) Color(0xFF94A8BA) else Color(0xFF64748B),
-            textAlign = if (alignStart) TextAlign.Start else TextAlign.End,
+            textAlign = TextAlign.Center,
             maxLines = 1
         )
     }
@@ -609,29 +570,17 @@ private fun QuadrantGaugeCenterDial(
                     CenterDialStage.READY_STARTER -> Color(0xFFFFB020)
                     CenterDialStage.KONTAK_ON -> cyan
                 },
-                modifier = Modifier.size(23.dp)
+                modifier = Modifier.size(26.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = actions.centerLabel,
                 fontFamily = ChakraPetchFamily,
-                fontSize = 9.5.sp,
-                lineHeight = 10.5.sp,
+                fontSize = 10.5.sp,
+                lineHeight = 11.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                maxLines = 1
-            )
-            Text(
-                text = actions.centerSubtitle,
-                fontSize = 7.sp,
-                lineHeight = 8.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = when (stage) {
-                    CenterDialStage.CRANKING -> palette.neonGreen
-                    CenterDialStage.KONTAK_OFF -> if (isDark) Color(0xFFFF9E9E) else Color(0xFFB91C1C)
-                    CenterDialStage.READY_STARTER -> if (isDark) Color(0xFFFDE68A) else Color(0xFFB45309)
-                    CenterDialStage.KONTAK_ON -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-                },
+                textAlign = TextAlign.Center,
                 maxLines = 1
             )
         }
@@ -646,16 +595,18 @@ private fun QuadrantUtilityCard(
     isActive: Boolean,
     palette: MotorCockpitPalette,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isDark = palette.isDark
     val shape = RoundedCornerShape(12.dp)
-    Row(
+    Column(
         modifier = modifier
-            .height(40.dp)
+            .height(46.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(
-                Brush.horizontalGradient(
+                Brush.verticalGradient(
                     if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B))
                     else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF))
                     else if (isDark) listOf(Color(0xFF0C1E2E), Color(0xFF081520))
@@ -663,23 +614,26 @@ private fun QuadrantUtilityCard(
                 )
             )
             .border(1.dp, if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = title,
-            tint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.80f) else Color(0xFF334E68),
+            tint = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
             modifier = Modifier.size(18.dp)
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
             fontSize = 9.5.sp,
+            lineHeight = 10.5.sp,
             fontWeight = FontWeight.Bold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
