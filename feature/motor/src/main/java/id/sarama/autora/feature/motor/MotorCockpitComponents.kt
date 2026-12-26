@@ -684,14 +684,13 @@ internal fun CyberHaloRadialControlCluster(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(184.dp)
+            .height(194.dp)
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
-        val heightPx = with(density) { maxHeight.toPx() }
         val cx = widthPx * 0.50f
-        val cy = heightPx * 0.57f
+        val cy = with(density) { 104.dp.toPx() }
 
-        val dialDiameter = 110.dp
+        val dialDiameter = 108.dp
         val dialR = with(density) { (dialDiameter / 2f).toPx() }
         val arcInR = dialR + with(density) { 9.dp.toPx() }
         val arcOutR = dialR + with(density) { 38.dp.toPx() }
@@ -699,16 +698,16 @@ internal fun CyberHaloRadialControlCluster(
         val arcCornerR = with(density) { 11.dp.toPx() }
 
         val wingInR = dialR + with(density) { 9.dp.toPx() }
-        val wingOutR = minOf(widthPx * 0.49f, dialR + with(density) { 106.dp.toPx() })
+        val wingOutR = minOf(widthPx * 0.49f, dialR + with(density) { 104.dp.toPx() })
         val wingContentR = dialR + with(density) { 49.dp.toPx() }
         val wingCornerR = with(density) { 14.dp.toPx() }
 
         val leftArcStart = 206f
         val arcSweep = 58f
         val rightArcStart = 276f
-        val leftWingStart = 140f
-        val wingSweep = 58f
-        val rightWingStart = -18f // 342..400 (mod 360)
+        val leftWingStart = 150f
+        val wingSweep = 48f
+        val rightWingStart = -18f // 342..390 (mod 360)
 
         val leftArcPath = remember(cx, cy, arcInR, arcOutR, arcCornerR) {
             buildRoundedAnnularSectorPath(cx, cy, arcInR, arcOutR, leftArcStart, arcSweep, arcCornerR)
@@ -738,7 +737,7 @@ internal fun CyberHaloRadialControlCluster(
                                 dist in arcInR..arcOutR && deg in leftArcStart..(leftArcStart + arcSweep) -> CyberHaloSector.AMAN
                                 dist in arcInR..arcOutR && deg in rightArcStart..(rightArcStart + arcSweep) -> CyberHaloSector.NORMAL
                                 dist in wingInR..wingOutR && deg in leftWingStart..(leftWingStart + wingSweep) -> CyberHaloSector.FIND
-                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 40f) -> CyberHaloSector.WARMUP
+                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 30f) -> CyberHaloSector.WARMUP
                                 else -> null
                             }
                             pressedSector = sector
@@ -766,7 +765,7 @@ internal fun CyberHaloRadialControlCluster(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     latestFindMotor()
                                 }
-                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 40f) -> {
+                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 30f) -> {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     latestWarmUp()
                                 }
@@ -1037,7 +1036,7 @@ internal fun CyberHaloRadialControlCluster(
         )
 
         // Inside Left Wing: CARI MOTOR
-        val leftWingPos = polarPoint(cx, cy, wingContentR, 172f)
+        val leftWingPos = polarPoint(cx, cy, wingContentR, 174f)
         val wingBoxW = with(density) { 38.dp.toPx() }
         val wingBoxH = with(density) { 20.dp.toPx() }
         Column(
@@ -1067,7 +1066,7 @@ internal fun CyberHaloRadialControlCluster(
         }
 
         // Inside Right Wing: PANASKAN
-        val rightWingPos = polarPoint(cx, cy, wingContentR, 8f)
+        val rightWingPos = polarPoint(cx, cy, wingContentR, 6f)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

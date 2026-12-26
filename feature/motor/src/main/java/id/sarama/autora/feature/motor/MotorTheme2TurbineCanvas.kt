@@ -128,15 +128,15 @@ internal fun TurbineWingMotorCockpit(
                 val outerR = 16.dp.toPx()
                 val chassisPath = Path().apply {
                     moveTo(outerR, shoulderTop)
-                    cubicTo(w * 0.18f, shoulderTop - 5.dp.toPx(), cx - bossR * 1.15f, shoulderTop - 8.dp.toPx(), cx - bossR * 0.78f, dialCy - bossR * 0.72f)
-                    cubicTo(cx - bossR * 0.48f, dialCy - bossR * 1.05f, cx + bossR * 0.48f, dialCy - bossR * 1.05f, cx + bossR * 0.78f, dialCy - bossR * 0.72f)
-                    cubicTo(cx + bossR * 1.15f, shoulderTop - 8.dp.toPx(), w * 0.82f, shoulderTop - 5.dp.toPx(), w - outerR, shoulderTop)
+                    cubicTo(w * 0.24f, shoulderTop - 4.dp.toPx(), cx - bossR * 1.05f, shoulderTop - 5.dp.toPx(), cx - bossR * 0.72f, dialCy - bossR * 0.78f)
+                    cubicTo(cx - bossR * 0.36f, dialCy - bossR * 1.08f, cx + bossR * 0.36f, dialCy - bossR * 1.08f, cx + bossR * 0.72f, dialCy - bossR * 0.78f)
+                    cubicTo(cx + bossR * 1.05f, shoulderTop - 5.dp.toPx(), w * 0.76f, shoulderTop - 4.dp.toPx(), w - outerR, shoulderTop)
                     quadraticTo(w, shoulderTop, w, shoulderTop + outerR)
                     lineTo(w, shoulderBot - outerR)
                     quadraticTo(w, shoulderBot, w - outerR, shoulderBot)
-                    cubicTo(w * 0.82f, shoulderBot + 5.dp.toPx(), cx + bossR * 1.15f, shoulderBot + 8.dp.toPx(), cx + bossR * 0.78f, dialCy + bossR * 0.72f)
-                    cubicTo(cx + bossR * 0.48f, dialCy + bossR * 1.05f, cx - bossR * 0.48f, dialCy + bossR * 1.05f, cx - bossR * 0.78f, dialCy + bossR * 0.72f)
-                    cubicTo(cx - bossR * 1.15f, shoulderBot + 8.dp.toPx(), w * 0.18f, shoulderBot + 5.dp.toPx(), outerR, shoulderBot)
+                    cubicTo(w * 0.76f, shoulderBot + 4.dp.toPx(), cx + bossR * 1.05f, shoulderBot + 5.dp.toPx(), cx + bossR * 0.72f, dialCy + bossR * 0.78f)
+                    cubicTo(cx + bossR * 0.36f, dialCy + bossR * 1.08f, cx - bossR * 0.36f, dialCy + bossR * 1.08f, cx - bossR * 0.72f, dialCy + bossR * 0.78f)
+                    cubicTo(cx - bossR * 1.05f, shoulderBot + 5.dp.toPx(), w * 0.24f, shoulderBot + 4.dp.toPx(), outerR, shoulderBot)
                     quadraticTo(0f, shoulderBot, 0f, shoulderBot - outerR)
                     lineTo(0f, shoulderTop + outerR)
                     quadraticTo(0f, shoulderTop, outerR, shoulderTop)
@@ -180,11 +180,22 @@ internal fun TurbineWingMotorCockpit(
                 val halfAngTop = Math.toDegrees(kotlin.math.asin((dyTop / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
                 val halfAngBot = Math.toDegrees(kotlin.math.asin((dyBot / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
                 val wr = 10.dp.toPx()
+                val tipR = 7.dp.toPx()
+                val dTip = Math.toDegrees((tipR / wingHoleR).toDouble()).toFloat()
 
                 val leftWingPath = Path().apply {
+                    val ltSpan = (cx - dxTop - insetX - wr).coerceAtLeast(1f)
+                    val lbSpan = (cx - dxBot - insetX - wr).coerceAtLeast(1f)
+                    val ltBeforeX = cx - dxTop - tipR
+                    val ltBeforeY = inTop + tipR * (outTop - inTop) / ltSpan
+                    val ltArc = polarPoint(cx, dialCy, wingHoleR, 180f + halfAngTop - dTip)
+                    val lbAfterX = cx - dxBot - tipR
+                    val lbAfterY = inBot + tipR * (outBot - inBot) / lbSpan
                     moveTo(insetX + wr, outTop)
-                    lineTo(cx - dxTop, inTop)
-                    arcTo(innerRect, 180f + halfAngTop, -(halfAngTop + halfAngBot), false)
+                    lineTo(ltBeforeX, ltBeforeY)
+                    quadraticTo(cx - dxTop, inTop, ltArc.x, ltArc.y)
+                    arcTo(innerRect, 180f + halfAngTop - dTip, -(halfAngTop + halfAngBot - 2f * dTip), false)
+                    quadraticTo(cx - dxBot, inBot, lbAfterX, lbAfterY)
                     lineTo(insetX + wr, outBot)
                     quadraticTo(insetX, outBot, insetX, outBot - wr)
                     lineTo(insetX, outTop + wr)
@@ -192,9 +203,18 @@ internal fun TurbineWingMotorCockpit(
                     close()
                 }
                 val rightWingPath = Path().apply {
+                    val rtSpan = ((w - insetX - wr) - (cx + dxTop)).coerceAtLeast(1f)
+                    val rbSpan = ((w - insetX - wr) - (cx + dxBot)).coerceAtLeast(1f)
+                    val rtBeforeX = cx + dxTop + tipR
+                    val rtBeforeY = inTop + tipR * (outTop - inTop) / rtSpan
+                    val rtArc = polarPoint(cx, dialCy, wingHoleR, -halfAngTop + dTip)
+                    val rbAfterX = cx + dxBot + tipR
+                    val rbAfterY = inBot + tipR * (outBot - inBot) / rbSpan
                     moveTo(w - insetX - wr, outTop)
-                    lineTo(cx + dxTop, inTop)
-                    arcTo(innerRect, -halfAngTop, halfAngTop + halfAngBot, false)
+                    lineTo(rtBeforeX, rtBeforeY)
+                    quadraticTo(cx + dxTop, inTop, rtArc.x, rtArc.y)
+                    arcTo(innerRect, -halfAngTop + dTip, halfAngTop + halfAngBot - 2f * dTip, false)
+                    quadraticTo(cx + dxBot, inBot, rbAfterX, rbAfterY)
                     lineTo(w - insetX - wr, outBot)
                     quadraticTo(w - insetX, outBot, w - insetX, outBot - wr)
                     lineTo(w - insetX, outTop + wr)

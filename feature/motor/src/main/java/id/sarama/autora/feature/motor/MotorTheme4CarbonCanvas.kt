@@ -105,7 +105,7 @@ internal fun CarbonConsoleMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(264.dp)
+                .height(266.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
@@ -118,16 +118,18 @@ internal fun CarbonConsoleMotorCockpit(
             val padX = with(density) { 10.dp.toPx() }
             val outerR = with(density) { 12.dp.toPx() }
             val tipR = with(density) { 8.dp.toPx() }
+            val midOuterR = with(density) { 11.dp.toPx() }
+            val midTipR = with(density) { 7.dp.toPx() }
 
             val topBtnTop = with(density) { 34.dp.toPx() }
             val topBtnBot = with(density) { 115.dp.toPx() }
             val topLeftRight = cx - with(density) { 4.dp.toPx() }
             val topRightLeft = cx + with(density) { 4.dp.toPx() }
 
-            val midBtnTop = with(density) { 125.dp.toPx() }
-            val midBtnBot = with(density) { 186.dp.toPx() }
-            val midLeftRight = cx - with(density) { 26.dp.toPx() }
-            val midRightLeft = cx + with(density) { 26.dp.toPx() }
+            val midBtnTop = with(density) { 126.dp.toPx() }
+            val midBtnBot = with(density) { 190.dp.toPx() }
+            val midLeftRight = cx - with(density) { 34.dp.toPx() }
+            val midRightLeft = cx + with(density) { 34.dp.toPx() }
 
             val amanPath = remember(w, cx, dialCy, cutR) {
                 buildRoundedConcaveRectPath(padX, topBtnTop, topLeftRight, topBtnBot, cx, dialCy, cutR, outerR, tipR, CutoutCorner.BOTTOM_END)
@@ -136,10 +138,10 @@ internal fun CarbonConsoleMotorCockpit(
                 buildRoundedConcaveRectPath(topRightLeft, topBtnTop, w - padX, topBtnBot, cx, dialCy, cutR, outerR, tipR, CutoutCorner.BOTTOM_START)
             }
             val findPath = remember(w, cx, dialCy, cutR) {
-                buildRoundedConcaveRectPath(padX, midBtnTop, midLeftRight, midBtnBot, cx, dialCy, cutR, outerR, tipR, CutoutCorner.TOP_END)
+                buildRoundedConcaveRectPath(padX, midBtnTop, midLeftRight, midBtnBot, cx, dialCy, cutR, midOuterR, midTipR, CutoutCorner.TOP_END)
             }
             val warmPath = remember(w, cx, dialCy, cutR) {
-                buildRoundedConcaveRectPath(midRightLeft, midBtnTop, w - padX, midBtnBot, cx, dialCy, cutR, outerR, tipR, CutoutCorner.TOP_START)
+                buildRoundedConcaveRectPath(midRightLeft, midBtnTop, w - padX, midBtnBot, cx, dialCy, cutR, midOuterR, midTipR, CutoutCorner.TOP_START)
             }
 
             fun hitTestCarbonButton(offset: Offset): CarbonDeckButton? {
@@ -307,12 +309,12 @@ internal fun CarbonConsoleMotorCockpit(
                 }
             )
 
-            // Bottom 3-Button Double-Bezel Row inside Carbon Deck (y = 193..253dp)
+            // Bottom 3-Button Double-Bezel Row inside Carbon Deck (y = 203..257dp)
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                    .padding(start = 10.dp, end = 10.dp, bottom = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CarbonBottomDoubleBezelButton(
@@ -514,7 +516,7 @@ private fun CarbonBottomDoubleBezelButton(
     val crimsonLit = isDangerStyle && isActive
     Box(
         modifier = modifier
-            .height(58.dp)
+            .height(54.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (crimsonLit && isDark) {

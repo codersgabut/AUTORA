@@ -155,50 +155,67 @@ internal fun TacticalCrownMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(216.dp)
+                .height(224.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
-            val cy = h * 0.56f
+            val cy = with(density) { 124.dp.toPx() }
 
             val dialSize = 98.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val bracketR = dialR + with(density) { 9.dp.toPx() }
-            val cutR = dialR + with(density) { 15.dp.toPx() }
-            val topInR = dialR + with(density) { 14.dp.toPx() }
-            val topOutR = dialR + with(density) { 61.dp.toPx() }
+            val bracketR = dialR + with(density) { 8.dp.toPx() }
+            val cutR = dialR + with(density) { 14.dp.toPx() }
+            val topInR = dialR + with(density) { 13.dp.toPx() }
+            val topOutR = dialR + with(density) { 60.dp.toPx() }
             val topMidR = (topInR + topOutR) * 0.52f
             val topCornerR = with(density) { 11.dp.toPx() }
 
-            val padX = with(density) { 8.dp.toPx() }
-            val lowTop = cy + with(density) { 29.dp.toPx() }
+            val padX = with(density) { 16.dp.toPx() }
+            val lowTop = cy + with(density) { 26.dp.toPx() }
             val lowBot = h - with(density) { 4.dp.toPx() }
-            val lowLeftRight = cx - with(density) { 32.dp.toPx() }
-            val lowRightLeft = cx + with(density) { 32.dp.toPx() }
+            val lowLeftRight = cx - with(density) { 42.dp.toPx() }
+            val lowRightLeft = cx + with(density) { 42.dp.toPx() }
             val lowOuterR = with(density) { 13.dp.toPx() }
             val lowTipR = with(density) { 9.dp.toPx() }
 
-            val peakOffset = minOf(w * 0.30f, with(density) { 114.dp.toPx() })
+            val peakOffset = minOf(w * 0.29f, with(density) { 104.dp.toPx() })
             val peakY = cy - with(density) { 48.dp.toPx() }
             val wingBotY = cy + with(density) { 20.dp.toPx() }
+            val shieldTipR = with(density) { 8.dp.toPx() }
+            val shieldOuterR = with(density) { 12.dp.toPx() }
+            val shieldPeakR = with(density) { 14.dp.toPx() }
+            val shieldArcInsetX = with(density) { 4.dp.toPx() }
+            val shieldArcOffsetY = with(density) { 24.dp.toPx() }
 
             val amanPath = remember(cx, cy, topInR, topOutR, topCornerR) {
-                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 220f, 46f, topCornerR)
+                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 218f, 48f, topCornerR)
             }
             val normalPath = remember(cx, cy, topInR, topOutR, topCornerR) {
-                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 274f, 46f, topCornerR)
+                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 274f, 48f, topCornerR)
             }
-            val remoteWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, wingBotY) {
-                buildCrownShieldWingPath(cx, cy, cutR, padX, peakOffset, peakY, wingBotY, isLeft = true)
+            val remoteWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
+                buildCrownShieldWingPath(
+                    cx = cx, cy = cy, cutR = cutR, outerX = padX,
+                    peakOffset = peakOffset, peakY = peakY,
+                    tipR = shieldTipR, oR = shieldOuterR, pR = shieldPeakR,
+                    arcInsetX = shieldArcInsetX, arcOffsetY = shieldArcOffsetY,
+                    isLeft = true
+                )
             }
-            val silentWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, wingBotY) {
-                buildCrownShieldWingPath(cx, cy, cutR, w - padX, peakOffset, peakY, wingBotY, isLeft = false)
+            val silentWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
+                buildCrownShieldWingPath(
+                    cx = cx, cy = cy, cutR = cutR, outerX = w - padX,
+                    peakOffset = peakOffset, peakY = peakY,
+                    tipR = shieldTipR, oR = shieldOuterR, pR = shieldPeakR,
+                    arcInsetX = shieldArcInsetX, arcOffsetY = shieldArcOffsetY,
+                    isLeft = false
+                )
             }
-            val findBlockPath = remember(w, h, cx, cy, cutR) {
+            val findBlockPath = remember(w, h, cx, cy, cutR, padX, lowTop, lowBot, lowLeftRight) {
                 buildRoundedConcaveRectPath(padX, lowTop, lowLeftRight, lowBot, cx, cy, cutR, lowOuterR, lowTipR, CutoutCorner.TOP_END)
             }
-            val warmBlockPath = remember(w, h, cx, cy, cutR) {
+            val warmBlockPath = remember(w, h, cx, cy, cutR, padX, lowTop, lowBot, lowRightLeft) {
                 buildRoundedConcaveRectPath(lowRightLeft, lowTop, w - padX, lowBot, cx, cy, cutR, lowOuterR, lowTipR, CutoutCorner.TOP_START)
             }
 
@@ -214,8 +231,8 @@ internal fun TacticalCrownMotorCockpit(
                 }
                 val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
                 return when {
-                    dist <= topOutR + 6f && deg in 220f..266f -> CrownClusterButton.AMAN
-                    dist <= topOutR + 6f && deg in 274f..320f -> CrownClusterButton.NORMAL
+                    dist <= topOutR + 6f && deg in 218f..266f -> CrownClusterButton.AMAN
+                    dist <= topOutR + 6f && deg in 274f..322f -> CrownClusterButton.NORMAL
                     offset.x < cx && offset.y in (peakY - 6f)..(wingBotY + 4f) && offset.x >= padX - 4f -> CrownClusterButton.REMOTE
                     offset.x > cx && offset.y in (peakY - 6f)..(wingBotY + 4f) && offset.x <= w - padX + 4f -> CrownClusterButton.SILENT
                     else -> null
@@ -263,11 +280,11 @@ internal fun TacticalCrownMotorCockpit(
                 // Signature curved inner neon bracket arcs flanking the center dial
                 val brRect = Size(bracketR * 2f, bracketR * 2f)
                 val brTopLeft = Offset(cx - bracketR, cy - bracketR)
-                // Left electric-blue glowing bracket arc (152..198 deg)
+                // Left electric-blue glowing bracket arc (160..204 deg)
                 drawArc(
                     color = electricBlue.copy(alpha = if (isDark) 0.38f else 0.22f),
-                    startAngle = 152f,
-                    sweepAngle = 46f,
+                    startAngle = 160f,
+                    sweepAngle = 44f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
@@ -275,18 +292,18 @@ internal fun TacticalCrownMotorCockpit(
                 )
                 drawArc(
                     color = if (actions.remoteRfOn) Color(0xFF60A5FA) else electricBlue.copy(alpha = 0.85f),
-                    startAngle = 152f,
-                    sweepAngle = 46f,
+                    startAngle = 160f,
+                    sweepAngle = 44f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
                     style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
                 )
-                // Right vibrant cyan glowing bracket arc (-18..28 deg)
+                // Right vibrant cyan glowing bracket arc (-24..20 deg)
                 drawArc(
                     color = cyan.copy(alpha = if (isDark) 0.38f else 0.22f),
-                    startAngle = -18f,
-                    sweepAngle = 46f,
+                    startAngle = -24f,
+                    sweepAngle = 44f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
@@ -294,8 +311,8 @@ internal fun TacticalCrownMotorCockpit(
                 )
                 drawArc(
                     color = if (actions.silentOn) Color(0xFF67E8F9) else cyan.copy(alpha = 0.85f),
-                    startAngle = -18f,
-                    sweepAngle = 46f,
+                    startAngle = -24f,
+                    sweepAngle = 44f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
@@ -305,8 +322,8 @@ internal fun TacticalCrownMotorCockpit(
                 val lowBracketColor = if (isDark) Color(0xFF456684) else Color(0xFF94A3B8)
                 drawArc(
                     color = lowBracketColor,
-                    startAngle = 118f,
-                    sweepAngle = 28f,
+                    startAngle = 122f,
+                    sweepAngle = 26f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
@@ -314,8 +331,8 @@ internal fun TacticalCrownMotorCockpit(
                 )
                 drawArc(
                     color = lowBracketColor,
-                    startAngle = 34f,
-                    sweepAngle = 28f,
+                    startAngle = 32f,
+                    sweepAngle = 26f,
                     useCenter = false,
                     topLeft = brTopLeft,
                     size = brRect,
@@ -326,7 +343,7 @@ internal fun TacticalCrownMotorCockpit(
                 drawCrownShape(amanPath, cyan, actions.lockAman, pressedButton == CrownClusterButton.AMAN, isDark, luminousAlways = false)
                 drawCrownShape(normalPath, green, !actions.lockAman, pressedButton == CrownClusterButton.NORMAL, isDark, luminousAlways = false)
 
-                // Middle 2 pointed curved shield-wings (signature electric-blue left & cyan-teal right glow)
+                // Middle 2 density-independent curved shield-wings (signature electric-blue left & cyan-teal right glow)
                 drawCrownShape(remoteWingPath, electricBlue, actions.remoteRfOn, pressedButton == CrownClusterButton.REMOTE, isDark, luminousAlways = true)
                 drawCrownShape(silentWingPath, cyan, actions.silentOn, pressedButton == CrownClusterButton.SILENT, isDark, luminousAlways = true)
 
@@ -337,7 +354,7 @@ internal fun TacticalCrownMotorCockpit(
 
             // Labels & Icons inside all 6 buttons (centered, icon on top, zero definitions)
             CrownClusterLabel(
-                pos = polarPoint(cx, cy, topMidR, 243f),
+                pos = polarPoint(cx, cy, topMidR, 242f),
                 title = "MODE AMAN",
                 iconRes = R.drawable.ic_motor_antitheft,
                 tint = if (actions.lockAman) cyan else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
@@ -345,7 +362,7 @@ internal fun TacticalCrownMotorCockpit(
                 widthDp = 64.dp
             )
             CrownClusterLabel(
-                pos = polarPoint(cx, cy, topMidR, 297f),
+                pos = polarPoint(cx, cy, topMidR, 298f),
                 title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
@@ -353,7 +370,7 @@ internal fun TacticalCrownMotorCockpit(
                 widthDp = 68.dp
             )
             CrownClusterLabel(
-                pos = Offset(cx - peakOffset * 0.85f, cy - with(density) { 2.dp.toPx() }),
+                pos = Offset(cx - peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
                 title = "REMOTE\nFISIK",
                 iconRes = R.drawable.ic_util_rf,
                 tint = if (actions.remoteRfOn) Color(0xFF93C5FD) else if (isDark) Color(0xFF60A5FA) else electricBlue,
@@ -362,7 +379,7 @@ internal fun TacticalCrownMotorCockpit(
                 maxLines = 2
             )
             CrownClusterLabel(
-                pos = Offset(cx + peakOffset * 0.85f, cy - with(density) { 2.dp.toPx() }),
+                pos = Offset(cx + peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
                 title = "MODE\nSENYAP",
                 iconRes = R.drawable.ic_act_silent,
                 tint = if (actions.silentOn) Color(0xFF67E8F9) else cyan,
@@ -508,6 +525,13 @@ internal fun TacticalCrownMotorCockpit(
     }
 }
 
+private fun towardOffset(a: Offset, b: Offset, dist: Float): Offset {
+    val dx = b.x - a.x
+    val dy = b.y - a.y
+    val len = hypot(dx, dy).coerceAtLeast(1e-3f)
+    return Offset(a.x + dx / len * dist, a.y + dy / len * dist)
+}
+
 private fun buildCrownShieldWingPath(
     cx: Float,
     cy: Float,
@@ -515,56 +539,42 @@ private fun buildCrownShieldWingPath(
     outerX: Float,
     peakOffset: Float,
     peakY: Float,
-    botY: Float,
+    tipR: Float,
+    oR: Float,
+    pR: Float,
+    arcInsetX: Float,
+    arcOffsetY: Float,
     isLeft: Boolean
 ): Path = Path().apply {
     val cutRect = Rect(cx - cutR, cy - cutR, cx + cutR, cy + cutR)
-    if (isLeft) {
-        val innerTop = polarPoint(cx, cy, cutR, 208f)
-        val innerBot = polarPoint(cx, cy, cutR, 156f)
-        val peakX = cx - peakOffset
-        moveTo(innerTop.x, innerTop.y)
-        arcTo(cutRect, 208f, -52f, false)
-        // Smooth rounded bottom edge out to outer-bottom corner
-        cubicTo(
-            innerBot.x - 14f, innerBot.y + 4f,
-            outerX + 12f, botY + 2f,
-            outerX + 6f, botY - 8f
-        )
-        // Sweeping convex curve up to rounded shield peak
-        cubicTo(
-            outerX - 2f, cy - 16f,
-            peakX - 18f, peakY - 4f,
-            peakX + 8f, peakY + 4f
-        )
-        // Curve smoothly back into inner-top corner
-        cubicTo(
-            peakX + 24f, peakY + 10f,
-            innerTop.x - 4f, innerTop.y - 6f,
-            innerTop.x, innerTop.y
-        )
-    } else {
-        val innerTop = polarPoint(cx, cy, cutR, -28f)
-        val innerBot = polarPoint(cx, cy, cutR, 24f)
-        val peakX = cx + peakOffset
-        moveTo(innerTop.x, innerTop.y)
-        arcTo(cutRect, -28f, 52f, false)
-        cubicTo(
-            innerBot.x + 14f, innerBot.y + 4f,
-            outerX - 12f, botY + 2f,
-            outerX - 6f, botY - 8f
-        )
-        cubicTo(
-            outerX + 2f, cy - 16f,
-            peakX + 18f, peakY - 4f,
-            peakX - 8f, peakY + 4f
-        )
-        cubicTo(
-            peakX - 24f, peakY + 10f,
-            innerTop.x + 4f, innerTop.y - 6f,
-            innerTop.x, innerTop.y
-        )
-    }
+    val dTip = Math.toDegrees((tipR / cutR).toDouble()).toFloat()
+    val aTop = if (isLeft) 208f else -28f
+    val aBot = if (isLeft) 163.5f else 16.5f
+    val iT = polarPoint(cx, cy, cutR, aTop)
+    val iB = polarPoint(cx, cy, cutR, aBot)
+    val startArcDeg = if (isLeft) aTop - dTip else aTop + dTip
+    val endArcDeg = if (isLeft) aBot + dTip else aBot - dTip
+    val iTArc = polarPoint(cx, cy, cutR, startArcDeg)
+    val botOuter = Offset(outerX, iB.y)
+    val peak = Offset(if (isLeft) cx - peakOffset else cx + peakOffset, peakY)
+    val arcCtrl = Offset(if (isLeft) outerX + arcInsetX else outerX - arcInsetX, cy - arcOffsetY)
+
+    val bIn = towardOffset(iB, botOuter, tipR)
+    val bOut = towardOffset(botOuter, iB, oR)
+    val oUp = towardOffset(botOuter, arcCtrl, oR)
+    val pFromOuter = towardOffset(peak, arcCtrl, pR)
+    val pToInner = towardOffset(peak, iT, pR)
+    val tIn = towardOffset(iT, peak, tipR)
+
+    moveTo(iTArc.x, iTArc.y)
+    arcTo(cutRect, startArcDeg, endArcDeg - startArcDeg, false)
+    quadraticTo(iB.x, iB.y, bIn.x, bIn.y)
+    lineTo(bOut.x, bOut.y)
+    quadraticTo(botOuter.x, botOuter.y, oUp.x, oUp.y)
+    quadraticTo(arcCtrl.x, arcCtrl.y, pFromOuter.x, pFromOuter.y)
+    quadraticTo(peak.x, peak.y, pToInner.x, pToInner.y)
+    lineTo(tIn.x, tIn.y)
+    quadraticTo(iT.x, iT.y, iTArc.x, iTArc.y)
     close()
 }
 
