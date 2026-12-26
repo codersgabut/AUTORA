@@ -228,7 +228,6 @@ fun buildCockpitDesignTokens(
     carTheme: CarCockpitTheme
 ): CockpitDesignTokens {
     val pair = if (isCarMode) carPaletteFor(carTheme) else motorPaletteFor(motorTheme)
-    val isHighVisGlove = !isCarMode && motorTheme == MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS
     val heroRes = if (isCarMode) {
         heroDrawableForCarTheme(carTheme)
     } else {
@@ -243,21 +242,9 @@ fun buildCockpitDesignTokens(
         density = if (isCarMode) carTheme.defaultDensity else motorTheme.defaultDensity,
         lexicon = if (isCarMode) CarCockpitLexicon else MotorCockpitLexicon,
         accentGlow = if (darkTheme) pair.accentGlowDark else pair.accentGlowLight,
-        borderStrokeDp = when {
-            isHighVisGlove -> 2.dp
-            isCarMode -> 1.dp
-            else -> 1.25.dp
-        },
-        minTouchTargetDp = when {
-            isHighVisGlove -> 64.dp
-            isCarMode -> 52.dp
-            else -> 56.dp
-        },
-        iconSizeDp = when {
-            isHighVisGlove -> 28.dp
-            isCarMode -> 22.dp
-            else -> 24.dp
-        },
+        borderStrokeDp = if (isCarMode) 1.dp else 1.25.dp,
+        minTouchTargetDp = if (isCarMode) 52.dp else 56.dp,
+        iconSizeDp = if (isCarMode) 22.dp else 24.dp,
         heroDrawableRes = heroRes
     )
 }
@@ -338,19 +325,11 @@ fun WifiMotorTheme(
         )
     }
 
-    val highVisBoost = !isCarMode && (
-        resolvedMotorTheme == MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS ||
-            resolvedMotorTheme == MotorCockpitTheme.RETRO_STREET_VOLT
-        )
-    val typography = remember(isCarMode, highVisBoost) {
-        buildCockpitTypography(isCarMode = isCarMode, highVisBoost = highVisBoost)
+    val typography = remember(isCarMode) {
+        buildCockpitTypography(isCarMode = isCarMode, highVisBoost = false)
     }
-    val shapes = remember(isCarMode, resolvedMotorTheme) {
-        when {
-            isCarMode -> CarCabinShapes
-            resolvedMotorTheme == MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> MotorGloveHighVisShapes
-            else -> MotorSportShapes
-        }
+    val shapes = remember(isCarMode) {
+        if (isCarMode) CarCabinShapes else MotorSportShapes
     }
 
     val view = LocalView.current

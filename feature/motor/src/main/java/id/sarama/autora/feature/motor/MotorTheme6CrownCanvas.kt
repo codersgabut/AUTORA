@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -234,6 +235,7 @@ internal fun TacticalCrownMotorCockpit(
                     accent = cyan,
                     isActive = false,
                     isDark = isDark,
+                    isLeft = true,
                     onClick = { actions.callbacks.onFindMotor() },
                     modifier = Modifier.width(102.dp)
                 )
@@ -263,6 +265,7 @@ internal fun TacticalCrownMotorCockpit(
                     accent = amber,
                     isActive = actions.warmUpRunning,
                     isDark = isDark,
+                    isLeft = false,
                     onClick = actions.onOpenWarmUpSheet,
                     modifier = Modifier.width(102.dp)
                 )
@@ -572,10 +575,39 @@ private fun CrownLowerBlock(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isLeft: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = GenericShape { size, _ ->
+        val w = size.width
+        val h = size.height
+        val r = minOf(w, h) * 0.22f
+        val cutX = w * 0.24f
+        val cutY = h * 0.42f
+        if (isLeft) {
+            moveTo(r, 0f)
+            lineTo(w - cutX, 0f)
+            cubicTo(w - cutX * 0.35f, 0f, w, cutY * 0.35f, w, cutY)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        } else {
+            moveTo(cutX, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, cutY)
+            cubicTo(0f, cutY * 0.35f, cutX * 0.35f, 0f, cutX, 0f)
+        }
+        close()
+    }
     Column(
         modifier = modifier
             .height(54.dp)
@@ -587,7 +619,12 @@ private fun CrownLowerBlock(
             )
             .border(1.dp, if (isActive) accent else if (isDark) Color(0xFF28425E) else Color(0xFFCBD8E6), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(
+                start = if (isLeft) 6.dp else 12.dp,
+                end = if (isLeft) 12.dp else 6.dp,
+                top = 5.dp,
+                bottom = 4.dp
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -123,15 +122,20 @@ internal fun TurbineWingMotorCockpit(
                     style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round)
                 )
 
-                // 2. Sculpted Gunmetal 3-Pod Wing Console backing
+                // 2. Sculpted Gunmetal 3-Pod Wing Console backing (exact circle-wing intersection)
                 val wingHoleR = dialR + 7.dp.toPx()
+                val dyTop = (dialCy - wingTop).coerceIn(0f, wingHoleR - 1f)
+                val dyBot = (wingBot - dialCy).coerceIn(0f, wingHoleR - 1f)
+                val dxTop = kotlin.math.sqrt((wingHoleR * wingHoleR - dyTop * dyTop).coerceAtLeast(0f))
+                val halfAngleTop = Math.toDegrees(kotlin.math.asin((dyTop / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
+                val halfAngleBot = Math.toDegrees(kotlin.math.asin((dyBot / wingHoleR).coerceIn(0f, 1f).toDouble())).toFloat()
+                val innerRect = Rect(cx - wingHoleR, dialCy - wingHoleR, cx + wingHoleR, dialCy + wingHoleR)
+
                 val leftWingPath = Path().apply {
                     val r = 18.dp.toPx()
                     moveTo(r, wingTop)
-                    lineTo(cx - dialR * 0.74f, wingTop)
-                    quadraticTo(cx - dialR * 0.56f, wingTop, cx - dialR * 0.62f, wingTop + 14.dp.toPx())
-                    val innerRect = Rect(cx - wingHoleR, dialCy - wingHoleR, cx + wingHoleR, dialCy + wingHoleR)
-                    arcTo(innerRect, 224f, -88f, false)
+                    lineTo(cx - dxTop, wingTop)
+                    arcTo(innerRect, 180f + halfAngleTop, -(halfAngleTop + halfAngleBot), false)
                     lineTo(r, wingBot)
                     quadraticTo(0f, wingBot, 0f, wingBot - r)
                     lineTo(0f, wingTop + r)
@@ -141,10 +145,8 @@ internal fun TurbineWingMotorCockpit(
                 val rightWingPath = Path().apply {
                     val r = 18.dp.toPx()
                     moveTo(w - r, wingTop)
-                    lineTo(cx + dialR * 0.74f, wingTop)
-                    quadraticTo(cx + dialR * 0.56f, wingTop, cx + dialR * 0.62f, wingTop + 14.dp.toPx())
-                    val innerRect = Rect(cx - wingHoleR, dialCy - wingHoleR, cx + wingHoleR, dialCy + wingHoleR)
-                    arcTo(innerRect, -44f, 88f, false)
+                    lineTo(cx + dxTop, wingTop)
+                    arcTo(innerRect, -halfAngleTop, halfAngleTop + halfAngleBot, false)
                     lineTo(w - r, wingBot)
                     quadraticTo(w, wingBot, w, wingBot - r)
                     lineTo(w, wingTop + r)

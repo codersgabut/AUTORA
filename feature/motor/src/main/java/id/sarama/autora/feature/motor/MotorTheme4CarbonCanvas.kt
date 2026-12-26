@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,10 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -214,6 +212,7 @@ internal fun CarbonConsoleMotorCockpit(
                     accent = cyan,
                     isActive = false,
                     isDark = isDark,
+                    isLeft = true,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.callbacks.onFindMotor()
@@ -227,6 +226,7 @@ internal fun CarbonConsoleMotorCockpit(
                     accent = amber,
                     isActive = actions.warmUpRunning,
                     isDark = isDark,
+                    isLeft = false,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         actions.onOpenWarmUpSheet()
@@ -414,7 +414,35 @@ private fun CarbonLedWingButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = GenericShape { size, _ ->
+        val w = size.width
+        val h = size.height
+        val r = 14f * (h / 66f).coerceAtLeast(1f)
+        val cutX = w * 0.24f
+        val cutY = h * 0.42f
+        if (ledOnEnd) {
+            moveTo(r, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - cutY)
+            cubicTo(w, h - cutY * 0.35f, w - cutX * 0.35f, h, w - cutX, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        } else {
+            moveTo(r, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(cutX, h)
+            cubicTo(cutX * 0.35f, h, 0f, h - cutY * 0.35f, 0f, h - cutY)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        }
+        close()
+    }
     Box(
         modifier = modifier
             .height(66.dp)
@@ -484,10 +512,39 @@ private fun CarbonBevelSideButton(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    isLeft: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = GenericShape { size, _ ->
+        val w = size.width
+        val h = size.height
+        val r = minOf(w, h) * 0.20f
+        val cutX = w * 0.20f
+        val cutY = h * 0.36f
+        if (isLeft) {
+            moveTo(r, 0f)
+            lineTo(w - cutX, 0f)
+            cubicTo(w - cutX * 0.35f, 0f, w, cutY * 0.35f, w, cutY)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        } else {
+            moveTo(cutX, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, cutY)
+            cubicTo(0f, cutY * 0.35f, cutX * 0.35f, 0f, cutX, 0f)
+        }
+        close()
+    }
     Column(
         modifier = modifier
             .height(60.dp)
@@ -501,7 +558,12 @@ private fun CarbonBevelSideButton(
             )
             .border(1.2.dp, if (isActive) accent else if (isDark) Color(0xFF475B6E) else Color(0xFF94A3B8), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 5.dp),
+            .padding(
+                start = if (isLeft) 6.dp else 12.dp,
+                end = if (isLeft) 12.dp else 6.dp,
+                top = 5.dp,
+                bottom = 5.dp
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

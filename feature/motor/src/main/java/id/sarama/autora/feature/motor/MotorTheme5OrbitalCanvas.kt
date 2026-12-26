@@ -5,14 +5,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -132,21 +130,21 @@ internal fun OrbitalPetalMotorCockpit(
             val h = with(density) { maxHeight.toPx() }
             val tabH = with(density) { 24.dp.toPx() }
             val cx = w * 0.50f
-            val cy = tabH + (h - tabH) * 0.49f
+            val cy = tabH + (h - tabH) * 0.44f
 
-            val dialSize = 92.dp
+            val dialSize = 90.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
             val inR = dialR + with(density) { 8.dp.toPx() }
-            val outR = minOf(w * 0.46f, (h - tabH) * 0.485f)
+            val outR = minOf(w * 0.46f, (h - tabH) * 0.44f)
             val midR = (inR + outR) * 0.53f
 
-            // 6 Orbital Petals arranged around the center dial
+            // 6 Orbital Petals arranged around the center dial (wide 28° bottom throat for caption)
             val amanPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 214f, 52f) }
             val normalPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 274f, 52f) }
-            val warmPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, -28f, 56f) }
-            val vibPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 35f, 52f) }
-            val remotePath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 93f, 52f) }
-            val findPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 152f, 56f) }
+            val warmPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, -28f, 54f) }
+            val vibPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 34f, 42f) }
+            val remotePath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 104f, 42f) }
+            val findPath = remember(cx, cy, inR, outR) { buildAnnularSectorPath(cx, cy, inR, outR, 154f, 54f) }
 
             Canvas(
                 modifier = Modifier
@@ -242,10 +240,10 @@ internal fun OrbitalPetalMotorCockpit(
             // Labels & Icons inside the 6 petals
             OrbitalPetalLabel(cx, cy, midR, 240f, "MODE AMAN", R.drawable.ic_motor_antitheft, if (actions.lockAman) cyan else Color(0xFF9FB4C7), actions.lockAman, isDark)
             OrbitalPetalLabel(cx, cy, midR, 300f, "MODE NORMAL", R.drawable.ic_motor_ignition, if (!actions.lockAman) green else Color(0xFF9FB4C7), !actions.lockAman, isDark)
-            OrbitalPetalLabel(cx, cy, midR, 180f, "CARI MOTOR", R.drawable.ic_act_find_bike, cyan, false, isDark)
-            OrbitalPetalLabel(cx, cy, midR, 0f, if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN", R.drawable.ic_quick_warmup, orange, actions.warmUpRunning, isDark)
-            OrbitalPetalLabel(cx, cy, midR, 119f, "REMOTE FISIK", R.drawable.ic_util_rf, if (actions.remoteRfOn) cyan else Color(0xFF9FB4C7), actions.remoteRfOn, isDark)
-            OrbitalPetalLabel(cx, cy, midR, 61f, "SENSOR GETAR", R.drawable.ic_act_shock, red, actions.vibOn, isDark)
+            OrbitalPetalLabel(cx, cy, midR, 181f, "CARI MOTOR", R.drawable.ic_act_find_bike, cyan, false, isDark)
+            OrbitalPetalLabel(cx, cy, midR, -1f, if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN", R.drawable.ic_quick_warmup, orange, actions.warmUpRunning, isDark)
+            OrbitalPetalLabel(cx, cy, midR, 125f, "REMOTE FISIK", R.drawable.ic_util_rf, if (actions.remoteRfOn) cyan else Color(0xFF9FB4C7), actions.remoteRfOn, isDark)
+            OrbitalPetalLabel(cx, cy, midR, 55f, "SENSOR GETAR", R.drawable.ic_act_shock, red, actions.vibOn, isDark)
 
             // Center Brushed-Chrome + Bright Cyan-Neon Ring Power Dial
             OrbitalChromePowerDial(
@@ -257,13 +255,15 @@ internal fun OrbitalPetalMotorCockpit(
                 }
             )
 
-            // Caption directly below center dial (100% matching Ref 1796769456757.jpg)
+            // Caption cleanly positioned right below center dial inside the open 28° bottom throat
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 3.dp)
-                    .background(if (isDark) Color(0xCC0A141E) else Color(0xDDEFF4F9), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 2.dp),
+                    .align(Alignment.TopCenter)
+                    .offset {
+                        IntOffset(0, (cy + dialR + with(density) { 4.dp.toPx() }).roundToInt())
+                    }
+                    .background(if (isDark) Color(0xD90A141E) else Color(0xE6EFF4F9), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -345,10 +345,10 @@ private fun hitTestOrbitalPetal(offset: Offset, cx: Float, cy: Float, inR: Float
     return when {
         deg in 214f..266f -> OrbitalPetalSector.AMAN
         deg in 274f..326f -> OrbitalPetalSector.NORMAL
-        deg >= 332f || deg <= 28f -> OrbitalPetalSector.WARMUP
-        deg in 35f..87f -> OrbitalPetalSector.VIB
-        deg in 93f..145f -> OrbitalPetalSector.REMOTE
-        deg in 152f..208f -> OrbitalPetalSector.FIND
+        deg >= 332f || deg <= 26f -> OrbitalPetalSector.WARMUP
+        deg in 34f..76f -> OrbitalPetalSector.VIB
+        deg in 104f..146f -> OrbitalPetalSector.REMOTE
+        deg in 154f..208f -> OrbitalPetalSector.FIND
         else -> null
     }
 }
