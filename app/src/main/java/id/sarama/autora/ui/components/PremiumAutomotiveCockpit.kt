@@ -92,11 +92,14 @@ fun PremiumAutomotiveCockpit(
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
+    val isCyberHalo = !uiState.isCarMode &&
+        tokens.motorTheme == id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN
+    val useFramelessShell = hasCustomBg || isCyberHalo
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (hasCustomBg) {
+                if (useFramelessShell) {
                     Modifier
                 } else {
                     Modifier.border(
@@ -107,14 +110,14 @@ fun PremiumAutomotiveCockpit(
                 }
             ),
         shape = shellShape,
-        color = if (hasCustomBg) Color.Transparent else palette.shellBgTop,
+        color = if (useFramelessShell) Color.Transparent else palette.shellBgTop,
         shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (hasCustomBg) {
+                    if (useFramelessShell) {
                         Modifier.padding(horizontal = 2.dp, vertical = if (isCompactShell) 2.dp else 4.dp)
                     } else {
                         Modifier
@@ -128,6 +131,7 @@ fun PremiumAutomotiveCockpit(
                 uiState = uiState,
                 palette = palette,
                 showRadarRing = false,
+                isCyberHaloStyle = isCyberHalo,
                 onSelectVehicleMode = onSelectVehicleMode,
                 onCycleThemeStyle = onCycleThemeStyle,
                 onOpenVehiclePicker = onOpenVehiclePicker,

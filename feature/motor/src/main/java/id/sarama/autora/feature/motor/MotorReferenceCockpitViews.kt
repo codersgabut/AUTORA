@@ -83,7 +83,6 @@ private fun CyberHaloMotorCockpit(
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
     val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
-    val tileShape = RoundedCornerShape(12.dp)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -91,91 +90,10 @@ private fun CyberHaloMotorCockpit(
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(164.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                CyberHaloArcPetalTile(
-                    title = "MODE AMAN",
-                    iconRes = R.drawable.ic_motor_antitheft,
-                    accent = palette.neonCyan,
-                    isActive = actions.lockAman,
-                    isLeft = true,
-                    palette = palette,
-                    onClick = { actions.callbacks.onModeAman() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-                CyberHaloArcPetalTile(
-                    title = "MODE NORMAL",
-                    iconRes = R.drawable.ic_motor_ignition,
-                    accent = palette.neonGreen,
-                    isActive = !actions.lockAman,
-                    isLeft = false,
-                    palette = palette,
-                    onClick = { actions.callbacks.onModeNormal() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp)
-                    .height(100.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ReferencePanelTile(
-                    title = "CARI\nMOTOR",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_act_find_bike,
-                    accent = palette.neonCyan,
-                    isActive = false,
-                    palette = palette,
-                    shape = curvedWingShape(isLeft = true),
-                    onClick = { actions.callbacks.onFindMotor() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-                Spacer(modifier = Modifier.width(104.dp))
-                ReferencePanelTile(
-                    title = if (actions.warmUpRunning) "PANAS\n${actions.warmUpRemainingSeconds} dtk" else "PANASKAN",
-                    subtitle = "",
-                    iconRes = R.drawable.ic_quick_warmup,
-                    accent = palette.neonAmber,
-                    isActive = actions.warmUpRunning,
-                    palette = palette,
-                    shape = curvedWingShape(isLeft = false),
-                    onClick = actions.onOpenWarmUpSheet,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                )
-            }
-
-            MetallicCenterStartDial(
-                actions = actions,
-                palette = palette,
-                dialSize = 116.dp,
-                showTicks = false,
-                sleekRingStyle = true,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
+        CyberHaloRadialControlCluster(
+            actions = actions,
+            palette = palette
+        )
 
         MotorIgnitionSwitchBar(
             ignitionOn = actions.ignitionOn,
@@ -224,45 +142,34 @@ private fun CyberHaloMotorCockpit(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ReferencePanelTile(
+            CyberHaloCompactHorizontalTile(
                 title = "HEMAT DAYA",
-                subtitle = "",
                 iconRes = R.drawable.ic_act_batt_saver,
                 accent = palette.neonRed,
                 isActive = false,
                 palette = palette,
-                shape = tileShape,
                 onClick = actions.onRequestPowerSave,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 36.dp)
                     .alpha(if (powerSaveAllowed) 1f else 0.45f)
             )
-            ReferencePanelTile(
+            CyberHaloCompactHorizontalTile(
                 title = "REMOTE FISIK",
-                subtitle = "",
                 iconRes = R.drawable.ic_util_rf,
                 accent = palette.neonAmber,
                 isActive = actions.remoteRfOn,
                 palette = palette,
-                shape = tileShape,
                 onClick = actions.onToggleRemoteRf,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 36.dp)
+                modifier = Modifier.weight(1f)
             )
-            ReferencePanelTile(
+            CyberHaloCompactHorizontalTile(
                 title = "MODE BENGKEL",
-                subtitle = "",
                 iconRes = R.drawable.ic_util_workshop,
                 accent = palette.neonGold,
                 isActive = actions.valetOn,
                 palette = palette,
-                shape = tileShape,
                 onClick = actions.onToggleValetMode,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 36.dp)
+                modifier = Modifier.weight(1f)
             )
         }
     }

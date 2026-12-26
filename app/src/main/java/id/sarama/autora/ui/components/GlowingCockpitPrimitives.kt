@@ -142,6 +142,7 @@ internal fun CockpitHeroStageCard(
     uiState: WifiMotorUiState,
     palette: GlowingCockpitPalette,
     showRadarRing: Boolean,
+    isCyberHaloStyle: Boolean = false,
     onSelectVehicleMode: (VehicleMode) -> Unit,
     onCycleThemeStyle: () -> Unit,
     onOpenVehiclePicker: () -> Unit,
@@ -198,11 +199,42 @@ internal fun CockpitHeroStageCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isCyberHaloStyle) 7.dp else 5.dp)
     ) {
         // 1. Top Brand + Mode Stang + Tombol Melayang + Motor/Mobil + Theme Icon Row
+        val headerCapsuleShape = RoundedCornerShape(16.dp)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isCyberHaloStyle) {
+                        Modifier
+                            .clip(headerCapsuleShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    if (palette.isDark) {
+                                        listOf(Color(0xFF0E1D2D), Color(0xFF091522))
+                                    } else {
+                                        listOf(Color(0xFFFFFFFF), Color(0xFFF1F6FB))
+                                    }
+                                )
+                            )
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.verticalGradient(
+                                    if (palette.isDark) {
+                                        listOf(Color(0x5538BDF8), Color(0x2A1E3A5F))
+                                    } else {
+                                        listOf(Color(0xFFC5D8E8), Color(0xFFB3CAE0))
+                                    }
+                                ),
+                                shape = headerCapsuleShape
+                            )
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -236,10 +268,13 @@ internal fun CockpitHeroStageCard(
                         modifier = Modifier.size(17.dp)
                     )
                 }
-                val subtitleLine = if (uiState.hasMissingProfileForActiveMode) {
-                    "${tokens.activeThemeTitle} • Belum ada profil ${if (isCar) "mobil" else "motor"}"
-                } else {
-                    "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}"
+                val subtitleLine = when {
+                    uiState.hasMissingProfileForActiveMode ->
+                        "${tokens.activeThemeTitle} • Belum ada profil ${if (isCar) "mobil" else "motor"}"
+                    isCyberHaloStyle ->
+                        "Cyber Halo • ${if (uiState.firmwareCapabilities.hasBle) "ESP32-C3 Motor" else "Kokpit Motor"}"
+                    else ->
+                        "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}"
                 }
                 Text(
                     text = subtitleLine,
@@ -356,7 +391,7 @@ internal fun CockpitHeroStageCard(
         }
 
         // 2. Vehicle Hero Stage Box (naik mengisi ruang bekas strip terhubung, dengan status koneksi & telemetri di dalam kartu)
-        val heroShape = RoundedCornerShape(18.dp)
+        val heroShape = RoundedCornerShape(if (isCyberHaloStyle) 16.dp else 18.dp)
         val isConnecting = !isOnline && (uiState.isQuickReconnecting || uiState.isAutoReconnecting || uiState.isWebSocketReconnecting)
         val connVisualState = when {
             isOnline -> ConnectionVisualState.CONNECTED
@@ -386,10 +421,18 @@ internal fun CockpitHeroStageCard(
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.70f),
-                            palette.themeAccent.copy(alpha = if (palette.isDark) 0.35f else 0.25f)
-                        )
+                        colors = if (isCyberHaloStyle) {
+                            if (palette.isDark) {
+                                listOf(Color(0x5538BDF8), Color(0x3800E5FF))
+                            } else {
+                                listOf(Color(0x880284C7), Color(0x5500A3C4))
+                            }
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.70f),
+                                palette.themeAccent.copy(alpha = if (palette.isDark) 0.35f else 0.25f)
+                            )
+                        }
                     ),
                     shape = heroShape
                 ),
@@ -419,6 +462,64 @@ internal fun CockpitHeroStageCard(
                         )
                     )
             )
+
+            // Concentric cyan perspective radar platform under vehicle for Theme 1 (Cyber Halo)
+            if (isCyberHaloStyle) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cx = size.width * 0.50f
+                    val cy = size.height * 0.78f
+                    val rxOuter = size.width * 0.34f
+                    val ryOuter = size.height * 0.17f
+                    val rxMid = size.width * 0.25f
+                    val ryMid = size.height * 0.12f
+                    val rxInner = size.width * 0.16f
+                    val ryInner = size.height * 0.075f
+                    val radarColor = if (palette.isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
+
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                radarColor.copy(alpha = if (palette.isDark) 0.22f else 0.14f),
+                                radarColor.copy(alpha = if (palette.isDark) 0.08f else 0.04f),
+                                Color.Transparent
+                            ),
+                            center = Offset(cx, cy),
+                            radius = rxOuter * 1.15f
+                        ),
+                        topLeft = Offset(cx - rxOuter * 1.15f, cy - ryOuter * 1.4f),
+                        size = Size(rxOuter * 2.30f, ryOuter * 2.8f)
+                    )
+
+                    drawOval(
+                        color = radarColor.copy(alpha = 0.32f),
+                        topLeft = Offset(cx - rxOuter, cy - ryOuter),
+                        size = Size(rxOuter * 2f, ryOuter * 2f),
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    drawOval(
+                        color = radarColor.copy(alpha = 0.52f),
+                        topLeft = Offset(cx - rxMid, cy - ryMid),
+                        size = Size(rxMid * 2f, ryMid * 2f),
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                    drawOval(
+                        color = radarColor.copy(alpha = 0.72f),
+                        topLeft = Offset(cx - rxInner, cy - ryInner),
+                        size = Size(rxInner * 2f, ryInner * 2f),
+                        style = Stroke(width = 1.4.dp.toPx())
+                    )
+
+                    // 4 short cardinal radar ticks extending slightly past outer oval
+                    val tickH = rxOuter * 0.12f
+                    val tickV = ryOuter * 0.24f
+                    val tickColor = radarColor.copy(alpha = 0.62f)
+                    val tickW = 1.2.dp.toPx()
+                    drawLine(tickColor, Offset(cx - rxOuter - tickH, cy), Offset(cx - rxOuter * 0.90f, cy), tickW, StrokeCap.Round)
+                    drawLine(tickColor, Offset(cx + rxOuter * 0.90f, cy), Offset(cx + rxOuter + tickH, cy), tickW, StrokeCap.Round)
+                    drawLine(tickColor, Offset(cx, cy - ryOuter - tickV), Offset(cx, cy - ryOuter * 0.85f), tickW, StrokeCap.Round)
+                    drawLine(tickColor, Offset(cx, cy + ryOuter * 0.85f), Offset(cx, cy + ryOuter + tickV), tickW, StrokeCap.Round)
+                }
+            }
 
             // Optional Radar HUD circular ring overlay (disabled by default for clean vehicle photos)
             if (showRadarRing) {
