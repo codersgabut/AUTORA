@@ -391,7 +391,7 @@ fun DashboardScreen(
                 }
             },
             bottomDock = {
-                // ZONE 2: Dock Peta Parkir & Asisten Suara otomatis menyesuaikan sisa tinggi layar
+                // ZONE 2: Dock Lokasi Parkir & Navigasi Maps bertinggi seragam tetap di semua tema
                 id.sarama.autora.ui.components.ThemedCockpitUtilityDock(
                     uiState = uiState,
                     onOpenParkingSheet = {
@@ -772,10 +772,10 @@ fun DashboardScreen(
 
 
 /**
- * Mengisi kokpit dari atas dulu (card luar stabil tidak melompat saat pindah tema),
- * dan area bawah (Peta Parkir + Suara) otomatis menyesuaikan mengisi sisa tinggi layar
- * tanpa scroll di layar normal. Bila layar sangat pendek/landscape atau font besar,
- * dial & teks tetap proporsional 1:1 (tanpa gepeng) dan dapat digulir mulus ke bawah.
+ * Mengisi kokpit dari atas dulu dan mengunci tinggi dock Lokasi Parkir / Google Maps
+ * agar seragam identik di seluruh tema (baik saat lokasi tersimpan maupun kosong).
+ * Bila layar sangat pendek/landscape atau font besar, dial & teks tetap proporsional 1:1
+ * (tanpa gepeng) dan dapat digulir mulus ke bawah.
  */
 @Composable
 private fun AutoFitCockpitLayout(
@@ -793,27 +793,20 @@ private fun AutoFitCockpitLayout(
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
-        val minDockPx = when {
-            viewportHeight < 660.dp -> 78.dp
-            viewportHeight < 740.dp -> 88.dp
-            viewportHeight < 810.dp -> 96.dp
-            else -> 106.dp
-        }.roundToPx()
+        val fixedDockPx = (if (viewportHeight < 620.dp) 92.dp else 104.dp).roundToPx()
 
         val topPlaceable = measurables[0].measure(
             constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         )
-        val maxTopAllowedPx = (viewportPx - minDockPx).coerceAtLeast(1)
+        val maxTopAllowedPx = (viewportPx - fixedDockPx).coerceAtLeast(1)
         val fitScale = if (viewportPx > 0 && topPlaceable.height > maxTopAllowedPx && viewportHeight >= 520.dp) {
             (maxTopAllowedPx.toFloat() / topPlaceable.height.toFloat()).coerceIn(0.80f, 1f)
         } else {
             1f
         }
         val effectiveTopH = (topPlaceable.height * fitScale).roundToInt()
-        val remainingH = if (viewportPx > 0) viewportPx - effectiveTopH else minDockPx
-        val dockTargetH = if (remainingH >= minDockPx) remainingH else minDockPx
         val bottomPlaceable = measurables[1].measure(
-            constraints.copy(minHeight = dockTargetH, maxHeight = dockTargetH)
+            constraints.copy(minHeight = fixedDockPx, maxHeight = fixedDockPx)
         )
 
         val totalH = effectiveTopH + bottomPlaceable.height
