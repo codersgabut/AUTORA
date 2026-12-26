@@ -413,6 +413,7 @@ internal fun CockpitHeroStageCard(
             isConnecting -> "MENGHUBUNGKAN…"
             else -> "TERPUTUS • SAMBUNG"
         }
+        val useBundledMotorHero = isMotorCanvasStyle && !customPhotoExists
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -421,9 +422,9 @@ internal fun CockpitHeroStageCard(
                 .background(
                     Brush.verticalGradient(
                         colors = if (palette.isDark) {
-                            listOf(Color(0xFF0A121C), Color(0xFF0F1B29))
+                            listOf(MaterialTheme.colorScheme.background, palette.shellBgBottom)
                         } else {
-                            listOf(Color(0xFFEAF2FA), Color(0xFFF8FBFF))
+                            listOf(Color(0xFFEAF2FA), Color(0xFFF5F8FC))
                         }
                     )
                 )
@@ -451,8 +452,8 @@ internal fun CockpitHeroStageCard(
                 Image(
                     bitmap = heroBitmap,
                     contentDescription = vehicleTitle,
-                    contentScale = ContentScale.Crop,
-                    alpha = if (palette.isDark) 0.92f else 0.88f,
+                    contentScale = if (useBundledMotorHero) ContentScale.Fit else ContentScale.Crop,
+                    alpha = if (useBundledMotorHero) 1f else if (palette.isDark) 0.92f else 0.88f,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -463,17 +464,23 @@ internal fun CockpitHeroStageCard(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = if (palette.isDark) {
-                                listOf(Color(0x70060B11), Color(0x14060B11), Color(0xB8060B11))
-                            } else {
-                                listOf(Color(0x60FFFFFF), Color(0x10FFFFFF), Color(0x98FFFFFF))
+                            colors = when {
+                                useBundledMotorHero && palette.isDark ->
+                                    listOf(Color(0x30060B11), Color.Transparent, Color(0x6E060B11))
+                                useBundledMotorHero ->
+                                    listOf(Color(0x24FFFFFF), Color.Transparent, Color(0x48FFFFFF))
+                                palette.isDark ->
+                                    listOf(Color(0x70060B11), Color(0x14060B11), Color(0xB8060B11))
+                                else ->
+                                    listOf(Color(0x60FFFFFF), Color(0x10FFFFFF), Color(0x98FFFFFF))
                             }
                         )
                     )
             )
 
-            // Dedicated per-theme Hero Pedestal positioned cleanly beneath motorcycle tires
-            if (motorTheme != null) {
+            // Vector Hero Pedestal overlay ONLY when user uploaded a custom gallery photo
+            // (bundled Motor hero renders already have the exact 3D glowing studio pedestal baked in!)
+            if (motorTheme != null && customPhotoExists) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width * 0.50f
                     val cy = size.height * 0.86f
