@@ -194,6 +194,7 @@ class SaramaSecurityProtocolTest {
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_ON.isMotorOnlyAction)
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isCarOnlyAction)
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isMotorOnlyAction)
+        assertFalse(id.sarama.autora.data.MotorAction.CAR_HAZARD_TOGGLE.isCarOnlyAction)
 
         val omittedJson = """{"type":"status","vehicleType":"motor","kontak":false,"modeAman":true}"""
         assertFalse(MotorHttpClient.parseModuleResponse(omittedJson)?.rfAllowNoPhone ?: true)
@@ -298,7 +299,7 @@ class SaramaSecurityProtocolTest {
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR, fallbackMotorC3.target)
         assertEquals("V4.0_X1", fallbackMotorC3.pcb.code)
         assertTrue(fallbackMotorC3.hasWifiOnDemandWindow)
-        assertTrue(fallbackMotorC3.hasSeatOpen)
+        assertFalse(fallbackMotorC3.hasSeatOpen)
         assertFalse(fallbackMotorC3.hasTrunkOpen)
 
         val fallbackEsp8266 = id.sarama.autora.data.DeviceCapabilities.resolve(

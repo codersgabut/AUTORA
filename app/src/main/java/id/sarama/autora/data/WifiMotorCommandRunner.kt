@@ -116,7 +116,7 @@ enum class MotorAction(
         get() = this == DIRECT_START || this == ENGINE_START || this == CAR_ENGINE_START
 
     val isCarOnlyAction: Boolean
-        get() = name.startsWith("CAR_")
+        get() = name.startsWith("CAR_") && this != CAR_HAZARD_TOGGLE
 
     val isMotorOnlyAction: Boolean
         get() = this == SEAT ||

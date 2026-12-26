@@ -38,8 +38,8 @@ enum class MotorCockpitTheme(
     val defaultDensity: CockpitDensity
 ) {
     MOTOSPORT_CYAN(
-        title = "Autora Quadrant",
-        subtitle = "4-Kuadran melengkung mengelilingi dial starter krom & tick-mark",
+        title = "Cyber Halo",
+        subtitle = "Busur ganda Mode Aman/Normal, sayap Cari Motor & Panaskan, dial neon + switch Auto-Start",
         previewHex = 0xFF00E5FF,
         secondaryHex = 0xFFFF9800,
         defaultDensity = CockpitDensity.STANDARD

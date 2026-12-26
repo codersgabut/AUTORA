@@ -508,6 +508,7 @@ void actionModeBunyi() {
     return;
   }
   cfg.silentMode = false;
+  queueSeinFlash(1); // Konfirmasi visual 1x kedip sein saat pindah ke Mode Bunyi
   forceBeepCount(1);
   saveConfig();
   broadcastWsStatus();

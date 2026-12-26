@@ -581,6 +581,7 @@ void updateBeepTimer(unsigned long now) {
         finderWaitingGap = false;
         if (finderBurstsLeft > 0) {
           finderBurstsLeft--;
+          queueSeinFlash(3, 180UL, 180UL);
           triggerBeepPulse(3, BEEP_ON_MS, true, true);
         } else {
           finderSequenceActive = false;

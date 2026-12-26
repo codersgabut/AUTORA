@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +40,7 @@ import kotlin.math.sin
 // ============================================================================
 // 6 FLAGSHIP MOTOR COCKPIT THEMES (DARK + LIGHT MODE REFERENCE-FAITHFUL)
 // ============================================================================
-// 1. MOTOSPORT_CYAN        -> Sarama Quadrant   (4-Kuadran Cutout + Dial Tick)
+// 1. MOTOSPORT_CYAN        -> Cyber Halo        (Busur Ganda + Sayap Cari/Panaskan + Dial + Keyless Switch)
 // 2. BIKORA_RACING_AMBER   -> Turbine Wing      (Sayap Kiri-Kanan + Hex Grid)
 // 3. NMAX_TOURING_SLATE    -> Hexagon Orbital   (6-Petal Radial Hub)
 // 4. STEALTH_NIGHT_OPS     -> Chrono Console    (Konsol Dasbor Carbon 3-Pod)
@@ -60,7 +61,7 @@ fun MotorReferenceCockpitSection(
     )
 
     when (motorTheme) {
-        MotorCockpitTheme.MOTOSPORT_CYAN -> SaramaQuadrantMotorCockpit(actions, palette)
+        MotorCockpitTheme.MOTOSPORT_CYAN -> CyberHaloMotorCockpit(actions, palette)
         MotorCockpitTheme.BIKORA_RACING_AMBER -> TurbineWingMotorCockpit(actions, palette)
         MotorCockpitTheme.NMAX_TOURING_SLATE -> HexagonOrbitalMotorCockpit(actions, palette)
         MotorCockpitTheme.STEALTH_NIGHT_OPS -> ChronoConsoleMotorCockpit(actions, palette)
@@ -72,69 +73,198 @@ fun MotorReferenceCockpitSection(
 private val UNIFIED_MOTOR_CONTROL_HEIGHT = 136.dp
 
 // ============================================================================
-// TEMA 1: AUTORA QUADRANT (Deep Navy / Dark-Cyan Cyberpunk Kokpit Motor)
+// TEMA 1: CYBER HALO (Opsi 1 OEM: Busur Ganda + Sayap Cari/Panaskan + Dial)
 // ============================================================================
 @Composable
-private fun SaramaQuadrantMotorCockpit(
+private fun CyberHaloMotorCockpit(
     actions: MotorCockpitBindings,
     palette: MotorCockpitPalette
 ) {
-    val sideCardShape = RoundedCornerShape(18.dp)
+    val autoStartEditable = !actions.engineStarted
+    val autoStartLit = actions.keylessOn && autoStartEditable
+    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
+    val tileShape = RoundedCornerShape(12.dp)
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(UNIFIED_MOTOR_CONTROL_HEIGHT),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .height(164.dp)
         ) {
-            ReferencePanelTile(
-                title = "MODE AMAN",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_antitheft,
-                accent = palette.neonCyan,
-                isActive = actions.lockAman,
-                palette = palette,
-                shape = sideCardShape,
-                onClick = { actions.callbacks.onModeAman() },
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(114.dp)
-            )
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CyberHaloArcPetalTile(
+                    title = "MODE AMAN",
+                    iconRes = R.drawable.ic_motor_antitheft,
+                    accent = palette.neonCyan,
+                    isActive = actions.lockAman,
+                    isLeft = true,
+                    palette = palette,
+                    onClick = { actions.callbacks.onModeAman() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+                CyberHaloArcPetalTile(
+                    title = "MODE NORMAL",
+                    iconRes = R.drawable.ic_motor_ignition,
+                    accent = palette.neonGreen,
+                    isActive = !actions.lockAman,
+                    isLeft = false,
+                    palette = palette,
+                    onClick = { actions.callbacks.onModeNormal() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .height(100.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ReferencePanelTile(
+                    title = "CARI\nMOTOR",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_act_find_bike,
+                    accent = palette.neonCyan,
+                    isActive = false,
+                    palette = palette,
+                    shape = curvedWingShape(isLeft = true),
+                    onClick = { actions.callbacks.onFindMotor() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+                Spacer(modifier = Modifier.width(104.dp))
+                ReferencePanelTile(
+                    title = if (actions.warmUpRunning) "PANAS\n${actions.warmUpRemainingSeconds} dtk" else "PANASKAN",
+                    subtitle = "",
+                    iconRes = R.drawable.ic_quick_warmup,
+                    accent = palette.neonAmber,
+                    isActive = actions.warmUpRunning,
+                    palette = palette,
+                    shape = curvedWingShape(isLeft = false),
+                    onClick = actions.onOpenWarmUpSheet,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                )
+            }
 
             MetallicCenterStartDial(
                 actions = actions,
                 palette = palette,
-                dialSize = 132.dp,
+                dialSize = 116.dp,
                 showTicks = false,
-                sleekRingStyle = true
-            )
-
-            ReferencePanelTile(
-                title = "MODE NORMAL",
-                subtitle = "",
-                iconRes = R.drawable.ic_motor_ignition,
-                accent = palette.neonCyan,
-                isActive = !actions.lockAman,
-                palette = palette,
-                shape = sideCardShape,
-                onClick = { actions.callbacks.onModeNormal() },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(114.dp)
+                sleekRingStyle = true,
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
 
-        MotorDailyActionGrid3x3(
-            actions = actions,
+        MotorIgnitionSwitchBar(
+            ignitionOn = actions.ignitionOn,
             palette = palette,
-            tileShape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(999.dp),
+            onClick = { actions.callbacks.onToggleIgnition() },
+            centeredPill = true
         )
+
+        CyberHaloKeylessToggleCard(
+            isActive = autoStartLit,
+            enabled = autoStartEditable,
+            palette = palette,
+            onClick = { if (autoStartEditable) actions.onToggleAutoStart() }
+        )
+
+        CockpitSectionHeader(title = "KEAMANAN & SISTEM", palette = palette)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            CyberHaloHorizontalStatusTile(
+                title = "SENSOR GETAR",
+                statusText = if (actions.vibOn) "Aktif" else "Nonaktif",
+                iconRes = R.drawable.ic_act_shock,
+                accent = palette.neonRed,
+                isActive = actions.vibOn,
+                palette = palette,
+                onClick = actions.onToggleVibrationSensor,
+                modifier = Modifier.weight(1f)
+            )
+            CyberHaloHorizontalStatusTile(
+                title = "MODE SENYAP",
+                statusText = if (actions.silentOn) "Senyap" else "Normal",
+                iconRes = R.drawable.ic_act_silent,
+                accent = palette.neonCyan,
+                isActive = actions.silentOn,
+                palette = palette,
+                onClick = actions.onToggleSilence,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ReferencePanelTile(
+                title = "HEMAT DAYA",
+                subtitle = "",
+                iconRes = R.drawable.ic_act_batt_saver,
+                accent = palette.neonRed,
+                isActive = false,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onRequestPowerSave,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 36.dp)
+                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
+            )
+            ReferencePanelTile(
+                title = "REMOTE FISIK",
+                subtitle = "",
+                iconRes = R.drawable.ic_util_rf,
+                accent = palette.neonAmber,
+                isActive = actions.remoteRfOn,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onToggleRemoteRf,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 36.dp)
+            )
+            ReferencePanelTile(
+                title = "MODE BENGKEL",
+                subtitle = "",
+                iconRes = R.drawable.ic_util_workshop,
+                accent = palette.neonGold,
+                isActive = actions.valetOn,
+                palette = palette,
+                shape = tileShape,
+                onClick = actions.onToggleValetMode,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 36.dp)
+            )
+        }
     }
 }
 

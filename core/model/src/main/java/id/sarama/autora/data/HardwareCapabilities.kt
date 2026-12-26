@@ -133,7 +133,7 @@ data class DeviceCapabilities(
                 hasLastAlarmReason = true,
                 hasRfNoPhone = true,
                 hasVibrationSensitivity = true,
-                hasSeatOpen = true,
+                hasSeatOpen = false,
                 hasTrunkOpen = false,
                 hasHandbrakeSensor = false,
                 hasEmergencyPin = true,
