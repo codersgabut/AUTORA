@@ -1108,7 +1108,9 @@ fun SettingsHubScreen(
                                     capabilities = capabilities,
                                     moduleTempHigh = uiState.moduleTempHigh,
                                     moduleTempC = uiState.moduleTempC,
-                                    lastAlarmReason = uiState.lastAlarmReason
+                                    lastAlarmReason = uiState.lastAlarmReason,
+                                    moduleResetReason = uiState.moduleResetReason,
+                                    moduleBootCount = uiState.moduleBootCount
                                 )
                                 if (capabilities.hasRfNoPhone) {
                                     RfNoPhoneSettingsSection(
@@ -1353,6 +1355,7 @@ fun SettingsHubScreen(
             otaState = uiState.otaState,
             connectedVariant = uiState.resolvedConnectedOtaVariant,
             currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
+            batteryVolts = uiState.moduleBatteryVolts,
             onStartOtaUpdate = onStartOtaUpdate,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = {

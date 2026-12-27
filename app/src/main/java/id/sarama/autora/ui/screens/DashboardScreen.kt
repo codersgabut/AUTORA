@@ -274,7 +274,7 @@ fun DashboardScreen(
                             message = uiState.lowBatteryAlertMessage,
                             onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                             onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
+                            hasSeat = uiState.effectiveHasSeatActuator
                         )
                     }
                 }
@@ -299,14 +299,14 @@ fun DashboardScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         val viewportHeight = maxHeight
+        val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT
         AutoFitCockpitLayout(
             viewportHeight = viewportHeight,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
-                .verticalScroll(rememberScrollState()),
+                .then(if (!pinToViewport) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             topContent = {
-                val pinToViewport = viewportHeight >= 560.dp
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -778,12 +778,14 @@ fun DashboardScreen(
 
 
 
+private val COCKPIT_PIN_MIN_HEIGHT = 500.dp
+
 /**
  * Tata letak 3-zona tetap:
  * 1. Atas: Header + Hero Motor menempel dari paling atas dengan tinggi identik di semua tema.
  * 2. Bawah: Dock Lokasi Parkir / Google Maps menempel di paling bawah dengan tinggi identik.
  * 3. Tengah: Menu tombol menyesuaikan sisa ruang secara proporsional 1:1 (tanpa gepeng).
- * Pada layar sangat pendek / landscape (< 560.dp), konten tetap dapat digulir mulus.
+ * Pada layar sangat pendek / landscape (< 500.dp), konten tetap dapat digulir mulus.
  */
 @Composable
 private fun AutoFitCockpitLayout(
@@ -801,8 +803,12 @@ private fun AutoFitCockpitLayout(
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
-        val fixedDockPx = (if (viewportHeight < 620.dp) 92.dp else 104.dp).roundToPx()
-        val pinToViewport = viewportHeight >= 560.dp && viewportPx > fixedDockPx
+        val fixedDockPx = (when {
+            viewportHeight < 560.dp -> 84.dp
+            viewportHeight < 620.dp -> 92.dp
+            else -> 104.dp
+        }).roundToPx()
+        val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT && viewportPx > fixedDockPx
 
         val bottomPlaceable = measurables[1].measure(
             constraints.copy(minHeight = fixedDockPx, maxHeight = fixedDockPx)

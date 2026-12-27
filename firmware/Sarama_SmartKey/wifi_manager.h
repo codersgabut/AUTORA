@@ -27,6 +27,9 @@ void startSetupApService() {
   inSetupApMode = true;
   setupApIdleClosed = false;
   psRadioAsleep = false;
+  wifiRadioPhase = WIFI_RADIO_IDLE;
+  wifiRadioPendingStartProbe = false;
+  wifiRadioPendingForceReconnect = false;
   if (psScanInProgress) {
     WiFi.scanDelete();
     psScanInProgress = false;
@@ -139,6 +142,9 @@ void startWifiServices() {
   inSetupApMode = false;
   setupApIdleClosed = false;
   psRadioAsleep = false;
+  wifiRadioPhase = WIFI_RADIO_IDLE;
+  wifiRadioPendingStartProbe = false;
+  wifiRadioPendingForceReconnect = false;
   bool hadScanInProgress = psScanInProgress;
   if (psScanInProgress) {
     WiFi.scanDelete();
@@ -289,7 +295,10 @@ void updateWifiStation(unsigned long now) {
   bool connected = (WiFi.status() == WL_CONNECTED);
 
   if (connected) {
-    psRadioAsleep              = false;
+    psRadioAsleep                  = false;
+    wifiRadioPhase                 = WIFI_RADIO_IDLE;
+    wifiRadioPendingStartProbe     = false;
+    wifiRadioPendingForceReconnect = false;
     if (psScanInProgress) {
       WiFi.scanDelete();
       psScanInProgress = false;
@@ -429,10 +438,58 @@ void updateWifiStation(unsigned long now) {
 
   // Ultra-Smart Power Save (Smart Short-Probe non-blocking):
   // Saat parkir >=15 mnt tanpa Hotspot, radio bangun singkat (~2 dtk async scan) untuk mengecek SSID Hotspot HP.
-  // - Bila tidak ada -> langsung forceSleep lagi (hemat aki ~2x lebih irit).
-  // - Bila ada -> langsung tangkap BSSID & channel terbaru lalu konek <1 dtk dalam jendela penuh 18 dtk.
-  // CPU, alarm getar, Mode Aman & RF 433 tetap aktif 100% tanpa jeda blocking.
+  // Transisi bangun/reset radio dijalankan non-blocking via state machine millis() agar loop RF 433MHz bebas jeda delay().
   bool forceReconnectNow = false;
+  if (wifiRadioPhase != WIFI_RADIO_IDLE) {
+    if ((long)(now - wifiRadioPhaseReadyAtMs) < 0) {
+      return;
+    }
+    if (wifiRadioPhase == WIFI_RADIO_WAKE_WAIT_STA) {
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      wifiRadioPhase = WIFI_RADIO_STA_WAIT_READY;
+      wifiRadioPhaseReadyAtMs = now + 30UL;
+      return;
+    } else if (wifiRadioPhase == WIFI_RADIO_RESET_WAIT_STA) {
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      wifiRadioPhase = WIFI_RADIO_STA_WAIT_READY;
+      wifiRadioPhaseReadyAtMs = now + 30UL;
+      return;
+    } else if (wifiRadioPhase == WIFI_RADIO_STA_WAIT_READY) {
+      applyStableWifiRadioConfig();
+      WiFi.setSleepMode(WIFI_NONE_SLEEP);
+      WiFi.setAutoReconnect(true);
+      psRadioAsleep = false;
+      wifiReconnectFailStreak = 0;
+      wifiRadioPhase = WIFI_RADIO_IDLE;
+      bool startProbe = wifiRadioPendingStartProbe;
+      bool doForce = wifiRadioPendingForceReconnect;
+      wifiRadioPendingStartProbe = false;
+      wifiRadioPendingForceReconnect = false;
+      psCycleMs = now;
+      if (startProbe) {
+        if (psProbeCyclesSinceFull >= 5) {
+          // Fallback berkala (tiap siklus ke-6) agar Hotspot dengan SSID tersembunyi tetap bisa tersambung
+          psProbeCyclesSinceFull = 0;
+          psScanInProgress = false;
+          forceReconnectNow = true;
+        } else {
+          psProbeCyclesSinceFull++;
+          WiFi.scanDelete();
+          int8_t scanStart = WiFi.scanNetworks(true, false);
+          if (scanStart == WIFI_SCAN_RUNNING) {
+            psScanInProgress = true;
+            return;
+          }
+          psScanInProgress = false;
+          forceReconnectNow = true;
+        }
+      } else if (doForce) {
+        forceReconnectNow = true;
+      }
+    }
+  }
   {
     unsigned long idleMs = elapsedSince(now, lastConnectedActivityMs);
     bool busy = kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || alarmTriggered || bengkelModeActive;
@@ -440,62 +497,37 @@ void updateWifiStation(unsigned long now) {
       if (psScanInProgress) {
         WiFi.scanDelete();
         WiFi.mode(WIFI_OFF);
-        delay(20);
-        WiFi.mode(WIFI_STA);
-        applyStableWifiRadioConfig();
-        WiFi.setSleepMode(WIFI_NONE_SLEEP);
-        WiFi.setAutoReconnect(true);
         psScanInProgress = false;
-        forceReconnectNow = true;
+        wifiRadioPhase = WIFI_RADIO_RESET_WAIT_STA;
+        wifiRadioPhaseReadyAtMs = now + 20UL;
+        wifiRadioPendingStartProbe = false;
+        wifiRadioPendingForceReconnect = true;
+        psProbeCyclesSinceFull = 0;
+        return;
       }
       if (psRadioAsleep) {
         WiFi.forceSleepWake();
-        delay(30);
-        WiFi.persistent(false);
-        WiFi.mode(WIFI_STA);
-        delay(30);
-        applyStableWifiRadioConfig();
-        WiFi.setSleepMode(WIFI_NONE_SLEEP);
-        WiFi.setAutoReconnect(true);
-        psRadioAsleep = false;
-        wifiReconnectFailStreak = 0;
-        forceReconnectNow = true;
+        wifiRadioPhase = WIFI_RADIO_WAKE_WAIT_STA;
+        wifiRadioPhaseReadyAtMs = now + 30UL;
+        wifiRadioPendingStartProbe = false;
+        wifiRadioPendingForceReconnect = true;
+        psProbeCyclesSinceFull = 0;
+        return;
       }
       psProbeCyclesSinceFull = 0;
       psCycleMs = now;
-    } else {
+    } else if (!forceReconnectNow) {
       unsigned long sleepMs = (idleMs >= WIFI_PS_LONG_AFTER_MS)
         ? 18000UL
         : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL);
       if (psRadioAsleep) {
         if (elapsedSince(now, psCycleMs) >= sleepMs) {
           WiFi.forceSleepWake();
-          delay(30);
-          WiFi.persistent(false);
-          WiFi.mode(WIFI_STA);
-          delay(30);
-          applyStableWifiRadioConfig();
-          WiFi.setSleepMode(WIFI_NONE_SLEEP);
-          WiFi.setAutoReconnect(true);
-          psRadioAsleep = false;
-          wifiReconnectFailStreak = 0;
-          psCycleMs = now;
-          if (psProbeCyclesSinceFull >= 5) {
-            // Fallback berkala (tiap siklus ke-6) agar Hotspot dengan SSID tersembunyi tetap bisa tersambung
-            psProbeCyclesSinceFull = 0;
-            psScanInProgress = false;
-            forceReconnectNow = true;
-          } else {
-            psProbeCyclesSinceFull++;
-            WiFi.scanDelete();
-            int8_t scanStart = WiFi.scanNetworks(true, false);
-            if (scanStart == WIFI_SCAN_RUNNING) {
-              psScanInProgress = true;
-              return;
-            }
-            psScanInProgress = false;
-            forceReconnectNow = true;
-          }
+          wifiRadioPhase = WIFI_RADIO_WAKE_WAIT_STA;
+          wifiRadioPhaseReadyAtMs = now + 30UL;
+          wifiRadioPendingStartProbe = true;
+          wifiRadioPendingForceReconnect = false;
+          return;
         } else {
           return;
         }
@@ -505,17 +537,15 @@ void updateWifiStation(unsigned long now) {
           if (elapsedSince(now, psCycleMs) < 4500UL) {
             return; // Masih memindai async (~1,5..2,2 dtk) tanpa memblokir RF/alarm/timer
           }
-          // Timeout pengaman bila driver scan macet -> fallback koneksi langsung
+          // Timeout pengaman bila driver scan macet -> fallback koneksi langsung non-blocking
           WiFi.scanDelete();
           WiFi.mode(WIFI_OFF);
-          delay(20);
-          WiFi.mode(WIFI_STA);
-          applyStableWifiRadioConfig();
-          WiFi.setSleepMode(WIFI_NONE_SLEEP);
-          WiFi.setAutoReconnect(true);
           psScanInProgress = false;
-          psCycleMs = now;
-          forceReconnectNow = true;
+          wifiRadioPhase = WIFI_RADIO_RESET_WAIT_STA;
+          wifiRadioPhaseReadyAtMs = now + 20UL;
+          wifiRadioPendingStartProbe = false;
+          wifiRadioPendingForceReconnect = true;
+          return;
         } else {
           psScanInProgress = false;
           bool foundHotspot = false;
@@ -546,7 +576,6 @@ void updateWifiStation(unsigned long now) {
             // Hotspot HP tidak terdeteksi -> segera tidur lagi agar hemat aki maksimal
             WiFi.mode(WIFI_OFF);
             WiFi.forceSleepBegin();
-            delay(1);
             psRadioAsleep = true;
             psCycleMs = now;
             return;
@@ -557,7 +586,6 @@ void updateWifiStation(unsigned long now) {
       } else if (elapsedSince(now, psCycleMs) >= WIFI_PS_WAKE_WINDOW_MS) {
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
-        delay(1);
         psRadioAsleep = true;
         psCycleMs = now;
         return;
@@ -600,16 +628,15 @@ void updateWifiStation(unsigned long now) {
     }
     lastWifiAttemptMs = now;
     if (!forceReconnectNow && wifiReconnectFailStreak >= 3) {
-      // Self-recovery bersih bila stack STA ESP8266 macet setelah putus jaringan
+      // Self-recovery bersih non-blocking bila stack STA ESP8266 macet setelah putus jaringan
       wifiReconnectFailStreak = 0;
       clearCachedWifiBssid();
       WiFi.mode(WIFI_OFF);
-      delay(50);
-      WiFi.persistent(false);
-      WiFi.mode(WIFI_STA);
-      delay(30);
-      applyStableWifiRadioConfig();
-      WiFi.setSleepMode(WIFI_NONE_SLEEP);
+      wifiRadioPhase = WIFI_RADIO_RESET_WAIT_STA;
+      wifiRadioPhaseReadyAtMs = now + 50UL;
+      wifiRadioPendingStartProbe = false;
+      wifiRadioPendingForceReconnect = true;
+      return;
     }
     WiFi.hostname(buildDeviceHostname());
     beginWifiFastOrFull();

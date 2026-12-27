@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import java.util.Locale
@@ -287,7 +289,9 @@ internal fun SettingsSecurityDiagnosticsSection(
     capabilities: FirmwareCapabilities,
     moduleTempHigh: Boolean,
     moduleTempC: Float?,
-    lastAlarmReason: String?
+    lastAlarmReason: String?,
+    moduleResetReason: String? = null,
+    moduleBootCount: Int? = null
 ) {
     val showTempWarning = capabilities.hasTempSensor && moduleTempHigh
     val lastAlarmLabel = if (capabilities.hasLastAlarmReason) {
@@ -295,7 +299,9 @@ internal fun SettingsSecurityDiagnosticsSection(
     } else {
         null
     }
-    if (!showTempWarning && lastAlarmLabel == null) return
+    val resetLabel = ModuleTelemetryParser.formatResetReason(moduleResetReason)
+    val isWarningReset = ModuleTelemetryParser.isWarningResetReason(moduleResetReason)
+    if (!showTempWarning && lastAlarmLabel == null && resetLabel == null) return
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -349,6 +355,37 @@ internal fun SettingsSecurityDiagnosticsSection(
                         text = "Kejadian terakhir: $lastAlarmLabel",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (resetLabel != null) {
+            val bootSuffix = if (moduleBootCount != null && moduleBootCount > 0) " (Boot #$moduleBootCount)" else ""
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (isWarningReset) {
+                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (isWarningReset) Icons.Filled.WarningAmber else Icons.Filled.Schedule,
+                        contentDescription = null,
+                        tint = if (isWarningReset) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Reset terakhir: $resetLabel$bootSuffix",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = if (isWarningReset) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isWarningReset) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -427,15 +464,40 @@ internal fun BatteryCalibrationSettingsSection(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                androidx.compose.material3.Slider(
-                    value = draftMv.toFloat(),
-                    onValueChange = { raw ->
-                        val snapped = (kotlin.math.round(raw / 10f) * 10f).toInt().coerceIn(-500, 500)
-                        draftMvState.intValue = snapped
-                    },
-                    valueRange = -500f..500f,
-                    enabled = isModuleConnected
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilledTonalIconButton(
+                        onClick = { draftMvState.intValue = (draftMv - 10).coerceAtLeast(-500) },
+                        enabled = isModuleConnected && draftMv > -500,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("btn_bat_offset_minus")
+                    ) {
+                        Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    androidx.compose.material3.Slider(
+                        value = draftMv.toFloat(),
+                        onValueChange = { raw ->
+                            val snapped = (kotlin.math.round(raw / 10f) * 10f).toInt().coerceIn(-500, 500)
+                            draftMvState.intValue = snapped
+                        },
+                        valueRange = -500f..500f,
+                        enabled = isModuleConnected,
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalIconButton(
+                        onClick = { draftMvState.intValue = (draftMv + 10).coerceAtMost(500) },
+                        enabled = isModuleConnected && draftMv < 500,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("btn_bat_offset_plus")
+                    ) {
+                        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

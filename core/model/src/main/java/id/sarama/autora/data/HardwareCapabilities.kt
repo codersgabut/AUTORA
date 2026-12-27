@@ -19,7 +19,7 @@ enum class HardwareTarget(
     ),
     ESP32C3_MOTOR(
         wireId = "esp32c3_motor",
-        badgeLabel = "Bikora Pro Motor",
+        badgeLabel = "Autora Pro Motor",
         isCar = false
     ),
     ESP32C3_CAR(
@@ -57,7 +57,7 @@ data class PcbProfile(
         )
         val MOTOR_ESP32C3_X1 = PcbProfile(
             code = "V4.0_X1",
-            displayName = "Box X1 (Bikora Pro)",
+            displayName = "Box X1 (Autora Pro)",
             mcu = "ESP32-C3"
         )
         val CAR_ESP32C3_X3 = PcbProfile(
@@ -111,7 +111,7 @@ data class DeviceCapabilities(
                 hasWifiOnDemandWindow = false,
                 hasBatteryAdc = false,
                 hasTempSensor = false,
-                hasLastAlarmReason = false,
+                hasLastAlarmReason = true,
                 hasRfNoPhone = false,
                 hasVibrationSensitivity = true,
                 hasSeatOpen = true,
@@ -125,7 +125,7 @@ data class DeviceCapabilities(
                 target = HardwareTarget.ESP32C3_MOTOR,
                 pcb = PcbProfile.MOTOR_ESP32C3_X1,
                 firmwareVersion = firmwareVersion,
-                badgeLabel = "Bikora Pro Motor",
+                badgeLabel = "Autora Pro Motor",
                 hasBle = true,
                 hasWifiOnDemandWindow = true,
                 hasBatteryAdc = true,

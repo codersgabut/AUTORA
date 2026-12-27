@@ -138,6 +138,49 @@ check_semver "Motor ESP8266 FIRMWARE_VERSION" "$ESP8266_VER"
 check_semver "Motor ESP32-C3 FIRMWARE_VERSION" "$MOTOR_VER"
 check_semver "Car ESP32-C3 FIRMWARE_VERSION" "$CAR_VER"
 
+# 6. Verifikasi fitur OEM Tahap 1 + 2 (NVS, OTA battery guard, reset reason DTC, BLE eco adv, Car cooldown)
+check_contains() {
+  local label="$1"
+  local file="$2"
+  local pattern="$3"
+  if grep -q "$pattern" "$file"; then
+    echo "OK:   $label"
+  else
+    echo "FAIL: $label (tidak ditemukan '$pattern' di $file)"
+    FAIL=1
+  fi
+}
+check_contains "Motor C3 OTA_MIN_BATTERY_V (config.h)" "$MOTOR_CFG" "OTA_MIN_BATTERY_V"
+check_contains "Car C3 OTA_MIN_BATTERY_V (config.h)" "$CAR_CFG" "OTA_MIN_BATTERY_V"
+check_contains "Motor C3 OTA battery guard (web_ota_routes.h)" "firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h" "OTA_MIN_BATTERY_V"
+check_contains "Car C3 OTA battery guard (web_ota_routes.h)" "firmware/Sarama_CarSmartKey_ESP32C3/web_ota_routes.h" "OTA_MIN_BATTERY_V"
+check_contains "Motor C3 Preferences.h (NVS)" "firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino" "Preferences.h"
+check_contains "Car C3 Preferences.h (NVS)" "firmware/Sarama_CarSmartKey_ESP32C3/car_storage.h" "Preferences.h"
+check_contains "Motor C3 esp_reset_reason" "firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino" "esp_reset_reason"
+check_contains "Car C3 esp_reset_reason" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "esp_reset_reason"
+check_contains "Motor C3 BLE_ADV_ECO_IDLE_MS" "$MOTOR_CFG" "BLE_ADV_ECO_IDLE_MS"
+check_contains "Car C3 BLE_ADV_ECO_IDLE_MS" "$CAR_CFG" "BLE_ADV_ECO_IDLE_MS"
+check_contains "Car C3 starterCooldownSec" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "starterCooldownSec"
+
+# 7. Verifikasi Arsitektur Ideal v2 (protoVer, stateSeq, warmupRemSec, lastAlarm ESP8266, Panic C3, BLE ackId & delta-V)
+check_contains "ESP8266 protoVer:2 (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'protoVer\\":2'
+check_contains "Motor C3 protoVer:2 (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'protoVer\\":2'
+check_contains "Car C3 protoVer:2 (car_actions.h)" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" 'protoVer\\":2'
+check_contains "ESP8266 stateSeq (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'stateSeq\\":'
+check_contains "Motor C3 stateSeq (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'stateSeq\\":'
+check_contains "Motor C3 stateSeq (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'stateSeq\\":'
+check_contains "Car C3 stateSeq (car_actions.h)" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" 'stateSeq\\":'
+check_contains "ESP8266 warmupRemSec (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'warmupRemSec\\":'
+check_contains "Motor C3 warmupRemSec (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'warmupRemSec\\":'
+check_contains "Motor C3 warmupRemSec (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'warmupRemSec\\":'
+check_contains "ESP8266 lastAlarm (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'lastAlarm\\":'
+check_contains "Motor C3 RF_LOCK_PANIC_WINDOW_MS (config.h)" "$MOTOR_CFG" "RF_LOCK_PANIC_WINDOW_MS"
+check_contains "Motor C3 RF_LOCK_PANIC_WINDOW_MS (inputs_rf_serial.h)" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "RF_LOCK_PANIC_WINDOW_MS"
+check_contains "Motor C3 BLE physicalKeyOn (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'physicalKeyOn\\":'
+check_contains "Motor C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'ackId\\":'
+check_contains "Car C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_CarSmartKey_ESP32C3/ble_protocol.h" "bleAckBuf"
+check_contains "Motor C3 BATTERY_ENGINE_DELTA_V (config.h)" "$MOTOR_CFG" "BATTERY_ENGINE_DELTA_V"
+
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"
   exit 1

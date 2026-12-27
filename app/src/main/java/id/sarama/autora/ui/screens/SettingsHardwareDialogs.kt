@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import id.sarama.autora.network.HapticHelper
 import id.sarama.autora.ui.theme.StatusDanger
@@ -733,22 +735,46 @@ internal fun StarterCalibrationDialog(
                             )
                         }
                     }
-                    Slider(
-                        value = crankMs.toFloat(),
-                        onValueChange = { raw ->
-                            val snapped = ((raw / 100f).roundToInt() * 100)
-                                .coerceIn(AppSettings.MIN_STARTER_CRANK_MS, AppSettings.MAX_STARTER_CRANK_MS)
-                            if (snapped != crankMs) {
-                                crankMs = snapped
-                            }
-                        },
-                        valueRange = AppSettings.MIN_STARTER_CRANK_MS.toFloat()..AppSettings.MAX_STARTER_CRANK_MS.toFloat(),
-                        steps = 20,
-                        enabled = !calibrationState.isSaving,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("slider_starter_crank_ms")
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { crankMs = (crankMs - 100).coerceAtLeast(AppSettings.MIN_STARTER_CRANK_MS) },
+                            enabled = !calibrationState.isSaving && crankMs > AppSettings.MIN_STARTER_CRANK_MS,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("btn_starter_crank_minus")
+                        ) {
+                            Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = crankMs.toFloat(),
+                            onValueChange = { raw ->
+                                val snapped = ((raw / 100f).roundToInt() * 100)
+                                    .coerceIn(AppSettings.MIN_STARTER_CRANK_MS, AppSettings.MAX_STARTER_CRANK_MS)
+                                if (snapped != crankMs) {
+                                    crankMs = snapped
+                                }
+                            },
+                            valueRange = AppSettings.MIN_STARTER_CRANK_MS.toFloat()..AppSettings.MAX_STARTER_CRANK_MS.toFloat(),
+                            steps = 20,
+                            enabled = !calibrationState.isSaving,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("slider_starter_crank_ms")
+                        )
+                        FilledTonalIconButton(
+                            onClick = { crankMs = (crankMs + 100).coerceAtMost(AppSettings.MAX_STARTER_CRANK_MS) },
+                            enabled = !calibrationState.isSaving && crankMs < AppSettings.MAX_STARTER_CRANK_MS,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("btn_starter_crank_plus")
+                        ) {
+                            Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     Text(
                         text = "Atur lama starter otomatis saat menghidupkan mesin lewat Aplikasi, Widget, atau Remote Fisik.",
                         style = MaterialTheme.typography.labelSmall,
@@ -791,22 +817,46 @@ internal fun StarterCalibrationDialog(
                             )
                         }
                     }
-                    Slider(
-                        value = pumpDelayMs.toFloat(),
-                        onValueChange = { raw ->
-                            val snapped = ((raw / 500f).roundToInt() * 500)
-                                .coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS)
-                            if (snapped != pumpDelayMs) {
-                                pumpDelayMs = snapped
-                            }
-                        },
-                        valueRange = AppSettings.MIN_FUEL_PUMP_DELAY_MS.toFloat()..AppSettings.MAX_FUEL_PUMP_DELAY_MS.toFloat(),
-                        steps = 7,
-                        enabled = !calibrationState.isSaving,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("slider_fuel_pump_delay_ms")
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { pumpDelayMs = (pumpDelayMs - 500).coerceAtLeast(AppSettings.MIN_FUEL_PUMP_DELAY_MS) },
+                            enabled = !calibrationState.isSaving && pumpDelayMs > AppSettings.MIN_FUEL_PUMP_DELAY_MS,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("btn_fuel_pump_minus")
+                        ) {
+                            Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = pumpDelayMs.toFloat(),
+                            onValueChange = { raw ->
+                                val snapped = ((raw / 500f).roundToInt() * 500)
+                                    .coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS)
+                                if (snapped != pumpDelayMs) {
+                                    pumpDelayMs = snapped
+                                }
+                            },
+                            valueRange = AppSettings.MIN_FUEL_PUMP_DELAY_MS.toFloat()..AppSettings.MAX_FUEL_PUMP_DELAY_MS.toFloat(),
+                            steps = 7,
+                            enabled = !calibrationState.isSaving,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("slider_fuel_pump_delay_ms")
+                        )
+                        FilledTonalIconButton(
+                            onClick = { pumpDelayMs = (pumpDelayMs + 500).coerceAtMost(AppSettings.MAX_FUEL_PUMP_DELAY_MS) },
+                            enabled = !calibrationState.isSaving && pumpDelayMs < AppSettings.MAX_FUEL_PUMP_DELAY_MS,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("btn_fuel_pump_plus")
+                        ) {
+                            Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     Text(
                         text = if (isCarMode) {
                             "Geser ke 0 detik agar mobil langsung starter tanpa jeda pompa bahan bakar."

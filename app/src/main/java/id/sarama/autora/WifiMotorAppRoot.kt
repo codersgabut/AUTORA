@@ -1311,6 +1311,7 @@ internal fun WifiMotorAppRoot(
             otaState = uiState.otaState,
             connectedVariant = uiState.resolvedConnectedOtaVariant,
             currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
+            batteryVolts = uiState.moduleBatteryVolts,
             onStartOtaUpdate = viewModel::startOtaFirmwareUpdate,
             onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
             onDismiss = {

@@ -11,10 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,12 +58,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.data.VehicleMode
@@ -747,36 +748,12 @@ internal fun CockpitHeroStageCard(
                     modifier = Modifier.padding(end = 6.dp)
                 )
 
-                Row(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                FitSingleRowChips(
+                    spacing = 4.dp,
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     val caps = uiState.firmwareCapabilities
-                    if (caps.hasHandbrakeSensor && isOnline) {
-                        val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
-                        val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = hbLabel,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = hbColor,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
+                    // 1. Peringatan drop tegangan crank (prioritas tertinggi)
                     val crankMin = uiState.moduleCrankMinVolts
                     if (caps.hasBatteryAdc && crankMin != null && crankMin in 4.0f..10.19f) {
                         val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
@@ -799,6 +776,33 @@ internal fun CockpitHeroStageCard(
                         }
                     }
 
+                    // 2. Tegangan aki utama
+                    if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
+                        val battColor = when {
+                            battVolts >= 12.2f -> palette.neonGreen
+                            battVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
+                            else -> palette.neonRed
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "AKI %.1fV", battVolts),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = battColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    // 3. Suhu modul
                     val tempC = uiState.moduleTempC
                     if (caps.hasTempSensor && isOnline && tempC != null) {
                         val tempColor = when {
@@ -825,6 +829,30 @@ internal fun CockpitHeroStageCard(
                         }
                     }
 
+                    // 4. Status rem tangan (mobil)
+                    if (caps.hasHandbrakeSensor && isOnline) {
+                        val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
+                        val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillSurface)
+                                .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                        ) {
+                            Text(
+                                text = hbLabel,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = hbColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    // 5. Badge statis transmisi manual
                     if (uiState.selectedMotor?.isManualTransmission == true) {
                         Box(
                             modifier = Modifier
@@ -839,31 +867,6 @@ internal fun CockpitHeroStageCard(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.neonAmber,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
-                        val battColor = when {
-                            battVolts >= 12.2f -> palette.neonGreen
-                            battVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
-                            else -> palette.neonRed
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = String.format(Locale.US, "AKI %.1fV", battVolts),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = battColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1149,3 +1152,51 @@ internal fun CockpitCompactUtilityCard(
     }
 }
 
+@Composable
+private fun FitSingleRowChips(
+    spacing: Dp = 4.dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(
+        content = content,
+        modifier = modifier
+    ) { measurables, constraints ->
+        val spacingPx = spacing.roundToPx()
+        val maxW = constraints.maxWidth
+        val childConstraints = constraints.copy(
+            minWidth = 0,
+            maxWidth = if (constraints.hasBoundedWidth) maxW.coerceAtLeast(0) else Constraints.Infinity,
+            minHeight = 0
+        )
+        val kept = ArrayList<androidx.compose.ui.layout.Placeable>(measurables.size)
+        var usedWidth = 0
+        var maxHeight = 0
+        for (measurable in measurables) {
+            val placeable = measurable.measure(childConstraints)
+            val neededWidth = if (kept.isEmpty()) placeable.width else usedWidth + spacingPx + placeable.width
+            if (constraints.hasBoundedWidth && neededWidth > maxW) {
+                break
+            }
+            kept.add(placeable)
+            usedWidth = neededWidth
+            if (placeable.height > maxHeight) {
+                maxHeight = placeable.height
+            }
+        }
+        val layoutW = if (constraints.hasBoundedWidth) {
+            usedWidth.coerceIn(constraints.minWidth, maxW)
+        } else {
+            usedWidth.coerceAtLeast(constraints.minWidth)
+        }
+        val layoutH = maxHeight.coerceAtLeast(constraints.minHeight)
+        layout(layoutW, layoutH) {
+            var x = 0
+            for (placeable in kept) {
+                val y = (layoutH - placeable.height) / 2
+                placeable.placeRelative(x, y)
+                x += placeable.width + spacingPx
+            }
+        }
+    }
+}

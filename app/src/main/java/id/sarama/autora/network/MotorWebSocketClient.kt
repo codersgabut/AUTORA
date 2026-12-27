@@ -66,7 +66,13 @@ sealed interface WsModuleEvent {
         val moduleTempHigh: Boolean? = null,
         val lastAlarmReason: String? = null,
         val batOffsetMv: Int? = null,
-        val starterCooldownSec: Int? = null
+        val starterCooldownSec: Int? = null,
+        val resetReason: String? = null,
+        val bootCount: Int? = null,
+        val protoVer: Int? = null,
+        val stateSeq: Long? = null,
+        val stateSource: String? = null,
+        val warmupRemSec: Int? = null
     ) : WsModuleEvent
 
     data class HandshakePush(

@@ -102,6 +102,7 @@ internal fun OtaFirmwareDialog(
     otaState: OtaUpdateUiState,
     connectedVariant: id.sarama.autora.network.FirmwareHardwareVariant? = null,
     currentFirmwareVersion: String? = null,
+    batteryVolts: Float? = null,
     onStartOtaUpdate: (ByteArray, String) -> Unit,
     onSuppressNextBackgroundLock: () -> Unit = {},
     onDismiss: () -> Unit
@@ -266,7 +267,10 @@ internal fun OtaFirmwareDialog(
     val variantMatched = connectedVariant == null ||
         validatedInfo?.targetVariant == null ||
         validatedInfo?.targetVariant == connectedVariant
-    val safeToUpload = isModuleConnected && !ignitionOn && !lockModeAman &&
+    val isBatteryTooLow = batteryVolts != null &&
+        batteryVolts > 5.0f &&
+        batteryVolts < id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V
+    val safeToUpload = isModuleConnected && !ignitionOn && !lockModeAman && !isBatteryTooLow &&
         pickedBytes != null && validatedInfo != null && variantMatched && !isBusy
     val vehicleLabel = if (connectedVariant?.isCar == true) "Mobil" else "Motor"
     val displayFw = id.sarama.autora.network.GitHubReleaseChecker.formatFirmwareDisplayVersion(
@@ -424,6 +428,23 @@ internal fun OtaFirmwareDialog(
                                     failTint = dangerTint,
                                     modifier = Modifier.weight(1.05f)
                                 )
+                            }
+                            if (isBatteryTooLow) {
+                                val vText = String.format(java.util.Locale.US, "%.1fV", batteryVolts)
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = dangerTint.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, dangerTint.copy(alpha = 0.45f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Tegangan aki $vText terlalu rendah (< 11.6V). Isi aki dulu sebelum OTA.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = dangerTint,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }

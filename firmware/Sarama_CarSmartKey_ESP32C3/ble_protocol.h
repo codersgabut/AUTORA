@@ -48,6 +48,20 @@ void sendBleChallenge() {
 
 static bool bleDisconnectStopStarter = false;
 static unsigned long bleConnectedAtMs = 0;
+static bool          bleAdvEcoMode     = false;
+static unsigned long bleLastActivityMs = 0;
+
+static void applyCarBleAdvertisingInterval(bool eco) {
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  if (adv == nullptr) return;
+  if (adv->isAdvertising()) {
+    adv->stop();
+  }
+  adv->setMinInterval(eco ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE);
+  adv->setMaxInterval(eco ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE);
+  adv->start();
+  bleAdvEcoMode = eco;
+}
 
 class CarBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
@@ -88,6 +102,7 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
       bleDisconnectedAtMs = millis();
     }
     portEXIT_CRITICAL(&bleMux);
+    bleLastActivityMs = millis();
     NimBLEDevice::startAdvertising();
   }
 };
@@ -154,8 +169,8 @@ void startBleService() {
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(CAR_BLE_SERVICE_UUID);
   adv->setName(bleName);
-  adv->setMinInterval(160); // 100 ms (0.625 ms * 160) — koneksi cepat namun hemat aki mobil
-  adv->setMaxInterval(320); // 200 ms (0.625 ms * 320)
+  adv->setMinInterval(BLE_ADV_MIN_ACTIVE); // 100 ms (0.625 ms * 160) — koneksi cepat namun hemat aki mobil
+  adv->setMaxInterval(BLE_ADV_MAX_ACTIVE); // 200 ms (0.625 ms * 320)
   adv->start();
 
   SARAMA_LOG(F("[BLE 5.0] Aktif sebagai: "));
@@ -243,8 +258,19 @@ void updateBleService(unsigned long now) {
       portEXIT_CRITICAL(&bleMux);
       if (isAuthedNow) {
         String baseCmd = cmd;
+        char bleAckBuf[28] = {0};
         int sepIdx = baseCmd.indexOf('|');
         if (sepIdx >= 0) {
+          String rawAck = baseCmd.substring(sepIdx + 1);
+          rawAck.trim();
+          size_t ai = 0;
+          for (size_t k = 0; k < rawAck.length() && ai < (sizeof(bleAckBuf) - 1); k++) {
+            char ch = rawAck[k];
+            bool okCh = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') ||
+                        (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '-';
+            if (okCh) bleAckBuf[ai++] = ch;
+          }
+          bleAckBuf[ai] = '\0';
           baseCmd = baseCmd.substring(0, sepIdx);
           baseCmd.trim();
         }
@@ -252,8 +278,11 @@ void updateBleService(unsigned long now) {
           String hs = buildCarHandshakeJson();
           sendBleRawText(hs.c_str(), hs.length());
         } else if (baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status")) {
-          needNotify = true;
+          String st = buildStatusJson(bleAckBuf[0] != '\0' ? bleAckBuf : nullptr);
+          sendBleRawText(st.c_str(), st.length());
+          needNotify = false;
         } else {
+          setStateSource("ble");
           CarCmdStatus cmdRes = eksekusiPerintah(baseCmd);
           if (cmdRes == CAR_CMD_STARTER_BUSY) {
             const char* err = "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}";
@@ -261,6 +290,13 @@ void updateBleService(unsigned long now) {
           } else if (cmdRes == CAR_CMD_UNKNOWN) {
             const char* err = "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}";
             sendBleRawText(err, strlen(err));
+          } else if (bleAckBuf[0] != '\0') {
+            String st = buildStatusJson(bleAckBuf);
+            sendBleRawText(st.c_str(), st.length());
+            needNotify = false;
+            portENTER_CRITICAL(&bleMux);
+            bleStatusNotifyPending = false;
+            portEXIT_CRITICAL(&bleMux);
           }
         }
       } else {
@@ -323,6 +359,24 @@ void updateBleService(unsigned long now) {
       aksiKunciPintu();
       SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
     }
+  }
+
+  bool bleConnectedSnap = false;
+  portENTER_CRITICAL(&bleMux);
+  bleConnectedSnap = bleClientConnected;
+  portEXIT_CRITICAL(&bleMux);
+  if (bleLastActivityMs == 0) {
+    bleLastActivityMs = now;
+  }
+  const bool carVehicleActive = bleConnectedSnap || kontakHidup || mesinHidup || (startState != START_IDLE) ||
+                                alarmPintuAktif || alarmRemAktif || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
+  if (carVehicleActive) {
+    bleLastActivityMs = now;
+    if (bleAdvEcoMode && !bleConnectedSnap) {
+      applyCarBleAdvertisingInterval(false);
+    }
+  } else if (!bleConnectedSnap && !bleAdvEcoMode && elapsedSince(now, bleLastActivityMs) >= BLE_ADV_ECO_IDLE_MS) {
+    applyCarBleAdvertisingInterval(true);
   }
 
   static unsigned long lastBleRssiMs = 0;

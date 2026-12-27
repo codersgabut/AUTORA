@@ -24,6 +24,8 @@
 #include <Ticker.h>
 #include <esp_task_wdt.h>
 #include <esp_ota_ops.h>
+#include <esp_system.h>
+#include <Preferences.h>
 
 // Urutan include modul internal (jangan diubah)
 #include "config.h"
@@ -39,7 +41,22 @@
 #include "inputs_rf_serial.h"
 #include "serial_cli.h"
 
+static const char* mapEspResetReasonCode(esp_reset_reason_t reason) {
+  switch (reason) {
+    case ESP_RST_POWERON:  return "power_on";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "wdt";
+    case ESP_RST_SW:       return "sw";
+    case ESP_RST_PANIC:    return "panic";
+    case ESP_RST_EXT:      return "ext";
+    default:               return "other";
+  }
+}
+
 void setup() {
+  lastResetReasonCode = mapEspResetReasonCode(esp_reset_reason());
   // Amankan seluruh pin output sebelum delay (semua 5 relay ESP32-C3 Active-HIGH & bebas strapping pin)
   digitalWrite(PIN_RELAY_BEEP, PIN_BEEP_ACTIVE_LOW ? HIGH : LOW);
   pinMode(PIN_RELAY_BEEP, OUTPUT);
@@ -69,7 +86,7 @@ void setup() {
   allRelaysOffSafe();
 
   SARAMA_LOGLN();
-  SARAMA_LOG(F("=== Bikora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
+  SARAMA_LOG(F("=== Autora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
   if (cfg.modeAman) {
     char maskedSn[16];
     formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
@@ -226,13 +243,21 @@ void loop() {
     if (!kontakOn) {
       engineRunningDetectedByVolt = false;
       engineStallLowVoltTicks = 0;
+      kontakPreCrankBaseV = (cachedBatteryVolts > 5.0f) ? cachedBatteryVolts : 0.0f;
       batteryOverchargeSinceMs = 0;
       if (batteryOverchargeActive) {
         batteryOverchargeActive = false;
         broadcastWsStatus();
       }
     } else {
-      if (!starterOn && dsPhase == DS_IDLE && cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+      if (kontakPreCrankBaseV <= 5.0f && !starterOn && dsPhase == DS_IDLE && cachedBatteryVolts > 5.0f) {
+        kontakPreCrankBaseV = cachedBatteryVolts;
+      }
+      const bool deltaRunning =
+        (kontakPreCrankBaseV > 9.0f) &&
+        (cachedBatteryVolts >= BATTERY_ENGINE_DELTA_MIN_V) &&
+        ((cachedBatteryVolts - kontakPreCrankBaseV) >= BATTERY_ENGINE_DELTA_V);
+      if (!starterOn && dsPhase == DS_IDLE && (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V || deltaRunning)) {
         engineStallLowVoltTicks = 0;
         if (!engineRunningDetectedByVolt) {
           engineRunningDetectedByVolt = true;

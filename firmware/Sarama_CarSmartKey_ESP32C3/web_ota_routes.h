@@ -400,6 +400,11 @@ void handleCarOtaUploadChunk() {
       otaErrorMessage = "Matikan kontak dan mesin mobil terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
+    cachedBatteryVolts = readBatteryVoltageV();
+    if (cachedBatteryVolts > 5.0f && cachedBatteryVolts < OTA_MIN_BATTERY_V) {
+      otaErrorMessage = "Tegangan aki terlalu rendah (<11.6V). Isi aki terlebih dahulu sebelum memperbarui perangkat.";
+      return;
+    }
 
     String expectedMd5 = server.hasHeader("X-Firmware-MD5")
       ? server.header("X-Firmware-MD5")
@@ -510,7 +515,7 @@ void handleCarOtaFinished() {
     otaRebootAtMs = millis() + 850UL;
   } else {
     String finalErr = errMsg.length() > 0 ? errMsg : String("Pembaruan perangkat ditolak (file tidak valid atau gagal).");
-    int code = (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Normal") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Pengaturan Awal") >= 0) ? 409 : 400;
+    int code = (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Normal") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Pengaturan Awal") >= 0 || finalErr.indexOf("aki") >= 0) ? 409 : 400;
     server.send(code, "application/json", "{\"ok\":false,\"message\":\"" + jsonEscapeCar(finalErr) + "\"}");
   }
 }

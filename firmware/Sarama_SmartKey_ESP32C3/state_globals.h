@@ -199,6 +199,23 @@ String        otaErrorMessage         = "";
 String        pendingWifiSsid         = "";
 String        pendingWifiPass         = "";
 String        setupApSsid             = "";
+const char*   lastResetReasonCode     = "power_on";
+uint32_t      deviceBootCount         = 0;
+uint32_t      stateSeq                = 1;
+char          lastStateSource[16]     = "boot";
+float         kontakPreCrankBaseV     = 0.0f;
+
+static inline void setStateSource(const char* src) {
+  if (src == nullptr || src[0] == '\0') return;
+  strncpy(lastStateSource, src, sizeof(lastStateSource) - 1);
+  lastStateSource[sizeof(lastStateSource) - 1] = '\0';
+}
+
+static inline void bumpStateSeq(const char* src = nullptr) {
+  if (src != nullptr) setStateSource(src);
+  stateSeq++;
+  if (stateSeq == 0) stateSeq = 1;
+}
 
 // --- Autentikasi WebSocket (Challenge-Response HMAC-SHA256) & Rate Limit ---
 bool          wsClientVerified[WEBSOCKETS_SERVER_CLIENT_MAX]      = { false };
@@ -209,6 +226,8 @@ uint8_t       authFailCount                                       = 0;
 unsigned long authLockedUntilMs                                   = 0;
 uint8_t       bleAuthFailCount                                    = 0;
 unsigned long bleAuthLockedUntilMs                                = 0;
+const char*   bleActiveReplyAckId                                 = nullptr;
+bool          bleAckReplySent                                     = false;
 
 static inline bool hasAuthenticatedWsClient() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -228,6 +247,15 @@ bool             warmupActive        = false;
 unsigned long    warmupEndAtMs       = 0;
 bool             autoRelockArmed     = false;
 unsigned long    autoRelockStartedMs = 0;
+
+static inline uint16_t getWarmupRemainingSec(unsigned long now) {
+  if (!warmupActive) return 0;
+  long diff = (long)(warmupEndAtMs - now);
+  if (diff <= 0) return 0;
+  unsigned long sec = ((unsigned long)diff + 999UL) / 1000UL;
+  if (sec > 600UL) sec = 600UL;
+  return (uint16_t)sec;
+}
 
 uint8_t       beepRemaining           = 0;
 bool          beepIsHigh              = false;
@@ -282,6 +310,7 @@ unsigned long rfLockHoldStartMs       = 0;
 unsigned long rfLockLastPacketMs      = 0;
 bool          rfLockHoldSleepFired    = false;
 bool          rfLockHoldStartedKontak = false;
+unsigned long rfLockPanicArmedMs      = 0;
 unsigned long rfUnlockHoldStartMs     = 0;
 unsigned long rfUnlockLastPacketMs    = 0;
 bool          rfUnlockHoldWakeFired   = false;

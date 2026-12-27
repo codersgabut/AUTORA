@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.18"
+#define FIRMWARE_VERSION            "3.0.19"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -83,6 +83,7 @@ static const float BATTERY_SMART_RISE_MIN_V    = 12.85f; // Lantai minimal detek
 static const float BATTERY_SMART_DELTA_V       = 0.35f;  // Kenaikan minimal di atas baseline pra-crank
 static const float BATTERY_CRANK_SAG_MIN_V     = 0.50f;  // Drop minimal saat crank agar sag beban starter terkonfirmasi
 static const float BATTERY_LOW_WARN_V          = 11.60f;
+static const float OTA_MIN_BATTERY_V           = BATTERY_LOW_WARN_V; // Blokir OTA saat aki <11.6V (tetap izinkan USB bench <5V)
 static const float BATTERY_OVERCHARGE_V        = 14.80f;
 
 static const unsigned long DURASI_STARTER_MAX  = 2500UL;
@@ -128,6 +129,11 @@ static const uint8_t       EMERG_PIN_MAX_FAILS          = 3;
 
 static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;
+static const uint16_t      BLE_ADV_MIN_ACTIVE  = 160;      // 100 ms
+static const uint16_t      BLE_ADV_MAX_ACTIVE  = 320;      // 200 ms
+static const uint16_t      BLE_ADV_MIN_ECO     = 640;      // 400 ms saat parkir diam >= 15 mnt
+static const uint16_t      BLE_ADV_MAX_ECO     = 960;      // 600 ms saat parkir diam >= 15 mnt
+static const unsigned long BLE_ADV_ECO_IDLE_MS = 900000UL; // 15 menit parkir diam
 
 static const unsigned long WIFI_MODEM_SLEEP_GRACE_MS   = 30000UL;
 static const unsigned long BATTERY_POLL_INTERVAL_MS    = 2000UL;

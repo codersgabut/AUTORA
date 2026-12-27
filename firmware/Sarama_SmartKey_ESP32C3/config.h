@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.25"
+#define FIRMWARE_VERSION         "3.0.26"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -66,11 +66,14 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 const float BATTERY_DIVIDER_RATIO    = (220.0f + 33.0f) / 33.0f; // 7.6667x identik 100k/15k (15V aki -> 1.96V ADC)
 const float BATTERY_DIODE_DROP_V     = 0.48f;                    // Kompensasi jatuh tegangan Schottky 100V D2 SS310
 const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok konvensional -> mesin pasti hidup
+const float BATTERY_ENGINE_DELTA_V   = 0.45f;                    // Kenaikan relatif >= +0.45V dari tegangan istirahat sebelum kontak ON
+const float BATTERY_ENGINE_DELTA_MIN_V = 12.75f;                 // Lantai minimal deteksi delta-voltase agar bebas noise beban
 const float BATTERY_ENGINE_STALL_V   = 12.50f;                   // Ambang stall anti-flicker (aman untuk smart charging idle ~12.6-13.0V)
 const float BATTERY_SMART_RISE_MIN_V = 12.85f;                   // Lantai minimal deteksi smart charging setelah crank sag
 const float BATTERY_SMART_DELTA_V    = 0.35f;                    // Kenaikan minimal di atas baseline pra-crank untuk deteksi smart charging
 const float BATTERY_CRANK_SAG_MIN_V  = 0.50f;                    // Drop minimal saat crank agar sag beban starter terkonfirmasi
 const float BATTERY_LOW_WARN_V       = 11.60f;                   // Ambang aki lemah saat parkir -> proteksi hemat aki
+const float OTA_MIN_BATTERY_V        = BATTERY_LOW_WARN_V;       // Blokir OTA saat aki <11.6V (tetap izinkan USB bench <5V)
 const unsigned long BATTERY_LOW_HOLD_MS = 15000UL;               // Tahan 15 dtk di bawah 11.6V agar tidak salah picu saat crank
 const float BATTERY_OVERCHARGE_V     = 14.80f;                   // Ambang kiprok overcharge saat mesin hidup -> peringatan aki/ECU
 const unsigned long BATTERY_OVERCHARGE_HOLD_MS = 6000UL;         // Tahan 6 dtk di atas 14.8V agar tidak salah picu lonjakan sesaat
@@ -137,6 +140,7 @@ const unsigned long SMARTKEY_IDLE_KONTAK_MS      = 60000UL;
 const int8_t        SMARTKEY_STARTER_MIN_RSSI_DBM = -78;
 const unsigned long RF_DEBOUNCE_MS             = 900UL;
 const unsigned long RF_LOCK_SLEEP_HOLD_MS      = 2400UL;
+const unsigned long RF_LOCK_PANIC_WINDOW_MS    = 2500UL;      // Jendela 2,5 dtk untuk 2x tekan cepat Tombol 1 (LOCK) dari posisi mesin ON -> Sirine Panic Anti-Begal 10 dtk
 const unsigned long RF_UNLOCK_WAKE_HOLD_MS     = 2400UL;
 const unsigned long RF_STARTSTOP_HOLD_MS       = 2400UL;
 const unsigned long RF_HOLD_PACKET_GAP_MS      = 900UL;
@@ -168,6 +172,11 @@ const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 
 const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
 const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;
 const unsigned long WIFI_MODEM_SLEEP_GRACE_MS        = 30000UL; // Jaga WiFi.setSleep(false) 30 dtk pertama setelah tersambung
+const uint16_t      BLE_ADV_MIN_ACTIVE               = 160;      // 100 ms (0.625 ms * 160)
+const uint16_t      BLE_ADV_MAX_ACTIVE               = 320;      // 200 ms (0.625 ms * 320)
+const uint16_t      BLE_ADV_MIN_ECO                  = 640;      // 400 ms saat parkir diam >= 15 mnt
+const uint16_t      BLE_ADV_MAX_ECO                  = 960;      // 600 ms saat parkir diam >= 15 mnt
+const unsigned long BLE_ADV_ECO_IDLE_MS              = 900000UL; // 15 menit parkir diam -> hemat aki
 
 // Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai relay)
 #if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT

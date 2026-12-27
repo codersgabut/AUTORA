@@ -74,6 +74,7 @@ class WifiMotorViewModel(
     @Volatile internal var lastSeatClickAtMs = 0L
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
+    @Volatile internal var lastAppliedStateSeq = -1L
     @Volatile internal var actionPulseNonce = 0L
     @Volatile private var feedbackNonce = 0L
     @Volatile private var connectionToastNonce = 0L
@@ -203,6 +204,8 @@ class WifiMotorViewModel(
             isStarterPressed = local.isStarterPressed,
             moduleBatOffsetMv = local.moduleBatOffsetMv,
             starterCooldownSeconds = local.starterCooldownSeconds,
+            moduleResetReason = local.moduleResetReason,
+            moduleBootCount = local.moduleBootCount,
             smartClickCount = local.smartClickCount,
             isSmartProcessing = local.isSmartProcessing,
             engineStartedInCycle = local.engineStartedInCycle,
@@ -1122,6 +1125,7 @@ class WifiMotorViewModel(
         hadActiveConnection = false
         consecutivePollFailures = 0
         lastHandledAutoEventSeq = -1L
+        lastAppliedStateSeq = -1L
         inFlightIgnitionSeq = 0L
         inFlightLockSeq = 0L
         inFlightRemoteSeq = 0L

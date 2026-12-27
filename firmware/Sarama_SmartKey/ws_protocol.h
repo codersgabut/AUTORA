@@ -30,11 +30,14 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   const int rssiVal = (WiFi.status() == WL_CONNECTED)
     ? ((cfg.autoStartOn && autoRssiInit) ? roundRssiFloat(autoRssiFiltered) : WiFi.RSSI())
     : 0;
+  unsigned long nowMs = millis();
   const bool hasAck = (ackId != nullptr && ackId[0] != '\0');
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"lastAlarm\":\"%s\",\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    (unsigned long)stateSeq,
+    lastStateSource,
     DEVICE_NAME,
     codeBuf,
     alarmTriggered ? "true" : "false",
@@ -51,15 +54,19 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
+    (unsigned int)getWarmupRemainingSec(nowMs),
     rssiVal,
     (int)cfg.rssiThreshold,
     (unsigned int)cfg.starterCrankMs,
     (unsigned int)cfg.fuelPumpDelayMs,
-    (unsigned int)getStarterCooldownRemainingSec(millis()),
+    lastAlarmReason,
+    (unsigned int)getStarterCooldownRemainingSec(nowMs),
     lastAutoEvent,
     (unsigned long)autoEventSeq,
     (int)starterClickCount,
-    (starterClickCount > 0) ? "true" : "false"
+    (starterClickCount > 0) ? "true" : "false",
+    lastResetReasonCode,
+    (unsigned long)deviceBootCount
   );
   if (written <= 0) {
     if (outSize > 0) outBuf[0] = '\0';
@@ -126,8 +133,8 @@ String buildHandshakeJson() {
   snprintf(portBuf, sizeof(portBuf), "%u", (unsigned int)WS_PORT);
 
   String json;
-  json.reserve(560);
-  json += F("{\"signal\":\"handshake\",\"device\":\"");
+  json.reserve(600);
+  json += F("{\"signal\":\"handshake\",\"protoVer\":2,\"device\":\"");
   json += DEVICE_NAME;
   json += F("\",\"target\":\"esp8266_motor\",\"pcb\":\"V3.1_X1\",\"mcu\":\"ESP8266\",\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
@@ -142,6 +149,7 @@ String buildHandshakeJson() {
 }
 
 void broadcastWsStatus() {
+  bumpStateSeq();
   if (wsServerRunning) {
     bool hasVerifiedClient = false;
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -151,7 +159,7 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[600];
+      static char wsBroadcastBuf[768];
       size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr);
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -169,7 +177,7 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientVerified[num]) return;
-  static char wsReplyBuf[600];
+  static char wsReplyBuf[768];
   String safeAck = sanitizeAckIdToken(ackId);
   size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr);
   if (payloadLen > 0) {
@@ -208,8 +216,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   unsigned long now = millis();
   if (isAuthLocked(now)) {
     if (fromWebSocket) {
-      String errPayload = F("{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}");
-      webSocket.sendTXT(wsClientNum, errPayload);
+      webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}");
       if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
         wsClientVerified[wsClientNum] = false;
         wsClientSessionAuthed[wsClientNum] = false;
@@ -255,8 +262,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     wsClientNonce[wsClientNum][0] = '\0';
     wsClientVerified[wsClientNum] = false;
     wsClientSessionAuthed[wsClientNum] = false;
-    String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
-    webSocket.sendTXT(wsClientNum, errPayload);
+    webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
     webSocket.disconnect(wsClientNum);
     return false;
   }
@@ -280,8 +286,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
           wsClientVerified[wsClientNum] = false;
           wsClientSessionAuthed[wsClientNum] = false;
         }
-        String errPayload = F("{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Kode Perangkat tidak valid.\"}");
-        webSocket.sendTXT(wsClientNum, errPayload);
+        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Kode Perangkat tidak valid.\"}");
         webSocket.disconnect(wsClientNum);
       }
       return false;
@@ -336,6 +341,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     lastMotorWsCmdMs = now;
   }
 
+  setStateSource("ws");
   bool handled = true;
   if      (cmd.equalsIgnoreCase("kontak/on"))              { actionKontakOn(); }
   else if (cmd.equalsIgnoreCase("kontak/off"))             { actionKontakOff(); }
@@ -400,8 +406,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
       );
       if (!saved) {
         if (fromWebSocket) {
-          String errPayload = F("{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
-          webSocket.sendTXT(wsClientNum, errPayload);
+          webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
         }
         return false;
       }
@@ -412,15 +417,13 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   else if (cmd.equalsIgnoreCase("daya/hemat")) {
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
       if (fromWebSocket) {
-        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}");
-        webSocket.sendTXT(wsClientNum, errPayload);
+        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}");
       }
       return false;
     }
     if (cfg.rfNormal == 0) {
       if (fromWebSocket) {
-        String errPayload = F("{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
-        webSocket.sendTXT(wsClientNum, errPayload);
+        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
       }
       return false;
     }
@@ -446,8 +449,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
   }
 
   if (fromWebSocket) {
-    String errPayload = F("{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
-    webSocket.sendTXT(wsClientNum, errPayload);
+    webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
   }
   return false;
 }

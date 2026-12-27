@@ -26,6 +26,9 @@ void updateRf433Receiver(unsigned long now) {
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
   }
+  if (rfLockPanicArmedMs != 0 && (elapsedSince(now, rfLockPanicArmedMs) > RF_LOCK_PANIC_WINDOW_MS)) {
+    rfLockPanicArmedMs = 0;
+  }
 
   // Reset status tahan Tombol 2 (UNLOCK) bila tombol sudah dilepas
   if (rfUnlockLastPacketMs != 0 && (elapsedSince(now, rfUnlockLastPacketMs) > RF_HOLD_PACKET_GAP_MS)) {
@@ -85,6 +88,7 @@ void updateRf433Receiver(unsigned long now) {
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
+    rfLockPanicArmedMs      = 0;
     rfUnlockHoldStartMs     = 0;
     rfUnlockLastPacketMs    = 0;
     rfUnlockHoldWakeFired   = false;
@@ -108,6 +112,7 @@ void updateRf433Receiver(unsigned long now) {
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
     rfLockHoldStartedKontak = false;
+    rfLockPanicArmedMs      = 0;
     rfUnlockHoldStartMs     = 0;
     rfUnlockLastPacketMs    = 0;
     rfUnlockHoldWakeFired   = false;
@@ -146,6 +151,7 @@ void updateRf433Receiver(unsigned long now) {
         if (completedSeq >= 4) {
           if (!cfg.modeAman && !kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             SARAMA_LOGLN(F("[RF] Tombol 4 (3x Cepat + 1x Panjang) -> Reset WiFi ke Mode Setup AP!"));
+            setStateSource("rf");
             enterWifiSetupApMode(true, true);
           } else {
             SARAMA_LOGLN(F("[RF] Reset WiFi via Tombol 4 ditolak: pastikan Mode Normal (UNLOCK) & Kontak OFF."));
@@ -153,13 +159,18 @@ void updateRf433Receiver(unsigned long now) {
         } else if (completedSeq == 1) {
           SARAMA_LOGLN(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
+            setStateSource("rf");
             actionKontakOff();
           } else {
             const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
             if (rfSensitiveAllowed) {
+              setStateSource("rf");
               actionLangsungHidupFromRf();
             } else {
               SARAMA_LOGLN(F("[RF] Anti-replay: START via RF statis ditolak tanpa BLE terautentikasi dekat."));
+              forceFastBeepCount(2, 60UL, 60UL);
+              setStateSource("rf_blocked");
+              broadcastWsStatus();
             }
           }
         }
@@ -176,11 +187,49 @@ void updateRf433Receiver(unsigned long now) {
 
   // Tombol 1: LOCK
   // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Tegas 240 ms)
+  // - Tekan 2x cepat (hanya dari posisi mesin sedang ON): Panic Anti-Begal -> Mati + Mode Aman + Sirine Alarm 10 detik
   // - Tahan ~2,4 detik (saat Kontak OFF): Kunci Mode Aman + Masuk Mode Hemat Daya (3x Beep Pendek, WiFi OFF)
   if (cfg.rfAman != 0 && code == cfg.rfAman) {
     rfUnlockHoldStartMs   = 0;
     rfUnlockLastPacketMs  = 0;
     rfUnlockHoldWakeFired = false;
+
+    bool panicWindowActive = (rfLockPanicArmedMs != 0) &&
+                             (elapsedSince(now, rfLockPanicArmedMs) <= RF_LOCK_PANIC_WINDOW_MS);
+    bool releasedSincePrevLock = (rfLockLastPacketMs == 0) ||
+                                 (elapsedSince(now, rfLockLastPacketMs) >= RF_BTN4_PRESS_GAP_MS);
+    if (panicWindowActive && releasedSincePrevLock) {
+      rfLockPanicArmedMs      = 0;
+      rfLockHoldStartMs       = now;
+      rfLockLastPacketMs      = now;
+      rfLockHoldSleepFired    = false;
+      rfLockHoldStartedKontak = true; // Cegah tahan tombol ke-2 ikut memicu sleep
+      lastRfCode              = code;
+      lastRfMs                = now;
+      lastConnectedActivityMs = now;
+      SARAMA_LOGLN(F("[RF] Tombol 1 (LOCK) 2x cepat dari mesin ON -> PANIC ANTI-BEGAL (Sirine 10 dtk)!"));
+      setStateSource("rf");
+      if (!cfg.modeAman || kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
+        applyModeAman(false);
+      }
+      cancelFinderSequence();
+      disarmBeepHardwareCutoff();
+      hotspotCountdownWarnActive = false;
+      hotspotWarnPulse = false;
+      beepRemaining = 0;
+      beepIsHigh = false;
+      setMotorLastAlarmReason("panic");
+      alarmTriggered = true;
+      alarmTriggeredMs = now;
+      alarmLastBlinkMs = now;
+      alarmHornPulse = true;
+      setRelay(PIN_RELAY_BEEP, true);
+      if (!sleepModeActive) {
+        broadcastWsStatus();
+      }
+      return;
+    }
+
     bool isNewLockPress = (rfLockLastPacketMs == 0) || (elapsedSince(now, rfLockLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
     if (isNewLockPress) {
       if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
@@ -191,8 +240,10 @@ void updateRf433Receiver(unsigned long now) {
       rfLockLastPacketMs      = now;
       rfLockHoldSleepFired    = false;
       rfLockHoldStartedKontak = (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive);
+      rfLockPanicArmedMs      = rfLockHoldStartedKontak ? now : 0UL;
       SARAMA_LOG(F("[RF] Tombol 1 (LOCK) diterima: "));
       SARAMA_LOGLN(code);
+      setStateSource("rf");
       actionModeAman();
     } else {
       rfLockLastPacketMs      = now;
@@ -210,17 +261,19 @@ void updateRf433Receiver(unsigned long now) {
           (elapsedSince(now, rfLockHoldStartMs) >= RF_LOCK_SLEEP_HOLD_MS)) {
         rfLockHoldSleepFired = true;
         SARAMA_LOGLN(F("[RF] Tombol 1 (LOCK) ditahan 2.4 detik -> Kunci Mode Aman & Masuk Mode Hemat Daya!"));
+        setStateSource("rf");
         enterPowerSaveSleep();
       }
     }
     return;
   }
 
-  // Tombol selain Tombol 1 -> reset status tahan Tombol 1
+  // Tombol selain Tombol 1 -> reset status tahan & panic window Tombol 1
   rfLockHoldStartMs       = 0;
   rfLockLastPacketMs      = 0;
   rfLockHoldSleepFired    = false;
   rfLockHoldStartedKontak = false;
+  rfLockPanicArmedMs      = 0;
 
   // Tombol 2: UNLOCK
   // - Tekan 1x singkat: Buka Mode Normal (terproteksi anti-replay bila RF_STATIC_ALLOW_UNLOCK_START=false)
@@ -239,6 +292,7 @@ void updateRf433Receiver(unsigned long now) {
       SARAMA_LOGLN(code);
       const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
       if (rfSensitiveAllowed) {
+        setStateSource("rf");
         actionModeNormal();
         if (WiFi.status() != WL_CONNECTED) {
           // Cegah timer failsafe 10 detik putus hotspot mengunci ulang secara otomatis setelah pengguna membuka kunci via Tombol 2
@@ -250,6 +304,9 @@ void updateRf433Receiver(unsigned long now) {
         }
       } else {
         SARAMA_LOGLN(F("[RF] Anti-replay: UNLOCK via RF statis ditolak tanpa BLE terautentikasi dekat."));
+        forceFastBeepCount(2, 60UL, 60UL);
+        setStateSource("rf_blocked");
+        broadcastWsStatus();
       }
     } else {
       rfUnlockLastPacketMs    = now;
@@ -261,6 +318,7 @@ void updateRf433Receiver(unsigned long now) {
         rfUnlockHoldWakeFired = true;
         if (sleepModeActive) {
           SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
+          setStateSource("rf");
           wakeFromPowerSaveSleep();
         } else {
           SARAMA_LOGLN(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan / paksa sambung cepat WiFi sekarang!"));
@@ -297,6 +355,7 @@ void updateRf433Receiver(unsigned long now) {
   // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
   if (cfg.rfBeep != 0 && code == cfg.rfBeep) {
     SARAMA_LOGLN(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
+    setStateSource("rf");
     actionCariMotor();
     return;
   }
@@ -573,6 +632,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         // Mode Normal: kunci kontak asli tetap berfungsi seperti standar pabrik meski WiFi dalam Mode Hemat
         if (!kontakOn) {
           physicalKeyOwnsKontak = true;
+          setStateSource("key");
           actionKontakOnPhysicalFactory();
         } else if (!physicalKeyOwnsKontak &&
                    kontakTurnedOnAtMs > 0 &&
@@ -584,6 +644,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           smartKeyStarterActive = false;
           warmupActive = false;
           warmupEndAtMs = 0;
+          setStateSource("key");
           setRelay(PIN_RELAY_STANDAR, false); // Kembalikan fungsi switch standar samping asli pabrik & hemat arus koil relay
           if (hotspotCountdownWarnActive) {
             hotspotCountdownWarnActive = false;
@@ -614,6 +675,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           hotspotWarnPulse = false;
           beepRemaining = 0;
           beepIsHigh = false;
+          setStateSource("key");
           setMotorLastAlarmReason("tamper_key");
           alarmTriggered = true;
           alarmTriggeredMs = now;
@@ -629,6 +691,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       if (physicalKeyOwnsKontak) {
         physicalKeyOwnsKontak = false;
         if (kontakOn) {
+          setStateSource("key");
           actionKontakOff();
         }
         if ((antiBegalKeySec > 0 || emergencyPinTripActive) && !cfg.modeAman && !bengkelModeActive) {

@@ -51,7 +51,12 @@ data class ModuleStatusBits(
     val moduleTempHigh: Boolean = false,
     val lastAlarmReason: String? = null,
     val batOffsetMv: Int? = null,
-    val starterCooldownSec: Int = 0
+    val starterCooldownSec: Int = 0,
+    val resetReason: String? = null,
+    val bootCount: Int? = null,
+    val stateSeq: Long? = null,
+    val stateSource: String? = null,
+    val warmupRemSec: Int? = null
 )
 
 sealed class MotorCommandResult {
@@ -1212,7 +1217,15 @@ class MotorHttpClient(
                                 ?: (map["batOffsetMv"] as? String)?.toIntOrNull())?.coerceIn(-500, 500),
                             starterCooldownSec = ((map["starterCooldownSec"] as? Number)?.toInt()
                                 ?: (map["starterCooldownSec"] as? String)?.toIntOrNull()
-                                ?: 0).coerceIn(0, 30)
+                                ?: 0).coerceIn(0, 30),
+                            resetReason = optStr("resetReason").trim().lowercase().takeIf { it.isNotEmpty() },
+                            bootCount = ((map["bootCount"] as? Number)?.toInt()
+                                ?: (map["bootCount"] as? String)?.toIntOrNull())?.takeIf { it > 0 },
+                            stateSeq = ((map["stateSeq"] as? Number)?.toLong()
+                                ?: (map["stateSeq"] as? String)?.toLongOrNull())?.takeIf { it > 0L },
+                            stateSource = optStr("src").trim().lowercase().takeIf { it.isNotEmpty() },
+                            warmupRemSec = ((map["warmupRemSec"] as? Number)?.toInt()
+                                ?: (map["warmupRemSec"] as? String)?.toIntOrNull())?.coerceIn(0, 600)
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

@@ -103,6 +103,7 @@ fun PremiumAutomotiveCockpit(
     val heroStageHeight = if (!uiState.isCarMode) {
         if (viewportHeight.isSpecified) {
             when {
+                viewportHeight < 560.dp -> 124.dp
                 viewportHeight < 600.dp -> 138.dp
                 viewportHeight < 650.dp -> 154.dp
                 viewportHeight < 710.dp -> 172.dp
@@ -116,6 +117,7 @@ fun PremiumAutomotiveCockpit(
     } else {
         if (viewportHeight.isSpecified) {
             when {
+                viewportHeight < 560.dp -> 78.dp
                 viewportHeight < 600.dp -> 86.dp
                 viewportHeight < 650.dp -> 94.dp
                 viewportHeight < 710.dp -> 104.dp
@@ -135,7 +137,7 @@ fun PremiumAutomotiveCockpit(
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
     val useFramelessShell = hasCustomBg || !uiState.isCarMode
-    val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 560.dp
+    val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 500.dp
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -219,17 +221,17 @@ fun PremiumAutomotiveCockpit(
                         modifier = Modifier.alpha(cockpitAlpha),
                         label = "glowing_cockpit_layout"
                     ) { (_, isCar, _) ->
+                        val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val cappedDensity = remember(baseDensity.density, baseDensity.fontScale) {
+                            androidx.compose.ui.unit.Density(
+                                density = baseDensity.density,
+                                fontScale = baseDensity.fontScale.coerceAtMost(1.12f)
+                            )
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalDensity provides cappedDensity
+                        ) {
                 if (!isCar) {
-                    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
-                    val cappedDensity = remember(baseDensity.density, baseDensity.fontScale) {
-                        androidx.compose.ui.unit.Density(
-                            density = baseDensity.density,
-                            fontScale = baseDensity.fontScale.coerceAtMost(1.12f)
-                        )
-                    }
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.ui.platform.LocalDensity provides cappedDensity
-                    ) {
                         id.sarama.autora.feature.motor.MotorReferenceCockpitSection(
                             motorTheme = tokens.motorTheme,
                             state = id.sarama.autora.feature.motor.MotorCockpitState(
@@ -275,7 +277,6 @@ fun PremiumAutomotiveCockpit(
                                 onStarterRelease = onStarterRelease
                             )
                         )
-                    }
                 } else {
                     id.sarama.autora.feature.car.CarReferenceCockpitSection(
                         carTheme = tokens.carTheme,
@@ -365,6 +366,7 @@ fun PremiumAutomotiveCockpit(
                         )
                     )
                 }
+                        }
                 }
                 }
 
@@ -497,7 +499,7 @@ private fun ProportionalMiddleControlSlot(
             }
         }
         val fitScale = if (placeable.height > availableH) {
-            (availableH.toFloat() / placeable.height.toFloat()).coerceIn(0.76f, 1f)
+            (availableH.toFloat() / placeable.height.toFloat()).coerceIn(0.64f, 1f)
         } else {
             1f
         }

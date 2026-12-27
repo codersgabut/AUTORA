@@ -23,7 +23,7 @@
  *  2. "rc-switch"  oleh sui77
  *
  *  EXPORT OTA (Arduino IDE -> Tools):
- *  Board: LOLIN(WEMOS) D1 R2 & mini | Disarankan MMU: 16KB cache + 48KB IRAM (ruang IRAM lega).
+ *  Board: LOLIN(WEMOS) D1 R2 & mini | Disarankan MMU: 16KB cache + 48KB IRAM (ruang IRAM lega) | CPU Frequency: 160 MHz.
  *  Sketch -> Export Compiled Binary -> file Sarama_SmartKey.ino.bin otomatis
  *  menggabungkan seluruh tab .h dan siap dikirim via OTA dari aplikasi Android.
  * ============================================================================
@@ -52,7 +52,42 @@
 #include "inputs_rf_serial.h"
 #include "serial_cli.h"
 
+static const char* mapEsp8266ResetReasonCode(const String& reason) {
+  if (reason.indexOf(F("Power On")) >= 0) return "power_on";
+  if (reason.indexOf(F("Watchdog")) >= 0 || reason.indexOf(F("WDT")) >= 0) return "wdt";
+  if (reason.indexOf(F("Exception")) >= 0) return "panic";
+  if (reason.indexOf(F("Software")) >= 0) return "sw";
+  if (reason.indexOf(F("External")) >= 0) return "ext";
+  return "other";
+}
+
+struct RtcBootCounterData {
+  uint32_t magic;
+  uint32_t count;
+  uint32_t checksum;
+};
+
+static uint32_t loadAndIncrementRtcBootCount() {
+  const uint32_t kMagic = 0x53524D42UL;
+  const uint32_t kXor   = 0xA5A55A5AUL;
+  RtcBootCounterData data = { 0, 0, 0 };
+  if (!ESP.rtcUserMemoryRead(0, (uint32_t*)&data, sizeof(data)) ||
+      data.magic != kMagic ||
+      data.checksum != (kMagic ^ data.count ^ kXor)) {
+    data.magic = kMagic;
+    data.count = 1;
+  } else {
+    data.count++;
+    if (data.count == 0) data.count = 1;
+  }
+  data.checksum = kMagic ^ data.count ^ kXor;
+  ESP.rtcUserMemoryWrite(0, (uint32_t*)&data, sizeof(data));
+  return data.count;
+}
+
 void setup() {
+  lastResetReasonCode = mapEsp8266ResetReasonCode(ESP.getResetReason());
+  deviceBootCount = loadAndIncrementRtcBootCount();
   // Amankan seluruh pin output sebelum delay agar tidak ada relay berkedip saat boot
   digitalWrite(PIN_RELAY_BEEP, HIGH); // Active-LOW: HIGH = Diam
   pinMode(PIN_RELAY_BEEP, OUTPUT);
@@ -78,7 +113,7 @@ void setup() {
   allRelaysOffSafe();
 
   Serial.println();
-  Serial.print(F("=== Bikora / Sarama_SmartKey | SN: "));
+  Serial.print(F("=== Autora / Sarama_SmartKey | SN: "));
   if (cfg.modeAman) {
     char maskedSn[16];
     formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
@@ -204,6 +239,7 @@ void loop() {
   }
 
   now = millis();
+  updateRf433Receiver(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
   updateEepromDebounce(now);

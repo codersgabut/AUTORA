@@ -141,12 +141,13 @@ fun GloveCockpitView(
         contentAlignment = Alignment.TopCenter
     ) {
         val isLandscape = maxWidth > maxHeight && maxWidth >= 560.dp
-        val isCompactHeight = !isLandscape && maxHeight < 620.dp
-        val cardSpacing = if (isCompactHeight || isLandscape) 10.dp else 12.dp
-        val tileInnerPadding = if (isCompactHeight || isLandscape) 10.dp else 14.dp
-        val ignitionBadgeSize = if (isCompactHeight || isLandscape) 52.dp else 72.dp
-        val ignitionIconSize = if (isCompactHeight || isLandscape) 30.dp else 42.dp
-        val tileIconSize = if (isCompactHeight || isLandscape) 36.dp else 48.dp
+        val isCompactTiles = !isLandscape && maxHeight < 640.dp
+        val needsVerticalScroll = !isLandscape && maxHeight < 500.dp
+        val cardSpacing = if (isCompactTiles || isLandscape) 10.dp else 12.dp
+        val tileInnerPadding = if (isCompactTiles || isLandscape) 10.dp else 14.dp
+        val ignitionBadgeSize = if (isCompactTiles || isLandscape) 52.dp else 72.dp
+        val ignitionIconSize = if (isCompactTiles || isLandscape) 30.dp else 42.dp
+        val tileIconSize = if (isCompactTiles || isLandscape) 36.dp else 48.dp
 
         if (isLandscape) {
             Row(
@@ -227,8 +228,8 @@ fun GloveCockpitView(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
-                    .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .padding(horizontal = 16.dp, vertical = if (isCompactHeight) 10.dp else 14.dp),
+                    .then(if (needsVerticalScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = if (isCompactTiles) 10.dp else 14.dp),
                 verticalArrangement = Arrangement.spacedBy(cardSpacing)
             ) {
                 GloveHeaderBar(
@@ -257,7 +258,7 @@ fun GloveCockpitView(
                     isDarkGlove = isDarkGlove,
                     highContrastSunMode = highContrastSunMode,
                     isTouchLocked = isTouchLocked,
-                    isCompactTiles = isCompactHeight,
+                    isCompactTiles = isCompactTiles,
                     tileInnerPadding = tileInnerPadding,
                     ignitionBadgeSize = ignitionBadgeSize,
                     ignitionIconSize = ignitionIconSize,
@@ -268,7 +269,7 @@ fun GloveCockpitView(
                     onStarterRelease = onStarterRelease,
                     onExecuteAction = onExecuteAction,
                     onUnlockTouch = { isTouchLocked = false },
-                    modifier = if (isCompactHeight) {
+                    modifier = if (needsVerticalScroll) {
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 310.dp)
@@ -1114,7 +1115,7 @@ private fun GloveActionTilesSection(
                     }
                 }
 
-                val hasSeatActuator = !uiState.isCarMode && (uiState.selectedMotor?.hasSeatActuator ?: true)
+                val hasSeatActuator = uiState.effectiveHasSeatActuator
                 if (uiState.isCarMode) {
                     var doorFlashing by remember { mutableStateOf(false) }
                     LaunchedEffect(uiState.lastTriggeredActionNonce) {

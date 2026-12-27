@@ -187,7 +187,7 @@ void actionLangsungHidupFromRf() {
   actionLangsungHidup(false, true);
 }
 
-void applyModeAman(bool withBeep) {
+void applyModeAman(bool withBeep, bool deferFlush = false) {
   stopFinderSequenceCompletely();
   autoStartReady = false;
   rfAuthorizedStart = false;
@@ -243,13 +243,17 @@ void applyModeAman(bool withBeep) {
     }
   }
   saveConfig();
-  flushConfigNow(); // Simpan Mode Aman instan agar cabut-pasang aki tidak mereset ke Mode Normal
+  if (deferFlush) {
+    scheduleFastConfigFlush(450UL);
+  } else {
+    flushConfigNow(); // Simpan Mode Aman instan agar cabut-pasang aki tidak mereset ke Mode Normal
+  }
   broadcastWsStatus();
 }
 
-void actionModeAman() {
+void actionModeAman(bool deferFlush = false) {
   autoStartLockedAway = false;
-  applyModeAman(true);
+  applyModeAman(true, deferFlush);
 }
 
 void actionModeNormal() {

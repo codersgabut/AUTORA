@@ -278,12 +278,23 @@ internal class WifiMotorCommandRunner(
         timeoutMs: Int = MotorHttpClient.DEFAULT_TIMEOUT_MS
     ): Pair<MotorCommandResult, Boolean> {
         val wsPort = MotorWebSocketClient.DEFAULT_WS_PORT
+        val activeBleClient = if (allowWebSocket) {
+            bleClient?.takeIf { it.isConnected && it.isAuthenticated }
+        } else {
+            null
+        }
         val wsResult = if (allowWebSocket && webSocketClient.isConnectedTo(target.ip, wsPort)) {
+            val wsTimeoutMs = if (activeBleClient != null) {
+                minOf(timeoutMs.toLong(), 900L).coerceAtLeast(450L)
+            } else {
+                MotorWebSocketClient.DEFAULT_CMD_TIMEOUT_MS
+            }
             webSocketClient.sendCommandAndAwaitStatus(
                 ip = target.ip,
                 wsPort = wsPort,
                 serialNumber = target.serial,
-                encodedCommand = encodedCommand
+                encodedCommand = encodedCommand,
+                timeoutMs = wsTimeoutMs
             )
         } else {
             null
@@ -291,14 +302,10 @@ internal class WifiMotorCommandRunner(
         if (wsResult != null) {
             return wsResult to true
         }
-        val bleResult = if (allowWebSocket && bleClient != null && bleClient.isConnected && bleClient.isAuthenticated) {
-            bleClient.sendCommandAndAwaitStatus(
-                encodedCommand = encodedCommand,
-                timeoutMs = timeoutMs.toLong().coerceIn(1500L, 4000L)
-            )
-        } else {
-            null
-        }
+        val bleResult = activeBleClient?.sendCommandAndAwaitStatus(
+            encodedCommand = encodedCommand,
+            timeoutMs = timeoutMs.toLong().coerceIn(1500L, 4000L)
+        )
         if (bleResult != null) {
             return bleResult to true
         }

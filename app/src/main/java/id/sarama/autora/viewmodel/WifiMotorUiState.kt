@@ -168,6 +168,8 @@ data class WifiMotorUiState(
     val isStarterPressed: Boolean = false,
     val moduleBatOffsetMv: Int = 0,
     val starterCooldownSeconds: Int = 0,
+    val moduleResetReason: String? = null,
+    val moduleBootCount: Int? = null,
     val smartClickCount: Int = 0,
     val isSmartProcessing: Boolean = false,
     val engineStartedInCycle: Boolean = false,
@@ -379,6 +381,13 @@ data class WifiMotorUiState(
 
     val hardwareTarget: id.sarama.autora.data.HardwareTarget
         get() = deviceCapabilities.target
+
+    val effectiveHasSeatActuator: Boolean
+        get() = when {
+            isCarMode -> false
+            hardwareTarget != id.sarama.autora.data.HardwareTarget.UNKNOWN -> deviceCapabilities.hasSeatOpen
+            else -> selectedMotor?.hasSeatActuator ?: false
+        }
 }
 
 /**
@@ -451,6 +460,8 @@ internal data class TransientState(
     val isStarterPressed: Boolean = false,
     val moduleBatOffsetMv: Int = 0,
     val starterCooldownSeconds: Int = 0,
+    val moduleResetReason: String? = null,
+    val moduleBootCount: Int? = null,
     val smartClickCount: Int = 0,
     val isSmartProcessing: Boolean = false,
     val engineStartedInCycle: Boolean = false,

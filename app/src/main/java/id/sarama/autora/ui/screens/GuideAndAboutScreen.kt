@@ -1115,6 +1115,7 @@ fun GuideAndAboutScreen(
             otaState = uiState.otaState,
             connectedVariant = uiState.resolvedConnectedOtaVariant,
             currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
+            batteryVolts = uiState.moduleBatteryVolts,
             onStartOtaUpdate = onStartOtaUpdate,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = {

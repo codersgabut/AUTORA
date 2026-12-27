@@ -136,6 +136,16 @@ class MotorBleClient(private val context: Context) {
 
         fun computeHmacSha256HexUpperKey(serial: String, nonce: String): String =
             ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, nonce)
+
+        internal fun shouldMatchBleStatusAck(
+            expectedAck: String?,
+            incomingAck: String?,
+            supportsAckCorrelation: Boolean
+        ): Boolean = when {
+            expectedAck == null -> true
+            supportsAckCorrelation -> incomingAck == expectedAck
+            else -> incomingAck == null || incomingAck == expectedAck
+        }
     }
 
     private val _events = MutableSharedFlow<WsModuleEvent>(
@@ -153,7 +163,10 @@ class MotorBleClient(private val context: Context) {
     @Volatile private var cmdChar: BluetoothGattCharacteristic? = null
     @Volatile private var activeSerial: String = ""
     private var pendingAuthDeferred: CompletableDeferred<Boolean>? = null
+    private val bleAckCounter = java.util.concurrent.atomic.AtomicLong(1L)
     private var pendingCmdDeferred: CompletableDeferred<MotorCommandResult?>? = null
+    private var pendingCmdAckId: String? = null
+    private var bleSupportsAckCorrelation: Boolean = false
     private var pendingCmdStartedMs: Long = 0L
 
     @Volatile
@@ -317,7 +330,10 @@ class MotorBleClient(private val context: Context) {
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     isConnected = true
                     isAuthenticated = false
-                    synchronized(lock) { incomingFrameBuffer.clear() }
+                    synchronized(lock) {
+                        incomingFrameBuffer.clear()
+                        bleSupportsAckCorrelation = false
+                    }
                     runCatching { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
                     onConnectionChanged(true, false)
                     if (!g.requestMtu(512)) {
@@ -330,7 +346,10 @@ class MotorBleClient(private val context: Context) {
                     cmdChar = null
                     gatt = null
                     runCatching { g.close() }
-                    synchronized(lock) { incomingFrameBuffer.clear() }
+                    synchronized(lock) {
+                        incomingFrameBuffer.clear()
+                        bleSupportsAckCorrelation = false
+                    }
                     failPendingDeferreds()
                     onConnectionChanged(false, false)
                     if (wasConnected) {
@@ -473,11 +492,19 @@ class MotorBleClient(private val context: Context) {
                     bleConnectedOverride = true
                 )
 
+                val incomingAckId = (parsed["ackId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                val incomingProtoVer = (parsed["protoVer"] as? Number)?.toInt() ?: 0
                 val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult?>, Long>? =
                     synchronized(lock) {
+                        if (incomingAckId != null || incomingProtoVer >= 2) {
+                            bleSupportsAckCorrelation = true
+                        }
                         val d = pendingCmdDeferred
-                        if (d != null) {
+                        val expectedAck = pendingCmdAckId
+                        val matches = shouldMatchBleStatusAck(expectedAck, incomingAckId, bleSupportsAckCorrelation)
+                        if (d != null && matches) {
                             pendingCmdDeferred = null
+                            pendingCmdAckId = null
                             d to (SystemClock.elapsedRealtime() - pendingCmdStartedMs).coerceAtLeast(1L)
                         } else {
                             null
@@ -504,11 +531,16 @@ class MotorBleClient(private val context: Context) {
             if (parsed["signal"]?.toString().equals("handshake", ignoreCase = true)) {
                 val handshake = EspHandshakeParser.detectAndParseJson(text)
                 if (handshake != null) {
+                    val hsProtoVer = (parsed["protoVer"] as? Number)?.toInt() ?: 0
                     val cmdDeferredToComplete: Pair<CompletableDeferred<MotorCommandResult?>, Long>? =
                         synchronized(lock) {
+                            if (hsProtoVer >= 2) {
+                                bleSupportsAckCorrelation = true
+                            }
                             val d = pendingCmdDeferred
                             if (d != null) {
                                 pendingCmdDeferred = null
+                                pendingCmdAckId = null
                                 d to (SystemClock.elapsedRealtime() - pendingCmdStartedMs).coerceAtLeast(1L)
                             } else {
                                 null
@@ -550,17 +582,24 @@ class MotorBleClient(private val context: Context) {
         if (!isConnected || !isAuthenticated) return@withLock null
         val decoded = decodeBleCommand(encodedCommand)
         if (decoded.isBlank()) return@withLock null
+        val attachAck = !decoded.equals("sistem/info", ignoreCase = true)
+        val ackId = if (attachAck) "b${bleAckCounter.getAndIncrement()}" else null
+        val wirePayload = if (ackId != null) "$decoded|$ackId" else decoded
 
         val deferred = CompletableDeferred<MotorCommandResult?>()
         synchronized(lock) {
             pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = deferred
+            pendingCmdAckId = ackId
             pendingCmdStartedMs = SystemClock.elapsedRealtime()
         }
 
-        if (!writeRaw(decoded)) {
+        if (!writeRaw(wirePayload)) {
             synchronized(lock) {
-                if (pendingCmdDeferred === deferred) pendingCmdDeferred = null
+                if (pendingCmdDeferred === deferred) {
+                    pendingCmdDeferred = null
+                    pendingCmdAckId = null
+                }
             }
             return@withLock null
         }
@@ -569,7 +608,10 @@ class MotorBleClient(private val context: Context) {
             withTimeoutOrNull(timeoutMs) { deferred.await() }
         } finally {
             synchronized(lock) {
-                if (pendingCmdDeferred === deferred) pendingCmdDeferred = null
+                if (pendingCmdDeferred === deferred) {
+                    pendingCmdDeferred = null
+                    pendingCmdAckId = null
+                }
             }
         }
     }
@@ -605,6 +647,7 @@ class MotorBleClient(private val context: Context) {
             pendingAuthDeferred = null
             pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = null
+            pendingCmdAckId = null
         }
     }
 
@@ -615,6 +658,7 @@ class MotorBleClient(private val context: Context) {
         cmdChar = null
         synchronized(lock) {
             incomingFrameBuffer.clear()
+            bleSupportsAckCorrelation = false
         }
         failPendingDeferreds()
         val activeGatt = gatt

@@ -59,6 +59,18 @@ internal object ModuleTelemetryParser {
             ?.takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
         val batOffsetMv = (jsonObj["batOffsetMv"] as? Number)?.toInt()?.coerceIn(-500, 500)
         val starterCooldownSec = (jsonObj["starterCooldownSec"] as? Number)?.toInt()?.coerceIn(0, 30)
+        val resetReason = (jsonObj["resetReason"] as? String)
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() }
+        val bootCount = (jsonObj["bootCount"] as? Number)?.toInt()?.takeIf { it > 0 }
+        val protoVer = (jsonObj["protoVer"] as? Number)?.toInt()?.takeIf { it > 0 }
+        val stateSeq = (jsonObj["stateSeq"] as? Number)?.toLong()?.takeIf { it > 0L }
+        val stateSource = (jsonObj["src"] as? String)
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() }
+        val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 600)
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -94,9 +106,41 @@ internal object ModuleTelemetryParser {
                 moduleTempHigh = moduleTempHigh,
                 lastAlarmReason = lastAlarmReason,
                 batOffsetMv = batOffsetMv,
-                starterCooldownSec = starterCooldownSec
+                starterCooldownSec = starterCooldownSec,
+                resetReason = resetReason,
+                bootCount = bootCount,
+                protoVer = protoVer,
+                stateSeq = stateSeq,
+                stateSource = stateSource,
+                warmupRemSec = warmupRemSec
             )
         )
+    }
+
+    fun formatResetReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
+        "power_on" -> "Daya Hidup Normal"
+        "brownout" -> "Drop Tegangan / Brownout"
+        "wdt" -> "Watchdog (EMI / Hang)"
+        "sw" -> "Restart Sistem / OTA"
+        "panic" -> "Crash Sistem"
+        "ext" -> "Reset Eksternal"
+        "other" -> "Reset Lainnya"
+        else -> null
+    }
+
+    fun isWarningResetReason(raw: String?): Boolean = when (raw?.trim()?.lowercase()) {
+        "brownout", "wdt", "panic" -> true
+        else -> false
+    }
+
+    fun formatStateSource(raw: String?): String? = when (raw?.trim()?.lowercase()) {
+        "rf" -> "Remote RF"
+        "key" -> "Kunci Fisik"
+        "rf_blocked" -> "Remote RF Ditolak"
+        "auto" -> "Otomatis Modul"
+        "ble" -> "Bluetooth"
+        "ws" -> "Wi-Fi"
+        else -> null
     }
 
     fun formatLastAlarmReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
@@ -106,6 +150,7 @@ internal object ModuleTelemetryParser {
         "tamper_key" -> "Paksa kunci fisik"
         "anti_hijack" -> "Anti-Hijack Remote Start"
         "anti_begal" -> "Anti-Begal aktif"
+        "panic" -> "Tombol Panic Anti-Begal"
         "low_batt_cutoff" -> "Aki kritis (Wi-Fi dihemat)"
         "temp_high" -> "Suhu modul tinggi"
         else -> null

@@ -23,9 +23,23 @@ static bool                  bleDisconnectStopStarter   = false;
 static unsigned long         bleDisconnectedAtMs        = 0;
 static portMUX_TYPE          bleMux                     = portMUX_INITIALIZER_UNLOCKED;
 
-void notifyBleStatus();
+void notifyBleStatus(const char* ackId);
 
 static unsigned long bleConnectedAtMs = 0;
+static bool          bleAdvEcoMode     = false;
+static unsigned long bleLastActivityMs = 0;
+
+static void applyBleAdvertisingInterval(bool eco) {
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  if (adv == nullptr) return;
+  if (adv->isAdvertising()) {
+    adv->stop();
+  }
+  adv->setMinInterval(eco ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE);
+  adv->setMaxInterval(eco ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE);
+  adv->start();
+  bleAdvEcoMode = eco;
+}
 
 class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
@@ -72,6 +86,7 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
       bleDisconnectedAtMs = millis();
     }
     portEXIT_CRITICAL(&bleMux);
+    bleLastActivityMs = millis();
     NimBLEDevice::startAdvertising();
   }
 };
@@ -157,7 +172,7 @@ void sendBleChallenge() {
   }
 }
 
-void notifyBleStatus() {
+void notifyBleStatus(const char* ackId) {
   bool ok = false;
   portENTER_CRITICAL(&bleMux);
   ok = bleClientConnected && bleClientAuthed;
@@ -170,11 +185,15 @@ void notifyBleStatus() {
   } else {
     formatStatusCode5Bit(codeBuf);
   }
-  static char bleStatusBuf[704];
-  int len = snprintf_P(
+  unsigned long nowMs = millis();
+  const bool hasAck = (ackId != nullptr && ackId[0] != '\0');
+  static char bleStatusBuf[960];
+  int written = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"bengkel\":%s,\"warmup\":%s,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true}"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    (unsigned long)stateSeq,
+    lastStateSource,
     codeBuf,
     alarmTriggered ? "true" : "false",
     kontakOn ? "true" : "false",
@@ -189,8 +208,10 @@ void notifyBleStatus() {
     (unsigned int)antiBegalKeySec,
     rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
+    physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
+    (unsigned int)getWarmupRemainingSec(nowMs),
     (int)bleLastRssi,
     (int)cfg.rssiThreshold,
     (unsigned int)cfg.starterCrankMs,
@@ -203,11 +224,22 @@ void notifyBleStatus() {
     lastAlarmReason,
     batteryLowActive ? "true" : "false",
     batteryOverchargeActive ? "true" : "false",
-    (unsigned int)getStarterCooldownRemainingSec(millis())
+    (unsigned int)getStarterCooldownRemainingSec(nowMs),
+    lastResetReasonCode,
+    (unsigned long)deviceBootCount
   );
-  if (len > 0 && len < (int)sizeof(bleStatusBuf)) {
-    sendBleRawText(bleStatusBuf, (size_t)len);
+  if (written <= 0) return;
+  size_t len = ((size_t)written >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : (size_t)written;
+  if (len < sizeof(bleStatusBuf) - 1) {
+    int tail = hasAck
+      ? snprintf_P(bleStatusBuf + len, sizeof(bleStatusBuf) - len, PSTR(",\"ackId\":\"%s\"}"), ackId)
+      : snprintf_P(bleStatusBuf + len, sizeof(bleStatusBuf) - len, PSTR("}"));
+    if (tail > 0) {
+      size_t total = len + (size_t)tail;
+      len = (total >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : total;
+    }
   }
+  sendBleRawText(bleStatusBuf, len);
 }
 
 void startBleService() {
@@ -238,8 +270,8 @@ void startBleService() {
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(BIKORA_BLE_SERVICE_UUID);
   adv->setName(bleName);
-  adv->setMinInterval(160); // 100 ms (0.625 ms * 160) — koneksi instan namun hemat aki
-  adv->setMaxInterval(320); // 200 ms (0.625 ms * 320)
+  adv->setMinInterval(BLE_ADV_MIN_ACTIVE); // 100 ms (0.625 ms * 160) — koneksi instan namun hemat aki
+  adv->setMaxInterval(BLE_ADV_MAX_ACTIVE); // 200 ms (0.625 ms * 320)
   adv->start();
 
   SARAMA_LOG(F("[BLE] BLE 5.0 aktif & mengiklankan diri sebagai: "));
@@ -327,8 +359,10 @@ void processBleCommand(String cmd, unsigned long now) {
   // Sesi BLE sudah terautentikasi HMAC -> perbarui aktivitas terakhir & eksekusi perintah
   lastConnectedActivityMs = now;
   String baseCmd = cmd;
+  String bleAckId = "";
   int bleAckSep = baseCmd.indexOf('|');
   if (bleAckSep >= 0) {
+    bleAckId = sanitizeAckIdToken(baseCmd.substring(bleAckSep + 1));
     baseCmd = baseCmd.substring(0, bleAckSep);
     baseCmd.trim();
   }
@@ -344,12 +378,13 @@ void processBleCommand(String cmd, unsigned long now) {
       wifiRadioParkedOff = true; // Tetap di mode BLE-utama sampai wifi/on memanggil startWifiServices()
     }
   }
+  setStateSource("ble");
   String authedCmd = (REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0)
     ? (String(serialActive) + ":" + cmd)
     : cmd;
   bool ok = executeModuleCommandToken(authedCmd, 255, false);
   if (ok && (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off"))) {
-    notifyBleStatus();
+    notifyBleStatus(bleAckId.length() > 0 ? bleAckId.c_str() : nullptr);
   }
 }
 
@@ -487,6 +522,23 @@ void updateBleService(unsigned long now) {
         setRelay(PIN_RELAY_BEEP, false);
       }
     }
+  }
+
+  bool bleConnectedSnap = false;
+  portENTER_CRITICAL(&bleMux);
+  bleConnectedSnap = bleClientConnected;
+  portEXIT_CRITICAL(&bleMux);
+  if (bleLastActivityMs == 0) {
+    bleLastActivityMs = now;
+  }
+  const bool bleVehicleActive = bleConnectedSnap || kontakOn || starterOn || alarmTriggered || inSetupApMode || (rfLearnTarget != RF_LEARN_NONE);
+  if (bleVehicleActive) {
+    bleLastActivityMs = now;
+    if (bleAdvEcoMode && !bleConnectedSnap) {
+      applyBleAdvertisingInterval(false);
+    }
+  } else if (!bleConnectedSnap && !bleAdvEcoMode && elapsedSince(now, bleLastActivityMs) >= BLE_ADV_ECO_IDLE_MS) {
+    applyBleAdvertisingInterval(true);
   }
 
   // BLE 5.0 RSSI Telemetry + Proximity Keyless (Dekat = Unlock, Jauh = Lock saat Auto-Start aktif & mesin mati)

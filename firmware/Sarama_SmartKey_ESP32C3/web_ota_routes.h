@@ -245,6 +245,11 @@ void handleOtaUploadChunk() {
       otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
+    cachedBatteryVolts = readBatteryVoltageV();
+    if (cachedBatteryVolts > 5.0f && cachedBatteryVolts < OTA_MIN_BATTERY_V) {
+      otaErrorMessage = "Tegangan aki terlalu rendah (<11.6V). Isi aki terlebih dahulu sebelum memperbarui perangkat.";
+      return;
+    }
 
     String expectedMd5 = server.hasHeader("X-Firmware-MD5")
       ? server.header("X-Firmware-MD5")
@@ -357,7 +362,8 @@ void handleOtaFinished() {
     int httpCode = (finalErr.indexOf(F("kontak")) >= 0 ||
                     finalErr.indexOf(F("Mode Aman")) >= 0 ||
                     finalErr.indexOf(F("Mode Normal")) >= 0 ||
-                    finalErr.indexOf(F("Pengaturan Awal")) >= 0) ? 409 : 400;
+                    finalErr.indexOf(F("Pengaturan Awal")) >= 0 ||
+                    finalErr.indexOf(F("aki")) >= 0) ? 409 : 400;
     String json = F("{\"ok\":false,\"message\":\"");
     json += jsonEscapeSimple(finalErr);
     json += F("\"}");

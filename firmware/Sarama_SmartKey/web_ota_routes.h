@@ -8,14 +8,21 @@ String jsonEscapeSimple(const String& src);
 
 void sendStatusResponse() {
   lastConnectedActivityMs = millis();
-  String titleVal = alarmTriggered ? String(F("2")) : buildStatusCode5Bit();
-  String html;
-  html.reserve(112);
-  html += F("<!DOCTYPE html><html><head><title>");
-  html += titleVal;
-  html += F("</title></head><body><p>");
-  html += titleVal;
-  html += F("</p></body></html>");
+  char codeBuf[6];
+  if (alarmTriggered) {
+    codeBuf[0] = '2';
+    codeBuf[1] = '\0';
+  } else {
+    formatStatusCode5Bit(codeBuf);
+  }
+  char html[128];
+  snprintf_P(
+    html,
+    sizeof(html),
+    PSTR("<!DOCTYPE html><html><head><title>%s</title></head><body><p>%s</p></body></html>"),
+    codeBuf,
+    codeBuf
+  );
   server.sendHeader(F("Connection"), F("close"));
   server.send(200, F("text/html"), html);
   updateBeepTimer(millis());

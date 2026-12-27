@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.21"
+#define FIRMWARE_VERSION         "3.0.22"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -112,7 +112,7 @@ const unsigned long STARTER_CRANK_HOLD_MS        = 280UL;       // Tahan >=280ms
 const unsigned long STARTER_RESTART_HOLD_MS      = 950UL;       // Jika mesin sudah hidup, ketukan cepat 1x/2x/3x 100% tidak memutar dinamo (tahan >=950ms hanya untuk starter ulang darurat)
 const unsigned long SMARTKEY_IDLE_KONTAK_MS      = 60000UL;     // Auto-OFF kontak & kunci kembali ke Mode Aman jika 1 menit tanpa perintah starter setelah 3x klik
 const int8_t        SMARTKEY_STARTER_MIN_RSSI_DBM = -78;        // Batas kedekatan sinyal HP (~1-4 m) agar 3x klik starter stang di Mode Aman tidak bisa dipakai saat HP jauh (15-20 m)
-const unsigned long RF_DEBOUNCE_MS             = 900UL;       // Anti-dobel tekan sinyal remote 433MHz (Tombol 1, 2, 3)
+const unsigned long RF_DEBOUNCE_MS             = 500UL;       // Anti-dobel tekan sinyal remote 433MHz (Tombol 1, 2, 3) — responsif tanpa pantulan
 const unsigned long RF_LOCK_SLEEP_HOLD_MS      = 2400UL;      // Tahan Tombol 1 (LOCK) ~2,4 detik saat Kontak OFF -> Kunci Mode Aman + Masuk Mode Hemat Daya (WiFi OFF)
 const unsigned long RF_LOCK_PANIC_WINDOW_MS    = 2500UL;      // Jendela 2,5 dtk untuk 2x tekan cepat Tombol 1 (LOCK) dari posisi mesin ON -> Sirine Panic Anti-Begal 10 dtk
 const unsigned long RF_UNLOCK_WAKE_HOLD_MS     = 2400UL;      // Tahan Tombol 2 (UNLOCK) ~2,4 detik -> Buka Mode Normal + Bangunkan WiFi dari Mode Hemat Daya (WiFi ON)

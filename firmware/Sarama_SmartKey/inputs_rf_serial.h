@@ -119,7 +119,7 @@ void updateRf433Receiver(unsigned long now) {
     lastConnectedActivityMs = now;
     bool isNewPress = (rfStartStopLastPacketMs == 0) || (elapsedSince(now, rfStartStopLastPacketMs) > RF_BTN4_PRESS_GAP_MS);
     if (isNewPress) {
-      // Jika setelah aksi tahan selesai tombol baru ditekan lagi dalam jeda <900ms, abaikan pantulan
+      // Jika setelah aksi tahan selesai tombol baru ditekan lagi dalam jeda RF_DEBOUNCE_MS, abaikan pantulan
       if (rfStartStopHoldFired && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
       if (rfStartStopLastPacketMs != 0 && (elapsedSince(now, rfStartStopLastPacketMs) > RF_BTN4_SEQ_TIMEOUT_MS)) {
         rfBtn4SeqCount = 0;
@@ -151,12 +151,14 @@ void updateRf433Receiver(unsigned long now) {
         if (completedSeq >= 4) {
           if (!cfg.modeAman && !kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             Serial.println(F("[RF] Tombol 4 (3x Cepat + 1x Panjang) -> Reset WiFi ke Mode Setup AP!"));
+            setStateSource("rf");
             enterWifiSetupApMode(true, true);
           } else {
             Serial.println(F("[RF] Reset WiFi via Tombol 4 ditolak: pastikan Mode Normal (UNLOCK) & Kontak OFF."));
           }
         } else if (completedSeq == 1) {
           Serial.println(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
+          setStateSource("rf");
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
             actionKontakOff();
           } else {
@@ -197,8 +199,9 @@ void updateRf433Receiver(unsigned long now) {
       lastRfMs                = now;
       lastConnectedActivityMs = now;
       Serial.println(F("[RF] Tombol 1 (LOCK) 2x cepat dari mesin ON -> PANIC ANTI-BEGAL (Sirine 10 dtk)!"));
+      setStateSource("rf");
       if (!cfg.modeAman || kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
-        applyModeAman(false);
+        applyModeAman(false, true);
       }
       cancelFinderSequence();
       disarmBeepHardwareCutoff();
@@ -206,6 +209,7 @@ void updateRf433Receiver(unsigned long now) {
       hotspotWarnPulse = false;
       beepRemaining = 0;
       beepIsHigh = false;
+      setLastAlarmReason("panic");
       alarmTriggered = true;
       alarmTriggeredMs = now;
       alarmLastBlinkMs = now;
@@ -230,7 +234,8 @@ void updateRf433Receiver(unsigned long now) {
       rfLockPanicArmedMs      = rfLockHoldStartedKontak ? now : 0UL;
       Serial.print(F("[RF] Tombol 1 (LOCK) diterima: "));
       Serial.println(code);
-      actionModeAman();
+      setStateSource("rf");
+      actionModeAman(true); // Tunda commit flash 450ms agar Panic 2x / Hold 2.4 dtk tidak terpotong
     } else {
       rfLockLastPacketMs      = now;
       lastRfCode              = code;
@@ -247,6 +252,7 @@ void updateRf433Receiver(unsigned long now) {
           (elapsedSince(now, rfLockHoldStartMs) >= RF_LOCK_SLEEP_HOLD_MS)) {
         rfLockHoldSleepFired = true;
         Serial.println(F("[RF] Tombol 1 (LOCK) ditahan 2.4 detik -> Kunci Mode Aman & Masuk Mode Hemat Daya!"));
+        setStateSource("rf");
         enterPowerSaveSleep();
       }
     }
@@ -275,6 +281,7 @@ void updateRf433Receiver(unsigned long now) {
       rfUnlockHoldWakeFired   = false;
       Serial.print(F("[RF] Tombol 2 (UNLOCK) diterima: "));
       Serial.println(code);
+      setStateSource("rf");
       actionModeNormal();
       if (WiFi.status() != WL_CONNECTED) {
         // Cegah timer failsafe 10 detik putus hotspot mengunci ulang secara otomatis setelah pengguna membuka kunci via Tombol 2
@@ -291,6 +298,7 @@ void updateRf433Receiver(unsigned long now) {
         rfUnlockHoldWakeFired = true;
         if (sleepModeActive) {
           Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> Bangunkan WiFi dari Mode Hemat Daya!"));
+          setStateSource("rf");
           wakeFromPowerSaveSleep();
         } else {
           Serial.println(F("[RF] Tombol 2 (UNLOCK) ditahan 2.4 detik -> WiFi sudah aktif, paksa sambung cepat sekarang!"));
@@ -322,6 +330,7 @@ void updateRf433Receiver(unsigned long now) {
   // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
   if (cfg.rfBeep != 0 && code == cfg.rfBeep) {
     Serial.println(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
+    setStateSource("rf");
     actionCariMotor();
     return;
   }
@@ -453,6 +462,8 @@ void updateTimersAndSafety(unsigned long now) {
         applyModeAman(false);
         flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak mereset immobilizer
         // Aktifkan sirine/klakson alarm 10 dtk saat mesin diputus paksa (anti-begal)
+        setStateSource("auto");
+        setLastAlarmReason("anti_begal");
         alarmTriggered = true;
         alarmTriggeredMs = now;
         alarmLastBlinkMs = now;
@@ -556,6 +567,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         // Mode Normal: kunci kontak asli tetap berfungsi seperti standar pabrik meski WiFi dalam Mode Hemat
         if (!kontakOn) {
           physicalKeyOwnsKontak = true;
+          setStateSource("key");
           actionKontakOnPhysicalFactory();
         } else if (!physicalKeyOwnsKontak &&
                    kontakTurnedOnAtMs > 0 &&
@@ -567,6 +579,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           smartKeyStarterActive = false;
           warmupActive = false;
           warmupEndAtMs = 0;
+          setStateSource("key");
           setRelay(PIN_RELAY_STANDAR, false); // Kembalikan fungsi switch standar samping asli pabrik & hemat arus koil relay
           if (hotspotCountdownWarnActive) {
             hotspotCountdownWarnActive = false;
@@ -597,6 +610,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           hotspotWarnPulse = false;
           beepRemaining = 0;
           beepIsHigh = false;
+          setStateSource("key");
+          setLastAlarmReason("tamper_key");
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;
@@ -611,6 +626,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       if (physicalKeyOwnsKontak) {
         physicalKeyOwnsKontak = false;
         if (kontakOn) {
+          setStateSource("key");
           actionKontakOff();
         }
         if ((antiBegalKeySec > 0 || emergencyPinTripActive) && !cfg.modeAman && !bengkelModeActive) {
@@ -636,10 +652,10 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
 
   const unsigned long starterPollIntervalMs =
       (sleepModeActive && !kontakOn && !emergPinEntryActive)
-          ? 120UL
+          ? 140UL
           : ((kontakOn || smartKeyStarterActive || emergPinEntryActive || physicalStarterLastRaw || physicalStarterStable || starterClickCount > 0)
                  ? PHYSICAL_STARTER_POLL_MS
-                 : 50UL);
+                 : 110UL);
 
   if (!needPollA0) {
     physicalStarterLastRaw = false;
@@ -1137,6 +1153,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           hotspotWarnPulse = false;
           beepRemaining = 0;
           beepIsHigh = false;
+          setStateSource("auto");
+          setLastAlarmReason("vibration");
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;

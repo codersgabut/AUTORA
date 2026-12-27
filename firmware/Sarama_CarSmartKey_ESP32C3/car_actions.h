@@ -171,10 +171,12 @@ void updateSein() {
 // ============================================================================
 // FORMAT STATUS JSON & HANDSHAKE (SINKRON DENGAN BIKORA APP MULTI-MODUL)
 // ============================================================================
+uint8_t getCarStarterCooldownRemainingSec(unsigned long now);
+
 String buildStatusJson(const char* ackId) {
   String json;
-  json.reserve(768);
-  json += "{\"type\":\"status\",\"wsAck\":true,";
+  json.reserve(960);
+  json += "{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":" + String((unsigned long)stateSeq) + ",\"src\":\"" + String(lastStateSource) + "\",\"wsAck\":true,";
   json += "\"vehicleType\":\"" VEHICLE_TYPE "\",";
   json += "\"device\":\"" + String(DEVICE_NAME) + "\",";
   json += "\"firmware\":\"" FIRMWARE_VERSION "\",";
@@ -205,6 +207,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"vibLevel\":"        + String((unsigned int)vibSensitivityLevel) + ",";
   json += "\"starterCrankMs\":"  + String((unsigned int)cfg.durasiCrankMs) + ",";
   json += "\"fuelPumpDelayMs\":" + String((unsigned int)cfg.durasiEcuMs) + ",";
+  json += "\"starterCooldownSec\":" + String((unsigned int)getCarStarterCooldownRemainingSec(millis())) + ",";
   json += "\"battV\":"           + String(cachedBatteryVolts, 2) + ",";
   json += "\"crankMinV\":"       + String(lastCrankMinVolts, 2) + ",";
   json += "\"tempC\":"           + String(cachedTempC, 1) + ",";
@@ -212,6 +215,8 @@ String buildStatusJson(const char* ackId) {
   json += "\"lastAlarm\":\""     + String(lastAlarmReason) + "\",";
   json += "\"battLow\":"         + String(batteryLowActive ? "true" : "false") + ",";
   json += "\"battHigh\":"        + String(batteryOverchargeActive ? "true" : "false") + ",";
+  json += "\"resetReason\":\""   + String(lastResetReasonCode) + "\",";
+  json += "\"bootCount\":"       + String((unsigned long)deviceBootCount) + ",";
   json += "\"ble\":"             + String(bleClientConnected ? "true" : "false") + ",";
   json += "\"sta_terhubung\":"   + String(WiFi.status() == WL_CONNECTED ? "true" : "false") + ",";
   json += "\"rssi\":"            + String(WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : bleLastRssi);
@@ -224,8 +229,8 @@ String buildStatusJson(const char* ackId) {
 
 String buildCarHandshakeJson() {
   String json;
-  json.reserve(620);
-  json += F("{\"signal\":\"handshake\",\"device\":\"");
+  json.reserve(640);
+  json += F("{\"signal\":\"handshake\",\"protoVer\":2,\"device\":\"");
   json += DEVICE_NAME;
   json += F("\",\"target\":\"esp32c3_car\",\"pcb\":\"V4.3_X3\",\"mcu\":\"ESP32-C3\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"board\":\"ESP32-C3 SuperMini (Car V4.3 X3)\",\"firmware\":\"" FIRMWARE_VERSION "\",\"wsAck\":true,\"wsChallengeAuth\":true,\"ble\":true,\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
@@ -240,6 +245,7 @@ String buildCarHandshakeJson() {
 }
 
 void broadcastStatusAll() {
+  bumpStateSeq();
   String payload = buildStatusJson();
   String ackPayload;
   bool hasAckTarget = (wsActiveReplyClient >= 0 && wsActiveReplyAckId != nullptr && wsActiveReplyAckId[0] != '\0');
@@ -446,6 +452,17 @@ void aksiKontakOn() {
 static unsigned long crankTimestamps[STARTER_COOLDOWN_MAX_CRANKS] = {0};
 static uint8_t       crankTimestampCount = 0;
 static unsigned long starterCooldownUntilMs = 0;
+
+uint8_t getCarStarterCooldownRemainingSec(unsigned long now) {
+  if (starterCooldownUntilMs == 0) return 0;
+  if ((long)(now - starterCooldownUntilMs) >= 0) {
+    starterCooldownUntilMs = 0;
+    return 0;
+  }
+  unsigned long remMs = (unsigned long)(starterCooldownUntilMs - now);
+  unsigned long sec = (remMs + 999UL) / 1000UL;
+  return (uint8_t)(sec > 30UL ? 30UL : sec);
+}
 
 bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
   if (cfg.modeAman || startState != START_IDLE || engineDetectedByVolt) {

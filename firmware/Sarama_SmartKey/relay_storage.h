@@ -253,6 +253,7 @@ void flushConfigNow() {
   }
   EEPROM.commit();
   eepromDirty = false;
+  eepromFastFlushAtMs = 0;
 }
 
 void saveConfig() {
@@ -261,9 +262,28 @@ void saveConfig() {
   eepromDirtySinceMs = millis();
 }
 
+void scheduleFastConfigFlush(unsigned long delayMs = 450UL) {
+  unsigned long now = millis();
+  cfg.magic = EEPROM_MAGIC;
+  eepromDirty = true;
+  eepromDirtySinceMs = now;
+  eepromFastFlushAtMs = now + delayMs;
+  if (eepromFastFlushAtMs == 0UL) eepromFastFlushAtMs = 1UL;
+}
+
 void updateEepromDebounce(unsigned long now) {
-  if (eepromDirty && !beepIsHigh && beepRemaining == 0 &&
-      (elapsedSince(now, eepromDirtySinceMs) >= EEPROM_DEBOUNCE_MS)) {
+  if (!eepromDirty || beepIsHigh || beepRemaining != 0) return;
+  bool regularDue = (elapsedSince(now, eepromDirtySinceMs) >= EEPROM_DEBOUNCE_MS);
+  bool fastDue = (eepromFastFlushAtMs != 0UL) && ((long)(now - eepromFastFlushAtMs) >= 0);
+  if (fastDue && !regularDue) {
+    // Tunda sebentar hanya jika paket RF LOCK masih berlangsung agar klik Panic / tahan 2.4 dtk tidak terpotong flash write
+    bool rfLockActive = (rfLockLastPacketMs != 0UL) && (elapsedSince(now, rfLockLastPacketMs) < 350UL);
+    bool maxDeadline = (elapsedSince(now, eepromDirtySinceMs) >= 3000UL);
+    if (rfLockActive && !maxDeadline) {
+      return;
+    }
+  }
+  if (regularDue || fastDue) {
     flushConfigNow();
   }
 }
@@ -621,6 +641,9 @@ void enterPowerSaveSleep() {
   wifiConnectBeepDone        = false;
   wifiDisconnectBeepDone     = false;
   psRadioAsleep              = false;
+  wifiRadioPhase             = WIFI_RADIO_IDLE;
+  wifiRadioPendingStartProbe = false;
+  wifiRadioPendingForceReconnect = false;
   if (psScanInProgress) {
     WiFi.scanDelete();
     psScanInProgress = false;

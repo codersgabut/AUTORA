@@ -177,6 +177,50 @@ uint8_t          starterCrankBurstCount    = 0;
 unsigned long    starterBurstWindowStartMs = 0;
 unsigned long    starterCooldownUntilMs    = 0;
 uint8_t          getStarterCooldownRemainingSec(unsigned long now);
+const char*      lastResetReasonCode       = "power_on";
+uint32_t         deviceBootCount           = 0;
+uint32_t         stateSeq                  = 1;
+char             lastStateSource[16]       = "boot";
+char             lastAlarmReason[20]       = "none";
+unsigned long    eepromFastFlushAtMs       = 0;
+
+enum WifiRadioPhase : uint8_t {
+  WIFI_RADIO_IDLE = 0,
+  WIFI_RADIO_WAKE_WAIT_STA,
+  WIFI_RADIO_RESET_WAIT_STA,
+  WIFI_RADIO_STA_WAIT_READY
+};
+WifiRadioPhase   wifiRadioPhase               = WIFI_RADIO_IDLE;
+unsigned long    wifiRadioPhaseReadyAtMs      = 0;
+bool             wifiRadioPendingStartProbe   = false;
+bool             wifiRadioPendingForceReconnect = false;
+
+static inline void setStateSource(const char* src) {
+  if (src == nullptr || src[0] == '\0') return;
+  strncpy(lastStateSource, src, sizeof(lastStateSource) - 1);
+  lastStateSource[sizeof(lastStateSource) - 1] = '\0';
+}
+
+static inline void bumpStateSeq(const char* src = nullptr) {
+  if (src != nullptr) setStateSource(src);
+  stateSeq++;
+  if (stateSeq == 0) stateSeq = 1;
+}
+
+static inline void setLastAlarmReason(const char* reason) {
+  if (reason == nullptr || reason[0] == '\0') return;
+  strncpy(lastAlarmReason, reason, sizeof(lastAlarmReason) - 1);
+  lastAlarmReason[sizeof(lastAlarmReason) - 1] = '\0';
+}
+
+static inline uint16_t getWarmupRemainingSec(unsigned long now) {
+  if (!warmupActive) return 0;
+  long diff = (long)(warmupEndAtMs - now);
+  if (diff <= 0) return 0;
+  unsigned long sec = ((unsigned long)diff + 999UL) / 1000UL;
+  if (sec > 600UL) sec = 600UL;
+  return (uint16_t)sec;
+}
 
 uint8_t       beepRemaining           = 0;
 bool          beepIsHigh              = false;

@@ -242,8 +242,8 @@ jobs:
             arduino-cli lib install "rc-switch@2.6.4"
           fi
 
-      - name: Compile Sarama_SmartKey (Wemos D1 Mini, 16KB cache + 48KB IRAM)
-        run: arduino-cli compile --fqbn esp8266:esp8266:d1_mini:mmu=4816 --output-dir build_firmware firmware/Sarama_SmartKey
+      - name: Compile Sarama_SmartKey (Wemos D1 Mini, 16KB cache + 48KB IRAM, 160MHz)
+        run: arduino-cli compile --fqbn esp8266:esp8266:d1_mini:mmu=4816,xtal=160 --output-dir build_firmware firmware/Sarama_SmartKey
 
       - name: Upload ESP8266 OTA Binary Artifact
         uses: actions/upload-artifact@v4

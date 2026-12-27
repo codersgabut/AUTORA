@@ -212,6 +212,22 @@ unsigned long resetBtnHoldStart        = 0;
 int           countPushNonRem   = 0;
 int           countInjakRem     = 0;
 bool          wifiTerhubungPrev = false;
+const char*   lastResetReasonCode = "power_on";
+uint32_t      deviceBootCount     = 0;
+uint32_t      stateSeq            = 1;
+char          lastStateSource[16] = "boot";
+
+static inline void setStateSource(const char* src) {
+  if (src == nullptr || src[0] == '\0') return;
+  strncpy(lastStateSource, src, sizeof(lastStateSource) - 1);
+  lastStateSource[sizeof(lastStateSource) - 1] = '\0';
+}
+
+static inline void bumpStateSeq(const char* src = nullptr) {
+  if (src != nullptr) setStateSource(src);
+  stateSeq++;
+  if (stateSeq == 0) stateSeq = 1;
+}
 
 // RF Learning & Hold Timer
 enum RfLearnSlot { RF_LEARN_NONE = 0, RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_MESIN = 3, RF_LEARN_AMAN = 4 };

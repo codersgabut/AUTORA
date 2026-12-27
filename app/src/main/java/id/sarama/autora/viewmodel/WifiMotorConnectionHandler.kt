@@ -142,6 +142,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val isBleTransport = event.ip == id.sarama.autora.network.MotorBleClient.BLE_HOST_LABEL
             lastWsStatusPushAtMs = System.currentTimeMillis()
             lastHandledAutoEventSeq = -1L
+            lastAppliedStateSeq = -1L
             hadActiveConnection = true
             consecutivePollFailures = 0
             disconnectVerifyJob?.cancel()
@@ -190,6 +191,20 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             }
         }
         is WsModuleEvent.StatusPush -> {
+            val parsed = event.parsedStatus
+            val incomingStateSeq = event.stateSeq ?: parsed?.stateSeq
+            val prevAppliedStateSeq = lastAppliedStateSeq
+            if (incomingStateSeq != null &&
+                prevAppliedStateSeq > 0L &&
+                incomingStateSeq < prevAppliedStateSeq &&
+                (prevAppliedStateSeq - incomingStateSeq) <= 10L
+            ) {
+                return
+            }
+            if (incomingStateSeq != null) {
+                lastAppliedStateSeq = incomingStateSeq
+            }
+            val incomingStateSource = event.stateSource ?: parsed?.stateSource
             lastWsStatusPushAtMs = System.currentTimeMillis()
             hadActiveConnection = true
             consecutivePollFailures = 0
@@ -198,7 +213,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val currentSettings = repository.getSettingsOnce()
             val motor = repository.getSelectedMotorOnce()
             val motorName = motor?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
-            val parsed = event.parsedStatus
 
             if (parsed != null && !parsed.triggerAlertVibration) {
                 if (!parsed.ignitionOn) {
@@ -320,6 +334,14 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     isError = true
                 )
             }
+            val incomingResetReason = event.resetReason ?: parsed?.resetReason
+            val incomingBootCount = event.bootCount ?: parsed?.bootCount
+            if (id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason(incomingResetReason) &&
+                (prevSnapshot.moduleResetReason != incomingResetReason || prevSnapshot.moduleBootCount != incomingBootCount)
+            ) {
+                val reasonLabel = id.sarama.autora.network.ModuleTelemetryParser.formatResetReason(incomingResetReason) ?: incomingResetReason
+                repository.appendSecurityEvent(vehicleLogLabel, "Reset perangkat terdeteksi: $reasonLabel", "WARN")
+            }
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
                 val stableLatency = current.lastCommandLatencyMs ?: 1L
@@ -336,6 +358,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     moduleBatteryVolts = event.batteryVolts ?: current.moduleBatteryVolts,
                     moduleBatOffsetMv = event.batOffsetMv ?: parsed?.batOffsetMv ?: current.moduleBatOffsetMv,
                     starterCooldownSeconds = incomingCooldownSec,
+                    moduleResetReason = incomingResetReason ?: current.moduleResetReason,
+                    moduleBootCount = incomingBootCount ?: current.moduleBootCount,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
                     moduleTempHigh = event.moduleTempHigh ?: current.moduleTempHigh,
@@ -410,7 +434,20 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             } else {
                                 syncedEngineOnOverride ?: base.engineStartedInCycle
                             },
-                            warmUpTimer = if (!nextIgn) WarmUpTimerState() else base.warmUpTimer,
+                            warmUpTimer = run {
+                                val incomingWarmupRem = event.warmupRemSec ?: parsed.warmupRemSec
+                                when {
+                                    !nextIgn || event.firmwareWarmupOn == false -> WarmUpTimerState()
+                                    event.firmwareWarmupOn == true && incomingWarmupRem != null && incomingWarmupRem > 0 ->
+                                        WarmUpTimerState(
+                                            isRunning = true,
+                                            totalSeconds = maxOf(base.warmUpTimer.totalSeconds.takeIf { base.warmUpTimer.isRunning } ?: 0, incomingWarmupRem),
+                                            remainingSeconds = incomingWarmupRem,
+                                            motorName = motorName
+                                        )
+                                    else -> base.warmUpTimer
+                                }
+                            },
                             lockModeAman = if (inFlightLockSeq == 0L) parsed.lockModeAman else base.lockModeAman,
                             hasExtendedRemote = parsed.hasExtendedRemote,
                             remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) {
@@ -444,17 +481,32 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 engineStartedInCycle = parsed.engineRunning
             }
 
+            if (incomingStateSource == "rf_blocked" &&
+                (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
+            ) {
+                emitCommandFeedback(
+                    message = "Remote RF ditolak: aktifkan 'RF Tanpa HP' atau dekatkan HP (Bluetooth).",
+                    isError = true
+                )
+                repository.appendSecurityEvent(vehicleLogLabel, "Remote RF ditolak oleh proteksi anti-replay", "WARN")
+            }
+
             if (parsed != null &&
                 !parsed.triggerAlertVibration &&
                 prevStateBeforePush.isModuleConnected &&
                 inFlightLockSeq == 0L &&
                 prevStateBeforePush.lockModeAman != parsed.lockModeAman
             ) {
+                val srcSuffix = when (incomingStateSource) {
+                    "rf" -> " (via Remote RF)"
+                    "key" -> " (via Kunci Fisik)"
+                    else -> ""
+                }
                 emitCommandFeedback(
                     message = if (parsed.lockModeAman) {
-                        "Mode Aman aktif"
+                        "Mode Aman aktif$srcSuffix"
                     } else {
-                        "Mode Normal aktif"
+                        "Mode Normal aktif$srcSuffix"
                     },
                     isError = false
                 )

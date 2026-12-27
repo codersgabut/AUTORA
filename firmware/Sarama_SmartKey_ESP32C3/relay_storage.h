@@ -239,12 +239,67 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
   return computeCrc16Ccitt(reinterpret_cast<const uint8_t*>(&state), offsetof(PersistState, crc16));
 }
 
+static Preferences autoraPrefs;
+static bool nvsStorageReady = false;
+
+static void writeEmergencyPinToNvs() {
+  uint8_t obf[4];
+  for (uint8_t i = 0; i < 4; i++) {
+    obf[i] = (uint8_t)(emergencyPin[i] ^ motorEmergPinMaskByte(i));
+  }
+  autoraPrefs.putUChar("epen", emergencyPinEnabled ? 1 : 0);
+  autoraPrefs.putBytes("epin", obf, sizeof(obf));
+}
+
+static void writeAllToNvs() {
+  if (!nvsStorageReady) return;
+  cfg.magic = EEPROM_MAGIC;
+  cfg.crc16 = computePersistStateCrc16(cfg);
+  autoraPrefs.putBytes("cfg", &cfg, sizeof(PersistState));
+  autoraPrefs.putUChar("vib", vibSensitivityLevel);
+  autoraPrefs.putUChar("ab", antiBegalKeySec);
+  writeEmergencyPinToNvs();
+  autoraPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
+  autoraPrefs.putShort("boff", batOffsetMv);
+  autoraPrefs.putUChar("v", 1);
+}
+
 void flushConfigNow() {
   if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty && !batOffsetMvDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
   bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
   if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty && !batOffsetMvDirty) {
+    eepromDirty = false;
+    return;
+  }
+  if (nvsStorageReady) {
+    if (cfgChanged) {
+      autoraPrefs.putBytes("cfg", &cfg, sizeof(PersistState));
+      memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
+      hasLastCommittedCfg = true;
+    }
+    if (vibSensitivityDirty) {
+      autoraPrefs.putUChar("vib", vibSensitivityLevel);
+      vibSensitivityDirty = false;
+    }
+    if (antiBegalKeyDirty) {
+      autoraPrefs.putUChar("ab", antiBegalKeySec);
+      antiBegalKeyDirty = false;
+    }
+    if (emergencyPinDirty) {
+      writeEmergencyPinToNvs();
+      emergencyPinDirty = false;
+    }
+    if (rfAllowNoPhoneDirty) {
+      autoraPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
+      rfAllowNoPhoneDirty = false;
+    }
+    if (batOffsetMvDirty) {
+      autoraPrefs.putShort("boff", batOffsetMv);
+      batOffsetMvDirty = false;
+    }
+    autoraPrefs.putUChar("v", 1);
     eepromDirty = false;
     return;
   }
@@ -305,73 +360,131 @@ void updateEepromDebounce(unsigned long now) {
 }
 
 void loadConfig() {
-  EEPROM.begin(512);
-  EEPROM.get(0, cfg);
-  bool changed = false;
+  nvsStorageReady = autoraPrefs.begin("autora_mcfg", false);
+  if (nvsStorageReady) {
+    deviceBootCount = autoraPrefs.getULong("boot", 0UL) + 1UL;
+    autoraPrefs.putULong("boot", deviceBootCount);
+  }
 
-  bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC || cfg.magic == EEPROM_MAGIC_V4);
-  bool crcValid = (cfg.magic == EEPROM_MAGIC) && (cfg.crc16 == computePersistStateCrc16(cfg));
+  bool loadedFromNvs = false;
+  if (nvsStorageReady &&
+      autoraPrefs.getUChar("v", 0) == 1 &&
+      autoraPrefs.getBytesLength("cfg") == sizeof(PersistState) &&
+      autoraPrefs.getBytes("cfg", &cfg, sizeof(PersistState)) == sizeof(PersistState) &&
+      cfg.magic == EEPROM_MAGIC &&
+      cfg.crc16 == computePersistStateCrc16(cfg)) {
+    loadedFromNvs = true;
+    uint8_t lv = autoraPrefs.getUChar("vib", 2);
+    vibSensitivityLevel = (lv >= 1 && lv <= 3) ? lv : 2;
+    vibSensitivityDirty = false;
 
-  if (!crcValid) {
-    if (cfg.magic == EEPROM_MAGIC) {
-      SARAMA_LOGLN(F("[EEPROM] Checksum CRC16 tidak cocok — memulihkan konfigurasi aman."));
+    uint8_t ab = autoraPrefs.getUChar("ab", 0);
+    antiBegalKeySec = (ab == 0 || ab == 10 || ab == 15 || ab == 20) ? ab : 0;
+    antiBegalKeyDirty = false;
+
+    bool pinEn = (autoraPrefs.getUChar("epen", 0) == 1);
+    uint8_t obf[4] = {0, 0, 0, 0};
+    bool pinValid = pinEn && (autoraPrefs.getBytesLength("epin") == sizeof(obf)) &&
+                    (autoraPrefs.getBytes("epin", obf, sizeof(obf)) == sizeof(obf));
+    if (pinValid) {
+      for (uint8_t i = 0; i < 4; i++) {
+        uint8_t d = (uint8_t)(obf[i] ^ motorEmergPinMaskByte(i));
+        if (d < 1 || d > 5) {
+          pinValid = false;
+          break;
+        }
+        emergencyPin[i] = d;
+      }
     }
-    LegacyPersistStateV4 legacyV4;
-    EEPROM.get(0, legacyV4);
-
-    memset(&cfg, 0, sizeof(cfg));
-    cfg.magic             = EEPROM_MAGIC;
-    cfg.starterCrankMs    = (uint16_t)AUTO_CRANK_MS;
-    cfg.fuelPumpDelayMs   = (uint16_t)FUEL_PUMP_DELAY_MS;
-    cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
-
-    bool v4Valid = (legacyV4.magic == EEPROM_MAGIC_V4) &&
-      (legacyV4.crc16 == computeCrc16Ccitt(reinterpret_cast<const uint8_t*>(&legacyV4), offsetof(LegacyPersistStateV4, crc16)));
-
-    if (v4Valid) {
-      cfg.modeAman          = legacyV4.modeAman;
-      cfg.silentMode        = legacyV4.silentMode;
-      cfg.remoteFisikOn     = legacyV4.remoteFisikOn;
-      cfg.autoStartOn       = legacyV4.autoStartOn;
-      cfg.rssiThreshold     = legacyV4.rssiThreshold;
-      cfg.rfNormal          = legacyV4.rfNormal;
-      cfg.rfAman            = legacyV4.rfAman;
-      cfg.rfBeep            = legacyV4.rfBeep;
-      cfg.rfStartStop       = legacyV4.rfStartStop;
-      cfg.wifiProvisioned   = legacyV4.wifiProvisioned;
-      copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), legacyV4.wifiSsid);
-      copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), legacyV4.wifiPass);
-      copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), legacyV4.deviceSerial);
-      cfg.starterCrankMs    = legacyV4.starterCrankMs;
-      cfg.fuelPumpDelayMs   = legacyV4.fuelPumpDelayMs;
-      cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
+    if (pinValid) {
+      emergencyPinEnabled = true;
     } else {
-      // Fail-secure: unit yang sudah pernah terpakai namun CRC korup otomatis terkunci Mode Aman
-      cfg.modeAman      = hadExistingMagic;
-      cfg.silentMode    = false;
-      cfg.remoteFisikOn = true;
-      cfg.autoStartOn   = false;
-      cfg.rssiThreshold = -65;
-      cfg.rfAman        = RF_CODE_AMAN;
-      cfg.rfNormal      = RF_CODE_NORMAL;
-      cfg.rfBeep        = RF_CODE_BEEP;
-      cfg.rfStartStop   = RF_CODE_STARTSTOP;
-      if (strlen(STA_SSID) > 0) {
-        copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), STA_SSID);
-        copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), STA_PASS);
-        cfg.wifiProvisioned = true;
-      } else {
-        cfg.wifiProvisioned = false;
-        cfg.wifiSsid[0] = '\0';
-        cfg.wifiPass[0] = '\0';
-      }
-      if (isValidSerialString(SERIAL_PREFIX)) {
-        copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), SERIAL_PREFIX);
-      } else {
-        generateFactorySerialFromChip(cfg.deviceSerial, sizeof(cfg.deviceSerial));
-      }
+      emergencyPinEnabled = false;
+      memset(emergencyPin, 0, sizeof(emergencyPin));
     }
-    changed = true;
+    emergencyPinDirty = false;
+
+    rfAllowNoPhone = (autoraPrefs.getUChar("rfnp", 0) == 1);
+    rfAllowNoPhoneDirty = false;
+
+    int16_t parsedMv = autoraPrefs.getShort("boff", 0);
+    if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {
+      batOffsetMv = parsedMv;
+    } else {
+      batOffsetMv = 0;
+    }
+    batOffsetMvDirty = false;
+  }
+
+  bool changed = false;
+  if (!loadedFromNvs) {
+    EEPROM.begin(512);
+    EEPROM.get(0, cfg);
+
+    bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC || cfg.magic == EEPROM_MAGIC_V4);
+    bool crcValid = (cfg.magic == EEPROM_MAGIC) && (cfg.crc16 == computePersistStateCrc16(cfg));
+
+    if (!crcValid) {
+      if (cfg.magic == EEPROM_MAGIC) {
+        SARAMA_LOGLN(F("[EEPROM] Checksum CRC16 tidak cocok — memulihkan konfigurasi aman."));
+      }
+      LegacyPersistStateV4 legacyV4;
+      EEPROM.get(0, legacyV4);
+
+      memset(&cfg, 0, sizeof(cfg));
+      cfg.magic             = EEPROM_MAGIC;
+      cfg.starterCrankMs    = (uint16_t)AUTO_CRANK_MS;
+      cfg.fuelPumpDelayMs   = (uint16_t)FUEL_PUMP_DELAY_MS;
+      cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
+
+      bool v4Valid = (legacyV4.magic == EEPROM_MAGIC_V4) &&
+        (legacyV4.crc16 == computeCrc16Ccitt(reinterpret_cast<const uint8_t*>(&legacyV4), offsetof(LegacyPersistStateV4, crc16)));
+
+      if (v4Valid) {
+        cfg.modeAman          = legacyV4.modeAman;
+        cfg.silentMode        = legacyV4.silentMode;
+        cfg.remoteFisikOn     = legacyV4.remoteFisikOn;
+        cfg.autoStartOn       = legacyV4.autoStartOn;
+        cfg.rssiThreshold     = legacyV4.rssiThreshold;
+        cfg.rfNormal          = legacyV4.rfNormal;
+        cfg.rfAman            = legacyV4.rfAman;
+        cfg.rfBeep            = legacyV4.rfBeep;
+        cfg.rfStartStop       = legacyV4.rfStartStop;
+        cfg.wifiProvisioned   = legacyV4.wifiProvisioned;
+        copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), legacyV4.wifiSsid);
+        copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), legacyV4.wifiPass);
+        copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), legacyV4.deviceSerial);
+        cfg.starterCrankMs    = legacyV4.starterCrankMs;
+        cfg.fuelPumpDelayMs   = legacyV4.fuelPumpDelayMs;
+        cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
+      } else {
+        // Fail-secure: unit yang sudah pernah terpakai namun CRC korup otomatis terkunci Mode Aman
+        cfg.modeAman      = hadExistingMagic;
+        cfg.silentMode    = false;
+        cfg.remoteFisikOn = true;
+        cfg.autoStartOn   = false;
+        cfg.rssiThreshold = -65;
+        cfg.rfAman        = RF_CODE_AMAN;
+        cfg.rfNormal      = RF_CODE_NORMAL;
+        cfg.rfBeep        = RF_CODE_BEEP;
+        cfg.rfStartStop   = RF_CODE_STARTSTOP;
+        if (strlen(STA_SSID) > 0) {
+          copySafeCString(cfg.wifiSsid, sizeof(cfg.wifiSsid), STA_SSID);
+          copySafeCString(cfg.wifiPass, sizeof(cfg.wifiPass), STA_PASS);
+          cfg.wifiProvisioned = true;
+        } else {
+          cfg.wifiProvisioned = false;
+          cfg.wifiSsid[0] = '\0';
+          cfg.wifiPass[0] = '\0';
+        }
+        if (isValidSerialString(SERIAL_PREFIX)) {
+          copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), SERIAL_PREFIX);
+        } else {
+          generateFactorySerialFromChip(cfg.deviceSerial, sizeof(cfg.deviceSerial));
+        }
+      }
+      changed = true;
+    }
   }
 
   // Pastikan Serial selalu terisi & valid
@@ -412,12 +525,15 @@ void loadConfig() {
     changed = true;
   }
 
-  if (changed) {
-    eepromDirty = true;
-    flushConfigNow();
-  } else {
-    memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
-    hasLastCommittedCfg = true;
+  if (loadedFromNvs) {
+    if (changed) {
+      eepromDirty = true;
+      flushConfigNow();
+    } else {
+      memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
+      hasLastCommittedCfg = true;
+    }
+    return;
   }
 
   uint8_t extVibMagic = EEPROM.read(EEPROM_EXT_VIB_ADDR);
@@ -455,8 +571,8 @@ void loadConfig() {
   }
   if (pinValid) {
     emergencyPinEnabled = true;
-    emergencyPinDirty = pinIsLegacy;
-    if (pinIsLegacy) {
+    emergencyPinDirty = !nvsStorageReady && pinIsLegacy;
+    if (emergencyPinDirty) {
       eepromDirty = true;
       eepromDirtySinceMs = millis();
     }
@@ -490,6 +606,20 @@ void loadConfig() {
     batOffsetMv = 0;
   }
   batOffsetMvDirty = false;
+
+  if (nvsStorageReady) {
+    writeAllToNvs();
+    memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
+    hasLastCommittedCfg = true;
+    eepromDirty = false;
+    SARAMA_LOGLN(F("[NVS] Konfigurasi dimigrasikan dari EEPROM ke NVS atomic."));
+  } else if (changed) {
+    eepromDirty = true;
+    flushConfigNow();
+  } else {
+    memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
+    hasLastCommittedCfg = true;
+  }
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel

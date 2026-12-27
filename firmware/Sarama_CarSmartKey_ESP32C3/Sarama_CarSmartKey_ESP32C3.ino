@@ -15,6 +15,8 @@
 #include <Ticker.h>
 #include <esp_task_wdt.h>
 #include <esp_ota_ops.h>
+#include <esp_system.h>
+#include <Preferences.h>
 
 #include "config.h"
 #include "crypto_auth.h"
@@ -27,6 +29,20 @@
 #include "web_ota_routes.h"
 
 static bool carMdnsStarted = false;
+
+static const char* mapCarResetReasonCode(esp_reset_reason_t reason) {
+  switch (reason) {
+    case ESP_RST_POWERON:  return "power_on";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "wdt";
+    case ESP_RST_SW:       return "sw";
+    case ESP_RST_PANIC:    return "panic";
+    case ESP_RST_EXT:      return "ext";
+    default:               return "other";
+  }
+}
 
 void startCarMdnsService() {
   if (inSetupApMode) return;
@@ -120,6 +136,7 @@ void enterCarSetupApMode(bool fromRuntime) {
 }
 
 void setup() {
+  lastResetReasonCode = mapCarResetReasonCode(esp_reset_reason());
   // Amankan seluruh relay & output sebelum apapun (anti-glitch saat boot PCB V4.3 X3)
   digitalWrite(PIN_SR_LATCH, LOW); pinMode(PIN_SR_LATCH, OUTPUT);
   digitalWrite(PIN_SR_CLK, LOW);   pinMode(PIN_SR_CLK, OUTPUT);

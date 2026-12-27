@@ -110,4 +110,112 @@ class ProgrammableAuxAndTelemetryTest {
         assertFalse(parsed.aux2On)
         assertEquals(13.85f, parsed.batteryVolts, 0.01f)
     }
+
+    @Test
+    fun `ModuleTelemetryParser extracts resetReason, bootCount, and Car starterCooldownSec`() {
+        val jsonMap = mapOf(
+            "type" to "status",
+            "vehicleType" to "car",
+            "code" to "00000",
+            "resetReason" to "BROWNOUT",
+            "bootCount" to 14,
+            "starterCooldownSec" to 5
+        )
+        val parsed = id.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = jsonMap,
+            rawPayload = """{"type":"status","vehicleType":"car","resetReason":"brownout","bootCount":14,"starterCooldownSec":5}""",
+            ip = "192.168.43.50",
+            wsPort = 81
+        )
+        assertEquals("brownout", parsed.statusPush.resetReason)
+        assertEquals(14, parsed.statusPush.bootCount)
+        assertEquals(5, parsed.statusPush.starterCooldownSec)
+    }
+
+    @Test
+    fun `ModuleTelemetryParser formats reset reasons and flags warning causes`() {
+        assertEquals(
+            "Drop Tegangan / Brownout",
+            id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("brownout")
+        )
+        assertEquals(
+            "Watchdog (EMI / Hang)",
+            id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("wdt")
+        )
+        assertEquals(
+            "Daya Hidup Normal",
+            id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("power_on")
+        )
+        assertEquals(
+            "Restart Sistem / OTA",
+            id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("sw")
+        )
+        assertTrue(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("brownout"))
+        assertTrue(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("wdt"))
+        assertTrue(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("panic"))
+        assertFalse(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("power_on"))
+        assertFalse(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("sw"))
+    }
+
+    @Test
+    fun `parseModuleResponse parses resetReason and bootCount from status JSON`() {
+        val payload = """
+            {
+              "type": "status",
+              "vehicleType": "motor",
+              "kontak": false,
+              "mode_aman": true,
+              "resetReason": "wdt",
+              "bootCount": 9
+            }
+        """.trimIndent()
+        val parsed = MotorHttpClient.parseModuleResponse(payload)
+        assertNotNull(parsed)
+        requireNotNull(parsed)
+        assertEquals("wdt", parsed.resetReason)
+        assertEquals(9, parsed.bootCount)
+    }
+
+    @Test
+    fun `parseStatusPush parses protoVer stateSeq src warmupRemSec and panic alarm reason`() {
+        val rawMap = mapOf(
+            "type" to "status",
+            "protoVer" to 2,
+            "stateSeq" to 42L,
+            "src" to "rf_blocked",
+            "vehicleType" to "motor",
+            "code" to "10010",
+            "kontak" to true,
+            "modeAman" to false,
+            "warmup" to true,
+            "warmupRemSec" to 125,
+            "lastAlarm" to "panic"
+        )
+        val parsed = id.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = rawMap,
+            rawPayload = "{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":42,\"src\":\"rf_blocked\",\"kontak\":true,\"modeAman\":false,\"warmup\":true,\"warmupRemSec\":125,\"lastAlarm\":\"panic\"}",
+            ip = "192.168.43.10",
+            wsPort = 81
+        )
+        assertEquals(2, parsed.statusPush.protoVer)
+        assertEquals(42L, parsed.statusPush.stateSeq)
+        assertEquals("rf_blocked", parsed.statusPush.stateSource)
+        assertEquals(125, parsed.statusPush.warmupRemSec)
+        assertEquals("panic", parsed.statusPush.lastAlarmReason)
+        assertEquals(42L, parsed.statusPush.parsedStatus?.stateSeq)
+        assertEquals("rf_blocked", parsed.statusPush.parsedStatus?.stateSource)
+        assertEquals(125, parsed.statusPush.parsedStatus?.warmupRemSec)
+        assertEquals(
+            "Tombol Panic Anti-Begal",
+            id.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason("panic")
+        )
+        assertEquals(
+            "Remote RF Ditolak",
+            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf_blocked")
+        )
+        assertEquals(
+            "Remote RF",
+            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf")
+        )
+    }
 }

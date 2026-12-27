@@ -255,7 +255,7 @@ internal fun CockpitFloatingOverlayStack(
                 message = lastLowBatteryAlert,
                 onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
                 onDismiss = onDismissLowBatteryAlert,
-                hasSeat = !uiState.isCarMode && (activeMotor?.hasSeatActuator ?: false)
+                hasSeat = uiState.effectiveHasSeatActuator
             )
         }
 

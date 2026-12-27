@@ -61,6 +61,20 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         }
         return
     }
+    val battV = current.moduleBatteryVolts
+    if (battV != null && battV > 5.0f && battV < id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V) {
+        val vLabel = String.format(java.util.Locale.US, "%.1fV", battV)
+        transientState.update {
+            it.copy(
+                otaState = OtaUpdateUiState(
+                    selectedFileName = fileName,
+                    statusMessage = "Tegangan aki terlalu rendah ($vLabel < 11.6V). Isi aki terlebih dahulu agar pembaruan aman.",
+                    isError = true
+                )
+            )
+        }
+        return
+    }
     when (val validation = id.sarama.autora.network.OtaFirmwareValidator.validate(firmwareBytes)) {
         is id.sarama.autora.network.OtaFirmwareValidationResult.Invalid -> {
             transientState.update {
