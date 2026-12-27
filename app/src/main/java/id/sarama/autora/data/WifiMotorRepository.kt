@@ -1236,8 +1236,14 @@ class WifiMotorRepository(
         }
     }
 
-    private fun MotorEntity.withEncryptedSerial(): MotorEntity =
-        if (serialNumber.isBlank()) this else copy(serialNumber = LocalCryptoHelper.encryptAtRest(serialNumber.trim()))
+    private fun MotorEntity.withEncryptedSerial(): MotorEntity {
+        if (serialNumber.isBlank()) return this
+        val encrypted = LocalCryptoHelper.encryptAtRest(serialNumber.trim())
+        if (encrypted.isEmpty()) {
+            throw IllegalStateException("Keystore gagal mengenkripsi Kode Perangkat; penulisan dibatalkan agar data tidak hilang.")
+        }
+        return copy(serialNumber = encrypted)
+    }
 
     private fun MotorEntity.withDecryptedSerial(): MotorEntity =
         if (serialNumber.isBlank()) this else copy(serialNumber = LocalCryptoHelper.decryptAtRest(serialNumber))

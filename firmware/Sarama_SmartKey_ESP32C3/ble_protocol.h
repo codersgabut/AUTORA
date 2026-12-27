@@ -43,8 +43,12 @@ static void applyBleAdvertisingInterval(bool eco) {
 
 class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
-    (void)pServer;
     portENTER_CRITICAL(&bleMux);
+    if (bleClientConnected && bleConnHandle != 0xFFFF && bleConnHandle != connInfo.getConnHandle()) {
+      portEXIT_CRITICAL(&bleMux);
+      pServer->disconnect(connInfo.getConnHandle());
+      return;
+    }
     bleClientConnected = true;
     bleClientAuthed = !REQUIRE_SERIAL_LOCK;
     bleConnHandle = connInfo.getConnHandle();
@@ -85,8 +89,8 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
       bleDisconnectStopStarter = true;
       bleDisconnectedAtMs = millis();
     }
-    portEXIT_CRITICAL(&bleMux);
     bleLastActivityMs = millis();
+    portEXIT_CRITICAL(&bleMux);
     NimBLEDevice::startAdvertising();
   }
 };
@@ -379,10 +383,7 @@ void processBleCommand(String cmd, unsigned long now) {
     }
   }
   setStateSource("ble");
-  String authedCmd = (REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0)
-    ? (String(serialActive) + ":" + cmd)
-    : cmd;
-  bool ok = executeModuleCommandToken(authedCmd, 255, false);
+  bool ok = executeModuleCommandToken(cmd, 255, false, true);
   if (ok && (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off"))) {
     notifyBleStatus(bleAckId.length() > 0 ? bleAckId.c_str() : nullptr);
   }

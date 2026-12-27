@@ -67,7 +67,8 @@ import kotlin.math.sin
 @Composable
 internal fun QuadrantGaugeMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val density = LocalDensity.current
@@ -192,7 +193,7 @@ internal fun QuadrantGaugeMotorCockpit(
                     .padding(end = 26.dp, bottom = 14.dp)
             )
             QuadrantContentOverlay(
-                title = "MODE NORMAL",
+                title = "MODE SIAGA",
                 iconRes = R.drawable.ic_motor_ignition,
                 accent = cyan,
                 isActive = !actions.lockAman,
@@ -222,7 +223,7 @@ internal fun QuadrantGaugeMotorCockpit(
                     .padding(end = 26.dp, top = 14.dp)
             )
             QuadrantContentOverlay(
-                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
                 accent = cyan,
                 isActive = actions.warmUpRunning,
@@ -298,32 +299,12 @@ internal fun QuadrantGaugeMotorCockpit(
             )
         }
 
-        // 4. Slim 2-Pill Bottom System Strip
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            CyberHaloCompactHorizontalTile(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = palette.neonGreen,
-                isActive = false,
-                palette = palette,
-                onClick = actions.onRequestPowerSave,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = palette.neonGold,
-                isActive = actions.valetOn,
-                palette = palette,
-                onClick = actions.onToggleValetMode,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = cyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

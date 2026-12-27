@@ -45,7 +45,8 @@ const uint16_t UDP_DISCOVERY_PORT = 4210;
 const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 
 // --- Pemetaan Pin Permanen PCB Bikora V4.0-ESP32C3-X1 (Full 6-Relay HKE 15A, Box Hitam X1, 0805) ---
-// Seluruh 5 jalur output berada di GPIO non-strapping (100% bebas glitch boot, Active-HIGH langsung ke ULN2003ADR!)
+// Seluruh 5 jalur output berada di GPIO non-strapping (Active-HIGH langsung ke ULN2003ADR).
+// CATATAN: GPIO20 (U0RXD) & GPIO21 (U0TXD) adalah pin UART0 ROM; nonaktifkan eFuse UART_PRINT_CONTROL saat produksi agar K6 BEEP bebas klik saat reset!
 #define PIN_RELAY_KONTAK         5    // GPIO5  -> ULN2003 IN2/OUT2 -> K1 KONTAK (Relay HKE 15A, Active-HIGH)
 #define PIN_RELAY_STARTER        6    // GPIO6  -> ULN2003 IN1+IN6  -> K2 STARTER + K3 REM paralel (2x Relay HKE 15A, Active-HIGH)
 #define PIN_RELAY_STANDAR        7    // GPIO7  -> ULN2003 IN5/OUT5 -> K4 STANDAR (Relay HKE 15A, Active-HIGH)

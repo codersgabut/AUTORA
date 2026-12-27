@@ -711,9 +711,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
                           (rfLockLastPacketMs != 0 && !rfLockHoldSleepFired) ||
                           (rfUnlockLastPacketMs != 0 && !rfUnlockHoldWakeFired);
 
-  // Izinkan polling A0 saat Kontak ON, Mode Aman, atau PIN Darurat aktif (termasuk saat Mode Hemat Daya agar pemilik tetap bisa membuka darurat)
-  bool needPollA0 = (!rfHoldInProgress || physicalStarterOwnsCrank) &&
-                    (kontakOn || ((!sleepModeActive || emergencyPinEnabled) && (cfg.modeAman || smartKeyStarterActive)));
+  // Izinkan polling A0 saat Kontak ON, Mode Aman, atau PIN Darurat aktif (di Mode Normal, jangan blokir starter fisik oleh paket RF)
+  bool needPollA0 = ((!rfHoldInProgress || physicalStarterOwnsCrank || (!cfg.modeAman && kontakOn)) &&
+                    (kontakOn || ((!sleepModeActive || emergencyPinEnabled) && (cfg.modeAman || smartKeyStarterActive))));
 
   unsigned long starterPollIntervalMs = (sleepModeActive && !kontakOn && !emergPinEntryActive) ? 120UL : PHYSICAL_STARTER_POLL_MS;
   if (!needPollA0) {
@@ -752,6 +752,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         else if (!cfg.modeAman && !smartKeyStarterActive) {
           if (kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
+            engineStartedInCycle = true;
             starterPreDelayActive = false;
             starterOn = true;
             starterStartMs = now;

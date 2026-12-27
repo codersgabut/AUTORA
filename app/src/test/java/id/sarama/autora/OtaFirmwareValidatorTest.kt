@@ -31,7 +31,7 @@ class OtaFirmwareValidatorTest {
         val valid = result as OtaFirmwareValidationResult.Valid
         assertEquals("3.0.0-sarama-ota", valid.detectedVersion)
         assertEquals(32, valid.md5Hex.length)
-        assertTrue(valid.hasSignedMarker)
+        assertTrue(valid.hasOfficialMarker)
     }
 
     @Test
@@ -45,7 +45,7 @@ class OtaFirmwareValidatorTest {
         val valid = result as OtaFirmwareValidationResult.Valid
         assertEquals("4.0.0-esp32c3-ble", valid.detectedVersion)
         assertEquals(32, valid.md5Hex.length)
-        assertTrue(valid.hasSignedMarker)
+        assertTrue(valid.hasOfficialMarker)
     }
 
     @Test
@@ -57,7 +57,7 @@ class OtaFirmwareValidatorTest {
         assertTrue(result is OtaFirmwareValidationResult.Valid)
         val valid = result as OtaFirmwareValidationResult.Valid
         assertEquals("5.5.3-sarama-ota", valid.detectedVersion)
-        assertFalse(valid.hasSignedMarker)
+        assertFalse(valid.hasOfficialMarker)
     }
 
     @Test
@@ -95,7 +95,7 @@ class OtaFirmwareValidatorTest {
         assertEquals("ESP32-C3", valid.targetChip)
         assertEquals(32, valid.md5Hex.length)
         assertEquals(64, valid.sha256Hex.length)
-        assertTrue(valid.hasSignedMarker)
+        assertTrue(valid.hasOfficialMarker)
     }
 
     @Test
@@ -126,7 +126,7 @@ class OtaFirmwareValidatorTest {
         val valid = result as OtaFirmwareValidationResult.Valid
         assertEquals("2.6.18", valid.detectedVersion)
         assertEquals(id.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR, valid.targetVariant)
-        assertTrue(valid.hasSignedMarker)
+        assertTrue(valid.hasOfficialMarker)
     }
 
     @Test

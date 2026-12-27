@@ -19,7 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,18 +58,19 @@ fun MotorReferenceCockpitSection(
         state = state,
         callbacks = callbacks
     )
+    var showSecuritySheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         when (motorTheme) {
-            MotorCockpitTheme.MOTOSPORT_CYAN -> CyberHaloMotorCockpit(actions, palette)
-            MotorCockpitTheme.BIKORA_RACING_AMBER -> TurbineWingMotorCockpit(actions, palette)
-            MotorCockpitTheme.NMAX_TOURING_SLATE -> QuadrantGaugeMotorCockpit(actions, palette)
-            MotorCockpitTheme.STEALTH_NIGHT_OPS -> CarbonConsoleMotorCockpit(actions, palette)
-            MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> TacticalCrownMotorCockpit(actions, palette)
-            MotorCockpitTheme.RETRO_STREET_VOLT -> StealthHexMotorCockpit(actions, palette)
+            MotorCockpitTheme.MOTOSPORT_CYAN -> CyberHaloMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.BIKORA_RACING_AMBER -> TurbineWingMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.NMAX_TOURING_SLATE -> QuadrantGaugeMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.STEALTH_NIGHT_OPS -> CarbonConsoleMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> TacticalCrownMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.RETRO_STREET_VOLT -> StealthHexMotorCockpit(actions, palette) { showSecuritySheet = true }
         }
         if (state.hasSeatActuator) {
             val pillShape = RoundedCornerShape(99.dp)
@@ -116,6 +120,14 @@ fun MotorReferenceCockpitSection(
             }
         }
     }
+
+    if (showSecuritySheet) {
+        MotorSecuritySystemSheet(
+            actions = actions,
+            palette = palette,
+            onDismiss = { showSecuritySheet = false }
+        )
+    }
 }
 
 // ============================================================================
@@ -124,15 +136,15 @@ fun MotorReferenceCockpitSection(
 @Composable
 private fun CyberHaloMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         CockpitSectionHeader(title = "KONTROL UTAMA", palette = palette)
 
@@ -148,66 +160,12 @@ private fun CyberHaloMotorCockpit(
             onClick = { if (autoStartEditable) actions.onToggleAutoStart() }
         )
 
-        CockpitSectionHeader(title = "KEAMANAN & SISTEM", palette = palette)
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CyberHaloHorizontalStatusTile(
-                title = "SENSOR GETAR",
-                iconRes = R.drawable.ic_act_shock,
-                accent = palette.neonRed,
-                isActive = actions.vibOn,
-                palette = palette,
-                onClick = actions.onToggleVibrationSensor,
-                modifier = Modifier.weight(1f)
-            )
-            CyberHaloHorizontalStatusTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_act_silent,
-                accent = palette.neonCyan,
-                isActive = actions.silentOn,
-                palette = palette,
-                onClick = actions.onToggleSilence,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CyberHaloCompactHorizontalTile(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = palette.neonRed,
-                isActive = false,
-                palette = palette,
-                onClick = actions.onRequestPowerSave,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "REMOTE FISIK",
-                iconRes = R.drawable.ic_util_rf,
-                accent = palette.neonAmber,
-                isActive = actions.remoteRfOn,
-                palette = palette,
-                onClick = actions.onToggleRemoteRf,
-                modifier = Modifier.weight(1f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = palette.neonGold,
-                isActive = actions.valetOn,
-                palette = palette,
-                onClick = actions.onToggleValetMode,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = palette.neonCyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

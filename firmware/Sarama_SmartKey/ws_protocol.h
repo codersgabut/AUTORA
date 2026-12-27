@@ -267,13 +267,31 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     return false;
   }
 
-  // 2) Verifikasi sesi (HMAC-authed session bebas prefix Serial; fallback legacy prefix tetap didukung)
+  // 2) Verifikasi sesi (WebSocket wajib menyelesaikan challenge-response HMAC-SHA256)
   if (REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0) {
     String prefix = String(serialActive);
     bool hasSerialPrefix = startsWithIgnoreCase(cmd, prefix);
     bool sessionAuthed = slotValid && wsClientSessionAuthed[wsClientNum];
 
-    if (hasSerialPrefix) {
+    if (fromWebSocket) {
+      if (!sessionAuthed) {
+        recordAuthFailure(now);
+        if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
+          wsClientVerified[wsClientNum] = false;
+          wsClientSessionAuthed[wsClientNum] = false;
+        }
+        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi HMAC diperlukan.\"}");
+        webSocket.disconnect(wsClientNum);
+        return false;
+      }
+      if (hasSerialPrefix) {
+        cmd.remove(0, prefix.length());
+        while (cmd.startsWith(":") || cmd.startsWith("/")) {
+          cmd.remove(0, 1);
+        }
+        cmd.trim();
+      }
+    } else if (hasSerialPrefix) {
       cmd.remove(0, prefix.length());
       while (cmd.startsWith(":") || cmd.startsWith("/")) {
         cmd.remove(0, 1);
@@ -281,14 +299,6 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
       cmd.trim();
     } else if (!sessionAuthed) {
       recordAuthFailure(now);
-      if (fromWebSocket) {
-        if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
-          wsClientVerified[wsClientNum] = false;
-          wsClientSessionAuthed[wsClientNum] = false;
-        }
-        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Kode Perangkat tidak valid.\"}");
-        webSocket.disconnect(wsClientNum);
-      }
       return false;
     }
   }

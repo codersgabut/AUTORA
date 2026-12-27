@@ -141,6 +141,11 @@ internal data class MotorCockpitBindings(
 // SHARED SECTION HEADER & CORNER ENUM
 // ============================================================================
 
+internal fun formatMotorWarmUpLabel(remainingSeconds: Int): String {
+    val safe = remainingSeconds.coerceAtLeast(0)
+    return String.format(java.util.Locale.US, "AKTIF %d:%02d", safe / 60, safe % 60)
+}
+
 internal enum class CutoutCorner { BOTTOM_END, BOTTOM_START, TOP_END, TOP_START }
 
 
@@ -1108,7 +1113,7 @@ internal fun CyberHaloRadialControlCluster(
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         )
         Text(
-            text = "MODE NORMAL",
+            text = "MODE SIAGA",
             fontFamily = ChakraPetchFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -1141,7 +1146,7 @@ internal fun CyberHaloRadialControlCluster(
         val rightIconPos = polarPoint(cx, cy, arcMidR, 304.5f)
         Icon(
             painter = painterResource(id = R.drawable.ic_motor_ignition),
-            contentDescription = "Mode Normal",
+            contentDescription = "Mode Siaga",
             tint = if (rightArcActive) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
             modifier = Modifier
                 .offset { IntOffset((rightIconPos.x - iconHalf).roundToInt(), (rightIconPos.y - iconHalf).roundToInt()) }
@@ -1195,7 +1200,7 @@ internal fun CyberHaloRadialControlCluster(
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                text = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 fontFamily = ChakraPetchFamily,
                 fontSize = 9.sp,
                 lineHeight = 10.sp,

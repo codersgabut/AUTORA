@@ -213,6 +213,7 @@ void loadConfig() {
       if (carNvsReady) {
         writeCarAllToNvs();
         eepromDirty = false;
+        EEPROM.end();
         SARAMA_LOGLN(F("[NVS] Konfigurasi mobil dimigrasikan dari EEPROM ke NVS atomic."));
       }
     }

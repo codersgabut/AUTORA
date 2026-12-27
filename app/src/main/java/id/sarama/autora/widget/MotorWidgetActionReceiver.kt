@@ -170,7 +170,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                         when (
                             val pressResult = repo.executeAction(
                                 action = MotorAction.STARTER_PRESS,
-                                overrideTimeoutMs = 1500,
+                                overrideTimeoutMs = 950,
                                 allowMdnsFallback = false
                             )
                         ) {
@@ -178,25 +178,28 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                                 if (pressResult.parsedStatus != null && !pressResult.parsedStatus.ignitionOn) {
                                     pushWidgetStatus("Kontak Belum ON", ContextCompat.getColor(context, R.color.widget_warning))
                                 } else {
-                                    val calibratedCrankMs = settings.starterCrankMs.coerceIn(400, 2500).toLong()
+                                    val calibratedCrankMs = settings.starterCrankMs.coerceIn(400, 2200).toLong()
+                                    val holdBudgetMs = (WIDGET_PRE_STARTER_DELAY_MS + calibratedCrankMs).coerceAtMost(2400L)
                                     pushWidgetStatus("Menstarter…", ContextCompat.getColor(context, R.color.widget_warning))
                                     var releaseSucceeded = false
                                     try {
-                                        delay(WIDGET_PRE_STARTER_DELAY_MS + calibratedCrankMs)
+                                        kotlinx.coroutines.withTimeoutOrNull(holdBudgetMs) {
+                                            delay(holdBudgetMs)
+                                        }
                                     } finally {
                                         withContext(NonCancellable) {
                                             val releaseResult = repo.executeAction(
                                                 action = MotorAction.STARTER_RELEASE,
-                                                overrideTimeoutMs = 1000,
+                                                overrideTimeoutMs = 800,
                                                 allowMdnsFallback = false
                                             )
                                             if (releaseResult is MotorCommandResult.Success) {
                                                 releaseSucceeded = true
                                             } else {
-                                                delay(120L)
+                                                delay(100L)
                                                 val retryRelease = repo.executeAction(
                                                     action = MotorAction.STARTER_RELEASE,
-                                                    overrideTimeoutMs = 1000,
+                                                    overrideTimeoutMs = 800,
                                                     allowMdnsFallback = false
                                                 )
                                                 releaseSucceeded = retryRelease is MotorCommandResult.Success

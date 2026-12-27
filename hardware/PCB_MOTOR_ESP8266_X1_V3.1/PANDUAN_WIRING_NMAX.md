@@ -4,7 +4,7 @@ Panduan pengkabelan resmi untuk **PCB Sarama V3.1 X1 (`70 × 45 mm`, Box X1)** y
 - **16-pin blok zig-zag sisi kanan** (semua kabel keluar termasuk 1 pinout `RST` tunggal)
 - **Header `JP1` 4-pin sisi kiri atas** (urutan 1:1 untuk modul RF 433 MHz **`RX500`**)
 - **Sensor getar on-board `SW2`** (kapsul `SW-420` + komparator `TLV7031` + trimpot `RV1` 100k)
-- **Versi interaktif HTML**: buka [Sarama_V3.1_X1_Wiring_NMAX.html](output/Sarama_V3.1_X1_Wiring_NMAX.html) di browser.
+- **Skematik & gambar PCB**: lihat folder [`output/`](output/) (`Autora_MOTOR_ESP8266_X1_V3.1_Schematic.pdf`, `Top.png`, `Bottom.png`).
 
 ---
 

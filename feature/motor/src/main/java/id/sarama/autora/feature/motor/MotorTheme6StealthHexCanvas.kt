@@ -56,7 +56,8 @@ import java.util.Locale
 @Composable
 internal fun StealthHexMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val haptic = LocalHapticFeedback.current
@@ -130,7 +131,7 @@ internal fun StealthHexMotorCockpit(
                 modifier = Modifier.weight(1f)
             )
             StealthHexHeaderButton(
-                title = "MODE NORMAL",
+                title = "MODE SIAGA",
                 iconRes = R.drawable.ic_motor_ignition,
                 accent = emerald,
                 isActive = !actions.lockAman,
@@ -189,7 +190,7 @@ internal fun StealthHexMotorCockpit(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 StealthHexActionTile(
-                    title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                    title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                     iconRes = R.drawable.ic_quick_warmup,
                     accent = amber,
                     isActive = actions.warmUpRunning,
@@ -241,34 +242,12 @@ internal fun StealthHexMotorCockpit(
                 modifier = Modifier.weight(1f)
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StealthHexActionTile(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = emerald,
-                isActive = false,
-                isDark = isDark,
-                isGlass = isGlass,
-                height = 42.dp,
-                enabled = powerSaveAllowed,
-                onClick = { if (powerSaveAllowed) actions.onRequestPowerSave() },
-                modifier = Modifier.weight(1f)
-            )
-            StealthHexActionTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = voltGold,
-                isActive = actions.valetOn,
-                isDark = isDark,
-                isGlass = isGlass,
-                height = 42.dp,
-                onClick = actions.onToggleValetMode,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = cyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

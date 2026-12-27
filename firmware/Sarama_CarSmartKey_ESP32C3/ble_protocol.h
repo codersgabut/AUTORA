@@ -65,8 +65,12 @@ static void applyCarBleAdvertisingInterval(bool eco) {
 
 class CarBleServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo) override {
-    (void)pServer;
     portENTER_CRITICAL(&bleMux);
+    if (bleClientConnected && bleConnHandle != 0xFFFF && bleConnHandle != connInfo.getConnHandle()) {
+      portEXIT_CRITICAL(&bleMux);
+      pServer->disconnect(connInfo.getConnHandle());
+      return;
+    }
     bleClientConnected = true;
     bleClientAuthed = !REQUIRE_SERIAL_LOCK;
     bleConnHandle = connInfo.getConnHandle();
@@ -101,8 +105,8 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
       bleDisconnectStopStarter = true;
       bleDisconnectedAtMs = millis();
     }
-    portEXIT_CRITICAL(&bleMux);
     bleLastActivityMs = millis();
+    portEXIT_CRITICAL(&bleMux);
     NimBLEDevice::startAdvertising();
   }
 };
@@ -348,16 +352,15 @@ void updateBleService(unsigned long now) {
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
     } else if (elapsedSince(now, discAt) >= 5000UL) {
-      if (digitalRead(PIN_SENSOR) == LOW) {
-        return; // Tunda auto-lock selama pintu masih terbuka
+      if (digitalRead(PIN_SENSOR) != LOW) {
+        portENTER_CRITICAL(&bleMux);
+        bleDisconnectAutoLockArmed = false;
+        portEXIT_CRITICAL(&bleMux);
+        autoLockedByAway = true;
+        setModeAman(true);
+        aksiKunciPintu();
+        SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
       }
-      portENTER_CRITICAL(&bleMux);
-      bleDisconnectAutoLockArmed = false;
-      portEXIT_CRITICAL(&bleMux);
-      autoLockedByAway = true;
-      setModeAman(true);
-      aksiKunciPintu();
-      SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
     }
   }
 

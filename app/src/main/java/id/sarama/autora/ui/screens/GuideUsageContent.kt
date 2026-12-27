@@ -198,7 +198,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Kunci Sentral, Mode Aman & Hazard",
-                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, dan peringatan pintu terbuka. Saat lampu Hazard aktif, badge HAZARD • OFF berkedip di atas kokpit dan dapat diketuk untuk mematikannya."
+                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, dan peringatan pintu terbuka. Saat lampu Hazard aktif, badge HAZARD AKTIF × berkedip di atas kokpit dan dapat diketuk untuk mematikannya."
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",

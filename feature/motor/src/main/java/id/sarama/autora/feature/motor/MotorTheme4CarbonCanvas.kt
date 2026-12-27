@@ -77,7 +77,8 @@ private enum class CarbonDeckButton { AMAN, NORMAL, FIND, WARMUP }
 @Composable
 internal fun CarbonConsoleMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val density = LocalDensity.current
@@ -258,7 +259,7 @@ internal fun CarbonConsoleMotorCockpit(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "AUTORA SMART KEY",
+                    text = "KONTROL UTAMA",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 10.sp,
                     lineHeight = 11.sp,
@@ -278,7 +279,7 @@ internal fun CarbonConsoleMotorCockpit(
                 centerOffset = Offset(padX + (topLeftRight - padX) * 0.37f, topBtnTop + (topBtnBot - topBtnTop) * 0.56f)
             )
             CarbonCanvasOverlayLabel(
-                title = "MODE NORMAL",
+                title = "MODE SIAGA",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
                 isDark = isDark,
@@ -292,7 +293,7 @@ internal fun CarbonConsoleMotorCockpit(
                 centerOffset = Offset(padX + (midLeftRight - padX) * 0.39f, midBtnTop + (midBtnBot - midBtnTop) * 0.55f)
             )
             CarbonCanvasOverlayLabel(
-                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
                 tint = if (actions.warmUpRunning) amber else if (isDark) Color(0xFFE2ECF5) else Color(0xFF334E68),
                 isDark = isDark,
@@ -385,40 +386,12 @@ internal fun CarbonConsoleMotorCockpit(
             Text(text = "|", fontSize = 8.5.sp, color = if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1))
             Text(text = connText, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (actions.isOnline) green else red, maxLines = 1)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CyberHaloCompactHorizontalTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_act_silent,
-                accent = cyan,
-                isActive = actions.silentOn,
-                palette = palette,
-                onClick = actions.onToggleSilence,
-                modifier = Modifier.weight(1f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = green,
-                isActive = false,
-                palette = palette,
-                onClick = actions.onRequestPowerSave,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = palette.neonGold,
-                isActive = actions.valetOn,
-                palette = palette,
-                onClick = actions.onToggleValetMode,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = cyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

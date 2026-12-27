@@ -206,8 +206,7 @@ data class DeviceCapabilities(
                     b.contains("car", ignoreCase = true) ||
                     n.contains("carsmartkey", ignoreCase = true) ||
                     n.contains("car_setup_", ignoreCase = true) ||
-                    n.contains("saramacar", ignoreCase = true) ||
-                    n.startsWith("autora_", ignoreCase = true) -> HardwareTarget.ESP32C3_CAR
+                    n.contains("saramacar", ignoreCase = true) -> HardwareTarget.ESP32C3_CAR
 
                 b.contains("esp8266", ignoreCase = true) ||
                     b.contains("wemos", ignoreCase = true) ||
@@ -218,6 +217,7 @@ data class DeviceCapabilities(
                     hasBatteryTelemetry ||
                     b.contains("esp32", ignoreCase = true) ||
                     n.contains("bikora_", ignoreCase = true) ||
+                    n.startsWith("autora_", ignoreCase = true) ||
                     n.contains("smartkey_c3", ignoreCase = true) -> {
                     if (isCarModeFallback && !v.equals("motor", ignoreCase = true)) {
                         HardwareTarget.ESP32C3_CAR

@@ -585,10 +585,11 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(activeSerialPrefix())) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 6 hingga 20 huruf/angka tanpa spasi.\"}"));
+      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 8 hingga 20 huruf/angka tanpa spasi.\"}"));
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
+    emergencyPinDirty = true;
     saveConfig();
     flushConfigNow();
     serialUpdated = true;
@@ -703,6 +704,16 @@ static void handleHttpAuthNonce() {
     server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}"));
     return;
   }
+  static IPAddress lastNonceIp;
+  static unsigned long lastNonceAtMs = 0;
+  IPAddress callerIp = server.client().remoteIP();
+  if (lastNonceAtMs != 0 && callerIp == lastNonceIp && elapsedSince(now, lastNonceAtMs) < 250UL) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Terlalu cepat.\"}"));
+    return;
+  }
+  lastNonceIp = callerIp;
+  lastNonceAtMs = (now == 0) ? 1UL : now;
   char nonceHex[33];
   issueHttpNonce(nonceHex);
   server.sendHeader(F("Connection"), F("close"));

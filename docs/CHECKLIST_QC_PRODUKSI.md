@@ -1,6 +1,6 @@
 # SOP Flashing & Checklist QC Produksi — Autora SmartKey
 
-Dokumen ini menjadi standar kerja produksi **satu firmware untuk semua unit** (`firmware/Sarama_SmartKey v5.5.2-sarama-ota`) agar setiap modul yang dikirim ke pembeli lulus pengujian kelistrikan, keamanan, dan koneksi.
+Dokumen ini menjadi standar kerja produksi **firmware resmi Autora** (`Sarama_SmartKey` ESP8266 `v3.0.22`, `Sarama_SmartKey_ESP32C3` Motor `v3.0.26`, `Sarama_CarSmartKey_ESP32C3` Mobil `v3.0.19`) agar setiap modul yang dikirim ke pembeli lulus pengujian kelistrikan, keamanan, dan koneksi.
 
 ---
 
@@ -28,16 +28,16 @@ arduino-cli upload -p /dev/ttyUSB0 --fqbn esp8266:esp8266:d1_mini:mmu=4816 firmw
 
 ## 2. Saklar Mode Produksi di `config.h`
 
-Di [`firmware/Sarama_SmartKey/config.h`](../firmware/Sarama_SmartKey/config.h) cukup atur **1 baris makro**:
+Di [`firmware/Sarama_SmartKey/config.h`](../firmware/Sarama_SmartKey/config.h) cukup atur **1 baris makro** (default produksi saat ini: **`true`**):
 
 ```cpp
-#define COMMERCIAL_LOCKED_SETUP_AP false
+#define COMMERCIAL_LOCKED_SETUP_AP true
 ```
 
 | Nilai Saklar | Kondisi Penggunaan | Perilaku Unit |
 | :--- | :--- | :--- |
-| **`false`** *(saat ini — belum cetak stiker Serial)* | Pemasangan mandiri tanpa stiker Serial per boks | Sandi Setup AP = `srmkey1234`, aplikasi Autora otomatis mengisi Serial saat ketuk *Cek Perangkat*, pengguna tetap bisa mengganti Serial (6–20 karakter). |
-| **`true`** *(saat produksi massal berstiker)* | Setiap boks/unit ditempel stiker/kartu Serial unik | Sandi Setup AP = **Serial unik unit itu sendiri** (13 karakter `SRM...`), endpoint `/setup/info` **tidak** mengirim plaintext Serial, dan submit `/setup/wifi` wajib memakai prefix Serial yang valid. |
+| **`false`** *(khusus lab / bench non-stiker)* | Pemasangan mandiri tanpa stiker Serial per boks | Sandi Setup AP = `srmkey1234`, aplikasi Autora otomatis mengisi Serial saat ketuk *Cek Perangkat*, pengguna tetap bisa mengganti Serial (8–20 karakter). |
+| **`true`** *(default produksi massal berstiker)* | Setiap boks/unit ditempel stiker/kartu Serial unik | Sandi Setup AP = **Serial unik unit itu sendiri** (13 karakter `SRM...`), endpoint `/setup/info` **tidak** mengirim plaintext Serial, dan submit `/setup/wifi` wajib memakai prefix Serial yang valid. |
 
 ### Alur Cetak Stiker (Saat Beralih ke `COMMERCIAL_LOCKED_SETUP_AP = true`)
 1. Flash unit baru dengan `COMMERCIAL_LOCKED_SETUP_AP true` & `Erase Flash: All Flash Contents`.

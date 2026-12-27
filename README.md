@@ -2,7 +2,7 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.9`**)
+- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.10`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.26`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.19`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.0.22`**)
@@ -17,21 +17,20 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 ├── app/                                  # Aplikasi Android (Kotlin + Jetpack Compose + Room + DataStore + BLE 5.0)
 │   └── src/
 │       ├── main/java/id/sarama/autora/
-│       │   ├── data/                     # Room DB, DataStore terenkripsi, PBKDF2 LocalCryptoHelper, AuxChannelConfig
+│       │   ├── data/                     # Room DB, DataStore terenkripsi, PBKDF2 LocalCryptoHelper
 │       │   ├── network/                  # BLE 5.0 GATT (MotorBleClient), WebSocket HMAC, HTTP/OTA MD5, mDNS/UDP/ARP
 │       │   ├── service/                  # FloatingControlService (Wi-Fi & BLE), MotorDiscoveryService, QuickTile, WarmUp
-│       │   ├── ui/                       # Kokpit Motor & Mobil, Mode Sarung Tangan, Profil Kendaraan, Jaringan, Setelan
-│       │   ├── viewmodel/                # State management & modular action/connection/OTA/voice handlers
-│       │   ├── voice/                    # Mesin perintah suara offline bahasa Indonesia
+│       │   ├── ui/                       # Kokpit Motor & Mobil (6+6 tema), Mode Stang, Profil Kendaraan, Jaringan, Setelan
+│       │   ├── viewmodel/                # State management & modular action/connection/OTA handlers
 │       │   └── widget/                   # Widget layar utama
-│       └── test/java/id/sarama/autora/  # Unit test protokol, keamanan, OTA, voice, & tema multi-kendaraan
+│       └── test/java/id/sarama/autora/  # Unit test protokol, keamanan, OTA, & tema multi-kendaraan
 ├── firmware/
 │   ├── Sarama_SmartKey_ESP32C3/          # Firmware Motor V4.0 ESP32-C3 SuperMini (BLE 5.0 + Wi-Fi + VBAT + Smart Crank)
-│   ├── Sarama_CarSmartKey_ESP32C3/       # Firmware Mobil V4.3 X3 ESP32-C3 (8-Relay 74HC595 + 2x Programmable AUX + VBAT)
+│   ├── Sarama_CarSmartKey_ESP32C3/       # Firmware Mobil V4.3 X3 ESP32-C3 (8-Relay 74HC595 + IMMO_CUT/IGN_SENSE + VBAT)
 │   ├── Sarama_SmartKey/                  # Firmware Motor Legacy ESP8266 Wemos D1 Mini (PCB V3.0 / V3.1, maintenance v3.0.22)
 │   └── verify_protocol_sync.sh           # Skrip verifikasi otomatis sinkronisasi protokol & flag produksi ESP8266/ESP32-C3
 ├── hardware/
-│   ├── PCB_MOBIL_ESP32C3_X3_V4.3/        # Flagship Mobil V4.3 Box X3 (8-Relay 15A + 2x AUX AO3400A + VBAT, JLCPCB PCBA)
+│   ├── PCB_MOBIL_ESP32C3_X3_V4.3/        # Flagship Mobil V4.3 Box X3 (8-Relay 15A + True Immobilizer + VBAT, JLCPCB PCBA)
 │   ├── PCB_MOTOR_ESP32C3_X1_V4.0/        # Motor V4.0 ESP32-C3 (Box Hitam X1, JLCPCB PCBA)
 │   └── PCB_MOTOR_ESP8266_X1_V3.1/        # Motor V3.1 Wemos D1 Mini (Box Hitam X1)
 ├── docs/                                 # Panduan Pengguna, Kartu Cepat, Panduan Teknisi, Checklist QC
@@ -40,7 +39,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.7.9`)
+## Fitur Utama (`v2.7.10`)
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
@@ -56,7 +55,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
   - **Verifikasi MD5 otomatis** pada unggahan firmware Wi-Fi OTA.
 
 ### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.26`)
-- **BLE 5.0 Direct (`Bikora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_MOTOR_ESP32C3_X1_V4.0` (6-Relay 15A bebas boot-glitch).
+- **BLE 5.0 Direct (`Autora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_MOTOR_ESP32C3_X1_V4.0` (6-Relay 15A bebas boot-glitch).
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik + beep feedback cooldown 5 detik), auto-OFF kontak idle 3 menit, batas 5 siklus alarm getar penuh (reset 30 menit; alarm kunci D2 tanpa batas), peringatan aki lemah (`<11,6 V`), peringatan overcharge kiprok (`>14,8 V`), peringatan suhu modul (`≥80°C`), `lastAlarmReason`, serta verifikasi boot sehat / auto-rollback OTA.
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
 
@@ -68,7 +67,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **Anti-Replay RF 433MHz (`RF_STATIC_ALLOW_UNLOCK_START = false`):** Remote RF statis hanya diizinkan untuk LOCK/Mode Aman kecuali BLE terautentikasi berada dekat.
 
 ### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.0.22`, Maintenance)
-- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket v3, dan penyempurnaan OEM Motor (`v3.0.18`).
+- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket `protoVer:2`, dan penyempurnaan OEM Motor (`v3.0.22`).
 - Default `COMMERCIAL_LOCKED_SETUP_AP = true` untuk mode produksi massal berstiker sesuai [`docs/CHECKLIST_QC_PRODUKSI.md`](docs/CHECKLIST_QC_PRODUKSI.md).
 
 ---

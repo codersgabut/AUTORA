@@ -65,7 +65,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun TurbineWingMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val density = LocalDensity.current
@@ -408,13 +409,13 @@ internal fun TurbineWingMotorCockpit(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_motor_ignition),
-                    contentDescription = "Mode Normal",
+                    contentDescription = "Mode Siaga",
                     tint = if (!actions.lockAman) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "MODE NORMAL",
+                    text = "MODE SIAGA",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -473,7 +474,7 @@ internal fun TurbineWingMotorCockpit(
                 ) {
                     // Bottom-Left: PANASKAN
                     TurbineInsetCard(
-                        title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                        title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                         iconRes = R.drawable.ic_quick_warmup,
                         accent = amber,
                         isActive = actions.warmUpRunning,
@@ -558,41 +559,12 @@ internal fun TurbineWingMotorCockpit(
             }
         }
 
-        // Compact 3-Capsule Metallic System Strip
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CyberHaloCompactHorizontalTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_act_silent,
-                accent = cyan,
-                isActive = actions.silentOn,
-                palette = palette,
-                onClick = actions.onToggleSilence,
-                modifier = Modifier.weight(1f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = red,
-                isActive = false,
-                palette = palette,
-                onClick = actions.onRequestPowerSave,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
-            )
-            CyberHaloCompactHorizontalTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = palette.neonGold,
-                isActive = actions.valetOn,
-                palette = palette,
-                onClick = actions.onToggleValetMode,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = cyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

@@ -101,7 +101,10 @@ class MotorWebSocketClient(
         .retryOnConnectionFailure(false)
         .build()
 
-    private val _events = MutableSharedFlow<WsModuleEvent>(extraBufferCapacity = 32)
+    private val _events = MutableSharedFlow<WsModuleEvent>(
+        extraBufferCapacity = 32,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<WsModuleEvent> = _events.asSharedFlow()
 
     private val lock = Any()
@@ -947,7 +950,8 @@ class MotorWebSocketClient(
         synchronized(lock) {
             val expected = pendingReplyReqId
             val shouldResolve = when {
-                outcome is WsReplyOutcome.Rejected -> true
+                outcome is WsReplyOutcome.Rejected ->
+                    incomingAckId == null || expected == null || incomingAckId == expected
                 outcome is WsReplyOutcome.Handshake -> incomingAckId == null || expected == null || incomingAckId == expected
                 expected != null -> incomingAckId == expected
                 else -> true

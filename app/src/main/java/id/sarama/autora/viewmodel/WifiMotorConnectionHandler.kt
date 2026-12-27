@@ -428,7 +428,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             alarmVibrationAlert = null,
                             ignitionOn = nextIgn,
                             engineStartedInCycle = if (parsed.vehicleType == "car") {
-                                parsed.engineRunning
+                                if (inFlightIgnitionSeq == 0L) parsed.engineRunning else base.engineStartedInCycle
                             } else if (!nextIgn) {
                                 false
                             } else {
@@ -572,13 +572,14 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             }
         }
         is WsModuleEvent.Error -> {
-            val isAuthRejection = event.message.startsWith("UNAUTHORIZED", ignoreCase = true) ||
+            val isAuthTimeout = event.message.startsWith("AUTH_TIMEOUT", ignoreCase = true) ||
+                event.message.contains("Timeout verifikasi", ignoreCase = true) ||
+                event.message.contains("Waktu verifikasi", ignoreCase = true)
+            val isAuthRejection = isAuthTimeout ||
+                event.message.startsWith("UNAUTHORIZED", ignoreCase = true) ||
                 event.message.startsWith("AUTH_REQUIRED", ignoreCase = true) ||
                 event.message.startsWith("RATE_LIMITED", ignoreCase = true)
             if (isAuthRejection) {
-                val isAuthTimeout = event.message.startsWith("AUTH_TIMEOUT", ignoreCase = true) ||
-                    event.message.contains("Timeout verifikasi", ignoreCase = true) ||
-                    event.message.contains("Waktu verifikasi", ignoreCase = true)
                 if (isAuthTimeout) {
                     transientState.update { it.copy(isWebSocketConnected = false) }
                 } else {

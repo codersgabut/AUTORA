@@ -170,6 +170,7 @@ class MotorHttpClient(
     }
 
     private val httpNonceCache = ConcurrentHashMap<String, String>()
+    private val httpNonceLocks = ConcurrentHashMap<String, Any>()
 
     private fun isUtilityLegacyPath(cleanCmd: String): Boolean {
         val lower = cleanCmd.trim().lowercase(java.util.Locale.US)
@@ -271,43 +272,45 @@ class MotorHttpClient(
             return null
         }
 
-        var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
-            is NonceFetchResult.Ok -> fetched.nonce
-            NonceFetchResult.LegacyUnsupported -> return null
-            is NonceFetchResult.AuthOrServerFailure -> return MotorCommandResult.Failure(
-                message = "Perangkat menolak sesi keamanan.",
-                statusCode = fetched.statusCode,
-                latencyMs = fetched.latencyMs,
-                url = hmacUrl.toString()
-            )
-            is NonceFetchResult.NetworkFailure -> return MotorCommandResult.Failure(
-                message = "Koneksi ke perangkat terputus: waktu sambung habis.",
-                latencyMs = fetched.latencyMs,
-                url = hmacUrl.toString()
-            )
-        }
-        repeat(2) { attempt ->
-            val sig = computeHttpHmacHex(cleanSerial, nonce, cleanCmd)
-            val request = Request.Builder()
-                .url(hmacUrl)
-                .get()
-                .header("Connection", "close")
-                .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
-                .header("X-Auth-Nonce", nonce)
-                .header("X-Auth-Sig", sig)
-                .build()
-            val startTime = System.currentTimeMillis()
-            try {
-                client.newCall(request).execute().use { response ->
-                    val latency = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
-                    response.header("X-Next-Nonce")?.trim()?.takeIf { it.length == 32 }?.let {
-                        httpNonceCache[hostKey] = it
-                    }
-                    if (response.code == 404) {
-                        // Host sudah memberi nonce /auth/nonce, jadi jangan bocorkan Serial via fallback URL lama
-                        return MotorCommandResult.Failure(
-                            message = "Perintah tidak didukung atau perangkat tidak cocok.",
-                            statusCode = 404,
+        val hostMutex = httpNonceLocks.computeIfAbsent(hostKey) { Any() }
+        synchronized(hostMutex) {
+            var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
+                is NonceFetchResult.Ok -> fetched.nonce
+                NonceFetchResult.LegacyUnsupported -> return null
+                is NonceFetchResult.AuthOrServerFailure -> return MotorCommandResult.Failure(
+                    message = "Perangkat menolak sesi keamanan.",
+                    statusCode = fetched.statusCode,
+                    latencyMs = fetched.latencyMs,
+                    url = hmacUrl.toString()
+                )
+                is NonceFetchResult.NetworkFailure -> return MotorCommandResult.Failure(
+                    message = "Koneksi ke perangkat terputus: waktu sambung habis.",
+                    latencyMs = fetched.latencyMs,
+                    url = hmacUrl.toString()
+                )
+            }
+            repeat(2) { attempt ->
+                val sig = computeHttpHmacHex(cleanSerial, nonce, cleanCmd)
+                val request = Request.Builder()
+                    .url(hmacUrl)
+                    .get()
+                    .header("Connection", "close")
+                    .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
+                    .header("X-Auth-Nonce", nonce)
+                    .header("X-Auth-Sig", sig)
+                    .build()
+                val startTime = System.currentTimeMillis()
+                try {
+                    client.newCall(request).execute().use { response ->
+                        val latency = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
+                        response.header("X-Next-Nonce")?.trim()?.takeIf { it.length == 32 }?.let {
+                            httpNonceCache[hostKey] = it
+                        }
+                        if (response.code == 404) {
+                            // Host sudah memberi nonce /auth/nonce, jadi jangan bocorkan Serial via fallback URL lama
+                            return MotorCommandResult.Failure(
+                                message = "Perintah tidak didukung atau perangkat tidak cocok.",
+                                statusCode = 404,
                             latencyMs = latency,
                             url = hmacUrl.toString()
                         )
@@ -369,6 +372,7 @@ class MotorHttpClient(
             statusCode = 401,
             url = hmacUrl.toString()
         )
+        }
     }
 
     suspend fun sendModuleCommand(
@@ -860,7 +864,7 @@ class MotorHttpClient(
             clientForTimeout(timeoutMs).newCall(request).execute().use { response ->
                 val rawBody = response.peekBody(MAX_RESPONSE_BYTES).string().trim()
                 if (response.isSuccessful) {
-                    val parsedPair = runCatching {
+                    val parsedPair = try {
                         val obj = JSONObject(rawBody)
                         if (!obj.optBoolean("ok", true)) {
                             val msg = obj.optString("message").ifBlank { "Setelan ditolak perangkat." }
@@ -869,7 +873,11 @@ class MotorHttpClient(
                         val savedCrank = obj.optInt("starterCrankMs", safeCrank).coerceIn(400, 2500)
                         val savedPump = obj.optInt("fuelPumpDelayMs", safePump).coerceIn(0, 4000)
                         savedCrank to savedPump
-                    }.getOrElse { safeCrank to safePump }
+                    } catch (_: Exception) {
+                        return@withContext Result.failure(
+                            IllegalStateException("Respons kalibrasi perangkat tidak valid.")
+                        )
+                    }
                     Result.success(parsedPair)
                 } else {
                     val errMsg = when (response.code) {

@@ -500,7 +500,7 @@ bool canSafelyCrankEngine(unsigned long now, bool allowManualReCrank = false) {
   return true;
 }
 
-void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
+void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs, bool disarmModeAman) {
   unsigned long now = millis();
   if (isRemoteStart) {
 #if REQUIRE_HANDBRAKE_REMOTE_START
@@ -518,9 +518,20 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs) {
       return;
     }
   }
+  bool prevModeAman = cfg.modeAman;
+  if (disarmModeAman && prevModeAman) {
+    cfg.modeAman = false;
+  }
   if (!canSafelyCrankEngine(now)) {
+    if (disarmModeAman && prevModeAman) {
+      cfg.modeAman = true;
+    }
     broadcastStatusAll();
     return;
+  }
+  if (disarmModeAman && prevModeAman) {
+    cfg.modeAman = true;
+    setModeAman(false);
   }
   bool wasKontakOn = kontakHidup;
   kontakHidup     = true;
@@ -793,11 +804,17 @@ void aksiModeBengkel(bool aktif) {
   if (aktif) {
     bengkelModeActive    = true;
     bengkelModeStartedMs = millis();
+    disarmCarBuzCutoff();
     alarmPintuAktif     = false;
     alarmPintuStartedMs = 0;
     alarmRemAktif     = false;
     alarmRemBunyi     = false;
     siapAlarmRem      = true;
+    if (!hazardAktif) {
+      seinSisaKedip   = 0;
+      seinSedangNyala = false;
+      setRelayPin(PIN_SEIN, false);
+    }
     resetAntiBegalState(true);
     if (cfg.modeAman) {
       cfg.modeAman = false;
@@ -891,7 +908,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("mesin/pemanasan/batal"))   { remoteStartActive = false; remoteStartEndAtMs = 0; bip(1, 90, 0); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "mesin/pemanasan/") || startsWithIgnoreCase(cmd, "mesin/pemanasan ")) {
     long sec = cmd.substring(16).toInt();
-    unsigned long durMs = (sec > 0) ? ((unsigned long)sec * 1000UL) : REMOTE_START_CUTOFF_MS;
+    unsigned long durMs = (sec > 0) ? ((unsigned long)constrain(sec, 10L, 1800L) * 1000UL) : REMOTE_START_CUTOFF_MS;
     aksiPemanasanMobil(durMs);
   }
   else if (cmd.equalsIgnoreCase("mesin/stop"))              { aksiMatikanMesin(false); }

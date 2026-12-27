@@ -279,7 +279,7 @@ void flushConfigNow();
 void setModeAman(bool aktif);
 void aksiKunciPintu();
 void aksiBukaPintu();
-void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS);
+void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS, bool disarmModeAman = false);
 void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
 void aksiKontakOn();
 void aksiAcOn();

@@ -570,6 +570,16 @@ static void handleCarAuthNonce() {
     server.send(429, "application/json", "{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
     return;
   }
+  static IPAddress lastNonceIp;
+  static unsigned long lastNonceAtMs = 0;
+  IPAddress callerIp = server.client().remoteIP();
+  if (lastNonceAtMs != 0 && callerIp == lastNonceIp && elapsedSince(now, lastNonceAtMs) < 250UL) {
+    server.sendHeader("Connection", "close");
+    server.send(429, "application/json", "{\"error\":\"RATE_LIMITED\",\"message\":\"Terlalu cepat.\"}");
+    return;
+  }
+  lastNonceIp = callerIp;
+  lastNonceAtMs = (now == 0) ? 1UL : now;
   char nonceHex[33];
   issueCarHttpNonce(nonceHex);
   server.sendHeader("Connection", "close");

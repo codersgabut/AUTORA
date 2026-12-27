@@ -1961,6 +1961,18 @@ class WifiMotorViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        if (starterPressAttempted || transientState.value.isStarterPressed) {
+            val repo = repository
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching {
+                    repo.executeAction(
+                        action = MotorAction.STARTER_RELEASE,
+                        overrideTimeoutMs = 900,
+                        allowMdnsFallback = false
+                    )
+                }
+            }
+        }
         if (!id.sarama.autora.service.MotorDiscoveryService.isRunning && !repository.hasActiveHomeWidgets()) {
             repository.disconnectWebSocket("ViewModel cleared")
             repository.disconnectBle()

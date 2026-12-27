@@ -83,7 +83,8 @@ private enum class CrownClusterButton { AMAN, NORMAL, REMOTE, SILENT, FIND, WARM
 @Composable
 internal fun TacticalCrownMotorCockpit(
     actions: MotorCockpitBindings,
-    palette: MotorCockpitPalette
+    palette: MotorCockpitPalette,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val density = LocalDensity.current
@@ -363,7 +364,7 @@ internal fun TacticalCrownMotorCockpit(
             )
             CrownClusterLabel(
                 pos = polarPoint(cx, cy, topMidR, 298f),
-                title = "MODE NORMAL",
+                title = "MODE SIAGA",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
                 isDark = isDark,
@@ -397,7 +398,7 @@ internal fun TacticalCrownMotorCockpit(
             )
             CrownClusterLabel(
                 pos = Offset(lowRightLeft + (w - padX - lowRightLeft) * 0.56f, lowTop + (lowBot - lowTop) * 0.56f),
-                title = if (actions.warmUpRunning) "PANAS ${actions.warmUpRemainingSeconds}s" else "PANASKAN",
+                title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
                 tint = if (actions.warmUpRunning) amber else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
                 isDark = isDark,
@@ -415,122 +416,59 @@ internal fun TacticalCrownMotorCockpit(
             )
         }
 
-        // 3. Two Large Lower Rounded-Rect Cards (HEMAT DAYA & SENSOR GETAR with glowing red shield aura)
+        // 3. Full-width AUTO-START + Opsi B Security System drawer bar
+        val botShape = RoundedCornerShape(14.dp)
+        val botBgAlpha = if (palette.isGlassMode) (if (isDark) 0.78f else 0.84f) else 1f
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .alpha(if (autoStartEditable) 1f else 0.45f)
+                .clip(botShape)
+                .background(
+                    if (autoStartLit && isDark) green.copy(alpha = 0.20f)
+                    else if (autoStartLit) green.copy(alpha = 0.14f)
+                    else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
+                    else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
+                )
+                .border(
+                    1.dp,
+                    if (autoStartLit) green.copy(alpha = 0.90f)
+                    else if (isDark) Color(0xFF233952)
+                    else Color(0xFFCBD8E6),
+                    botShape
+                )
+                .clickable(enabled = autoStartEditable) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    actions.onToggleAutoStart()
+                }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            CrownLargeRectCard(
-                title = "HEMAT DAYA",
-                iconRes = R.drawable.ic_act_batt_saver,
-                accent = cyan,
-                isActive = false,
-                isDark = isDark,
-                isGlass = palette.isGlassMode,
-                onClick = actions.onRequestPowerSave,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (powerSaveAllowed) 1f else 0.45f)
+            Icon(
+                painter = painterResource(id = R.drawable.ic_act_autostart),
+                contentDescription = "Auto-Start",
+                tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
+                modifier = Modifier.size(18.dp)
             )
-            CrownLargeRectCard(
-                title = "SENSOR GETAR",
-                iconRes = R.drawable.ic_act_shock,
-                accent = red,
-                isActive = actions.vibOn,
-                isDark = isDark,
-                isGlass = palette.isGlassMode,
-                isRedShield = true,
-                onClick = actions.onToggleVibrationSensor,
-                modifier = Modifier.weight(1f)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (autoStartLit) "AUTO-START • AKTIF" else "AUTO-START",
+                fontFamily = ChakraPetchFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
+                maxLines = 1
             )
         }
 
-        // 4. Two Uniform Centered Bottom Buttons (AUTO-START without switch & MODE BENGKEL)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val shape = RoundedCornerShape(12.dp)
-            val botBgAlpha = if (palette.isGlassMode) (if (isDark) 0.78f else 0.84f) else 1f
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .alpha(if (autoStartEditable) 1f else 0.45f)
-                    .clip(shape)
-                    .background(
-                        if (autoStartLit && isDark) green.copy(alpha = 0.20f)
-                        else if (autoStartLit) green.copy(alpha = 0.14f)
-                        else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
-                        else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
-                    )
-                    .border(1.dp, if (autoStartLit) green.copy(alpha = 0.90f) else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
-                    .clickable(enabled = autoStartEditable) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onToggleAutoStart()
-                    }
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_act_autostart),
-                    contentDescription = "Auto-Start",
-                    tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "AUTO-START",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 9.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .clip(shape)
-                    .background(
-                        if (actions.valetOn && isDark) palette.neonGold.copy(alpha = 0.20f)
-                        else if (actions.valetOn) palette.neonGold.copy(alpha = 0.14f)
-                        else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
-                        else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
-                    )
-                    .border(1.dp, if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFF233952) else Color(0xFFCBD8E6), shape)
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onToggleValetMode()
-                    }
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_util_workshop),
-                    contentDescription = "Mode Bengkel",
-                    tint = if (actions.valetOn) palette.neonGold else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "MODE BENGKEL",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 9.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-        }
+        MotorSecuritySystemBar(
+            actions = actions,
+            palette = palette,
+            accent = cyan,
+            onClick = onOpenSecuritySheet
+        )
     }
 }
 

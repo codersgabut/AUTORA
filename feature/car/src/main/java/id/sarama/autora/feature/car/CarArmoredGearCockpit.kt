@@ -186,7 +186,8 @@ internal fun CarArmoredGearCockpit(
     state: CarCockpitState,
     palette: CarCockpitPalette,
     armor: ArmoredGearPalette,
-    callbacks: CarCockpitCallbacks
+    callbacks: CarCockpitCallbacks,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val alertRed = if (isDark) Color(0xFFF43F5E) else Color(0xFFDC2626)
@@ -323,7 +324,7 @@ internal fun CarArmoredGearCockpit(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     CarArmorWingTile(
-                        title = if (state.acOn) "AC/ACC ON" else "AC/ACC OFF",
+                        title = "ACC / AUDIO",
                         iconRes = R.drawable.ic_car_climate,
                         corner = CarQuadCorner.BOTTOM_LEFT,
                         isActive = state.acOn,
@@ -335,7 +336,7 @@ internal fun CarArmoredGearCockpit(
                     )
                     Spacer(modifier = Modifier.width(102.dp))
                     CarArmorWingTile(
-                        title = if (state.ignitionOn) "KONTAK ON" else "KONTAK OFF",
+                        title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
                         corner = CarQuadCorner.BOTTOM_RIGHT,
                         isActive = state.ignitionOn,
@@ -384,7 +385,7 @@ internal fun CarArmoredGearCockpit(
                 modifier = Modifier.weight(1f).height(42.dp)
             )
             CarArmorPlateTile(
-                title = if (state.sirenActive) "STOP CARI" else "CARI MOBIL",
+                title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
                 iconRes = R.drawable.ic_car_siren,
                 isActive = state.sirenActive,
                 accentOverride = if (state.sirenActive) alertRed else null,
@@ -410,99 +411,12 @@ internal fun CarArmoredGearCockpit(
             )
         }
 
-        CarCockpitSectionHeader(
-            title = "KEAMANAN & SISTEM",
-            isDark = isDark,
+        CarSecuritySystemBar(
+            state = state,
+            palette = palette,
             accent = armor.accent,
-            showLines = false
+            onClick = onOpenSecuritySheet
         )
-        val hijackActive = state.hijackStage > 0
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            CarArmorPlateTile(
-                title = when {
-                    hijackActive -> "BEGAL T${state.hijackStage}!"
-                    state.antiBegalOn -> "ANTI-BEGAL"
-                    else -> "BEGAL OFF"
-                },
-                iconRes = R.drawable.ic_car_shield,
-                isActive = state.antiBegalOn || hijackActive,
-                accentOverride = if (hijackActive) alertRed else null,
-                isDark = isDark,
-                armor = armor,
-                horizontal = true,
-                strongActiveFill = hijackActive,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 9.0f,
-                iconSize = 14.dp,
-                onClick = callbacks.onToggleAntiBegal,
-                modifier = Modifier.weight(1f).height(38.dp)
-            )
-            CarArmorPlateTile(
-                title = when {
-                    state.ignTamperActive -> "JUMPER!"
-                    state.lockModeAman -> "MODE AMAN"
-                    else -> "MODE NORMAL"
-                },
-                iconRes = if (state.ignTamperActive) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-                isActive = state.ignTamperActive || state.lockModeAman,
-                accentOverride = if (state.ignTamperActive) alertRed else null,
-                isDark = isDark,
-                armor = armor,
-                horizontal = true,
-                strongActiveFill = state.ignTamperActive,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 8.9f,
-                iconSize = 14.dp,
-                onClick = callbacks.onToggleModeAman,
-                modifier = Modifier.weight(1f).height(38.dp)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            CarArmorPlateTile(
-                title = "ALARM REM",
-                iconRes = R.drawable.ic_car_brake_alarm,
-                isActive = state.alarmBrakeOn,
-                isDark = isDark,
-                armor = armor,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 8.2f,
-                iconSize = 13.5.dp,
-                onClick = callbacks.onToggleAlarmBrake,
-                modifier = Modifier.weight(1f).height(42.dp)
-            )
-            CarArmorPlateTile(
-                title = "REMOTE FISIK",
-                iconRes = R.drawable.ic_util_rf,
-                isActive = state.remoteRfOn,
-                isDark = isDark,
-                armor = armor,
-                strongActiveFill = true,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 7.9f,
-                iconSize = 13.5.dp,
-                onClick = callbacks.onToggleRemoteRf,
-                modifier = Modifier.weight(1.04f).height(42.dp)
-            )
-            CarArmorPlateTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                isActive = state.valetModeOn,
-                isDark = isDark,
-                armor = armor,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 7.7f,
-                iconSize = 13.5.dp,
-                onClick = callbacks.onToggleValetMode,
-                modifier = Modifier.weight(1.04f).height(42.dp)
-            )
-        }
     }
 }
 

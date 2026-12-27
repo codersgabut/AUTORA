@@ -150,20 +150,34 @@ void setup() {
     esp_task_wdt_add(NULL);
   }
 
-  // Konfirmasi partisi OTA sehat agar auto-rollback memulihkan versi sebelumnya bila terjadi crash saat boot
+  // Tandai partisi OTA pending verify -> baru konfirmasi sehat setelah loop() stabil 20 dtk (cegah boot-loop)
   const esp_partition_t* runningPart = esp_ota_get_running_partition();
   esp_ota_img_states_t otaState;
+  static bool otaPendingVerify = false;
+  (void)otaPendingVerify;
   if (runningPart != nullptr &&
       esp_ota_get_state_partition(runningPart, &otaState) == ESP_OK &&
       otaState == ESP_OTA_IMG_PENDING_VERIFY) {
-    esp_ota_mark_app_valid_cancel_rollback();
-    SARAMA_LOGLN(F("[OTA] Boot sehat terverifikasi -> rollback dibatalkan."));
+    SARAMA_LOGLN(F("[OTA] Boot baru terdeteksi -> verifikasi stabilitas 20 dtk sebelum membatalkan rollback."));
   }
 }
 
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
+
+  static bool otaRollbackChecked = false;
+  if (!otaRollbackChecked && now >= 20000UL) {
+    otaRollbackChecked = true;
+    const esp_partition_t* runningPart = esp_ota_get_running_partition();
+    esp_ota_img_states_t otaState;
+    if (runningPart != nullptr &&
+        esp_ota_get_state_partition(runningPart, &otaState) == ESP_OK &&
+        otaState == ESP_OTA_IMG_PENDING_VERIFY) {
+      esp_ota_mark_app_valid_cancel_rollback();
+      SARAMA_LOGLN(F("[OTA] Loop stabil >= 20 dtk -> rollback dibatalkan."));
+    }
+  }
 
   if (otaRebootPending) {
     updateBeepTimer(now);

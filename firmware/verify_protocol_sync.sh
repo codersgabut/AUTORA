@@ -181,6 +181,19 @@ check_contains "Motor C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_SmartKey_E
 check_contains "Car C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_CarSmartKey_ESP32C3/ble_protocol.h" "bleAckBuf"
 check_contains "Motor C3 BATTERY_ENGINE_DELTA_V (config.h)" "$MOTOR_CFG" "BATTERY_ENGINE_DELTA_V"
 
+# 8. Verifikasi Regresi Audit Keamanan & Keselamatan (Tahap 1 & 2)
+check_contains "ESP8266 WS wajib HMAC (no serial bypass)" "firmware/Sarama_SmartKey/ws_protocol.h" "Verifikasi HMAC diperlukan."
+check_contains "Motor C3 WS wajib HMAC (no serial bypass)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" "Verifikasi HMAC diperlukan."
+check_contains "Motor C3 physical starter sets engineStartedInCycle" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "engineStartedInCycle = true;"
+check_contains "Car C3 RF start uses atomic disarmModeAman" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "aksiStartMesin(true, REMOTE_START_CUTOFF_MS, true);"
+check_contains "Car C3 Valet mode clears sein relay" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "disarmCarBuzCutoff();"
+check_contains "Motor C3 OTA rollback deferred 20s" "firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino" "now >= 20000UL"
+check_contains "Car C3 OTA rollback deferred 20s" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "now >= 20000UL"
+check_contains "ESP8266 serial min len >= 8" "firmware/Sarama_SmartKey/relay_storage.h" "len < 8 || len > 20"
+check_contains "Motor C3 serial min len >= 8" "firmware/Sarama_SmartKey_ESP32C3/relay_storage.h" "len < 8 || len > 20"
+check_contains "Car C3 serial min len >= 8" "firmware/Sarama_CarSmartKey_ESP32C3/crypto_auth.h" "len < 8 || len > 20"
+check_contains "Motor C3 serial change marks emergencyPinDirty" "firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h" "emergencyPinDirty = true;"
+
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"
   exit 1

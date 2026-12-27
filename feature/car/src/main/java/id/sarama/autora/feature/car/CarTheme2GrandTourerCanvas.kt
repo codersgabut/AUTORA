@@ -12,7 +12,8 @@ import androidx.compose.ui.graphics.Color
 internal fun CarGrandTourerCockpit(
     state: CarCockpitState,
     palette: CarCockpitPalette,
-    callbacks: CarCockpitCallbacks
+    callbacks: CarCockpitCallbacks,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val armor = if (isDark) {
@@ -56,6 +57,7 @@ internal fun CarGrandTourerCockpit(
         state = state,
         palette = palette,
         armor = armor,
-        callbacks = callbacks
+        callbacks = callbacks,
+        onOpenSecuritySheet = onOpenSecuritySheet
     )
 }

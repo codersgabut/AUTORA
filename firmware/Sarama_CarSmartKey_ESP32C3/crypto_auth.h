@@ -94,7 +94,7 @@ inline bool isValidMd5Hex32(const String& s) {
 inline bool isValidSerialString(const char* s) {
   if (!s) return false;
   size_t len = strlen(s);
-  if (len < 6 || len > 20) return false;
+  if (len < 8 || len > 20) return false;
   for (size_t i = 0; i < len; i++) {
     char c = s[i];
     bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');

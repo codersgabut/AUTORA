@@ -1479,7 +1479,7 @@ private fun GloveActionTilesSection(
                                 )
                                 Column(verticalArrangement = Arrangement.Center) {
                                     Text(
-                                        text = "MODE NORMAL",
+                                        text = "MODE SIAGA",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isModuleConnected && !isLocked) normalInk else MaterialTheme.colorScheme.onSurface,

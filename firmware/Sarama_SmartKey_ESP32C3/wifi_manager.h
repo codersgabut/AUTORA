@@ -383,6 +383,12 @@ void updateWifiStation(unsigned long now) {
       mdnsRunning = false;
     }
     stopUdpDiscoveryService();
+    for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+      wsClientVerified[i] = false;
+      wsClientSessionAuthed[i] = false;
+      wsClientNonce[i][0] = '\0';
+      wsClientConnectedMs[i] = 0;
+    }
     // 1x beep panjang (450 ms) langsung saat hotspot/WiFi terputus (kontras dari Unlock 2x pendek)
     if (hotspotEverConnected && !wifiDisconnectBeepDone) {
       wifiDisconnectBeepDone = true;

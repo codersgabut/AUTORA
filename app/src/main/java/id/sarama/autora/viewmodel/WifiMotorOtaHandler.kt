@@ -156,10 +156,12 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     forceHandshakeRefreshOnConnect = true
                     clearCachedHandshake()
                     repository.clearSelectedMotorHandshakeCache()
+                    val otaSessionGen = sessionGeneration
                     transientState.update {
                         it.copy(
                             isModuleConnected = false,
                             isWebSocketConnected = false,
+                            isBleActive = false,
                             otaState = OtaUpdateUiState(
                                 isUploading = false,
                                 progress = 1f,
@@ -172,7 +174,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     }
                     emitCommandFeedback(message = result.message, isError = false)
                     delay(3800L)
-                    if (uiState.value.settings.autoReconnectEnabled) {
+                    if (sessionGeneration == otaSessionGen && uiState.value.settings.autoReconnectEnabled) {
                         if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
                             ensureWebSocketConnected()
                         }

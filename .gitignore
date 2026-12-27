@@ -37,3 +37,6 @@ release-assets/
 
 # Multi-module Gradle build outputs
 **/build/
+
+# Local untracked firmware/tool secrets
+**/secrets.h

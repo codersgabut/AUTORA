@@ -54,7 +54,7 @@ sealed interface OtaFirmwareValidationResult {
         val detectedVersion: String?,
         val md5Hex: String,
         val sizeBytes: Int,
-        val hasSignedMarker: Boolean,
+        val hasOfficialMarker: Boolean,
         val targetChip: String? = null,
         val targetVariant: FirmwareHardwareVariant? = null,
         val sha256Hex: String = ""
@@ -144,7 +144,7 @@ object OtaFirmwareValidator {
             detectedVersion = detectedVersion,
             md5Hex = md5Hex,
             sizeBytes = bytes.size,
-            hasSignedMarker = hasOfficialMarker,
+            hasOfficialMarker = hasOfficialMarker,
             targetChip = targetChip,
             targetVariant = targetVariant,
             sha256Hex = sha256Hex

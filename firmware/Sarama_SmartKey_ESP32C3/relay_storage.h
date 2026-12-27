@@ -156,7 +156,7 @@ void copySafeCString(char* dst, size_t dstSize, const char* src) {
 bool isValidSerialString(const char* s) {
   if (s == nullptr) return false;
   size_t len = strlen(s);
-  if (len < 6 || len > 20) return false;
+  if (len < 8 || len > 20) return false;
   for (size_t i = 0; i < len; i++) {
     char c = s[i];
     bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
@@ -612,6 +612,7 @@ void loadConfig() {
     memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
     hasLastCommittedCfg = true;
     eepromDirty = false;
+    EEPROM.end();
     SARAMA_LOGLN(F("[NVS] Konfigurasi dimigrasikan dari EEPROM ke NVS atomic."));
   } else if (changed) {
     eepromDirty = true;

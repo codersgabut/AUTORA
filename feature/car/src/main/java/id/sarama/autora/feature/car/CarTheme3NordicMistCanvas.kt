@@ -26,7 +26,8 @@ import id.sarama.autora.core.designsystem.R
 internal fun CarNordicMistCockpit(
     state: CarCockpitState,
     palette: CarCockpitPalette,
-    callbacks: CarCockpitCallbacks
+    callbacks: CarCockpitCallbacks,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val cyan = if (isDark) Color(0xFF00D8FF) else Color(0xFF0284C7)
@@ -48,7 +49,7 @@ internal fun CarNordicMistCockpit(
             palette = palette,
             onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
         )
-        CarCockpitSectionHeader(title = "RADIAL CLUSTER - KONTROL UTAMA", isDark = isDark, accent = cyan, showLines = false)
+        CarCockpitSectionHeader(title = "KONTROL UTAMA", isDark = isDark, accent = cyan, showLines = false)
 
         // Top Satellite: PANASKAN
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -88,7 +89,7 @@ internal fun CarNordicMistCockpit(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CarRefTile(
-                        title = if (state.acOn) "AC/ACC ON" else "AC/ACC OFF",
+                        title = "ACC / AUDIO",
                         iconRes = R.drawable.ic_car_climate,
                         accent = cyan,
                         isActive = state.acOn,
@@ -106,7 +107,7 @@ internal fun CarNordicMistCockpit(
                     )
                     Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
-                        title = if (state.ignitionOn) "KONTAK ON" else "KONTAK OFF",
+                        title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
                         accent = amber,
                         isActive = state.ignitionOn,
@@ -174,7 +175,7 @@ internal fun CarNordicMistCockpit(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CarRefTile(
-                        title = if (state.sirenActive) "STOP CARI" else "CARI MOBIL",
+                        title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
                         iconRes = R.drawable.ic_car_siren,
                         accent = red,
                         isActive = state.sirenActive,
@@ -222,107 +223,12 @@ internal fun CarNordicMistCockpit(
             )
         }
 
-        CarCockpitSectionHeader(title = "KEAMANAN & SISTEM", isDark = isDark, accent = cyan, showLines = false)
-
-        val hijackActive = state.hijackStage > 0
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CarRefTile(
-                title = when {
-                    hijackActive -> "BEGAL T${state.hijackStage}!"
-                    state.antiBegalOn -> "ANTI-BEGAL"
-                    else -> "BEGAL OFF"
-                },
-                iconRes = R.drawable.ic_car_shield,
-                accent = if (hijackActive) red else cyan,
-                isActive = state.antiBegalOn || hijackActive,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = rowShape,
-                horizontal = true,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 9.8f,
-                onClick = callbacks.onToggleAntiBegal,
-                modifier = Modifier.weight(1f).height(40.dp)
-            )
-            CarRefTile(
-                title = when {
-                    state.ignTamperActive -> "JUMPER!"
-                    state.lockModeAman -> "MODE AMAN"
-                    else -> "MODE NORMAL"
-                },
-                iconRes = if (state.ignTamperActive) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-                accent = if (state.ignTamperActive) red else green,
-                isActive = state.ignTamperActive || state.lockModeAman,
-                isDark = isDark,
-                surfaceTop = if (state.ignTamperActive) surfTop else if (isDark) Color(0xFF0E2626) else Color(0xFFEDF9F4),
-                surfaceBottom = if (state.ignTamperActive) surfBot else if (isDark) Color(0xFF091B1C) else Color(0xFFDCF2E9),
-                borderIdle = if (state.ignTamperActive) red.copy(alpha = 0.6f) else green.copy(alpha = if (isDark) 0.44f else 0.48f),
-                shape = rowShape,
-                horizontal = true,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 9.8f,
-                onClick = callbacks.onToggleModeAman,
-                modifier = Modifier.weight(1f).height(40.dp)
-            )
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CarRefTile(
-                title = "ALARM REM",
-                iconRes = R.drawable.ic_car_brake_alarm,
-                accent = amber,
-                isActive = state.alarmBrakeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = rowShape,
-                horizontal = true,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 13.5.dp,
-                fontSize = 8.4f,
-                onClick = callbacks.onToggleAlarmBrake,
-                modifier = Modifier.weight(1f).height(36.dp)
-            )
-            CarRefTile(
-                title = "REMOTE FISIK",
-                iconRes = R.drawable.ic_util_rf,
-                accent = amber,
-                isActive = state.remoteRfOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = rowShape,
-                horizontal = true,
-                activeFillAlpha = 0.42f,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 13.5.dp,
-                fontSize = 8.2f,
-                onClick = callbacks.onToggleRemoteRf,
-                modifier = Modifier.weight(1.06f).height(36.dp)
-            )
-            CarRefTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = if (isDark) Color(0xFFFACC15) else Color(0xFFCA8A04),
-                isActive = state.valetModeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = rowShape,
-                horizontal = true,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 13.5.dp,
-                fontSize = 8.0f,
-                onClick = callbacks.onToggleValetMode,
-                modifier = Modifier.weight(1.06f).height(36.dp)
-            )
-        }
+        CarSecuritySystemBar(
+            state = state,
+            palette = palette,
+            accent = cyan,
+            shape = rowShape,
+            onClick = onOpenSecuritySheet
+        )
     }
 }

@@ -23,7 +23,11 @@
 // ===================== KONFIGURASI WAJIB DIISI SENDIRI ======================
 // GANTI baris di bawah dengan KATA RAHASIA PERMANEN Anda sebelum upload!
 // Jangan pernah dibagikan atau di-upload ke GitHub, dan simpan backup-nya.
-static const char* MASTER_SECRET = "BIKORA::AETHER-9X7K-V4Q2-N8M5";
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Buat tools/RF_Code_Generator_WeMos/secrets.h yang mendefinisikan MASTER_SECRET (jangan di-commit ke Git)!"
+#endif
 
 // Wi-Fi Hotspot alat meja kerja
 static const char* AP_SSID = "BIKORA_RF_GEN";
@@ -79,6 +83,12 @@ uint32_t deriveId20(const String& serialClean) {
 void setSerialAndGenerate(String raw) {
   raw.trim();
   raw.toUpperCase();
+  String filtered = "";
+  for (size_t i = 0; i < raw.length() && filtered.length() < 24; i++) {
+    char c = raw[i];
+    if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_') filtered += c;
+  }
+  raw = filtered;
   if (raw.length() == 0) return;
 
   activeSerial = raw;
@@ -239,8 +249,8 @@ function renderSlots(st) {
 
   if (st.serial) {
     const idHex = '0x' + st.id20.toString(16).toUpperCase().padStart(5, '0');
-    document.getElementById('idInfo').innerHTML =
-      `Serial Aktif: <b>${st.serial}</b> • ID 20-bit Unik: <b>${idHex}</b> (SHA-256 Serial + Kata Rahasia)`;
+    const idEl = document.getElementById('idInfo');
+    idEl.textContent = `Serial Aktif: ${st.serial} • ID 20-bit Unik: ${idHex} (SHA-256 Serial + Kata Rahasia)`;
   }
 
   const okCount = st.verified.filter(Boolean).length;

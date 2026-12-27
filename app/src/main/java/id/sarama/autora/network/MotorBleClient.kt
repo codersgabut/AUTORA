@@ -3,12 +3,14 @@ package id.sarama.autora.network
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -324,7 +326,7 @@ class MotorBleClient(private val context: Context) {
         synchronized(lock) {
             incomingFrameBuffer.clear()
         }
-        gatt = device.connectGatt(context, false, object : BluetoothGattCallback() {
+        val callback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                 if (gatt !== g) return
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
@@ -383,13 +385,16 @@ class MotorBleClient(private val context: Context) {
                     failPendingDeferreds()
                     return
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                val writeStarted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
                 } else {
                     @Suppress("DEPRECATION")
                     cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                     @Suppress("DEPRECATION")
                     g.writeDescriptor(cccd)
+                }
+                if (!writeStarted) {
+                    failPendingDeferreds()
                 }
             }
 
@@ -418,7 +423,12 @@ class MotorBleClient(private val context: Context) {
                 val value = characteristic.value ?: return
                 handleIncomingBytes(value, onStatusJson, onConnectionChanged)
             }
-        })
+        }
+        gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        } else {
+            device.connectGatt(context, false, callback)
+        }
     }
 
     private fun handleIncomingBytes(
@@ -458,10 +468,14 @@ class MotorBleClient(private val context: Context) {
                 else -> 400
             }
             val cmdDeferredToFail = synchronized(lock) {
+                if (statusCode == 401 || statusCode == 403) {
+                    isAuthenticated = false
+                }
                 pendingAuthDeferred?.complete(false)
                 pendingAuthDeferred = null
                 val d = pendingCmdDeferred
                 pendingCmdDeferred = null
+                pendingCmdAckId = null
                 d
             }
             cmdDeferredToFail?.complete(

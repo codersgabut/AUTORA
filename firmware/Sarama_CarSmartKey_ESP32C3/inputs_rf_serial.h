@@ -597,8 +597,7 @@ void prosesRemoteRF(unsigned long now) {
         if (mesinHidup || kontakHidup) {
           aksiMatikanMesin(false);
         } else if (rfSensitiveAllowed) {
-          setModeAman(false);
-          aksiStartMesin(true);
+          aksiStartMesin(true, REMOTE_START_CUTOFF_MS, true);
         } else {
           SARAMA_LOGLN(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
         }

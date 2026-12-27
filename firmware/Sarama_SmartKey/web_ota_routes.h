@@ -312,8 +312,9 @@ void handleOtaUploadChunk() {
     pauseNetworkServicesForOta();
     otaUpdateAuthorized = true;
 
-    uint32_t maxSketchSpace = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
-    if (!Update.begin(maxSketchSpace, U_FLASH)) {
+    uint32_t freeSpace = ESP.getFreeSketchSpace();
+    uint32_t maxSketchSpace = (freeSpace > 0x1000U) ? ((freeSpace - 0x1000U) & 0xFFFFF000U) : 0U;
+    if (maxSketchSpace == 0U || !Update.begin(maxSketchSpace, U_FLASH)) {
       otaUpdateAuthorized = false;
       rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
       resumeNetworkServicesAfterFailedOta();
@@ -755,6 +756,16 @@ static void handleHttpAuthNonce() {
     server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}"));
     return;
   }
+  static IPAddress lastNonceIp;
+  static unsigned long lastNonceAtMs = 0;
+  IPAddress callerIp = server.client().remoteIP();
+  if (lastNonceAtMs != 0 && callerIp == lastNonceIp && elapsedSince(now, lastNonceAtMs) < 250UL) {
+    server.sendHeader(F("Connection"), F("close"));
+    server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Terlalu cepat.\"}"));
+    return;
+  }
+  lastNonceIp = callerIp;
+  lastNonceAtMs = (now == 0) ? 1UL : now;
   char nonceHex[33];
   issueHttpNonce(nonceHex);
   server.sendHeader(F("Connection"), F("close"));

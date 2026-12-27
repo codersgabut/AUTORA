@@ -1,7 +1,7 @@
 # Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
 **Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
-**Firmware:** `Sarama_SmartKey v5.5.2-sarama-ota`  
+**Firmware:** `Sarama_SmartKey v3.0.22` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.26` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.19` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155 & sepeda motor injeksi/karburator 12V umum
 
 ---

@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -28,13 +32,24 @@ fun CarReferenceCockpitSection(
     palette: CarCockpitPalette,
     callbacks: CarCockpitCallbacks
 ) {
+    var showSecuritySheet by remember { mutableStateOf(false) }
+
     when (carTheme) {
-        CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CarExecutiveChampagneCockpit(state, palette, callbacks)
-        CarCockpitTheme.GT_GRAND_TOURER -> CarGrandTourerCockpit(state, palette, callbacks)
-        CarCockpitTheme.NORDIC_CABIN_MIST -> CarNordicMistCockpit(state, palette, callbacks)
-        CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks)
-        CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks)
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks)
+        CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CarExecutiveChampagneCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        CarCockpitTheme.GT_GRAND_TOURER -> CarGrandTourerCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        CarCockpitTheme.NORDIC_CABIN_MIST -> CarNordicMistCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks) { showSecuritySheet = true }
+    }
+
+    if (showSecuritySheet) {
+        CarSecuritySystemSheet(
+            state = state,
+            palette = palette,
+            callbacks = callbacks,
+            onDismiss = { showSecuritySheet = false }
+        )
     }
 }
 

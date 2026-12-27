@@ -769,12 +769,17 @@ internal fun OtaFirmwareDialog(
                                                                     null
                                                                 }
                                                                 when {
-                                                                    expectedSize != null && bytes.size != expectedSize -> {
+                                                                    expectedSize == null || expectedSha.isNullOrBlank() -> {
+                                                                        localReadError = "Ditolak demi keamanan: manifest resmi tidak menyertakan ukuran/checksum SHA-256 untuk varian ini. Gunakan file OTA lokal yang terverifikasi."
+                                                                        onlineStatusNote = localReadError
+                                                                        onlineStatusIsError = true
+                                                                    }
+                                                                    bytes.size != expectedSize -> {
                                                                         localReadError = "Ditolak demi keamanan: ukuran file firmware (${bytes.size} B) tidak sesuai manifest resmi ($expectedSize B)."
                                                                         onlineStatusNote = localReadError
                                                                         onlineStatusIsError = true
                                                                     }
-                                                                    expectedSha != null && actualSha != null && !actualSha.equals(expectedSha, ignoreCase = true) -> {
+                                                                    actualSha == null || !actualSha.equals(expectedSha, ignoreCase = true) -> {
                                                                         localReadError = "Ditolak demi keamanan: checksum SHA-256 tidak cocok dengan manifest resmi. Coba unduh ulang."
                                                                         onlineStatusNote = localReadError
                                                                         onlineStatusIsError = true
@@ -782,8 +787,7 @@ internal fun OtaFirmwareDialog(
                                                                     else -> {
                                                                         applyValidatedFirmware(assetName, bytes)
                                                                         if (localReadError == null) {
-                                                                            val shaBadge = if (expectedSha != null) " (SHA-256 cocok)" else ""
-                                                                            onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi$shaBadge."
+                                                                            onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi (SHA-256 cocok)."
                                                                             onlineStatusIsError = false
                                                                         }
                                                                     }

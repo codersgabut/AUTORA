@@ -400,11 +400,7 @@ internal fun DrawScope.drawCornerRivets(
 
 internal fun formatCarWarmUpLabel(remainingSeconds: Int): String {
     val safe = remainingSeconds.coerceAtLeast(0)
-    return if (safe >= 60) {
-        String.format(Locale.US, "PANAS %d:%02d", safe / 60, safe % 60)
-    } else {
-        "PANAS ${safe}s"
-    }
+    return String.format(Locale.US, "AKTIF %d:%02d", safe / 60, safe % 60)
 }
 
 // ============================================================================
@@ -427,14 +423,14 @@ internal fun CarTelemetryStatusStrip(
     modifier: Modifier = Modifier
 ) {
     val alerts = buildList {
-        if (state.ignTamperActive) add(CarStatusBadge("JUMPER!", palette.neonRed, alert = true))
-        if (state.hijackStage > 0) add(CarStatusBadge("BEGAL T${state.hijackStage}", palette.neonRed, alert = true))
+        if (state.ignTamperActive) add(CarStatusBadge("KONTAK PAKSA!", palette.neonRed, alert = true))
+        if (state.hijackStage > 0) add(CarStatusBadge("HIJACK T${state.hijackStage}", palette.neonRed, alert = true))
         if (state.immoCutActive) add(CarStatusBadge("IMMO AKTIF", palette.neonAmber, alert = true))
         if (state.battLow) add(CarStatusBadge("AKI LEMAH", palette.neonRed, alert = true))
         else if (state.battHigh) add(CarStatusBadge("OVERCHARGE", palette.neonAmber, alert = true))
         if (state.hazardOn) add(
             CarStatusBadge(
-                label = "HAZARD • OFF",
+                label = "HAZARD AKTIF ×",
                 color = palette.neonAmber,
                 alert = true,
                 blinking = true,
@@ -584,9 +580,9 @@ internal fun CarReferenceStarterDial(
     }
 
     val subtitle = when {
-        isCranking -> "Sedang Starter"
-        state.ignitionOn -> "Tekan & Tahan"
-        else -> "Kontak Mati"
+        isCranking -> "MEMUTAR..."
+        state.ignitionOn -> "TEKAN & TAHAN"
+        else -> "KONTAK MATI"
     }
 
     Box(

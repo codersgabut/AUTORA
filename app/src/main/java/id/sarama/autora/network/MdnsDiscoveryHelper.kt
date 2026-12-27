@@ -160,8 +160,10 @@ class MdnsDiscoveryHelper(private val context: Context) {
         val lowerName = serviceInfo.serviceName.lowercase()
         val keywordMatch = lowerName.contains("bikora") ||
             lowerName.contains("sarama") ||
+            lowerName.contains("autora") ||
             lowerName.contains("smartkey") ||
             lowerName.contains("motor") ||
+            lowerName.contains("car") ||
             lowerName.contains("wifiremote") ||
             lowerName.contains("esp")
         return if (requireKeywordMatch) {
@@ -267,8 +269,10 @@ class MdnsDiscoveryHelper(private val context: Context) {
                     val lowerName = serviceInfo.serviceName.lowercase()
                     val keywordMatch = lowerName.contains("bikora") ||
                         lowerName.contains("sarama") ||
+                        lowerName.contains("autora") ||
                         lowerName.contains("smartkey") ||
                         lowerName.contains("motor") ||
+                        lowerName.contains("car") ||
                         lowerName.contains("wifiremote") ||
                         lowerName.contains("esp")
                     val nameMatch = if (requireKeywordMatch) {

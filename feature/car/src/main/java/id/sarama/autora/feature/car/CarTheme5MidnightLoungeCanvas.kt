@@ -25,7 +25,8 @@ import id.sarama.autora.core.designsystem.R
 internal fun CarMidnightLoungeCockpit(
     state: CarCockpitState,
     palette: CarCockpitPalette,
-    callbacks: CarCockpitCallbacks
+    callbacks: CarCockpitCallbacks,
+    onOpenSecuritySheet: () -> Unit = {}
 ) {
     val isDark = palette.isDark
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
@@ -103,7 +104,7 @@ internal fun CarMidnightLoungeCockpit(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     CarRefTile(
-                        title = if (state.acOn) "AC/ACC ON" else "AC/ACC OFF",
+                        title = "ACC / AUDIO",
                         iconRes = R.drawable.ic_car_climate,
                         accent = cyan,
                         isActive = state.acOn,
@@ -120,7 +121,7 @@ internal fun CarMidnightLoungeCockpit(
                     )
                     Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
-                        title = if (state.ignitionOn) "KONTAK ON" else "KONTAK OFF",
+                        title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
                         accent = amber,
                         isActive = state.ignitionOn,
@@ -168,7 +169,7 @@ internal fun CarMidnightLoungeCockpit(
                 modifier = Modifier.weight(1f).height(44.dp)
             )
             CarRefTile(
-                title = if (state.sirenActive) "STOP CARI" else "CARI MOBIL",
+                title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
                 iconRes = R.drawable.ic_car_siren,
                 accent = red,
                 isActive = state.sirenActive,
@@ -201,102 +202,12 @@ internal fun CarMidnightLoungeCockpit(
             )
         }
 
-        CarCockpitSectionHeader(title = "KEAMANAN & SISTEM", isDark = isDark, accent = cyan, showLines = false)
-        val hijackActive = state.hijackStage > 0
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            CarRefTile(
-                title = when {
-                    hijackActive -> "BEGAL T${state.hijackStage}!"
-                    state.antiBegalOn -> "ANTI-BEGAL"
-                    else -> "BEGAL OFF"
-                },
-                iconRes = R.drawable.ic_car_shield,
-                accent = if (hijackActive) red else cyan,
-                isActive = state.antiBegalOn || hijackActive,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = octShape,
-                activeFillAlpha = 0.36f,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 9.0f,
-                onClick = callbacks.onToggleAntiBegal,
-                modifier = Modifier.weight(1f).height(46.dp)
-            )
-            CarRefTile(
-                title = when {
-                    state.ignTamperActive -> "JUMPER!"
-                    state.lockModeAman -> "MODE AMAN"
-                    else -> "MODE NORMAL"
-                },
-                iconRes = if (state.ignTamperActive) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-                accent = if (state.ignTamperActive) red else emerald,
-                isActive = state.ignTamperActive || state.lockModeAman,
-                isDark = isDark,
-                surfaceTop = if (isDark) Color(0xFF0E2626) else Color(0xFFEDF9F4),
-                surfaceBottom = if (isDark) Color(0xFF091B1C) else Color(0xFFDCF2E9),
-                borderIdle = emerald.copy(alpha = if (isDark) 0.45f else 0.48f),
-                shape = octShape,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 9.0f,
-                onClick = callbacks.onToggleModeAman,
-                modifier = Modifier.weight(1f).height(46.dp)
-            )
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            CarRefTile(
-                title = "ALARM REM",
-                iconRes = R.drawable.ic_car_brake_alarm,
-                accent = amber,
-                isActive = state.alarmBrakeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = octShape,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 8.4f,
-                onClick = callbacks.onToggleAlarmBrake,
-                modifier = Modifier.weight(1f).height(44.dp)
-            )
-            CarRefTile(
-                title = "REMOTE FISIK",
-                iconRes = R.drawable.ic_util_rf,
-                accent = amber,
-                isActive = state.remoteRfOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = octShape,
-                activeFillAlpha = 0.44f,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 8.2f,
-                onClick = callbacks.onToggleRemoteRf,
-                modifier = Modifier.weight(1.04f).height(44.dp)
-            )
-            CarRefTile(
-                title = "MODE BENGKEL",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = yellow,
-                isActive = state.valetModeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = octShape,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 8.0f,
-                onClick = callbacks.onToggleValetMode,
-                modifier = Modifier.weight(1.04f).height(44.dp)
-            )
-        }
+        CarSecuritySystemBar(
+            state = state,
+            palette = palette,
+            accent = cyan,
+            shape = octShape,
+            onClick = onOpenSecuritySheet
+        )
     }
 }

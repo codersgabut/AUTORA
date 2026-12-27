@@ -312,7 +312,7 @@ internal fun ActiveWarmUpCard(
                                 .background(accent)
                         )
                         Text(
-                            text = "PANASKAN MESIN AKTIF",
+                            text = "PEMANASAN MESIN",
                             fontFamily = ChakraPetchFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -445,7 +445,7 @@ internal fun ActiveWarmUpCard(
                     .testTag("btn_warmup_cancel_keep")
             ) {
                 Text(
-                    text = "Batal Timer (Biarkan Menyala)",
+                    text = "Lanjut Tanpa Timer",
                     fontWeight = FontWeight.SemiBold,
                     color = inkPrimary,
                     maxLines = 1,
