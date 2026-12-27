@@ -165,9 +165,6 @@ fun PremiumAutomotiveCockpit(
                 .drawBehind {
                     if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
                         when (tokens.carTheme) {
-                            id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> {
-                                drawDiagonalCarbonWeave(isDark = true)
-                            }
                             id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
                             id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
                                 drawTopographicContours(accent = palette.themeAccent, isDark = true)

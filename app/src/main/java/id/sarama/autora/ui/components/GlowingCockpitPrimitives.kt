@@ -409,14 +409,7 @@ internal fun CockpitHeroStageCard(
                 tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER ||
                     tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL
                 )
-            val carHeaderBtnShape = when (if (isCar) tokens.carTheme else null) {
-                id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> androidx.compose.foundation.shape.GenericShape { s, _ ->
-                    val c = minOf(s.width, s.height) * 0.24f
-                    moveTo(c, 0f); lineTo(s.width - c, 0f); lineTo(s.width, c); lineTo(s.width, s.height - c)
-                    lineTo(s.width - c, s.height); lineTo(c, s.height); lineTo(0f, s.height - c); lineTo(0f, c); close()
-                }
-                else -> CircleShape
-            }
+            val carHeaderBtnShape = CircleShape
             val headerRivetModifier = if (isCarArmorHeader) {
                 val outerRim = if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) {
                     if (palette.isDark) Color(0xFF7D5A40) else Color(0xFFB58967)
@@ -668,77 +661,6 @@ internal fun CockpitHeroStageCard(
                                 cornerRadius = CornerRadius(12.6.dp.toPx(), 12.6.dp.toPx()),
                                 style = Stroke(width = 0.8.dp.toPx())
                             )
-                        }
-                        id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> {
-                            // Tema 3: Titanium frame + twin curved red side gauge arcs with radial ticks + bottom-right hatch strip
-                            drawRoundRect(
-                                color = Color(0xFF9AA5B1).copy(alpha = if (palette.isDark) 0.44f else 0.52f),
-                                topLeft = Offset(pad, pad),
-                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
-                                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                                style = Stroke(width = 1.1.dp.toPx())
-                            )
-                            val arcH = size.height * 0.56f
-                            val arcW = 46.dp.toPx()
-                            val arcTop = (size.height - arcH) / 2f
-                            val leftArcCx = 8.dp.toPx() + arcW / 2f
-                            val rightArcCx = size.width - arcW - 8.dp.toPx() + arcW / 2f
-                            val arcCy = arcTop + arcH / 2f
-                            val tickOuterRx = arcW * 0.54f
-                            val tickOuterRy = arcH * 0.54f
-                            for (i in 0..8) {
-                                val frac = i / 8.0
-                                val lDeg = 132.0 + frac * 96.0
-                                val rDeg = -48.0 + frac * 96.0
-                                val lRad = lDeg * PI / 180.0
-                                val rRad = rDeg * PI / 180.0
-                                val innerScale = if (i % 2 == 0) 0.78f else 0.86f
-                                drawLine(
-                                    color = frameColor.copy(alpha = if (i % 2 == 0) 0.70f else 0.36f),
-                                    start = Offset(leftArcCx + (cos(lRad) * tickOuterRx * innerScale).toFloat(), arcCy + (sin(lRad) * tickOuterRy * innerScale).toFloat()),
-                                    end = Offset(leftArcCx + (cos(lRad) * tickOuterRx).toFloat(), arcCy + (sin(lRad) * tickOuterRy).toFloat()),
-                                    strokeWidth = if (i % 2 == 0) 1.4.dp.toPx() else 0.9.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = frameColor.copy(alpha = if (i % 2 == 0) 0.70f else 0.36f),
-                                    start = Offset(rightArcCx + (cos(rRad) * tickOuterRx * innerScale).toFloat(), arcCy + (sin(rRad) * tickOuterRy * innerScale).toFloat()),
-                                    end = Offset(rightArcCx + (cos(rRad) * tickOuterRx).toFloat(), arcCy + (sin(rRad) * tickOuterRy).toFloat()),
-                                    strokeWidth = if (i % 2 == 0) 1.4.dp.toPx() else 0.9.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                            }
-                            drawArc(
-                                color = frameColor.copy(alpha = 0.72f),
-                                startAngle = 128f,
-                                sweepAngle = 104f,
-                                useCenter = false,
-                                topLeft = Offset(8.dp.toPx(), arcTop),
-                                size = Size(arcW, arcH),
-                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                color = frameColor.copy(alpha = 0.72f),
-                                startAngle = -52f,
-                                sweepAngle = 104f,
-                                useCenter = false,
-                                topLeft = Offset(size.width - arcW - 8.dp.toPx(), arcTop),
-                                size = Size(arcW, arcH),
-                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                            // Bottom-right diagonal tactical red hatch bar
-                            val hxStart = size.width - 74.dp.toPx()
-                            val hy = size.height - 8.dp.toPx()
-                            for (i in 0..7) {
-                                val hx = hxStart + i * 7.5.dp.toPx()
-                                drawLine(
-                                    color = frameColor.copy(alpha = 0.60f),
-                                    start = Offset(hx, hy + 3.dp.toPx()),
-                                    end = Offset(hx + 3.5.dp.toPx(), hy - 3.dp.toPx()),
-                                    strokeWidth = 2.2.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                            }
                         }
                         id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
                             // Tema 6 (Emerald Armor): Sleek rounded gunmetal steel frame (no rivets)

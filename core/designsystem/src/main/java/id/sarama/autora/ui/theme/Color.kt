@@ -101,11 +101,11 @@ enum class CarCockpitTheme(
         defaultDensity = CockpitDensity.STANDARD
     ),
     NORDIC_CABIN_MIST(
-        title = "Tactical Titanium",
-        subtitle = "4 sayap logam titanium beraksen merah & jembatan karbon",
-        previewHex = 0xFFFF3038,
-        secondaryHex = 0xFF9AA5B1,
-        defaultDensity = CockpitDensity.ESSENTIAL
+        title = "Blueprint Radial",
+        subtitle = "Wireframe blueprint cyan dengan dial radial multi-tick & 5 satelit",
+        previewHex = 0xFF00D8FF,
+        secondaryHex = 0xFFFF9800,
+        defaultDensity = CockpitDensity.STANDARD
     ),
     GT_GRAND_TOURER(
         title = "Copper Armor",
@@ -470,48 +470,48 @@ fun carPaletteFor(theme: CarCockpitTheme): CockpitPalettePair = when (theme) {
         accentGlowLight = Color(0xFF0284C7)
     )
 
-    // Tema 3: Tactical Titanium Red (Crimson #FF3038 + Titanium #9AA5B1)
+    // Tema 3: Blueprint Radial (Cyan #00D8FF + Amber #FF9800 + Emerald #10E88A)
     CarCockpitTheme.NORDIC_CABIN_MIST -> CockpitPalettePair(
         dark = darkColorScheme(
-            primary = Color(0xFFFF3038), onPrimary = Color(0xFF400004),
-            primaryContainer = Color(0xFF5C1216), onPrimaryContainer = Color(0xFFFFDADB),
-            secondary = Color(0xFF9AA5B1), onSecondary = Color(0xFF1F262E),
-            secondaryContainer = Color(0xFF323B45), onSecondaryContainer = Color(0xFFE6ECF2),
-            tertiary = Color(0xFFFF6B1A), onTertiary = Color(0xFF381600),
-            tertiaryContainer = Color(0xFF572404), onTertiaryContainer = Color(0xFFFFE5D0),
-            error = Color(0xFFFF4D55), onError = Color(0xFF450A0A),
-            errorContainer = Color(0xFF7F1D1D), onErrorContainer = Color(0xFFFEE2E2),
-            background = Color(0xFF0F1114), onBackground = Color(0xFFEDF0F4),
-            surface = Color(0xFF0F1114), onSurface = Color(0xFFEDF0F4),
-            surfaceVariant = Color(0xFF23282E), onSurfaceVariant = Color(0xFFBAC2CC),
-            surfaceContainerLowest = Color(0xFF090A0C),
-            surfaceContainerLow = Color(0xFF14171B),
-            surfaceContainer = Color(0xFF1A1E24),
-            surfaceContainerHigh = Color(0xFF22272E),
-            surfaceContainerHighest = Color(0xFF2C323B),
-            outline = Color(0xFF5D6672), outlineVariant = Color(0xFF2F363E)
+            primary = Color(0xFF00D8FF), onPrimary = Color(0xFF002A33),
+            primaryContainer = Color(0xFF0A3E4E), onPrimaryContainer = Color(0xFFCFF7FF),
+            secondary = Color(0xFFFF9800), onSecondary = Color(0xFF331B00),
+            secondaryContainer = Color(0xFF4F2E00), onSecondaryContainer = Color(0xFFFFE7C2),
+            tertiary = Color(0xFF10E88A), onTertiary = Color(0xFF022C22),
+            tertiaryContainer = Color(0xFF064E3B), onTertiaryContainer = Color(0xFFD1FAE5),
+            error = Color(0xFFF43F5E), onError = Color(0xFF4C0519),
+            errorContainer = Color(0xFF881337), onErrorContainer = Color(0xFFFFE4E6),
+            background = Color(0xFF07131C), onBackground = Color(0xFFF1F5F9),
+            surface = Color(0xFF07131C), onSurface = Color(0xFFF1F5F9),
+            surfaceVariant = Color(0xFF13222F), onSurfaceVariant = Color(0xFFA7C0D4),
+            surfaceContainerLowest = Color(0xFF040B11),
+            surfaceContainerLow = Color(0xFF091622),
+            surfaceContainer = Color(0xFF0D1D2A),
+            surfaceContainerHigh = Color(0xFF132636),
+            surfaceContainerHighest = Color(0xFF1B3347),
+            outline = Color(0xFF3C5F78), outlineVariant = Color(0xFF1D3446)
         ),
         light = lightColorScheme(
-            primary = Color(0xFFDC2626), onPrimary = Color.White,
-            primaryContainer = Color(0xFFFEE2E2), onPrimaryContainer = Color(0xFF450A0A),
-            secondary = Color(0xFF475569), onSecondary = Color.White,
-            secondaryContainer = Color(0xFFE2E8F0), onSecondaryContainer = Color(0xFF0F172A),
-            tertiary = Color(0xFFD97706), onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFFEF3C7), onTertiaryContainer = Color(0xFF451A03),
+            primary = Color(0xFF0284C7), onPrimary = Color.White,
+            primaryContainer = Color(0xFFE0F2FE), onPrimaryContainer = Color(0xFF0C4A6E),
+            secondary = Color(0xFFD97706), onSecondary = Color.White,
+            secondaryContainer = Color(0xFFFEF3C7), onSecondaryContainer = Color(0xFF451A03),
+            tertiary = Color(0xFF059669), onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFD1FAE5), onTertiaryContainer = Color(0xFF022C22),
             error = Color(0xFFDC2626), onError = Color.White,
             errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF450A0A),
-            background = Color(0xFFF5F6F8), onBackground = Color(0xFF11151B),
-            surface = Color(0xFFF5F6F8), onSurface = Color(0xFF11151B),
-            surfaceVariant = Color(0xFFE5E9EE), onSurfaceVariant = Color(0xFF47515C),
+            background = Color(0xFFF3F9FC), onBackground = Color(0xFF0B1C28),
+            surface = Color(0xFFF3F9FC), onSurface = Color(0xFF0B1C28),
+            surfaceVariant = Color(0xFFE2EEF5), onSurfaceVariant = Color(0xFF3B5366),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF8F9FA),
-            surfaceContainer = Color(0xFFF0F2F5),
-            surfaceContainerHigh = Color(0xFFE7EAEF),
-            surfaceContainerHighest = Color(0xFFDCE1E8),
-            outline = Color(0xFF707A86), outlineVariant = Color(0xFFC8CFD8)
+            surfaceContainerLow = Color(0xFFF6FBFD),
+            surfaceContainer = Color(0xFFECF4F9),
+            surfaceContainerHigh = Color(0xFFE2EEF5),
+            surfaceContainerHighest = Color(0xFFD5E5EF),
+            outline = Color(0xFF6B8599), outlineVariant = Color(0xFFC2D4E2)
         ),
-        accentGlowDark = Color(0xFFFF3038),
-        accentGlowLight = Color(0xFFDC2626)
+        accentGlowDark = Color(0xFF00D8FF),
+        accentGlowLight = Color(0xFF0284C7)
     )
 
     // Tema 2: Copper Armor (Brushed Copper #E08E55 + Warm Amber Glow #FF9E4F)
