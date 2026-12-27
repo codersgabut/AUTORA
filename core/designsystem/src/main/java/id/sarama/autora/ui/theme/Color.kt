@@ -108,10 +108,10 @@ enum class CarCockpitTheme(
         defaultDensity = CockpitDensity.ESSENTIAL
     ),
     GT_GRAND_TOURER(
-        title = "Carbon Crimson",
-        subtitle = "Serat karbon merah racing dengan tombol parallelogram miring",
-        previewHex = 0xFFFF2A3C,
-        secondaryHex = 0xFFFF6D1F,
+        title = "Copper Armor",
+        subtitle = "Plat armor berpaku keling dengan aksen tembaga & dial gear",
+        previewHex = 0xFFE08E55,
+        secondaryHex = 0xFFFF9E4F,
         defaultDensity = CockpitDensity.FULL_TACTICAL
     ),
     MIDNIGHT_LOUNGE(
@@ -122,10 +122,10 @@ enum class CarCockpitTheme(
         defaultDensity = CockpitDensity.ESSENTIAL
     ),
     DAYLIGHT_CRYSTAL(
-        title = "Tactical Armor",
-        subtitle = "Plat armor berpaku keling dengan saklar rocker & aksen emerald",
-        previewHex = 0xFF10E88A,
-        secondaryHex = 0xFFF59E0B,
+        title = "Emerald Armor",
+        subtitle = "Plat armor berpaku keling dengan aksen emerald & dial gear",
+        previewHex = 0xFF34E89E,
+        secondaryHex = 0xFF10E88A,
         defaultDensity = CockpitDensity.STANDARD
     ),
     URBAN_EV_MINIMAL(
@@ -514,48 +514,48 @@ fun carPaletteFor(theme: CarCockpitTheme): CockpitPalettePair = when (theme) {
         accentGlowLight = Color(0xFFDC2626)
     )
 
-    // Tema 2: Carbon Crimson Racing (Crimson #FF2A3C + Orange #FF6D1F)
+    // Tema 2: Copper Armor (Brushed Copper #E08E55 + Warm Amber Glow #FF9E4F)
     CarCockpitTheme.GT_GRAND_TOURER -> CockpitPalettePair(
         dark = darkColorScheme(
-            primary = Color(0xFFFF2A3C), onPrimary = Color(0xFF3E0008),
-            primaryContainer = Color(0xFF5D0D16), onPrimaryContainer = Color(0xFFFFDADE),
-            secondary = Color(0xFFFF6D1F), onSecondary = Color(0xFF3B1500),
-            secondaryContainer = Color(0xFF572204), onSecondaryContainer = Color(0xFFFFE6D5),
-            tertiary = Color(0xFFCBD5E1), onTertiary = Color(0xFF1E293B),
-            tertiaryContainer = Color(0xFF334155), onTertiaryContainer = Color(0xFFF1F5F9),
-            error = Color(0xFFFF4B5C), onError = Color(0xFF4C0519),
+            primary = Color(0xFFE08E55), onPrimary = Color(0xFF2B1406),
+            primaryContainer = Color(0xFF4A2B17), onPrimaryContainer = Color(0xFFFFDFC7),
+            secondary = Color(0xFFFF9E4F), onSecondary = Color(0xFF331800),
+            secondaryContainer = Color(0xFF522A0B), onSecondaryContainer = Color(0xFFFFE6D0),
+            tertiary = Color(0xFFC4A48A), onTertiary = Color(0xFF241B14),
+            tertiaryContainer = Color(0xFF3A2D23), onTertiaryContainer = Color(0xFFEDE0D4),
+            error = Color(0xFFF43F5E), onError = Color(0xFF4C0519),
             errorContainer = Color(0xFF881337), onErrorContainer = Color(0xFFFFE4E6),
-            background = Color(0xFF0C0B0D), onBackground = Color(0xFFF2F2F5),
-            surface = Color(0xFF0C0B0D), onSurface = Color(0xFFF2F2F5),
-            surfaceVariant = Color(0xFF1E1C20), onSurfaceVariant = Color(0xFFC4BDC4),
-            surfaceContainerLowest = Color(0xFF070608),
-            surfaceContainerLow = Color(0xFF121013),
-            surfaceContainer = Color(0xFF181519),
-            surfaceContainerHigh = Color(0xFF211C21),
-            surfaceContainerHighest = Color(0xFF2C252B),
-            outline = Color(0xFF6B3A40), outlineVariant = Color(0xFF322327)
+            background = Color(0xFF0E0D0C), onBackground = Color(0xFFF3EFEA),
+            surface = Color(0xFF0E0D0C), onSurface = Color(0xFFF3EFEA),
+            surfaceVariant = Color(0xFF24211F), onSurfaceVariant = Color(0xFFC9BCB2),
+            surfaceContainerLowest = Color(0xFF090807),
+            surfaceContainerLow = Color(0xFF141211),
+            surfaceContainer = Color(0xFF1C1A18),
+            surfaceContainerHigh = Color(0xFF252220),
+            surfaceContainerHighest = Color(0xFF302B28),
+            outline = Color(0xFF6B5342), outlineVariant = Color(0xFF362C25)
         ),
         light = lightColorScheme(
-            primary = Color(0xFFDC2626), onPrimary = Color.White,
-            primaryContainer = Color(0xFFFEE2E2), onPrimaryContainer = Color(0xFF450A0A),
-            secondary = Color(0xFFEA580C), onSecondary = Color.White,
-            secondaryContainer = Color(0xFFFFEDD5), onSecondaryContainer = Color(0xFF431407),
-            tertiary = Color(0xFF334155), onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFE2E8F0), onTertiaryContainer = Color(0xFF0F172A),
+            primary = Color(0xFFB45309), onPrimary = Color.White,
+            primaryContainer = Color(0xFFFFEDD5), onPrimaryContainer = Color(0xFF431407),
+            secondary = Color(0xFF9A3412), onSecondary = Color.White,
+            secondaryContainer = Color(0xFFFEE8DC), onSecondaryContainer = Color(0xFF3F1306),
+            tertiary = Color(0xFF57534E), onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFE7E2DC), onTertiaryContainer = Color(0xFF1C1917),
             error = Color(0xFFDC2626), onError = Color.White,
             errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF450A0A),
-            background = Color(0xFFF8F5F6), onBackground = Color(0xFF181113),
-            surface = Color(0xFFF8F5F6), onSurface = Color(0xFF181113),
-            surfaceVariant = Color(0xFFECE5E7), onSurfaceVariant = Color(0xFF564449),
+            background = Color(0xFFF6F2EE), onBackground = Color(0xFF1C1612),
+            surface = Color(0xFFF6F2EE), onSurface = Color(0xFF1C1612),
+            surfaceVariant = Color(0xFFE9E1D9), onSurfaceVariant = Color(0xFF5A4B3F),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFFAF8F8),
-            surfaceContainer = Color(0xFFF4EFF0),
-            surfaceContainerHigh = Color(0xFFECE5E7),
-            surfaceContainerHighest = Color(0xFFE2D9DC),
-            outline = Color(0xFF8A6F75), outlineVariant = Color(0xFFD6C9CC)
+            surfaceContainerLow = Color(0xFFFAF7F4),
+            surfaceContainer = Color(0xFFF2ECE6),
+            surfaceContainerHigh = Color(0xFFE9E1D9),
+            surfaceContainerHighest = Color(0xFFDFD4C8),
+            outline = Color(0xFF9A8472), outlineVariant = Color(0xFFD2C3B5)
         ),
-        accentGlowDark = Color(0xFFFF2A3C),
-        accentGlowLight = Color(0xFFDC2626)
+        accentGlowDark = Color(0xFFE08E55),
+        accentGlowLight = Color(0xFFB45309)
     )
 
     // Tema 5: Cyan Quadrant Concave (Cyan #00E5FF + Emerald #10E88A)
@@ -602,48 +602,48 @@ fun carPaletteFor(theme: CarCockpitTheme): CockpitPalettePair = when (theme) {
         accentGlowLight = Color(0xFF0284C7)
     )
 
-    // Tema 6: Tactical Armor Overland (Emerald #10E88A + Gunmetal Olive)
+    // Tema 6: Emerald Armor (Emerald #34E89E / #10E88A + Gunmetal Steel)
     CarCockpitTheme.DAYLIGHT_CRYSTAL -> CockpitPalettePair(
         dark = darkColorScheme(
-            primary = Color(0xFF10E88A), onPrimary = Color(0xFF022C1C),
-            primaryContainer = Color(0xFF0F4430), onPrimaryContainer = Color(0xFFCFFBE6),
-            secondary = Color(0xFFF59E0B), onSecondary = Color(0xFF3B2000),
-            secondaryContainer = Color(0xFF5A3304), onSecondaryContainer = Color(0xFFFEF3C7),
-            tertiary = Color(0xFF8AA096), onTertiary = Color(0xFF192420),
-            tertiaryContainer = Color(0xFF283530), onTertiaryContainer = Color(0xFFDCE6E1),
+            primary = Color(0xFF34E89E), onPrimary = Color(0xFF022B1B),
+            primaryContainer = Color(0xFF0E4431), onPrimaryContainer = Color(0xFFD0FCE8),
+            secondary = Color(0xFF10E88A), onSecondary = Color(0xFF022C1C),
+            secondaryContainer = Color(0xFF0C4630), onSecondaryContainer = Color(0xFFCFFBE6),
+            tertiary = Color(0xFF90A49B), onTertiary = Color(0xFF18221E),
+            tertiaryContainer = Color(0xFF26332E), onTertiaryContainer = Color(0xFFDCE6E1),
             error = Color(0xFFF43F5E), onError = Color(0xFF4C0519),
             errorContainer = Color(0xFF881337), onErrorContainer = Color(0xFFFFE4E6),
-            background = Color(0xFF0E1311), onBackground = Color(0xFFEAF1EE),
-            surface = Color(0xFF0E1311), onSurface = Color(0xFFEAF1EE),
-            surfaceVariant = Color(0xFF1F2724), onSurfaceVariant = Color(0xFFB3C2BC),
+            background = Color(0xFF0D1211), onBackground = Color(0xFFEAF2EE),
+            surface = Color(0xFF0D1211), onSurface = Color(0xFFEAF2EE),
+            surfaceVariant = Color(0xFF1E2724), onSurfaceVariant = Color(0xFFB3C3BC),
             surfaceContainerLowest = Color(0xFF080B0A),
-            surfaceContainerLow = Color(0xFF131917),
-            surfaceContainer = Color(0xFF19201D),
-            surfaceContainerHigh = Color(0xFF222B27),
-            surfaceContainerHighest = Color(0xFF2B3631),
-            outline = Color(0xFF4E5E57), outlineVariant = Color(0xFF2B3631)
+            surfaceContainerLow = Color(0xFF121817),
+            surfaceContainer = Color(0xFF18201E),
+            surfaceContainerHigh = Color(0xFF212B28),
+            surfaceContainerHighest = Color(0xFF2B3733),
+            outline = Color(0xFF455650), outlineVariant = Color(0xFF2A3531)
         ),
         light = lightColorScheme(
-            primary = Color(0xFF059669), onPrimary = Color.White,
+            primary = Color(0xFF047857), onPrimary = Color.White,
             primaryContainer = Color(0xFFD1FAE5), onPrimaryContainer = Color(0xFF022C22),
-            secondary = Color(0xFFD97706), onSecondary = Color.White,
-            secondaryContainer = Color(0xFFFEF3C7), onSecondaryContainer = Color(0xFF451A03),
+            secondary = Color(0xFF059669), onSecondary = Color.White,
+            secondaryContainer = Color(0xFFD1FAE5), onSecondaryContainer = Color(0xFF022C22),
             tertiary = Color(0xFF475550), onTertiary = Color.White,
             tertiaryContainer = Color(0xFFDFE7E4), onTertiaryContainer = Color(0xFF10201A),
             error = Color(0xFFDC2626), onError = Color.White,
             errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF450A0A),
-            background = Color(0xFFF3F7F5), onBackground = Color(0xFF10201A),
-            surface = Color(0xFFF3F7F5), onSurface = Color(0xFF10201A),
-            surfaceVariant = Color(0xFFE2EBE7), onSurfaceVariant = Color(0xFF3E514A),
+            background = Color(0xFFF2F7F5), onBackground = Color(0xFF10201A),
+            surface = Color(0xFFF2F7F5), onSurface = Color(0xFF10201A),
+            surfaceVariant = Color(0xFFE0EBE6), onSurfaceVariant = Color(0xFF3E514A),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF6F9F8),
-            surfaceContainer = Color(0xFFECF2EF),
-            surfaceContainerHigh = Color(0xFFE2EBE7),
-            surfaceContainerHighest = Color(0xFFD5E1DC),
-            outline = Color(0xFF667C73), outlineVariant = Color(0xFFC2D1CB)
+            surfaceContainerLow = Color(0xFFF6FAF8),
+            surfaceContainer = Color(0xFFECF3F0),
+            surfaceContainerHigh = Color(0xFFE0EBE6),
+            surfaceContainerHighest = Color(0xFFD3E1DC),
+            outline = Color(0xFF647C73), outlineVariant = Color(0xFFBCCDC6)
         ),
-        accentGlowDark = Color(0xFF10E88A),
-        accentGlowLight = Color(0xFF059669)
+        accentGlowDark = Color(0xFF34E89E),
+        accentGlowLight = Color(0xFF047857)
     )
 
     // Tema 4: Steel Blue Console (Ice Blue #4FD8FF + Teal #2DD4BF)

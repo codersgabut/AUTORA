@@ -201,6 +201,35 @@ internal fun DrawScope.drawTopographicContours(accent: Color, isDark: Boolean) {
     }
 }
 
+/** Rolling glowing topographic mountain contour lines across the lower half of armored hero frames. */
+internal fun DrawScope.drawHeroMountainContours(accent: Color, isDark: Boolean) {
+    val layers = 8
+    val strokeW = 0.85.dp.toPx()
+    val peakLeftX = size.width * 0.21f
+    val peakRightX = size.width * 0.81f
+    val steps = 40
+    for (layer in 0 until layers) {
+        val t = layer.toFloat() / (layers - 1).coerceAtLeast(1)
+        val baseY = size.height * (0.58f + t * 0.34f)
+        val ampLeft = size.height * (0.24f - t * 0.14f)
+        val ampRight = size.height * (0.21f - t * 0.12f)
+        val sigma = size.width * (0.14f + t * 0.08f)
+        val path = Path().apply {
+            for (i in 0..steps) {
+                val x = (i.toFloat() / steps) * size.width
+                val dl = (x - peakLeftX) / sigma
+                val dr = (x - peakRightX) / sigma
+                val ridge = ampLeft * kotlin.math.exp(-dl * dl) + ampRight * kotlin.math.exp(-dr * dr)
+                val ripple = sin(i * 0.65 + layer * 0.8) * size.height * 0.014f
+                val y = baseY - ridge + ripple.toFloat()
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+        }
+        val alpha = if (isDark) (0.24f - t * 0.09f) else (0.22f - t * 0.08f)
+        drawPath(path = path, color = accent.copy(alpha = alpha.coerceAtLeast(0.08f)), style = Stroke(width = strokeW))
+    }
+}
+
 internal fun DrawScope.drawArmorCornerRivets(
     isDark: Boolean,
     insetDp: Float = 5.5f,
@@ -376,21 +405,25 @@ internal fun CockpitHeroStageCard(
                 )
             }
 
-            val isCarArmorHeader = isCar && tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL
+            val isCarArmorHeader = isCar && (
+                tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER ||
+                    tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL
+                )
             val carHeaderBtnShape = when (if (isCar) tokens.carTheme else null) {
-                id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
                 id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> androidx.compose.foundation.shape.GenericShape { s, _ ->
                     val c = minOf(s.width, s.height) * 0.24f
                     moveTo(c, 0f); lineTo(s.width - c, 0f); lineTo(s.width, c); lineTo(s.width, s.height - c)
                     lineTo(s.width - c, s.height); lineTo(c, s.height); lineTo(0f, s.height - c); lineTo(0f, c); close()
                 }
-                id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(10.dp)
                 else -> CircleShape
             }
             val headerRivetModifier = if (isCarArmorHeader) {
-                Modifier.drawBehind {
-                    drawArmorCornerRivets(palette.isDark, insetDp = 3.8f, radiusDp = 1.15f, accent = palette.themeAccent)
+                val outerRim = if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) {
+                    if (palette.isDark) Color(0xFF7D5A40) else Color(0xFFB58967)
+                } else {
+                    if (palette.isDark) Color(0xFF4D5E57) else Color(0xFF8CA097)
                 }
+                Modifier.border(width = 2.dp, color = outerRim.copy(alpha = 0.72f), shape = CircleShape)
             } else {
                 Modifier
             }
@@ -556,6 +589,34 @@ internal fun CockpitHeroStageCard(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val isCarArmorHero = isCar && (
+                tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER ||
+                    tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL
+                )
+            if (isCarArmorHero) {
+                val frameColor = palette.themeAccent
+                val bgTop = if (palette.isDark) {
+                    if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) Color(0xFF1A1614) else Color(0xFF131B19)
+                } else {
+                    if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) Color(0xFFF1EAE3) else Color(0xFFE7F0EC)
+                }
+                val bgBot = if (palette.isDark) {
+                    if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) Color(0xFF0E0C0B) else Color(0xFF0C1210)
+                } else {
+                    if (tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER) Color(0xFFE6DCD2) else Color(0xFFD8E5DF)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
+                        .drawBehind {
+                            drawTacticalEmeraldGrid(accent = frameColor, isDark = palette.isDark)
+                            drawHeroMountainContours(accent = frameColor, isDark = palette.isDark)
+                        }
+                )
+            }
+
             if (heroBitmap != null) {
                 Image(
                     bitmap = heroBitmap,
@@ -591,25 +652,22 @@ internal fun CockpitHeroStageCard(
                     val pad = 1.dp.toPx()
                     when (activeCarTheme) {
                         id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER -> {
-                            // Tema 2: Hairline crimson frame + bold racing corner brackets
+                            // Tema 2 (Copper Armor): Sleek rounded brushed copper-steel frame (no rivets)
+                            val rimColor = if (palette.isDark) Color(0xFF7D5C43) else Color(0xFFB38968)
                             drawRoundRect(
-                                color = frameColor.copy(alpha = if (palette.isDark) 0.34f else 0.28f),
+                                color = rimColor,
                                 topLeft = Offset(pad, pad),
                                 size = Size(size.width - pad * 2f, size.height - pad * 2f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                                style = Stroke(width = 1.dp.toPx())
+                                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                style = Stroke(width = 1.6.dp.toPx())
                             )
-                            val arm = 22.dp.toPx()
-                            val bw = 2.6.dp.toPx()
-                            val bCol = frameColor.copy(alpha = 0.92f)
-                            drawLine(bCol, Offset(pad, arm), Offset(pad, pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(pad, pad), Offset(arm, pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(size.width - arm, pad), Offset(size.width - pad, pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(size.width - pad, pad), Offset(size.width - pad, arm), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(pad, size.height - arm), Offset(pad, size.height - pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(pad, size.height - pad), Offset(arm, size.height - pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(size.width - arm, size.height - pad), Offset(size.width - pad, size.height - pad), bw, StrokeCap.Round)
-                            drawLine(bCol, Offset(size.width - pad, size.height - arm), Offset(size.width - pad, size.height - pad), bw, StrokeCap.Round)
+                            drawRoundRect(
+                                color = frameColor.copy(alpha = if (palette.isDark) 0.28f else 0.22f),
+                                topLeft = Offset(pad + 1.4.dp.toPx(), pad + 1.4.dp.toPx()),
+                                size = Size(size.width - (pad + 1.4.dp.toPx()) * 2f, size.height - (pad + 1.4.dp.toPx()) * 2f),
+                                cornerRadius = CornerRadius(12.6.dp.toPx(), 12.6.dp.toPx()),
+                                style = Stroke(width = 0.8.dp.toPx())
+                            )
                         }
                         id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> {
                             // Tema 3: Titanium frame + twin curved red side gauge arcs with radial ticks + bottom-right hatch strip
@@ -683,17 +741,22 @@ internal fun CockpitHeroStageCard(
                             }
                         }
                         id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
-                            // Tema 6: Heavy gunmetal riveted armor frame + subtle emerald grid + topographic contours
-                            drawTacticalEmeraldGrid(accent = frameColor, isDark = palette.isDark)
-                            drawTopographicContours(accent = frameColor, isDark = palette.isDark)
+                            // Tema 6 (Emerald Armor): Sleek rounded gunmetal steel frame (no rivets)
+                            val rimColor = if (palette.isDark) Color(0xFF4B5B55) else Color(0xFF8CA097)
                             drawRoundRect(
-                                color = if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097),
+                                color = rimColor,
                                 topLeft = Offset(pad, pad),
                                 size = Size(size.width - pad * 2f, size.height - pad * 2f),
-                                cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
-                                style = Stroke(width = 2.dp.toPx())
+                                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                style = Stroke(width = 1.6.dp.toPx())
                             )
-                            drawArmorCornerRivets(palette.isDark, insetDp = 7f, radiusDp = 2.2f, accent = frameColor)
+                            drawRoundRect(
+                                color = frameColor.copy(alpha = if (palette.isDark) 0.28f else 0.22f),
+                                topLeft = Offset(pad + 1.4.dp.toPx(), pad + 1.4.dp.toPx()),
+                                size = Size(size.width - (pad + 1.4.dp.toPx()) * 2f, size.height - (pad + 1.4.dp.toPx()) * 2f),
+                                cornerRadius = CornerRadius(12.6.dp.toPx(), 12.6.dp.toPx()),
+                                style = Stroke(width = 0.8.dp.toPx())
+                            )
                         }
                         else -> {
                             // Tema 1, 4, 5: Sleek thin glowing theme border

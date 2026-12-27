@@ -86,10 +86,10 @@ import kotlin.math.sin
 
 internal enum class CarDialStyle {
     RADIAL_SPLIT_TICKS,   // Tema 1: Cyan left + Amber right multi-tick radial dial
-    CARBON_TACH_CRIMSON,  // Tema 2 & 3: Carbon face + red tach ticks + glowing side arcs
+    CARBON_TACH_CRIMSON,  // Tema 3: Carbon face + red tach ticks + glowing side arcs
     CHROME_ICE_RING,      // Tema 4: Brushed chrome bezel + ice-blue ticks & arcs
     CYAN_QUAD_GLOW,       // Tema 5: Luminous cyan ticks + dual bottom crescent glow
-    ARMOR_EMERALD_BEZEL   // Tema 6: Heavy gunmetal bezel + emerald glowing ring
+    ARMOR_GEAR_RING       // Tema 2 & 6: Heavy notched metallic gear bezel + glowing halo ring
 }
 
 internal enum class CarQuadCorner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
@@ -366,13 +366,18 @@ internal fun DrawScope.drawCarCarbonWeave(path: Path, isDark: Boolean, tint: Col
     }
 }
 
-/** Tema 6: 4 corner phillips rivet dots for rugged overland armor plates. */
-internal fun DrawScope.drawCornerRivets(isDark: Boolean, insetDp: Float = 5.5f) {
+/** Tema 2 & 6: 4 corner phillips rivet dots for rugged riveted armor plates. */
+internal fun DrawScope.drawCornerRivets(
+    isDark: Boolean,
+    insetDp: Float = 5.5f,
+    rivetTint: Color? = null
+) {
     val inset = insetDp.dp.toPx()
-    val r = 2.1.dp.toPx()
-    val rivetFill = if (isDark) Color(0xFF424B47) else Color(0xFF94A39D)
-    val rivetSlot = if (isDark) Color(0xFF181D1B) else Color(0xFF525D58)
-    val rivetHighlight = if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.65f)
+    val r = 2.05.dp.toPx()
+    val baseFill = if (isDark) Color(0xFF4C5552) else Color(0xFF94A39D)
+    val rivetFill = if (rivetTint != null) lerp(baseFill, rivetTint, if (isDark) 0.55f else 0.42f) else baseFill
+    val rivetSlot = if (isDark) Color(0xFF151716) else Color(0xFF4A4E4C)
+    val rivetHighlight = if (isDark) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.72f)
     val pts = listOf(
         Offset(inset, inset),
         Offset(size.width - inset, inset),
@@ -380,13 +385,14 @@ internal fun DrawScope.drawCornerRivets(isDark: Boolean, insetDp: Float = 5.5f) 
         Offset(size.width - inset, size.height - inset)
     )
     pts.forEach { p ->
+        drawCircle(color = rivetSlot.copy(alpha = 0.65f), radius = r + 0.6.dp.toPx(), center = Offset(p.x, p.y + 0.5.dp.toPx()))
         drawCircle(color = rivetFill, radius = r, center = p)
-        drawCircle(color = rivetHighlight, radius = r, center = p, style = Stroke(width = 0.5.dp.toPx()))
+        drawCircle(color = rivetHighlight, radius = r, center = p, style = Stroke(width = 0.55.dp.toPx()))
         drawLine(
             color = rivetSlot,
-            start = Offset(p.x - r * 0.65f, p.y - r * 0.65f),
-            end = Offset(p.x + r * 0.65f, p.y + r * 0.65f),
-            strokeWidth = 0.7.dp.toPx()
+            start = Offset(p.x - r * 0.62f, p.y - r * 0.62f),
+            end = Offset(p.x + r * 0.62f, p.y + r * 0.62f),
+            strokeWidth = 0.75.dp.toPx()
         )
     }
 }
@@ -528,6 +534,7 @@ internal fun CarReferenceStarterDial(
     primaryAccent: Color,
     secondaryAccent: Color,
     dialSize: Dp = 122.dp,
+    bezelTint: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -850,51 +857,99 @@ internal fun CarReferenceStarterDial(
                     )
                 }
 
-                CarDialStyle.ARMOR_EMERALD_BEZEL -> {
-                    // Tema 6: Heavy gunmetal armor bezel + luminous emerald ring
-                    val bezelW = radius * 0.16f
+                CarDialStyle.ARMOR_GEAR_RING -> {
+                    // Tema 2 (Copper Armor) & Tema 6 (Emerald Armor): Heavy 12-tooth notched metallic gear bezel
+                    val gearOuter = radius * 0.985f
+                    val gearValley = radius * 0.91f
+                    val baseBezel = bezelTint ?: if (isDark) Color(0xFF47534E) else Color(0xFF9EA9A4)
+                    val gearHi = if (isDark) lerp(baseBezel, Color.White, 0.24f) else lerp(baseBezel, Color.White, 0.50f)
+                    val gearMid = baseBezel
+                    val gearLo = if (isDark) lerp(baseBezel, Color.Black, 0.42f) else lerp(baseBezel, Color.Black, 0.22f)
+                    val teeth = 12
+                    val gearPath = Path().apply {
+                        val step = 360.0 / teeth
+                        for (i in 0 until teeth) {
+                            val a0 = (i * step - 90.0) * PI / 180.0
+                            val a1 = (i * step + step * 0.14 - 90.0) * PI / 180.0
+                            val a2 = (i * step + step * 0.54 - 90.0) * PI / 180.0
+                            val a3 = (i * step + step * 0.68 - 90.0) * PI / 180.0
+                            val p0 = Offset(center.x + (cos(a0) * gearValley).toFloat(), center.y + (sin(a0) * gearValley).toFloat())
+                            val p1 = Offset(center.x + (cos(a1) * gearOuter).toFloat(), center.y + (sin(a1) * gearOuter).toFloat())
+                            val p2 = Offset(center.x + (cos(a2) * gearOuter).toFloat(), center.y + (sin(a2) * gearOuter).toFloat())
+                            val p3 = Offset(center.x + (cos(a3) * gearValley).toFloat(), center.y + (sin(a3) * gearValley).toFloat())
+                            if (i == 0) moveTo(p0.x, p0.y) else lineTo(p0.x, p0.y)
+                            lineTo(p1.x, p1.y)
+                            lineTo(p2.x, p2.y)
+                            lineTo(p3.x, p3.y)
+                        }
+                        close()
+                    }
+                    // Dark valley backing under the teeth
                     drawCircle(
-                        brush = Brush.verticalGradient(
-                            if (isDark) listOf(Color(0xFF3E4844), Color(0xFF1E2422), Color(0xFF333B37))
-                            else listOf(Color(0xFFD3DBD7), Color(0xFF9EA9A4), Color(0xFFC2CCC7))
-                        ),
-                        radius = outerR - bezelW / 2f,
-                        center = center,
-                        style = Stroke(width = bezelW)
+                        color = if (isDark) Color(0xFF0A0B0B) else Color(0xFFCBD2CE),
+                        radius = gearValley + 1.dp.toPx(),
+                        center = center
                     )
-                    val faceR = outerR - bezelW
+                    // Machined gear bezel fill + bevel stroke
+                    drawPath(
+                        path = gearPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(gearHi, gearMid, gearLo),
+                            startY = center.y - gearOuter,
+                            endY = center.y + gearOuter
+                        )
+                    )
+                    drawPath(
+                        path = gearPath,
+                        color = if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.65f),
+                        style = Stroke(width = 0.9.dp.toPx())
+                    )
+                    // Inner recessed channel holding the bright neon ring
+                    val channelR = radius * 0.79f
+                    drawCircle(
+                        color = if (isDark) Color(0xFF101313) else Color(0xFFDFE5E2),
+                        radius = channelR + 4.dp.toPx(),
+                        center = center
+                    )
+                    val faceR = radius * 0.715f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            if (isDark) listOf(Color(0xFF1B2B24), Color(0xFF0E1713)) else listOf(Color(0xFFF3F8F5), Color(0xFFDCE7E2)),
-                            center = center,
-                            radius = faceR
+                            if (isDark) listOf(Color(0xFF282B2A), Color(0xFF121414))
+                            else listOf(Color(0xFFFDFEFE), Color(0xFFDDE3E0)),
+                            center = Offset(center.x, center.y - faceR * 0.28f),
+                            radius = faceR * 1.35f
                         ),
                         radius = faceR,
                         center = center
                     )
-                    // Subtle outer emerald groove
+                    // Multi-layer glowing halo ring (exact look of Copper & Emerald Armor refs)
+                    val ringR = radius * 0.765f
+                    val ringColor = if (isCranking) palette.neonGreen else if (state.ignitionOn) secondaryAccent else primaryAccent
                     drawCircle(
-                        color = primaryAccent.copy(alpha = 0.34f),
-                        radius = faceR + 2.dp.toPx(),
+                        color = ringColor.copy(alpha = if (isDark) 0.28f else 0.22f),
+                        radius = ringR,
                         center = center,
-                        style = Stroke(width = 5.5.dp.toPx())
+                        style = Stroke(width = 7.5.dp.toPx())
                     )
                     drawCircle(
-                        color = primaryAccent,
-                        radius = faceR + 1.dp.toPx(),
+                        color = ringColor.copy(alpha = if (isDark) 0.62f else 0.48f),
+                        radius = ringR,
                         center = center,
-                        style = Stroke(width = 2.2.dp.toPx())
+                        style = Stroke(width = 3.8.dp.toPx())
                     )
-                    // 4 subtle inner tactical rivets at cardinal diagonals
-                    val dotR = faceR * 0.80f
-                    listOf(45.0, 135.0, 225.0, 315.0).forEach { deg ->
-                        val rad = deg * PI / 180.0
-                        drawCircle(
-                            color = if (isDark) Color(0xFF47534E) else Color(0xFF94A39D),
-                            radius = 1.6.dp.toPx(),
-                            center = Offset(center.x + (cos(rad) * dotR).toFloat(), center.y + (sin(rad) * dotR).toFloat())
-                        )
-                    }
+                    drawCircle(
+                        color = lerp(ringColor, Color.White, if (isDark) 0.38f else 0.10f),
+                        radius = ringR,
+                        center = center,
+                        style = Stroke(width = 1.6.dp.toPx())
+                    )
+                    // Crisp inner steel rim around dial disc
+                    drawCircle(
+                        color = if (isDark) Color(0xFF3E4241) else Color(0xFF9AA49F),
+                        radius = faceR - 1.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
                 }
             }
         }
@@ -1159,134 +1214,6 @@ internal fun CarRefTile(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-            }
-        }
-    }
-}
-
-/** Tema 6: Recessed dual-position mechanical rocker switch beside the 2x2 armor plates. */
-@Composable
-internal fun CarArmorRockerTile(
-    title: String,
-    @DrawableRes iconRes: Int,
-    @DrawableRes secondaryIconRes: Int = iconRes,
-    accent: Color,
-    isActive: Boolean,
-    isDark: Boolean,
-    isLeft: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
-        label = "armor_rocker_press"
-    )
-    val baseTop = if (isDark) Color(0xFF28312E) else Color(0xFFE3EAE7)
-    val baseBot = if (isDark) Color(0xFF1A201E) else Color(0xFFCDD6D2)
-    val borderCol = when {
-        isPressed -> accent
-        isActive -> accent.copy(alpha = 0.85f)
-        isDark -> Color(0xFF45524C)
-        else -> Color(0xFF9FB0A9)
-    }
-    val plateShape = RoundedCornerShape(10.dp)
-    val rockerWell = RoundedCornerShape(6.dp)
-
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .clip(plateShape)
-            .background(Brush.verticalGradient(listOf(baseTop, baseBot)))
-            .drawBehind { drawCornerRivets(isDark, insetDp = 5f) }
-            .border(if (isActive || isPressed) 1.4.dp else 1.dp, borderCol, plateShape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        val labelBlock: @Composable () -> Unit = {
-            Text(
-                text = title,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 9.5.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color(0xFFF1F5F3) else Color(0xFF10201A),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
-        }
-        val rockerSwitch: @Composable () -> Unit = {
-            Column(
-                modifier = Modifier
-                    .width(24.dp)
-                    .height(38.dp)
-                    .clip(rockerWell)
-                    .background(if (isDark) Color(0xFF121715) else Color(0xFFBAC5C0))
-                    .border(
-                        width = 1.dp,
-                        color = if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF39443F) else Color(0xFF8C9A94),
-                        shape = rockerWell
-                    )
-                    .padding(2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(
-                            if (isActive) accent.copy(alpha = if (isDark) 0.34f else 0.28f)
-                            else Color.Transparent
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = null,
-                        tint = if (isActive) accent else if (isDark) Color(0xFF6B7B74) else Color(0xFF697872),
-                        modifier = Modifier.size(10.5.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(
-                            if (!isActive) (if (isDark) Color(0xFF2B3531) else Color(0xFFE7EEEC))
-                            else Color.Transparent
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = secondaryIconRes),
-                        contentDescription = null,
-                        tint = if (!isActive) (if (isDark) Color(0xFFD2DFD9) else Color(0xFF283731)) else if (isDark) Color(0xFF53635C) else Color(0xFF7B8983),
-                        modifier = Modifier.size(10.dp)
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (isLeft) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { labelBlock() }
-                rockerSwitch()
-            } else {
-                rockerSwitch()
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { labelBlock() }
             }
         }
     }

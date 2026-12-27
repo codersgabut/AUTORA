@@ -52,21 +52,22 @@ fun ThemedCockpitUtilityDock(
     val isCar = uiState.isCarMode
     val carTheme = if (isCar) tokens.carTheme else null
     val dockAccent = if (isCar) palette.themeAccent else palette.neonCyan
-    val isCarCarbonDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER || carTheme == CarCockpitTheme.NORDIC_CABIN_MIST
-    val isCarArmorDock = carTheme == CarCockpitTheme.DAYLIGHT_CRYSTAL
+    val isCarCarbonDock = carTheme == CarCockpitTheme.NORDIC_CABIN_MIST
+    val isCarArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER || carTheme == CarCockpitTheme.DAYLIGHT_CRYSTAL
+    val isCopperArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER
     val shellShape: Shape = when (carTheme) {
         CarCockpitTheme.GT_GRAND_TOURER,
-        CarCockpitTheme.NORDIC_CABIN_MIST -> RoundedCornerShape(14.dp)
+        CarCockpitTheme.NORDIC_CABIN_MIST,
         CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(14.dp)
         else -> RoundedCornerShape(22.dp)
     }
     val navShape: Shape = when (carTheme) {
-        CarCockpitTheme.GT_GRAND_TOURER,
         CarCockpitTheme.NORDIC_CABIN_MIST -> androidx.compose.foundation.shape.GenericShape { s, _ ->
             val c = minOf(s.width, s.height) * 0.24f
             moveTo(c, 0f); lineTo(s.width, 0f); lineTo(s.width, s.height - c)
             lineTo(s.width - c, s.height); lineTo(0f, s.height); lineTo(0f, c); close()
         }
+        CarCockpitTheme.GT_GRAND_TOURER,
         CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(8.dp)
         else -> RoundedCornerShape(12.dp)
     }
@@ -83,6 +84,7 @@ fun ThemedCockpitUtilityDock(
                     Modifier.border(
                         width = if (isCarArmorDock) 1.4.dp else 1.dp,
                         color = when {
+                            isCopperArmorDock -> if (palette.isDark) Color(0xFF6B5342) else Color(0xFFBBA896)
                             isCarArmorDock -> if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097)
                             else -> dockAccent.copy(alpha = if (palette.isDark) 0.28f else 0.22f)
                         },
