@@ -644,6 +644,25 @@ internal fun CockpitHeroStageCard(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val pad = 1.dp.toPx()
                     when (activeCarTheme) {
+                        id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> {
+                            // Tema 1 (Executive Champagne): Double hairline champagne-gold luxury frame
+                            val outerGold = if (palette.isDark) Color(0xFFE5C07B) else Color(0xFF9A6B26)
+                            val innerGold = if (palette.isDark) Color(0xFFC59B5F) else Color(0xFFB38A4C)
+                            drawRoundRect(
+                                color = outerGold.copy(alpha = if (palette.isDark) 0.52f else 0.42f),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+                                style = Stroke(width = 1.2.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = innerGold.copy(alpha = if (palette.isDark) 0.22f else 0.20f),
+                                topLeft = Offset(pad + 3.dp.toPx(), pad + 3.dp.toPx()),
+                                size = Size(size.width - (pad + 3.dp.toPx()) * 2f, size.height - (pad + 3.dp.toPx()) * 2f),
+                                cornerRadius = CornerRadius(13.dp.toPx(), 13.dp.toPx()),
+                                style = Stroke(width = 0.7.dp.toPx())
+                            )
+                        }
                         id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER -> {
                             // Tema 2 (Copper Armor): Sleek rounded brushed copper-steel frame (no rivets)
                             val rimColor = if (palette.isDark) Color(0xFF7D5C43) else Color(0xFFB38968)

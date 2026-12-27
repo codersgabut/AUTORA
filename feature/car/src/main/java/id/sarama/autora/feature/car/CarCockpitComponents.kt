@@ -85,8 +85,9 @@ import kotlin.math.sin
 // ============================================================================
 
 internal enum class CarDialStyle {
-    RADIAL_SPLIT_TICKS,   // Tema 1: Cyan left + Amber right multi-tick radial dial
-    CARBON_TACH_CRIMSON,  // Tema 3: Carbon face + red tach ticks + glowing side arcs
+    LUXURY_CHRONO_GOLD,   // Tema 1: Brushed champagne gold double-bezel watch dial
+    RADIAL_SPLIT_TICKS,   // Tema 3: Cyan left + Amber right multi-tick radial dial
+    CARBON_TACH_CRIMSON,  // Legacy unused / retained for compatibility
     CHROME_ICE_RING,      // Tema 4: Brushed chrome bezel + ice-blue ticks & arcs
     CYAN_QUAD_GLOW,       // Tema 5: Luminous cyan ticks + dual bottom crescent glow
     ARMOR_GEAR_RING       // Tema 2 & 6: Heavy notched metallic gear bezel + glowing halo ring
@@ -674,6 +675,103 @@ internal fun CarReferenceStarterDial(
 
             val outerR = radius * 0.94f
             when (dialStyle) {
+                CarDialStyle.LUXURY_CHRONO_GOLD -> {
+                    // Tema 1: Brushed champagne gold double-bezel watch dial + fine cardinal batons
+                    val goldBright = if (isDark) Color(0xFFF6E2B3) else Color(0xFFB38234)
+                    val goldMid = primaryAccent
+                    val goldDeep = if (isDark) Color(0xFF8C6931) else Color(0xFF6B4716)
+                    val dialFaceR = radius * 0.80f
+
+                    // Outer razor-thin champagne gold bezel ring
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            colors = listOf(goldBright, goldDeep, goldMid, goldDeep, goldBright),
+                            center = center
+                        ),
+                        radius = radius * 0.96f,
+                        center = center,
+                        style = Stroke(width = 2.6.dp.toPx())
+                    )
+                    // Subtle inner hairline gap + recessed dark ring
+                    drawCircle(
+                        color = goldMid.copy(alpha = if (isDark) 0.28f else 0.34f),
+                        radius = radius * 0.885f,
+                        center = center,
+                        style = Stroke(width = 0.8.dp.toPx())
+                    )
+                    // Fine 60-minute luxury watch indices with longer cardinal batons
+                    val tickOuter = radius * 0.875f
+                    for (i in 0 until 60) {
+                        val deg = i * 6.0 - 90.0
+                        val rad = deg * PI / 180.0
+                        val isCardinal = i % 15 == 0
+                        val isHour = i % 5 == 0
+                        val len = when {
+                            isCardinal -> 5.8.dp.toPx()
+                            isHour -> 3.8.dp.toPx()
+                            else -> 2.0.dp.toPx()
+                        }
+                        val col = when {
+                            isCranking -> palette.neonGreen
+                            isCardinal -> goldBright
+                            isHour -> goldMid
+                            else -> goldMid.copy(alpha = 0.42f)
+                        }
+                        drawLine(
+                            color = col,
+                            start = Offset(
+                                center.x + (cos(rad) * (tickOuter - len)).toFloat(),
+                                center.y + (sin(rad) * (tickOuter - len)).toFloat()
+                            ),
+                            end = Offset(
+                                center.x + (cos(rad) * tickOuter).toFloat(),
+                                center.y + (sin(rad) * tickOuter).toFloat()
+                            ),
+                            strokeWidth = if (isCardinal) 1.8.dp.toPx() else if (isHour) 1.2.dp.toPx() else 0.7.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    // Obsidian sunburst disc (dark) / pearl-alabaster dial (light)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            if (isDark) listOf(Color(0xFF231F19), Color(0xFF100F0E), Color(0xFF09090B))
+                            else listOf(Color(0xFFFFFDF9), Color(0xFFF3ECE0)),
+                            center = Offset(center.x, center.y - dialFaceR * 0.25f),
+                            radius = dialFaceR * 1.28f
+                        ),
+                        radius = dialFaceR * 0.90f,
+                        center = center
+                    )
+                    // Fine engraved inner ring
+                    drawCircle(
+                        color = activeColor.copy(alpha = if (isDark) 0.56f else 0.48f),
+                        radius = dialFaceR * 0.89f,
+                        center = center,
+                        style = Stroke(width = 1.1.dp.toPx())
+                    )
+                    // Dual subtle brushed champagne arcs highlighting 10-2 & 4-8 o'clock
+                    val arcR = radius * 0.925f
+                    val arcRect = Rect(center.x - arcR, center.y - arcR, center.x + arcR, center.y + arcR)
+                    drawArc(
+                        color = activeColor.copy(alpha = if (isDark) 0.88f else 0.78f),
+                        startAngle = -140f,
+                        sweepAngle = 100f,
+                        useCenter = false,
+                        topLeft = arcRect.topLeft,
+                        size = Size(arcRect.width, arcRect.height),
+                        style = Stroke(width = 2.0.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = secondaryAccent.copy(alpha = if (isDark) 0.65f else 0.58f),
+                        startAngle = 40f,
+                        sweepAngle = 100f,
+                        useCenter = false,
+                        topLeft = arcRect.topLeft,
+                        size = Size(arcRect.width, arcRect.height),
+                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+
                 CarDialStyle.RADIAL_SPLIT_TICKS -> {
                     // Tema 1: Split Cyan (left) + Amber (right) multi-tick radial ring
                     val tickOuter = radius * 0.99f

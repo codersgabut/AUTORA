@@ -94,10 +94,10 @@ enum class CarCockpitTheme(
     val defaultDensity: CockpitDensity
 ) {
     EXECUTIVE_CHAMPAGNE(
-        title = "Radial Cluster",
-        subtitle = "Dial multi-tick cyan & amber dengan 5 satelit melingkar",
-        previewHex = 0xFF00D8FF,
-        secondaryHex = 0xFFFF9800,
+        title = "Executive Champagne",
+        subtitle = "Kabin obsidian mewah dengan dial kronograf emas champagne & trim hairline",
+        previewHex = 0xFFE5C07B,
+        secondaryHex = 0xFFC59B5F,
         defaultDensity = CockpitDensity.STANDARD
     ),
     NORDIC_CABIN_MIST(
@@ -426,48 +426,48 @@ fun motorPaletteFor(theme: MotorCockpitTheme): CockpitPalettePair = when (theme)
 // 4. 6 CAR COLOR SCHEMES (LIGHT & DARK)
 // ============================================================================
 fun carPaletteFor(theme: CarCockpitTheme): CockpitPalettePair = when (theme) {
-    // Tema 1: Radial Cluster (Cyan #00D8FF + Amber #FF9800)
+    // Tema 1: Executive Champagne (Obsidian #0B0B0D + Champagne Gold #E5C07B)
     CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CockpitPalettePair(
         dark = darkColorScheme(
-            primary = Color(0xFF00D8FF), onPrimary = Color(0xFF002A33),
-            primaryContainer = Color(0xFF0A3E4E), onPrimaryContainer = Color(0xFFCFF7FF),
-            secondary = Color(0xFFFF9800), onSecondary = Color(0xFF331B00),
-            secondaryContainer = Color(0xFF4F2E00), onSecondaryContainer = Color(0xFFFFE7C2),
-            tertiary = Color(0xFF10E88A), onTertiary = Color(0xFF022C22),
+            primary = Color(0xFFE5C07B), onPrimary = Color(0xFF281B06),
+            primaryContainer = Color(0xFF42321A), onPrimaryContainer = Color(0xFFFAEBD0),
+            secondary = Color(0xFFC59B5F), onSecondary = Color(0xFF241706),
+            secondaryContainer = Color(0xFF3A2B18), onSecondaryContainer = Color(0xFFF3E2C6),
+            tertiary = Color(0xFF10B981), onTertiary = Color(0xFF022C22),
             tertiaryContainer = Color(0xFF064E3B), onTertiaryContainer = Color(0xFFD1FAE5),
             error = Color(0xFFF43F5E), onError = Color(0xFF4C0519),
             errorContainer = Color(0xFF881337), onErrorContainer = Color(0xFFFFE4E6),
-            background = Color(0xFF07131C), onBackground = Color(0xFFF1F5F9),
-            surface = Color(0xFF07131C), onSurface = Color(0xFFF1F5F9),
-            surfaceVariant = Color(0xFF13222F), onSurfaceVariant = Color(0xFFA7C0D4),
-            surfaceContainerLowest = Color(0xFF040B11),
-            surfaceContainerLow = Color(0xFF091622),
-            surfaceContainer = Color(0xFF0D1D2A),
-            surfaceContainerHigh = Color(0xFF132636),
-            surfaceContainerHighest = Color(0xFF1B3347),
-            outline = Color(0xFF3C5F78), outlineVariant = Color(0xFF1D3446)
+            background = Color(0xFF0B0B0D), onBackground = Color(0xFFF7F3EB),
+            surface = Color(0xFF0B0B0D), onSurface = Color(0xFFF7F3EB),
+            surfaceVariant = Color(0xFF1B1917), onSurfaceVariant = Color(0xFFC9BFA9),
+            surfaceContainerLowest = Color(0xFF060607),
+            surfaceContainerLow = Color(0xFF101012),
+            surfaceContainer = Color(0xFF161517),
+            surfaceContainerHigh = Color(0xFF1F1D1B),
+            surfaceContainerHighest = Color(0xFF292622),
+            outline = Color(0xFF5C4E38), outlineVariant = Color(0xFF2E281F)
         ),
         light = lightColorScheme(
-            primary = Color(0xFF0284C7), onPrimary = Color.White,
-            primaryContainer = Color(0xFFE0F2FE), onPrimaryContainer = Color(0xFF0C4A6E),
-            secondary = Color(0xFFD97706), onSecondary = Color.White,
-            secondaryContainer = Color(0xFFFEF3C7), onSecondaryContainer = Color(0xFF451A03),
-            tertiary = Color(0xFF059669), onTertiary = Color.White,
+            primary = Color(0xFF9A6B26), onPrimary = Color.White,
+            primaryContainer = Color(0xFFF5E7CE), onPrimaryContainer = Color(0xFF332005),
+            secondary = Color(0xFF7A511A), onSecondary = Color.White,
+            secondaryContainer = Color(0xFFEDE0CC), onSecondaryContainer = Color(0xFF2B1B06),
+            tertiary = Color(0xFF047857), onTertiary = Color.White,
             tertiaryContainer = Color(0xFFD1FAE5), onTertiaryContainer = Color(0xFF022C22),
             error = Color(0xFFDC2626), onError = Color.White,
             errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF450A0A),
-            background = Color(0xFFF3F9FC), onBackground = Color(0xFF0B1C28),
-            surface = Color(0xFFF3F9FC), onSurface = Color(0xFF0B1C28),
-            surfaceVariant = Color(0xFFE2EEF5), onSurfaceVariant = Color(0xFF3B5366),
+            background = Color(0xFFFAF7F2), onBackground = Color(0xFF1F1A14),
+            surface = Color(0xFFFAF7F2), onSurface = Color(0xFF1F1A14),
+            surfaceVariant = Color(0xFFECE4D8), onSurfaceVariant = Color(0xFF5C5040),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF6FBFD),
-            surfaceContainer = Color(0xFFECF4F9),
-            surfaceContainerHigh = Color(0xFFE2EEF5),
-            surfaceContainerHighest = Color(0xFFD5E5EF),
-            outline = Color(0xFF6B8599), outlineVariant = Color(0xFFC2D4E2)
+            surfaceContainerLow = Color(0xFFFDFBF7),
+            surfaceContainer = Color(0xFFF4EFE7),
+            surfaceContainerHigh = Color(0xFFECE4D8),
+            surfaceContainerHighest = Color(0xFFE2D7C7),
+            outline = Color(0xFF9B896D), outlineVariant = Color(0xFFD6C7AE)
         ),
-        accentGlowDark = Color(0xFF00D8FF),
-        accentGlowLight = Color(0xFF0284C7)
+        accentGlowDark = Color(0xFFE5C07B),
+        accentGlowLight = Color(0xFF9A6B26)
     )
 
     // Tema 3: Blueprint Radial (Cyan #00D8FF + Amber #FF9800 + Emerald #10E88A)
