@@ -144,11 +144,11 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
-                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s/d +0,50 V) dapat disetel lewat Setelan → Kalibrasi Tegangan Aki (Teknisi)."
+                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s/d +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
             ),
             GuideTopic(
                 title = "Diagnostik & Riwayat Modul",
-                detail = "Cek kejadian alarm terakhir, penyebab reset terakhir, dan jumlah boot modul di Setelan untuk memudahkan pemantauan harian maupun pengecekan teknisi."
+                detail = "Cek kejadian alarm terakhir, penyebab reset terakhir, dan jumlah boot modul di Setelan → Perangkat → Opsi Teknisi & Diagnostik untuk memudahkan pemantauan harian maupun pengecekan teknisi."
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
@@ -202,11 +202,11 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel langsung di kokpit maupun di Setelan → Fitur & Keamanan Mobil (OEM), termasuk Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard manual (Mode Bengkel mati otomatis setelah 4 jam mesin OFF)."
+                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel langsung di kokpit, serta Keyless / Proximity, Kunci Otomatis Rem 2×, Mode Senyap, Remote Fisik, Mode Bengkel, dan Lampu Hazard manual di Setelan → Perangkat → Fitur Kendaraan Mobil (Anti-Begal & Alarm Rem di tab Keamanan). Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan."
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
             )
         )
     ),
