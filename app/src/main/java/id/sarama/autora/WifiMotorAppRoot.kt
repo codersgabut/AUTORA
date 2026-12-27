@@ -1167,7 +1167,11 @@ internal fun WifiMotorAppRoot(
                                 onTriggerBackgroundScanNow = onTriggerBgScanNow,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync
+                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
+                                onExecuteCarAction = viewModel::executeAction,
+                                onToggleSilenceMode = viewModel::toggleSilenceMode,
+                                onToggleRemoteFisik = viewModel::toggleRemoteFisik,
+                                onToggleValetMode = viewModel::toggleValetMode
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {

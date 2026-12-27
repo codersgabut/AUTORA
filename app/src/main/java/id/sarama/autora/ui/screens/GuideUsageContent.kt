@@ -33,11 +33,11 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Hubungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" atau \"Bikora_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+                detail = "Hubungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
-                detail = "Cukup aktifkan Hotspot HP atau Bluetooth di dekat motor. Aplikasi akan tersambung otomatis dalam 3–5 detik."
+                detail = "Cukup aktifkan Hotspot HP atau Bluetooth (\"Autora_XXXX\") di dekat motor. Aplikasi tersambung otomatis dalam 3–5 detik lewat jalur tercepat (Wi-Fi atau Bluetooth)."
             ),
             GuideTopic(
                 title = "Ganti HP atau Hotspot",
@@ -53,32 +53,32 @@ internal val motorGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kokpit & Tampilan",
-        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang, parkir & 6 tema",
+        summary = "Tombol tengah 1-tombol, mode harian, Buka Jok, Mode Stang & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
                 title = "Tombol Tengah 1-Tombol",
-                detail = "1× klik untuk KONTAK ON → tekan & tahan untuk STARTER hingga mesin hidup lalu lepas → 1× klik lagi untuk KONTAK OFF."
+                detail = "1× klik untuk KONTAK ON → tekan & tahan untuk STARTER hingga mesin hidup lalu lepas → 1× klik lagi untuk KONTAK OFF. Kontak yang dibiarkan menyala tanpa mesin hidup otomatis mati setelah 2 menit."
             ),
             GuideTopic(
                 title = "Mode Aman & Mode Normal",
                 detail = "Mode Aman mengunci starter dan menyalakan alarm. Mode Normal membuka akses kendaraan agar siap dipakai."
             ),
             GuideTopic(
-                title = "Auto-Start & Panaskan Mesin",
-                detail = "Auto-Start menyalakan motor otomatis saat HP mendekat dan mematikan saat menjauh. Panaskan menyalakan mesin otomatis sesuai durasi timer."
+                title = "Auto-Start, Panaskan & Buka Jok",
+                detail = "Auto-Start menyalakan motor saat HP mendekat dan mematikan saat menjauh. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
-                detail = "Mode Senyap mematikan bunyi sirene/beep, namun lampu sein/hazard tetap berkedip sebagai isyarat. Cari Motor memicu sinyal lokasi di parkiran."
+                detail = "Mode Senyap mematikan bunyi sirene/beep, sementara lampu sein/hazard tetap berkedip sebagai isyarat. Cari Motor memicu sinyal lokasi di parkiran."
             ),
             GuideTopic(
                 title = "Mode Bengkel",
-                detail = "Aktifkan saat servis atau cuci motor agar kendaraan bisa dinyalakan dengan kunci fisik tanpa meninggalkan HP atau remote."
+                detail = "Aktifkan saat servis atau cuci motor agar kendaraan bisa dinyalakan dengan kunci fisik tanpa meninggalkan HP atau remote (mati otomatis setelah 4 jam kontak OFF)."
             ),
             GuideTopic(
-                title = "Mode Stang, Melayang & Notifikasi",
-                detail = "Aktifkan Mode Stang (tombol besar + pengaman tahan 1 detik) dan Tombol Melayang dari ikon header atas, atau tambahkan pintasan di Panel Notifikasi HP."
+                title = "Mode Stang, Melayang & Widget",
+                detail = "Aktifkan Mode Stang (tombol besar + pengaman tahan 1 detik) dan Tombol Melayang dari ikon header atas, atau gunakan Widget Layar Utama & pintasan Panel Notifikasi HP."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kokpit",
@@ -90,16 +90,20 @@ internal val motorGuideCategories = listOf(
         id = "keamanan",
         number = "03",
         title = "Keamanan & Remote Fisik",
-        summary = "Remote 4 tombol, Sensor Getar, Anti-Begal, Kunci Aplikasi & darurat",
+        summary = "Remote 4 tombol, Anti-Replay, Sensor Getar, Anti-Begal & darurat",
         icon = Icons.Filled.Shield,
         topics = listOf(
             GuideTopic(
                 title = "Remote Fisik 4 Tombol",
-                detail = "T1: Mode Aman (2× cepat saat hidup = Anti-Begal, tahan 2–3 dtk = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4: Hidup/Mati Mesin (tahan)."
+                detail = "T1: Mode Aman (2× cepat saat mesin hidup = Panic Anti-Begal, tahan 2–3 dtk saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4: Hidup/Mati Mesin (tahan)."
             ),
             GuideTopic(
                 title = "Daftarkan Remote Fisik",
                 detail = "Tambah atau atur ulang 4 tombol remote tanpa kabel lewat Setelan → Daftarkan 4 Tombol Remote."
+            ),
+            GuideTopic(
+                title = "Akses Remote Tanpa HP (Anti-Replay)",
+                detail = "Demi keamanan, perintah Buka/Starter dari remote statis dapat dibatasi hanya saat HP pemilik terhubung lewat Setelan → Akses Remote Fisik. Jika ditolak, modul memberi peringatan bunyi & notifikasi."
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
@@ -110,8 +114,8 @@ internal val motorGuideCategories = listOf(
                 detail = "Anti-Begal mengamankan motor dari kunci paksa/perampasan. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
             ),
             GuideTopic(
-                title = "Kunci Aplikasi & Sidik Jari",
-                detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Sidik Jari di Setelan untuk mengunci aplikasi serta memverifikasi perintah starter."
+                title = "Kunci Aplikasi & Keamanan HP",
+                detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Keamanan Bawaan HP di Setelan untuk mengunci aplikasi serta memverifikasi perintah sensitif."
             ),
             GuideTopic(
                 title = "Starter Fisik 3× Klik (Darurat)",
@@ -123,7 +127,7 @@ internal val motorGuideCategories = listOf(
         id = "perawatan",
         number = "04",
         title = "Hemat Daya & Perawatan",
-        summary = "Mode Hemat Daya, setelan starter/pompa, pantauan aki & update OTA",
+        summary = "Mode Hemat Daya, starter/pompa, aki, diagnostik & OTA aman",
         icon = Icons.Filled.BatterySaver,
         topics = listOf(
             GuideTopic(
@@ -139,12 +143,16 @@ internal val motorGuideCategories = listOf(
                 detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Setelan Starter & Pompa."
             ),
             GuideTopic(
-                title = "Pantauan Aki & Suhu Modul",
-                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit, lengkap dengan peringatan otomatis jika aki lemah atau suhu tinggi."
+                title = "Pantauan Aki, Suhu & Kalibrasi",
+                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s/d +0,50 V) dapat disetel lewat Setelan → Kalibrasi Tegangan Aki (Teknisi)."
             ),
             GuideTopic(
-                title = "Kode Perangkat & Pembaruan (OTA)",
-                detail = "Kode Perangkat tersimpan aman dan terkunci otomatis. Periksa pembaruan firmware & aplikasi secara nirkabel di tab Tentang → Periksa Pembaruan."
+                title = "Diagnostik & Riwayat Modul",
+                detail = "Cek kejadian alarm terakhir, penyebab reset terakhir, dan jumlah boot modul di Setelan untuk memudahkan pemantauan harian maupun pengecekan teknisi."
+            ),
+            GuideTopic(
+                title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
+                detail = "Kode Perangkat terkunci otomatis. Periksa update firmware & aplikasi di tab Tentang → Periksa Pembaruan. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V agar modul aman."
             )
         )
     )
@@ -165,7 +173,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
-                detail = "Aktifkan Hotspot HP atau Bluetooth di dekat mobil untuk koneksi ganda yang cepat dan stabil."
+                detail = "Aktifkan Hotspot HP atau Bluetooth (\"Autora_XXXX\") di dekat mobil untuk koneksi ganda 2-arah yang cepat dan stabil."
             ),
             GuideTopic(
                 title = "Ganti HP atau Hotspot",
@@ -181,24 +189,24 @@ internal val carGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kabin & Tampilan",
-        summary = "ACC/Kontak/Starter, Kunci Sentral, Menu Lainnya, parkir & 6 tema",
+        summary = "AC/ACC, Kontak/Starter, Kunci Sentral, Hazard, parkir & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
-                title = "ACC, Kontak ON & Starter",
-                detail = "Nyalakan ACC atau Kontak ON terpisah, lalu tekan & tahan tombol Starter hingga mesin hidup (wajib rem tangan aktif & semua pintu tertutup)."
+                title = "AC/ACC, Kontak ON & Starter",
+                detail = "Nyalakan AC/ACC atau Kontak ON terpisah, lalu tekan & tahan tombol Starter hingga mesin hidup (wajib rem tangan aktif & semua pintu tertutup)."
             ),
             GuideTopic(
-                title = "Kunci Sentral & Mode Aman",
-                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan perlindungan alarm dan True Immobilizer."
+                title = "Kunci Sentral, Mode Aman & Hazard",
+                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, dan peringatan pintu terbuka. Saat lampu Hazard aktif, badge HAZARD • OFF berkedip di atas kokpit dan dapat diketuk untuk mematikannya."
             ),
             GuideTopic(
-                title = "Menu Lainnya",
-                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel dari popup Lainnya agar layar kabin tetap lega."
+                title = "Fitur Harian & Setelan Mobil (OEM)",
+                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel langsung di kokpit maupun di Setelan → Fitur & Keamanan Mobil (OEM), termasuk Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard manual (Mode Bengkel mati otomatis setelah 4 jam mesin OFF)."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau latar galeri di Setelan."
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan."
             )
         )
     ),
@@ -206,12 +214,16 @@ internal val carGuideCategories = listOf(
         id = "keamanan",
         number = "03",
         title = "Keamanan & Darurat",
-        summary = "True Immobilizer, Anti-Begal, Sensor Pintu/Rem, PIN Darurat & Kunci Aplikasi",
+        summary = "True Immobilizer, Remote Anti-Replay, Sensor, PIN Darurat & Kunci App",
         icon = Icons.Filled.Shield,
         topics = listOf(
             GuideTopic(
                 title = "True Immobilizer & Anti-Begal",
                 detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat tombol Anti-Begal diaktifkan."
+            ),
+            GuideTopic(
+                title = "Daftarkan Remote & Anti-Replay",
+                detail = "Rekam 4 tombol remote lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",
@@ -223,7 +235,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Anti-Lupa",
-                detail = "Aktifkan PIN, Pola, atau Sidik Jari di Setelan untuk mengunci aplikasi serta peringatan otomatis saat menjauh dan kontak masih ON."
+                detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan HP di Setelan untuk mengunci aplikasi serta peringatan otomatis saat menjauh dan kontak masih ON."
             )
         )
     ),
@@ -231,7 +243,7 @@ internal val carGuideCategories = listOf(
         id = "perawatan",
         number = "04",
         title = "Hemat Daya & Perawatan",
-        summary = "Hemat aki 12V, proteksi starter/alternator, pantauan aki & update OTA",
+        summary = "Hemat aki 12V, starter/alternator, diagnostik & OTA aman",
         icon = Icons.Filled.BatterySaver,
         topics = listOf(
             GuideTopic(
@@ -239,16 +251,16 @@ internal val carGuideCategories = listOf(
                 detail = "Menjaga konsumsi arus aki 12V tetap minimal saat mobil diparkir dalam waktu lama."
             ),
             GuideTopic(
-                title = "Proteksi Alternator & Starter",
-                detail = "Memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan untuk menjaga dinamo starter."
+                title = "Setelan Starter & Proteksi Alternator",
+                detail = "Sesuaikan durasi starter di Setelan. Sistem memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan dinamo starter."
             ),
             GuideTopic(
-                title = "Pantauan Aki & Suhu Modul",
-                detail = "Cek tegangan aki, drop tegangan saat crank, dan suhu modul langsung dari kokpit beserta peringatan otomatis."
+                title = "Pantauan Aki, Suhu & Diagnostik",
+                detail = "Cek tegangan aki, drop tegangan saat crank, suhu modul, kejadian alarm terakhir, penyebab reset, dan jumlah boot langsung dari aplikasi."
             ),
             GuideTopic(
-                title = "Kode Perangkat & Pembaruan (OTA)",
-                detail = "Kode Perangkat terkunci otomatis setelah terhubung. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan."
+                title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
+                detail = "Kode Perangkat terkunci otomatis setelah terhubung. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan; OTA otomatis ditahan jika tegangan aki di bawah 11,6 V."
             )
         )
     )

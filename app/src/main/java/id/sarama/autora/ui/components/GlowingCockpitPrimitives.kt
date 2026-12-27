@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -142,6 +144,94 @@ internal fun rememberGlowingCockpitPalette(): GlowingCockpitPalette {
     }
 }
 
+internal fun DrawScope.drawDiagonalCarbonWeave(isDark: Boolean) {
+    val step = 10.dp.toPx()
+    val stripe = if (isDark) Color.White.copy(alpha = 0.032f) else Color(0xFF0F172A).copy(alpha = 0.035f)
+    var x = -size.height
+    while (x < size.width + size.height) {
+        drawLine(
+            color = stripe,
+            start = Offset(x, 0f),
+            end = Offset(x + size.height * 0.6f, size.height),
+            strokeWidth = 3.dp.toPx()
+        )
+        x += step
+    }
+}
+
+internal fun DrawScope.drawTacticalEmeraldGrid(accent: Color, isDark: Boolean) {
+    val step = 22.dp.toPx()
+    val grid = accent.copy(alpha = if (isDark) 0.05f else 0.07f)
+    var gx = 0f
+    while (gx <= size.width) {
+        drawLine(grid, Offset(gx, 0f), Offset(gx, size.height), 0.7.dp.toPx())
+        gx += step
+    }
+    var gy = 0f
+    while (gy <= size.height) {
+        drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 0.7.dp.toPx())
+        gy += step
+    }
+}
+
+internal fun DrawScope.drawTopographicContours(accent: Color, isDark: Boolean) {
+    val strokeW = 0.85.dp.toPx()
+    val lineColor = accent.copy(alpha = if (isDark) 0.14f else 0.16f)
+    val centers = listOf(
+        Offset(size.width * 0.22f, size.height * 0.42f) to listOf(0.18f, 0.30f, 0.44f, 0.58f),
+        Offset(size.width * 0.84f, size.height * 0.64f) to listOf(0.16f, 0.28f, 0.42f)
+    )
+    centers.forEach { (center, radii) ->
+        radii.forEachIndexed { idx, frac ->
+            val rx = size.width * frac * (1f + (idx % 2) * 0.08f)
+            val ry = size.height * frac * 0.82f
+            val path = Path().apply {
+                val steps = 32
+                for (i in 0..steps) {
+                    val ang = (i.toDouble() / steps) * 2.0 * PI
+                    val wobble = 1.0 + 0.09 * sin(ang * 3.0 + idx) + 0.05 * cos(ang * 2.0 - idx)
+                    val px = center.x + (cos(ang) * rx * wobble).toFloat()
+                    val py = center.y + (sin(ang) * ry * wobble).toFloat()
+                    if (i == 0) moveTo(px, py) else lineTo(px, py)
+                }
+                close()
+            }
+            drawPath(path = path, color = lineColor, style = Stroke(width = strokeW))
+        }
+    }
+}
+
+internal fun DrawScope.drawArmorCornerRivets(
+    isDark: Boolean,
+    insetDp: Float = 5.5f,
+    radiusDp: Float = 2.0f,
+    accent: Color? = null
+) {
+    val inset = insetDp.dp.toPx()
+    val r = radiusDp.dp.toPx()
+    val rivetFill = if (isDark) Color(0xFF47534E) else Color(0xFF8B9C95)
+    val rivetRing = accent?.copy(alpha = 0.36f)
+        ?: if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.65f)
+    val rivetSlot = if (isDark) Color(0xFF181D1B) else Color(0xFF4A5651)
+    listOf(
+        Offset(inset, inset),
+        Offset(size.width - inset, inset),
+        Offset(inset, size.height - inset),
+        Offset(size.width - inset, size.height - inset)
+    ).forEach { p ->
+        drawCircle(color = rivetFill, radius = r, center = p)
+        drawCircle(color = rivetRing, radius = r, center = p, style = Stroke(width = 0.5.dp.toPx()))
+        if (r >= 1.5.dp.toPx()) {
+            drawLine(
+                color = rivetSlot,
+                start = Offset(p.x - r * 0.6f, p.y - r * 0.6f),
+                end = Offset(p.x + r * 0.6f, p.y + r * 0.6f),
+                strokeWidth = 0.6.dp.toPx()
+            )
+        }
+    }
+}
+
 /**
  * Hero vehicle stage card with integrated top bar, 6-theme cycle chip, vehicle mode toggle,
  * telemetry badges (WIFI/BLE, AKI V), optional Radar HUD circular ring, and glowing status pills.
@@ -178,7 +268,7 @@ internal fun CockpitHeroStageCard(
         resId = tokens.heroDrawableRes,
         maxDimension = 960,
         enabled = !customPhotoExists,
-        preserveAlpha = isMotorCanvasStyle
+        preserveAlpha = true
     )
     val heroBitmap = customPhoto ?: bundledHero
 
@@ -210,7 +300,7 @@ internal fun CockpitHeroStageCard(
 
     val actionBtnSize = if (isMotorCanvasStyle) 35.dp else 38.dp
     val actionIconSize = if (isMotorCanvasStyle) 17.dp else 18.dp
-    val useBundledMotorHero = isMotorCanvasStyle && !customPhotoExists
+    val useBundledMotorHero = !customPhotoExists
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -250,13 +340,21 @@ internal fun CockpitHeroStageCard(
                             letterSpacing = 0.8.sp
                         ),
                         signalStatus = heroSignalStatus,
-                        baseColor = if (palette.isDark) Color(0xFFB3F3FF) else palette.inkPrimary,
+                        baseColor = if (palette.isDark) {
+                            if (isCar) palette.themeAccent else Color(0xFFB3F3FF)
+                        } else {
+                            palette.inkPrimary
+                        },
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = "Pilih kendaraan",
-                        tint = if (palette.isDark) Color(0xFFB3F3FF).copy(alpha = 0.85f) else palette.inkMuted,
+                        tint = if (palette.isDark) {
+                            (if (isCar) palette.themeAccent else Color(0xFFB3F3FF)).copy(alpha = 0.85f)
+                        } else {
+                            palette.inkMuted
+                        },
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -278,6 +376,24 @@ internal fun CockpitHeroStageCard(
                 )
             }
 
+            val isCarArmorHeader = isCar && tokens.carTheme == id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL
+            val carHeaderBtnShape = when (if (isCar) tokens.carTheme else null) {
+                id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
+                id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> androidx.compose.foundation.shape.GenericShape { s, _ ->
+                    val c = minOf(s.width, s.height) * 0.24f
+                    moveTo(c, 0f); lineTo(s.width - c, 0f); lineTo(s.width, c); lineTo(s.width, s.height - c)
+                    lineTo(s.width - c, s.height); lineTo(c, s.height); lineTo(0f, s.height - c); lineTo(0f, c); close()
+                }
+                id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(10.dp)
+                else -> CircleShape
+            }
+            val headerRivetModifier = if (isCarArmorHeader) {
+                Modifier.drawBehind {
+                    drawArmorCornerRivets(palette.isDark, insetDp = 3.8f, radiusDp = 1.15f, accent = palette.themeAccent)
+                }
+            } else {
+                Modifier
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 5.dp else 6.dp)
@@ -307,7 +423,7 @@ internal fun CockpitHeroStageCard(
                 Box(
                     modifier = Modifier
                         .size(actionBtnSize)
-                        .clip(CircleShape)
+                        .clip(carHeaderBtnShape)
                         .background(
                             if (floatingRunning) {
                                 palette.neonGreen.copy(alpha = if (palette.isDark) 0.22f else 0.16f)
@@ -315,6 +431,7 @@ internal fun CockpitHeroStageCard(
                                 palette.cardBg
                             }
                         )
+                        .then(headerRivetModifier)
                         .border(
                             width = 1.dp,
                             color = if (floatingRunning) {
@@ -322,7 +439,7 @@ internal fun CockpitHeroStageCard(
                             } else {
                                 palette.themeAccent.copy(alpha = 0.50f)
                             },
-                            shape = CircleShape
+                            shape = carHeaderBtnShape
                         )
                         .clickable(onClick = onToggleFloating)
                         .testTag("btn_cockpit_floating_widget"),
@@ -341,9 +458,10 @@ internal fun CockpitHeroStageCard(
                 Box(
                     modifier = Modifier
                         .size(actionBtnSize)
-                        .clip(CircleShape)
+                        .clip(carHeaderBtnShape)
                         .background(palette.cardBg)
-                        .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), CircleShape)
+                        .then(headerRivetModifier)
+                        .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), carHeaderBtnShape)
                         .clickable { onSelectVehicleMode(nextMode) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -365,9 +483,10 @@ internal fun CockpitHeroStageCard(
                 Box(
                     modifier = Modifier
                         .size(actionBtnSize)
-                        .clip(CircleShape)
+                        .clip(carHeaderBtnShape)
                         .background(palette.themeAccent.copy(alpha = if (palette.isDark) 0.16f else 0.12f))
-                        .border(1.dp, palette.themeAccent.copy(alpha = 0.65f), CircleShape)
+                        .then(headerRivetModifier)
+                        .border(1.dp, palette.themeAccent.copy(alpha = 0.65f), carHeaderBtnShape)
                         .clickable(onClick = onCycleThemeStyle)
                         .testTag("btn_cycle_cockpit_theme"),
                     contentAlignment = Alignment.Center
@@ -462,6 +581,132 @@ internal fun CockpitHeroStageCard(
                             )
                         )
                 )
+            }
+
+            // Theme-matched Hero Stage frame for Car Pro modes (matching all 6 reference screenshots)
+            if (isCar) {
+                val activeCarTheme = tokens.carTheme
+                val frameColor = palette.themeAccent
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val pad = 1.dp.toPx()
+                    when (activeCarTheme) {
+                        id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER -> {
+                            // Tema 2: Hairline crimson frame + bold racing corner brackets
+                            drawRoundRect(
+                                color = frameColor.copy(alpha = if (palette.isDark) 0.34f else 0.28f),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                style = Stroke(width = 1.dp.toPx())
+                            )
+                            val arm = 22.dp.toPx()
+                            val bw = 2.6.dp.toPx()
+                            val bCol = frameColor.copy(alpha = 0.92f)
+                            drawLine(bCol, Offset(pad, arm), Offset(pad, pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(pad, pad), Offset(arm, pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(size.width - arm, pad), Offset(size.width - pad, pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(size.width - pad, pad), Offset(size.width - pad, arm), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(pad, size.height - arm), Offset(pad, size.height - pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(pad, size.height - pad), Offset(arm, size.height - pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(size.width - arm, size.height - pad), Offset(size.width - pad, size.height - pad), bw, StrokeCap.Round)
+                            drawLine(bCol, Offset(size.width - pad, size.height - arm), Offset(size.width - pad, size.height - pad), bw, StrokeCap.Round)
+                        }
+                        id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> {
+                            // Tema 3: Titanium frame + twin curved red side gauge arcs with radial ticks + bottom-right hatch strip
+                            drawRoundRect(
+                                color = Color(0xFF9AA5B1).copy(alpha = if (palette.isDark) 0.44f else 0.52f),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                style = Stroke(width = 1.1.dp.toPx())
+                            )
+                            val arcH = size.height * 0.56f
+                            val arcW = 46.dp.toPx()
+                            val arcTop = (size.height - arcH) / 2f
+                            val leftArcCx = 8.dp.toPx() + arcW / 2f
+                            val rightArcCx = size.width - arcW - 8.dp.toPx() + arcW / 2f
+                            val arcCy = arcTop + arcH / 2f
+                            val tickOuterRx = arcW * 0.54f
+                            val tickOuterRy = arcH * 0.54f
+                            for (i in 0..8) {
+                                val frac = i / 8.0
+                                val lDeg = 132.0 + frac * 96.0
+                                val rDeg = -48.0 + frac * 96.0
+                                val lRad = lDeg * PI / 180.0
+                                val rRad = rDeg * PI / 180.0
+                                val innerScale = if (i % 2 == 0) 0.78f else 0.86f
+                                drawLine(
+                                    color = frameColor.copy(alpha = if (i % 2 == 0) 0.70f else 0.36f),
+                                    start = Offset(leftArcCx + (cos(lRad) * tickOuterRx * innerScale).toFloat(), arcCy + (sin(lRad) * tickOuterRy * innerScale).toFloat()),
+                                    end = Offset(leftArcCx + (cos(lRad) * tickOuterRx).toFloat(), arcCy + (sin(lRad) * tickOuterRy).toFloat()),
+                                    strokeWidth = if (i % 2 == 0) 1.4.dp.toPx() else 0.9.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                                drawLine(
+                                    color = frameColor.copy(alpha = if (i % 2 == 0) 0.70f else 0.36f),
+                                    start = Offset(rightArcCx + (cos(rRad) * tickOuterRx * innerScale).toFloat(), arcCy + (sin(rRad) * tickOuterRy * innerScale).toFloat()),
+                                    end = Offset(rightArcCx + (cos(rRad) * tickOuterRx).toFloat(), arcCy + (sin(rRad) * tickOuterRy).toFloat()),
+                                    strokeWidth = if (i % 2 == 0) 1.4.dp.toPx() else 0.9.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                            drawArc(
+                                color = frameColor.copy(alpha = 0.72f),
+                                startAngle = 128f,
+                                sweepAngle = 104f,
+                                useCenter = false,
+                                topLeft = Offset(8.dp.toPx(), arcTop),
+                                size = Size(arcW, arcH),
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = frameColor.copy(alpha = 0.72f),
+                                startAngle = -52f,
+                                sweepAngle = 104f,
+                                useCenter = false,
+                                topLeft = Offset(size.width - arcW - 8.dp.toPx(), arcTop),
+                                size = Size(arcW, arcH),
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            // Bottom-right diagonal tactical red hatch bar
+                            val hxStart = size.width - 74.dp.toPx()
+                            val hy = size.height - 8.dp.toPx()
+                            for (i in 0..7) {
+                                val hx = hxStart + i * 7.5.dp.toPx()
+                                drawLine(
+                                    color = frameColor.copy(alpha = 0.60f),
+                                    start = Offset(hx, hy + 3.dp.toPx()),
+                                    end = Offset(hx + 3.5.dp.toPx(), hy - 3.dp.toPx()),
+                                    strokeWidth = 2.2.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                        id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
+                            // Tema 6: Heavy gunmetal riveted armor frame + subtle emerald grid + topographic contours
+                            drawTacticalEmeraldGrid(accent = frameColor, isDark = palette.isDark)
+                            drawTopographicContours(accent = frameColor, isDark = palette.isDark)
+                            drawRoundRect(
+                                color = if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                                style = Stroke(width = 2.dp.toPx())
+                            )
+                            drawArmorCornerRivets(palette.isDark, insetDp = 7f, radiusDp = 2.2f, accent = frameColor)
+                        }
+                        else -> {
+                            // Tema 1, 4, 5: Sleek thin glowing theme border
+                            drawRoundRect(
+                                color = frameColor.copy(alpha = if (palette.isDark) 0.38f else 0.34f),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+                                style = Stroke(width = 1.1.dp.toPx())
+                            )
+                        }
+                    }
+                }
             }
 
             // Vector Hero Pedestal overlay ONLY when user uploaded a custom gallery photo
@@ -684,14 +929,13 @@ internal fun CockpitHeroStageCard(
                 else -> palette.neonCyan
             }
             val engineColor = if (isEngineRunning) palette.neonGreen else palette.neonRed
+            val heroPillHorizPad = if (isCar) 9.dp else if (useBundledMotorHero) 4.dp else 9.dp
+            val heroPillVertPad = if (isCar) 7.dp else if (useBundledMotorHero) 2.dp else 7.dp
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = if (useBundledMotorHero) 4.dp else 9.dp,
-                        vertical = if (useBundledMotorHero) 2.dp else 7.dp
-                    ),
+                    .padding(horizontal = heroPillHorizPad, vertical = heroPillVertPad),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -730,9 +974,9 @@ internal fun CockpitHeroStageCard(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(
-                        start = if (useBundledMotorHero) 4.dp else 8.dp,
-                        end = if (useBundledMotorHero) 4.dp else 8.dp,
-                        bottom = if (useBundledMotorHero) 2.dp else 7.dp
+                        start = heroPillHorizPad,
+                        end = heroPillHorizPad,
+                        bottom = heroPillVertPad
                     ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween

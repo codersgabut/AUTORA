@@ -73,6 +73,7 @@ fun ParkingInteractiveMapView(
     interactive: Boolean = true,
     seamlessContainer: Boolean = false,
     mapHeight: Dp = 195.dp,
+    radarAccentOverride: Color? = null,
     onTapMap: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -89,6 +90,7 @@ fun ParkingInteractiveMapView(
         accInt <= 20 -> if (isDark) StatusWarningBright else StatusWarningLight
         else -> if (isDark) Color(0xFFF87171) else StatusDangerLight
     }
+    val radarColor = radarAccentOverride ?: accuracyColor
     val accuracyLabel = when {
         accInt <= 8 -> "±${accInt}m • Akurat"
         accInt <= 20 -> "±${accInt}m • Perkiraan"
@@ -126,7 +128,8 @@ fun ParkingInteractiveMapView(
     val accent = MaterialTheme.colorScheme.primary
     val bgTop = if (isDark) Color(0xFF0C1725) else Color(0xFFEAF3FB)
     val bgBottom = if (isDark) Color(0xFF070F18) else Color(0xFFF6FAFF)
-    val gridColor = if (isDark) Color(0x1464B5F6) else Color(0x1A1E3A5F)
+    val gridColor = radarAccentOverride?.copy(alpha = if (isDark) 0.11f else 0.12f)
+        ?: if (isDark) Color(0x1464B5F6) else Color(0x1A1E3A5F)
     val glassBg = if (isDark) Color(0xCC0B1420) else Color(0xE6FFFFFF)
     val glassBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF1E3A5F).copy(alpha = 0.14f)
 
@@ -179,21 +182,21 @@ fun ParkingInteractiveMapView(
             )
             val maxR = size.minDimension * if (seamlessContainer) 0.48f else 0.42f
 
-            // Static concentric golden/accuracy reference rings
+            // Static concentric reference rings
             drawCircle(
-                color = accuracyColor.copy(alpha = if (isDark) 0.16f else 0.12f),
+                color = radarColor.copy(alpha = if (isDark) 0.16f else 0.12f),
                 radius = maxR,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
             )
             drawCircle(
-                color = accuracyColor.copy(alpha = if (isDark) 0.24f else 0.18f),
+                color = radarColor.copy(alpha = if (isDark) 0.24f else 0.18f),
                 radius = maxR * 0.72f,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
             )
             drawCircle(
-                color = accuracyColor.copy(alpha = if (isDark) 0.34f else 0.24f),
+                color = radarColor.copy(alpha = if (isDark) 0.34f else 0.24f),
                 radius = maxR * 0.44f,
                 center = center,
                 style = Stroke(width = 1.1.dp.toPx())
@@ -203,7 +206,7 @@ fun ParkingInteractiveMapView(
             val pulseR = maxR * (0.18f + radarPhase * 0.82f)
             val pulseAlpha = ((1f - radarPhase) * 0.55f).coerceIn(0f, 0.55f)
             drawCircle(
-                color = accuracyColor.copy(alpha = pulseAlpha),
+                color = radarColor.copy(alpha = pulseAlpha),
                 radius = pulseR,
                 center = center,
                 style = Stroke(width = 1.6.dp.toPx())
@@ -248,14 +251,14 @@ fun ParkingInteractiveMapView(
                 .then(if (interactive) Modifier.padding(top = 44.dp) else Modifier)
                 .size(if (interactive) 44.dp else 38.dp)
                 .clip(CircleShape)
-                .background(accuracyColor.copy(alpha = if (isDark) 0.24f else 0.16f))
-                .border(1.8.dp, accuracyColor, CircleShape),
+                .background(radarColor.copy(alpha = if (isDark) 0.24f else 0.16f))
+                .border(1.8.dp, radarColor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.LocationOn,
                 contentDescription = safeLabel,
-                tint = accuracyColor,
+                tint = radarColor,
                 modifier = Modifier.size(if (interactive) 23.dp else 21.dp)
             )
         }

@@ -34,4 +34,24 @@ class GuideUsageContentTest {
             }
         }
     }
+
+    @Test
+    fun guideContent_coversV279FeaturesAndAutoraBranding() {
+        val motorText = motorGuideCategories.flatMap { it.topics }.joinToString(" ") { "${it.title} ${it.detail}" }
+        val carText = carGuideCategories.flatMap { it.topics }.joinToString(" ") { "${it.title} ${it.detail}" }
+
+        assertTrue(motorText.contains("Autora_Setup_XXXX"))
+        assertTrue(motorText.contains("Autora_XXXX"))
+        assertTrue(motorText.contains("Buka Jok"))
+        assertTrue(motorText.contains("2 menit"))
+        assertTrue(motorText.contains("Anti-Replay"))
+        assertTrue(motorText.contains("Kalibrasi Tegangan Aki"))
+        assertTrue(motorText.contains("11,6 V"))
+
+        assertTrue(carText.contains("Autora_XXXX"))
+        assertTrue(carText.contains("Daftarkan 4 Tombol Remote"))
+        assertTrue(carText.contains("Anti-Replay"))
+        assertTrue(carText.contains("11,6 V"))
+        assertTrue(carText.contains("reset"))
+    }
 }

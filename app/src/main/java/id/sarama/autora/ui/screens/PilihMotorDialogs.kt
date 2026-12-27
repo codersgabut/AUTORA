@@ -151,9 +151,9 @@ internal fun MotorEditorDialog(
 
     val isCarSelected = id.sarama.autora.ui.components.SaramaDesignTokens.isCarCategory(category)
     val defaultHeroRes = if (isCarSelected) {
-        id.sarama.autora.ui.theme.heroDrawableForCarTheme(tokens.carTheme)
+        id.sarama.autora.ui.theme.heroDrawableForCarTheme(tokens.carTheme, darkTheme = tokens.isDark)
     } else {
-        id.sarama.autora.ui.theme.heroDrawableForMotorTheme(tokens.motorTheme)
+        id.sarama.autora.ui.theme.heroDrawableForMotorTheme(tokens.motorTheme, darkTheme = tokens.isDark)
     }
     val previewBitmap by rememberMotorPhotoBitmap(
         photoPath = photoPath,

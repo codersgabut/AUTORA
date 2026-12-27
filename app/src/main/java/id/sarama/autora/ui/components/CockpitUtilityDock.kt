@@ -26,13 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sarama.autora.ui.theme.CarCockpitTheme
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import id.sarama.autora.ui.theme.LocalCockpitDesignTokens
 import id.sarama.autora.viewmodel.WifiMotorUiState
 
 
@@ -43,9 +47,29 @@ fun ThemedCockpitUtilityDock(
     onToggleFloating: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = LocalCockpitDesignTokens.current
     val palette = rememberGlowingCockpitPalette()
-    val floatingRunning = uiState.settings.floatingServiceRunning
-    val shellShape = RoundedCornerShape(22.dp)
+    val isCar = uiState.isCarMode
+    val carTheme = if (isCar) tokens.carTheme else null
+    val dockAccent = if (isCar) palette.themeAccent else palette.neonCyan
+    val isCarCarbonDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER || carTheme == CarCockpitTheme.NORDIC_CABIN_MIST
+    val isCarArmorDock = carTheme == CarCockpitTheme.DAYLIGHT_CRYSTAL
+    val shellShape: Shape = when (carTheme) {
+        CarCockpitTheme.GT_GRAND_TOURER,
+        CarCockpitTheme.NORDIC_CABIN_MIST -> RoundedCornerShape(14.dp)
+        CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(14.dp)
+        else -> RoundedCornerShape(22.dp)
+    }
+    val navShape: Shape = when (carTheme) {
+        CarCockpitTheme.GT_GRAND_TOURER,
+        CarCockpitTheme.NORDIC_CABIN_MIST -> androidx.compose.foundation.shape.GenericShape { s, _ ->
+            val c = minOf(s.width, s.height) * 0.24f
+            moveTo(c, 0f); lineTo(s.width, 0f); lineTo(s.width, s.height - c)
+            lineTo(s.width - c, s.height); lineTo(0f, s.height); lineTo(0f, c); close()
+        }
+        CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(8.dp)
+        else -> RoundedCornerShape(12.dp)
+    }
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
 
     Surface(
@@ -57,8 +81,11 @@ fun ThemedCockpitUtilityDock(
                     Modifier
                 } else {
                     Modifier.border(
-                        width = 1.dp,
-                        color = palette.themeAccent.copy(alpha = if (palette.isDark) 0.24f else 0.18f),
+                        width = if (isCarArmorDock) 1.4.dp else 1.dp,
+                        color = when {
+                            isCarArmorDock -> if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097)
+                            else -> dockAccent.copy(alpha = if (palette.isDark) 0.28f else 0.22f)
+                        },
                         shape = shellShape
                     )
                 }
@@ -77,6 +104,14 @@ fun ThemedCockpitUtilityDock(
                     } else {
                         Modifier
                             .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
+                            .drawBehind {
+                                if (isCarCarbonDock) {
+                                    drawDiagonalCarbonWeave(isDark = palette.isDark)
+                                } else if (isCarArmorDock) {
+                                    drawTopographicContours(accent = dockAccent, isDark = palette.isDark)
+                                    drawArmorCornerRivets(palette.isDark, insetDp = 5.5f, radiusDp = 1.9f, accent = dockAccent)
+                                }
+                            }
                             .padding(horizontal = 8.dp, vertical = 7.dp)
                     }
                 ),
@@ -115,7 +150,7 @@ fun ThemedCockpitUtilityDock(
                                 Modifier
                                     .clip(glassShape)
                                     .background(if (palette.isDark) Color(0x7A0B121C) else Color(0x9EFFFFFF))
-                                    .border(1.dp, palette.neonCyan.copy(alpha = 0.45f), glassShape)
+                                    .border(1.dp, dockAccent.copy(alpha = 0.45f), glassShape)
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             } else {
                                 Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
@@ -133,6 +168,7 @@ fun ThemedCockpitUtilityDock(
                         interactive = false,
                         seamlessContainer = true,
                         mapHeight = androidx.compose.ui.unit.Dp.Unspecified,
+                        radarAccentOverride = if (isCar) dockAccent else null,
                         onTapMap = onOpenParkingSheet,
                         modifier = Modifier
                             .weight(0.54f)
@@ -169,20 +205,19 @@ fun ThemedCockpitUtilityDock(
                                 fontSize = 9.5.sp,
                                 lineHeight = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = palette.neonCyan,
+                                color = dockAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        val navShape = RoundedCornerShape(12.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(36.dp)
                                 .clip(navShape)
-                                .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.18f else 0.12f))
-                                .border(1.dp, palette.neonCyan.copy(alpha = 0.72f), navShape)
+                                .background(dockAccent.copy(alpha = if (palette.isDark) 0.18f else 0.12f))
+                                .border(1.dp, dockAccent.copy(alpha = 0.72f), navShape)
                                 .clickable {
                                     id.sarama.autora.network.ParkingLocationHelper.openWalkingNavigation(
                                         context = context,
@@ -200,7 +235,7 @@ fun ThemedCockpitUtilityDock(
                                     id = id.sarama.autora.core.designsystem.R.drawable.ic_btn_parking_pin
                                 ),
                                 contentDescription = "Arahkan ke Google Maps",
-                                tint = palette.neonCyan,
+                                tint = dockAccent,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -209,7 +244,7 @@ fun ThemedCockpitUtilityDock(
                                 fontFamily = ChakraPetchFamily,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = palette.neonCyan,
+                                color = dockAccent,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -228,7 +263,7 @@ fun ThemedCockpitUtilityDock(
                                 Modifier
                                     .clip(glassShape)
                                     .background(if (palette.isDark) Color(0x7A0B121C) else Color(0x9EFFFFFF))
-                                    .border(1.dp, palette.neonCyan.copy(alpha = 0.45f), glassShape)
+                                    .border(1.dp, dockAccent.copy(alpha = 0.45f), glassShape)
                             } else {
                                 Modifier
                             }
@@ -242,7 +277,7 @@ fun ThemedCockpitUtilityDock(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(palette.neonCyan.copy(alpha = if (palette.isDark) 0.16f else 0.12f)),
+                            .background(dockAccent.copy(alpha = if (palette.isDark) 0.16f else 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -250,7 +285,7 @@ fun ThemedCockpitUtilityDock(
                                 id = id.sarama.autora.core.designsystem.R.drawable.ic_btn_parking_pin
                             ),
                             contentDescription = "Lokasi Parkir",
-                            tint = palette.neonCyan,
+                            tint = dockAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -280,7 +315,7 @@ fun ThemedCockpitUtilityDock(
                         fontFamily = ChakraPetchFamily,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = palette.neonCyan,
+                        color = dockAccent,
                         maxLines = 1
                     )
                 }

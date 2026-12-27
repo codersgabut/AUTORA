@@ -6,18 +6,25 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -38,11 +44,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,25 +75,98 @@ internal fun GuideCategoryAccordionCard(
 ) {
     val isDark = isCockpitDarkTheme()
     val hasCustomBg = LocalHasCustomBackground.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val cardScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.978f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "guide_scale_${category.id}"
+    )
+    val accentWashAlpha by animateFloatAsState(
+        targetValue = when {
+            isPressed -> if (isDark) 0.22f else 0.14f
+            isExpanded -> if (isDark) 0.12f else 0.08f
+            else -> 0f
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "guide_wash_${category.id}"
+    )
+    val accentBarHeight by animateDpAsState(
+        targetValue = when {
+            isPressed -> 28.dp
+            isExpanded -> 24.dp
+            else -> 0.dp
+        },
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "guide_bar_${category.id}"
+    )
+    val badgeScale by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 0.92f
+            isExpanded -> 1.06f
+            else -> 1f
+        },
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "guide_badge_scale_${category.id}"
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "guide_chevron_${category.id}"
+    )
     val cardColor by animateColorAsState(
         targetValue = when {
-            hasCustomBg && isDark && isExpanded -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.64f)
+            hasCustomBg && isDark && (isExpanded || isPressed) -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f)
             hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.54f)
-            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isExpanded) 0.78f else 0.68f)
-            isDark && isExpanded -> MaterialTheme.colorScheme.surfaceContainerHigh
+            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isExpanded || isPressed) 0.82f else 0.68f)
+            isDark && (isExpanded || isPressed) -> MaterialTheme.colorScheme.surfaceContainerHigh
             isDark -> MaterialTheme.colorScheme.surfaceContainer
+            isPressed -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
         },
         label = "guide_card_${category.id}"
     )
     val badgeBg by animateColorAsState(
-        targetValue = if (isExpanded) {
+        targetValue = if (isExpanded || isPressed) {
             MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
         label = "guide_badge_${category.id}"
     )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isPressed -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.78f else 0.68f)
+            isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.45f)
+            hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
+            hasCustomBg -> Color.White.copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
+        },
+        label = "guide_border_${category.id}"
+    )
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val accentBrush = remember(primaryColor, accentWashAlpha) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                primaryColor.copy(alpha = accentWashAlpha),
+                primaryColor.copy(alpha = accentWashAlpha * 0.28f),
+                Color.Transparent
+            )
+        )
+    }
 
     Surface(
         shape = GuideCategoryShape,
@@ -92,41 +174,61 @@ internal fun GuideCategoryAccordionCard(
         tonalElevation = if (isDark && !hasCustomBg) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
         shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
-            width = if (isExpanded) 1.5.dp else 1.dp,
-            color = when {
-                isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.45f)
-                hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
-                hasCustomBg -> Color.White.copy(alpha = 0.55f)
-                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
-            }
+            width = if (isExpanded || isPressed) 1.5.dp else 1.dp,
+            color = borderColor
         ),
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
             .clip(GuideCategoryShape)
-            .clickable(onClick = onToggle)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onToggle
+            )
             .testTag("guide_category_${category.id}")
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .background(accentBrush)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(3.5.dp)
+                    .height(accentBarHeight)
+                    .clip(RoundedCornerShape(topEnd = 99.dp, bottomEnd = 99.dp))
+                    .background(primaryColor)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(badgeBg),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .graphicsLayer {
+                                scaleX = badgeScale
+                                scaleY = badgeScale
+                            }
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(badgeBg),
+                        contentAlignment = Alignment.Center
+                    ) {
                     Icon(
                         imageVector = category.icon,
                         contentDescription = null,
-                        tint = if (isExpanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        tint = if (isExpanded || isPressed) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -158,16 +260,26 @@ internal fun GuideCategoryAccordionCard(
                 }
 
                 Icon(
-                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = Icons.Filled.KeyboardArrowDown,
                     contentDescription = if (isExpanded) "Tutup kategori" else "Buka kategori",
-                    tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (isExpanded || isPressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer {
+                        rotationZ = chevronRotation
+                    }
                 )
             }
 
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(),
+                exit = shrinkVertically(
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                ) + fadeOut()
             ) {
                 Column(
                     modifier = Modifier
@@ -233,6 +345,7 @@ internal fun GuideCategoryAccordionCard(
                     }
                 }
             }
+        }
         }
     }
 }

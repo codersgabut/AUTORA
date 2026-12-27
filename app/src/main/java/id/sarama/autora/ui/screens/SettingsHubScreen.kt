@@ -247,6 +247,10 @@ fun SettingsHubScreen(
     onSuppressNextBackgroundLock: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onExecuteCarAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
+    onToggleSilenceMode: () -> Unit = {},
+    onToggleRemoteFisik: () -> Unit = {},
+    onToggleValetMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1135,6 +1139,155 @@ fun SettingsHubScreen(
                                         expanded = batteryCalExpanded,
                                         onToggleExpanded = { batteryCalExpanded = !batteryCalExpanded },
                                         onSaveOffsetMv = onSetBatteryOffsetMv
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isCar) {
+                            val isCarLive = uiState.isModuleConnected || uiState.isWebSocketConnected
+                            val offlineHint = "Sambungkan ke modul mobil untuk mengubah pengaturan ini."
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "FITUR & KEAMANAN MOBIL (OEM)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                                GroupedSettingsPanel {
+                                    SettingsSwitchRow(
+                                        title = "Keyless / Proximity Mobil",
+                                        subtitle = if (isCarLive) {
+                                            "Otomatis membuka kunci saat HP mendekat & mengunci saat menjauh"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.Key,
+                                        iconTint = if (isCarLive && settings.autoStartEnabled) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = settings.autoStartEnabled,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_proximity",
+                                        onCheckedChange = { enabled ->
+                                            onExecuteCarAction(
+                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_PROXIMITY_ON
+                                                else id.sarama.autora.data.MotorAction.CAR_PROXIMITY_OFF
+                                            )
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Kunci Otomatis Rem",
+                                        subtitle = if (isCarLive) {
+                                            "Mengunci pintu otomatis saat pedal rem diinjak 2× ketika mesin hidup"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.Lock,
+                                        iconTint = if (isCarLive && uiState.carAutoLockRemOn) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = uiState.carAutoLockRemOn,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_autolock_brake",
+                                        onCheckedChange = { enabled ->
+                                            onExecuteCarAction(
+                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_AUTOLOCK_ON
+                                                else id.sarama.autora.data.MotorAction.CAR_AUTOLOCK_OFF
+                                            )
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Anti-Begal (Anti-Hijack)",
+                                        subtitle = if (isCarLive) {
+                                            "Deteksi rampas bertahap T1→T3 bila pintu terbuka saat mesin hidup"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.Shield,
+                                        iconTint = if (isCarLive && uiState.carAntiBegalOn) securityTint else warningTint,
+                                        checked = uiState.carAntiBegalOn,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_anti_begal",
+                                        onCheckedChange = { enabled ->
+                                            onExecuteCarAction(
+                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_ON
+                                                else id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_OFF
+                                            )
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Alarm Rem Parkir",
+                                        subtitle = if (isCarLive) {
+                                            "Membunyikan peringatan jika pedal rem ditekan saat alarm rem aktif"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.NotificationsActive,
+                                        iconTint = if (isCarLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = uiState.carAlarmBrake,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_alarm_brake",
+                                        onCheckedChange = { enabled ->
+                                            onExecuteCarAction(
+                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_ALARM_REM_ON
+                                                else id.sarama.autora.data.MotorAction.CAR_ALARM_REM_OFF
+                                            )
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Mode Senyap",
+                                        subtitle = if (isCarLive) {
+                                            "Bisukan suara beep konfirmasi saat kunci/buka pintu"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.Tune,
+                                        iconTint = if (isCarLive && settings.silenceMode) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = settings.silenceMode,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_silence",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled != settings.silenceMode) onToggleSilenceMode()
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Remote Fisik 433 MHz",
+                                        subtitle = if (isCarLive) {
+                                            "Izinkan atau matikan sementara penerimaan sinyal remote fisik"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.SettingsRemote,
+                                        iconTint = if (isCarLive && uiState.remoteFisikOn) securityTint else warningTint,
+                                        checked = uiState.remoteFisikOn,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_remote_rf",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled != uiState.remoteFisikOn) onToggleRemoteFisik()
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Mode Bengkel (Valet)",
+                                        subtitle = if (isCarLive) {
+                                            "Nonaktifkan sementara alarm & immobilizer saat mobil diservis (auto-off 4 jam)"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.WarningAmber,
+                                        iconTint = if (isCarLive && settings.valetModeEnabled) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = settings.valetModeEnabled,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_valet",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled != settings.valetModeEnabled) onToggleValetMode()
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Lampu Hazard (Manual)",
+                                        subtitle = if (isCarLive) {
+                                            "Ditempatkan di Setelan agar tidak kepencet di kokpit; ketuk badge berkedip di kokpit untuk mematikan"
+                                        } else offlineHint,
+                                        icon = Icons.Filled.WarningAmber,
+                                        iconTint = if (uiState.carHazardOn) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = uiState.carHazardOn,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_hazard",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled != uiState.carHazardOn) {
+                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_HAZARD_TOGGLE)
+                                            }
+                                        }
                                     )
                                 }
                             }

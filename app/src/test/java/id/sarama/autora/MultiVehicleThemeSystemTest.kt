@@ -92,13 +92,21 @@ class MultiVehicleThemeSystemTest {
             MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to id.sarama.autora.core.designsystem.R.drawable.hero_motor_cyber_light,
             MotorCockpitTheme.RETRO_STREET_VOLT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_tactical_light
         )
-        val carExpected = mapOf(
+        val carExpectedDark = mapOf(
             CarCockpitTheme.EXECUTIVE_CHAMPAGNE to id.sarama.autora.core.designsystem.R.drawable.hero_car_champagne,
             CarCockpitTheme.NORDIC_CABIN_MIST to id.sarama.autora.core.designsystem.R.drawable.hero_car_nordic,
             CarCockpitTheme.GT_GRAND_TOURER to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt,
             CarCockpitTheme.MIDNIGHT_LOUNGE to id.sarama.autora.core.designsystem.R.drawable.hero_car_midnight,
             CarCockpitTheme.DAYLIGHT_CRYSTAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_daylight,
             CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev
+        )
+        val carExpectedLight = mapOf(
+            CarCockpitTheme.EXECUTIVE_CHAMPAGNE to id.sarama.autora.core.designsystem.R.drawable.hero_car_champagne_light,
+            CarCockpitTheme.NORDIC_CABIN_MIST to id.sarama.autora.core.designsystem.R.drawable.hero_car_nordic_light,
+            CarCockpitTheme.GT_GRAND_TOURER to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt_light,
+            CarCockpitTheme.MIDNIGHT_LOUNGE to id.sarama.autora.core.designsystem.R.drawable.hero_car_midnight_light,
+            CarCockpitTheme.DAYLIGHT_CRYSTAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_daylight_light,
+            CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev_light
         )
 
         val resolvedDrawables = mutableSetOf<Int>()
@@ -114,12 +122,14 @@ class MultiVehicleThemeSystemTest {
         CarCockpitTheme.entries.forEach { theme ->
             val dark = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, theme)
             val light = buildCockpitDesignTokens(true, false, MotorCockpitTheme.MOTOSPORT_CYAN, theme)
-            assertEquals(carExpected[theme], dark.heroDrawableRes)
-            assertEquals(carExpected[theme], light.heroDrawableRes)
+            assertEquals(carExpectedDark[theme], dark.heroDrawableRes)
+            assertEquals(carExpectedLight[theme], light.heroDrawableRes)
+            assertNotEquals(dark.heroDrawableRes, light.heroDrawableRes)
             resolvedDrawables += dark.heroDrawableRes
+            resolvedDrawables += light.heroDrawableRes
         }
 
-        assertEquals(18, resolvedDrawables.size)
+        assertEquals(24, resolvedDrawables.size)
 
         val motorSample = buildCockpitDesignTokens(false, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
         val carSample = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)

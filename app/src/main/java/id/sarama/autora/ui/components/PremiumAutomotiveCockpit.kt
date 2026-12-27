@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -117,26 +118,26 @@ fun PremiumAutomotiveCockpit(
     } else {
         if (viewportHeight.isSpecified) {
             when {
-                viewportHeight < 560.dp -> 78.dp
-                viewportHeight < 600.dp -> 86.dp
-                viewportHeight < 650.dp -> 94.dp
-                viewportHeight < 710.dp -> 104.dp
-                viewportHeight < 770.dp -> 116.dp
-                viewportHeight < 830.dp -> 128.dp
-                else -> 142.dp
+                viewportHeight < 560.dp -> 96.dp
+                viewportHeight < 600.dp -> 108.dp
+                viewportHeight < 650.dp -> 122.dp
+                viewportHeight < 710.dp -> 138.dp
+                viewportHeight < 770.dp -> 154.dp
+                viewportHeight < 830.dp -> 168.dp
+                else -> 182.dp
             }
         } else {
-            132.dp
+            154.dp
         }
     }
     val isCompactShell = viewportHeight.isSpecified && viewportHeight < 780.dp
     val shellVerticalPad = if (isCompactShell) 4.dp else 7.dp
-    val shellGap = if (!uiState.isCarMode) 3.dp else if (isCompactShell) 4.dp else 6.dp
+    val shellGap = 3.dp
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
-    val useFramelessShell = hasCustomBg || !uiState.isCarMode
+    val useFramelessShell = true
     val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 500.dp
     Surface(
         modifier = modifier
@@ -161,6 +162,20 @@ fun PremiumAutomotiveCockpit(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (fillAvailableHeight) Modifier.fillMaxHeight() else Modifier)
+                .drawBehind {
+                    if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
+                        when (tokens.carTheme) {
+                            id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
+                            id.sarama.autora.ui.theme.CarCockpitTheme.NORDIC_CABIN_MIST -> {
+                                drawDiagonalCarbonWeave(isDark = true)
+                            }
+                            id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
+                                drawTacticalEmeraldGrid(accent = palette.themeAccent, isDark = true)
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
                 .then(
                     if (useFramelessShell) {
                         Modifier.padding(horizontal = 2.dp, vertical = if (isCompactShell) 2.dp else 4.dp)
@@ -189,11 +204,11 @@ fun PremiumAutomotiveCockpit(
             // Banner Hardware Mismatch & Profil Garasi Kosong kini melayang di CockpitFloatingOverlayStack
             // agar tinggi header/hero atas & dock parkir bawah selalu tetap di semua tema.
             val isHardwareMismatch = uiState.isVehicleModeHardwareMismatch
-            val isMotorDisconnected = !uiState.isCarMode && !(uiState.isModuleConnected || uiState.isWebSocketConnected)
+            val isVehicleDisconnected = !(uiState.isModuleConnected || uiState.isWebSocketConnected)
             val cockpitAlpha by animateFloatAsState(
                 targetValue = when {
                     isHardwareMismatch -> 0.42f
-                    isMotorDisconnected -> 0.72f
+                    isVehicleDisconnected -> 0.72f
                     else -> 1f
                 },
                 animationSpec = tween(220),
@@ -249,7 +264,8 @@ fun PremiumAutomotiveCockpit(
                                 batteryVolts = uiState.moduleBatteryVolts,
                                 tempC = uiState.moduleTempC,
                                 isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
-                                isBleActive = uiState.isBleActive
+                                isBleActive = uiState.isBleActive,
+                                hasSeatActuator = uiState.effectiveHasSeatActuator
                             ),
                             palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
                                 isDark = palette.isDark,
@@ -274,7 +290,8 @@ fun PremiumAutomotiveCockpit(
                                 onToggleValetMode = onToggleValetMode,
                                 onToggleRemoteRf = onToggleRemoteFisik,
                                 onStarterPressDown = onStarterPressDown,
-                                onStarterRelease = onStarterRelease
+                                onStarterRelease = onStarterRelease,
+                                onOpenSeat = { onExecuteAction(MotorAction.SEAT) }
                             )
                         )
                 } else {
@@ -371,14 +388,15 @@ fun PremiumAutomotiveCockpit(
                 }
 
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = isMotorDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
+                    visible = isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
                     enter = fadeIn(tween(180)),
                     exit = fadeOut(tween(140)),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 2.dp)
                 ) {
-                    MotorDisconnectedPill(
+                    VehicleDisconnectedPill(
+                        isCar = uiState.isCarMode,
                         isDark = palette.isDark,
                         accent = palette.neonAmber,
                         onReconnect = onRefreshConnection
@@ -390,14 +408,15 @@ fun PremiumAutomotiveCockpit(
 }
 
 @Composable
-private fun MotorDisconnectedPill(
+private fun VehicleDisconnectedPill(
+    isCar: Boolean,
     isDark: Boolean,
     accent: Color,
     onReconnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val pulseTransition = rememberInfiniteTransition(label = "motor_offline_dot")
+    val pulseTransition = rememberInfiniteTransition(label = "vehicle_offline_dot")
     val dotAlpha by pulseTransition.animateFloat(
         initialValue = 0.42f,
         targetValue = 1f,
@@ -405,7 +424,7 @@ private fun MotorDisconnectedPill(
             animation = tween(900),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "motor_offline_dot_alpha"
+        label = "vehicle_offline_dot_alpha"
     )
     val pillShape = RoundedCornerShape(999.dp)
     val bgColor = if (isDark) Color(0xE8101824) else Color(0xF0FFFFFF)
@@ -435,7 +454,7 @@ private fun MotorDisconnectedPill(
                 .background(accent)
         )
         Text(
-            text = "Motor belum terhubung",
+            text = if (isCar) "Mobil belum terhubung" else "Motor belum terhubung",
             color = textColor,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,

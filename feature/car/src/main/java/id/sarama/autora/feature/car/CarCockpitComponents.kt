@@ -2,12 +2,24 @@ package id.sarama.autora.feature.car
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,27 +28,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,17 +48,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -67,105 +73,261 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+// ============================================================================
+// SHARED REFERENCE SHAPES (FAITHFUL TO ALL 6 USER CAR COCKPIT DESIGNS)
+// ============================================================================
 
-internal enum class CarCutoutCorner { BOTTOM_END, BOTTOM_START, TOP_END, TOP_START }
+internal enum class CarDialStyle {
+    RADIAL_SPLIT_TICKS,   // Tema 1: Cyan left + Amber right multi-tick radial dial
+    CARBON_TACH_CRIMSON,  // Tema 2 & 3: Carbon face + red tach ticks + glowing side arcs
+    CHROME_ICE_RING,      // Tema 4: Brushed chrome bezel + ice-blue ticks & arcs
+    CYAN_QUAD_GLOW,       // Tema 5: Luminous cyan ticks + dual bottom crescent glow
+    ARMOR_EMERALD_BEZEL   // Tema 6: Heavy gunmetal bezel + emerald glowing ring
+}
 
-internal fun carQuadrantShape(corner: CarCutoutCorner, cutoutFraction: Float = 0.30f): Shape =
+internal enum class CarQuadCorner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+/** Tema 1 & 4: Rectangular card with smooth concave arc facing the central dial. */
+internal fun carConcaveSideShape(isLeft: Boolean, notchFraction: Float = 0.22f): Shape =
     GenericShape { size, _ ->
         val w = size.width
         val h = size.height
         val r = minOf(w, h) * 0.20f
-        val cutX = w * cutoutFraction.coerceAtMost(0.32f)
-        val cutY = h * 0.42f
-        when (corner) {
-            CarCutoutCorner.BOTTOM_END -> {
-                moveTo(r, 0f)
-                lineTo(w - r, 0f)
-                quadraticTo(w, 0f, w, r)
-                lineTo(w, h - cutY)
-                cubicTo(w, h - cutY * 0.35f, w - cutX * 0.35f, h, w - cutX, h)
-                lineTo(r, h)
-                quadraticTo(0f, h, 0f, h - r)
-                lineTo(0f, r)
-                quadraticTo(0f, 0f, r, 0f)
-            }
-            CarCutoutCorner.BOTTOM_START -> {
-                moveTo(r, 0f)
-                lineTo(w - r, 0f)
-                quadraticTo(w, 0f, w, r)
-                lineTo(w, h - r)
-                quadraticTo(w, h, w - r, h)
-                lineTo(cutX, h)
-                cubicTo(cutX * 0.35f, h, 0f, h - cutY * 0.35f, 0f, h - cutY)
-                lineTo(0f, r)
-                quadraticTo(0f, 0f, r, 0f)
-            }
-            CarCutoutCorner.TOP_END -> {
-                moveTo(r, 0f)
-                lineTo(w - cutX, 0f)
-                cubicTo(w - cutX * 0.35f, 0f, w, cutY * 0.35f, w, cutY)
-                lineTo(w, h - r)
-                quadraticTo(w, h, w - r, h)
-                lineTo(r, h)
-                quadraticTo(0f, h, 0f, h - r)
-                lineTo(0f, r)
-                quadraticTo(0f, 0f, r, 0f)
-            }
-            CarCutoutCorner.TOP_START -> {
-                moveTo(cutX, 0f)
-                lineTo(w - r, 0f)
-                quadraticTo(w, 0f, w, r)
-                lineTo(w, h - r)
-                quadraticTo(w, h, w - r, h)
-                lineTo(r, h)
-                quadraticTo(0f, h, 0f, h - r)
-                lineTo(0f, cutY)
-                cubicTo(0f, cutY * 0.35f, cutX * 0.35f, 0f, cutX, 0f)
-            }
+        val notch = w * notchFraction.coerceIn(0.08f, 0.30f)
+        if (isLeft) {
+            moveTo(r, 0f)
+            lineTo(w - r * 0.3f, 0f)
+            quadraticTo(w, 0f, w - notch * 0.25f, h * 0.14f)
+            quadraticTo(w - notch, h * 0.50f, w - notch * 0.25f, h * 0.86f)
+            quadraticTo(w, h, w - r * 0.3f, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        } else {
+            moveTo(r * 0.3f, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r * 0.3f, h)
+            quadraticTo(0f, h, notch * 0.25f, h * 0.86f)
+            quadraticTo(notch, h * 0.50f, notch * 0.25f, h * 0.14f)
+            quadraticTo(0f, 0f, r * 0.3f, 0f)
         }
         close()
     }
 
-internal fun carWingShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
+/** Tema 2: Angled carbon wing flanking the central tachometer dial. */
+internal fun carAngledWingShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
     val w = size.width
     val h = size.height
-    val r = minOf(w, h) * 0.18f
+    val c = minOf(w, h) * 0.18f
     if (isLeft) {
-        moveTo(r, h * 0.04f)
-        lineTo(w - r * 0.45f, h * 0.12f)
-        quadraticTo(w, h * 0.14f, w - w * 0.04f, h * 0.24f)
-        quadraticTo(w * 0.88f, h * 0.50f, w - w * 0.04f, h * 0.76f)
-        quadraticTo(w, h * 0.86f, w - r * 0.45f, h * 0.88f)
-        lineTo(r, h * 0.96f)
-        quadraticTo(0f, h * 0.96f, 0f, h - r)
-        lineTo(0f, r)
-        quadraticTo(0f, h * 0.04f, r, h * 0.04f)
+        moveTo(c, 0f)
+        lineTo(w - c * 1.4f, 0f)
+        lineTo(w, h * 0.32f)
+        lineTo(w, h - c * 0.5f)
+        quadraticTo(w, h, w - c * 0.5f, h)
+        lineTo(c * 0.6f, h)
+        lineTo(0f, h - c * 0.9f)
+        lineTo(0f, c)
     } else {
-        moveTo(r * 0.45f, h * 0.12f)
-        lineTo(w - r, h * 0.04f)
-        quadraticTo(w, h * 0.04f, w, r)
-        lineTo(w, h - r)
-        quadraticTo(w, h * 0.96f, w - r, h * 0.96f)
-        lineTo(r * 0.45f, h * 0.88f)
-        quadraticTo(0f, h * 0.86f, w * 0.04f, h * 0.76f)
-        quadraticTo(w * 0.12f, h * 0.50f, w * 0.04f, h * 0.24f)
-        quadraticTo(0f, h * 0.14f, r * 0.45f, h * 0.12f)
+        moveTo(c * 1.4f, 0f)
+        lineTo(w - c, 0f)
+        lineTo(w, c)
+        lineTo(w, h - c * 0.9f)
+        lineTo(w - c * 0.6f, h)
+        lineTo(c * 0.5f, h)
+        quadraticTo(0f, h, 0f, h - c * 0.5f)
+        lineTo(0f, h * 0.32f)
     }
     close()
 }
 
-internal fun carHexShape(chamferFraction: Float = 0.12f): Shape = GenericShape { size, _ ->
+/** Tema 2: Dynamic racing parallelogram with softened chamfered corners. */
+internal fun carParallelogramShape(skewFraction: Float = 0.09f): Shape = GenericShape { size, _ ->
     val w = size.width
     val h = size.height
-    val c = minOf(w * chamferFraction, h * 0.24f)
+    val sk = (h * 0.34f).coerceAtMost(w * skewFraction)
+    val c = minOf(w, h) * 0.12f
+    moveTo(sk + c, 0f)
+    lineTo(w - c * 0.6f, 0f)
+    quadraticTo(w, 0f, w - c * 0.25f, c)
+    lineTo(w - sk, h - c)
+    quadraticTo(w - sk - c * 0.2f, h, w - sk - c, h)
+    lineTo(c * 0.6f, h)
+    quadraticTo(0f, h, c * 0.25f, h - c)
+    lineTo(sk, c)
+    quadraticTo(sk + c * 0.2f, 0f, sk + c, 0f)
+    close()
+}
+
+/** Tema 2 & 3: Top chamfered racing plate. */
+internal fun carChamferPlateShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val c = minOf(w, h) * 0.22f
+    if (isLeft) {
+        moveTo(c, 0f)
+        lineTo(w - c * 0.45f, 0f)
+        lineTo(w, c * 0.45f)
+        lineTo(w, h - c * 0.45f)
+        lineTo(w - c * 0.45f, h)
+        lineTo(c * 0.4f, h)
+        lineTo(0f, h - c * 0.45f)
+        lineTo(0f, c)
+    } else {
+        moveTo(c * 0.45f, 0f)
+        lineTo(w - c, 0f)
+        lineTo(w, c)
+        lineTo(w, h - c * 0.45f)
+        lineTo(w - c * 0.4f, h)
+        lineTo(c * 0.45f, h)
+        lineTo(0f, h - c * 0.45f)
+        lineTo(0f, c * 0.45f)
+    }
+    close()
+}
+
+/** Tema 3: Tactical titanium wing angled toward the central carbon dial. */
+internal fun carTacticalWingShape(corner: CarQuadCorner): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val outerC = minOf(w, h) * 0.19f
+    val innerCut = w * 0.14f
+    when (corner) {
+        CarQuadCorner.TOP_LEFT -> {
+            moveTo(outerC, 0f)
+            lineTo(w - innerCut * 0.15f, 0f)
+            lineTo(w, h * 0.24f)
+            lineTo(w - innerCut * 0.95f, h)
+            lineTo(outerC * 0.7f, h)
+            lineTo(0f, h - outerC * 0.7f)
+            lineTo(0f, outerC)
+        }
+        CarQuadCorner.TOP_RIGHT -> {
+            moveTo(innerCut * 0.15f, 0f)
+            lineTo(w - outerC, 0f)
+            lineTo(w, outerC)
+            lineTo(w, h - outerC * 0.7f)
+            lineTo(w - outerC * 0.7f, h)
+            lineTo(innerCut * 0.95f, h)
+            lineTo(0f, h * 0.24f)
+        }
+        CarQuadCorner.BOTTOM_LEFT -> {
+            moveTo(outerC * 0.7f, 0f)
+            lineTo(w - innerCut * 0.95f, 0f)
+            lineTo(w, h * 0.76f)
+            lineTo(w - innerCut * 0.15f, h)
+            lineTo(outerC, h)
+            lineTo(0f, h - outerC)
+            lineTo(0f, outerC * 0.7f)
+        }
+        CarQuadCorner.BOTTOM_RIGHT -> {
+            moveTo(innerCut * 0.95f, 0f)
+            lineTo(w - outerC * 0.7f, 0f)
+            lineTo(w, outerC * 0.7f)
+            lineTo(w, h - outerC)
+            lineTo(w - outerC, h)
+            lineTo(innerCut * 0.15f, h)
+            lineTo(0f, h * 0.76f)
+        }
+    }
+    close()
+}
+
+/** Tema 4: Inner-curved split pill bar wrapping beneath the central dial. */
+internal fun carSplitCurvedBarShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val r = h * 0.34f
+    if (isLeft) {
+        moveTo(r, 0f)
+        lineTo(w - h * 0.95f, 0f)
+        quadraticTo(w - h * 0.18f, 0f, w, h * 0.56f)
+        quadraticTo(w, h, w - r * 0.5f, h)
+        lineTo(r, h)
+        quadraticTo(0f, h, 0f, h - r)
+        lineTo(0f, r)
+        quadraticTo(0f, 0f, r, 0f)
+    } else {
+        moveTo(h * 0.95f, 0f)
+        lineTo(w - r, 0f)
+        quadraticTo(w, 0f, w, r)
+        lineTo(w, h - r)
+        quadraticTo(w, h, w - r, h)
+        lineTo(r * 0.5f, h)
+        quadraticTo(0f, h, 0f, h * 0.56f)
+        quadraticTo(h * 0.18f, 0f, h * 0.95f, 0f)
+    }
+    close()
+}
+
+/** Tema 5: Rounded quadrant hugging a circular dial at one inner corner. */
+internal fun carQuadrantHugShape(corner: CarQuadCorner): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val r = minOf(w, h) * 0.24f
+    val cutX = w * 0.24f
+    val cutY = h * 0.44f
+    when (corner) {
+        CarQuadCorner.TOP_LEFT -> {
+            moveTo(r, 0f)
+            lineTo(w - r * 0.6f, 0f)
+            quadraticTo(w, 0f, w, r * 0.6f)
+            quadraticTo(w - cutX * 0.12f, h - cutY * 0.55f, w - cutX, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        }
+        CarQuadCorner.TOP_RIGHT -> {
+            moveTo(r * 0.6f, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(cutX, h)
+            quadraticTo(cutX * 0.12f, h - cutY * 0.55f, 0f, r * 0.6f)
+            quadraticTo(0f, 0f, r * 0.6f, 0f)
+        }
+        CarQuadCorner.BOTTOM_LEFT -> {
+            moveTo(r, 0f)
+            lineTo(w - cutX, 0f)
+            quadraticTo(w - cutX * 0.12f, cutY * 0.55f, w, h - r * 0.6f)
+            quadraticTo(w, h, w - r * 0.6f, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+        }
+        CarQuadCorner.BOTTOM_RIGHT -> {
+            moveTo(cutX, 0f)
+            lineTo(w - r, 0f)
+            quadraticTo(w, 0f, w, r)
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r * 0.6f, h)
+            quadraticTo(0f, h, 0f, h - r * 0.6f)
+            quadraticTo(cutX * 0.12f, cutY * 0.55f, cutX, 0f)
+        }
+    }
+    close()
+}
+
+/** Tema 5: Crisp octagonal chamfered EV button shape. */
+internal fun carOctagonShape(chamferDp: Float = 0.16f): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val c = minOf(w * chamferDp, h * 0.28f)
     moveTo(c, 0f)
     lineTo(w - c, 0f)
     lineTo(w, c)
@@ -177,106 +339,307 @@ internal fun carHexShape(chamferFraction: Float = 0.12f): Shape = GenericShape {
     close()
 }
 
-internal fun carTopArcShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val r = minOf(w, h) * 0.22f
-    if (isLeft) {
-        moveTo(r * 1.15f, h * 0.16f)
-        quadraticTo(w * 0.50f, 0f, w - r, 0f)
-        quadraticTo(w, 0f, w, r)
-        lineTo(w, h * 0.72f)
-        cubicTo(w, h * 0.88f, w * 0.78f, h, w * 0.58f, h)
-        lineTo(r, h)
-        quadraticTo(0f, h, 0f, h - r)
-        lineTo(0f, h * 0.34f)
-        quadraticTo(0f, h * 0.20f, r * 1.15f, h * 0.16f)
-    } else {
-        moveTo(r, 0f)
-        quadraticTo(w * 0.50f, 0f, w - r * 1.15f, h * 0.16f)
-        quadraticTo(w, h * 0.20f, w, h * 0.34f)
-        lineTo(w, h - r)
-        quadraticTo(w, h, w - r, h)
-        lineTo(w * 0.42f, h)
-        cubicTo(w * 0.22f, h, 0f, h * 0.88f, 0f, h * 0.72f)
-        lineTo(0f, r)
-        quadraticTo(0f, 0f, r, 0f)
+internal fun DrawScope.drawCarCarbonWeave(path: Path, isDark: Boolean, tint: Color = Color(0xFF1A1E24)) {
+    clipPath(path) {
+        drawPath(
+            path = path,
+            brush = Brush.verticalGradient(
+                colors = if (isDark) {
+                    listOf(lerp(tint, Color.White, 0.06f), lerp(tint, Color.Black, 0.35f))
+                } else {
+                    listOf(Color(0xFFE0E5EC), Color(0xFFCFD7E2))
+                }
+            )
+        )
+        val step = 6.dp.toPx()
+        val stripe = if (isDark) Color.White.copy(alpha = 0.065f) else Color.White.copy(alpha = 0.45f)
+        var x = -size.height
+        while (x < size.width + size.height) {
+            drawLine(
+                color = stripe,
+                start = Offset(x, 0f),
+                end = Offset(x + size.height * 0.62f, size.height),
+                strokeWidth = 2.dp.toPx()
+            )
+            x += step
+        }
     }
-    close()
+}
+
+/** Tema 6: 4 corner phillips rivet dots for rugged overland armor plates. */
+internal fun DrawScope.drawCornerRivets(isDark: Boolean, insetDp: Float = 5.5f) {
+    val inset = insetDp.dp.toPx()
+    val r = 2.1.dp.toPx()
+    val rivetFill = if (isDark) Color(0xFF424B47) else Color(0xFF94A39D)
+    val rivetSlot = if (isDark) Color(0xFF181D1B) else Color(0xFF525D58)
+    val rivetHighlight = if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.65f)
+    val pts = listOf(
+        Offset(inset, inset),
+        Offset(size.width - inset, inset),
+        Offset(inset, size.height - inset),
+        Offset(size.width - inset, size.height - inset)
+    )
+    pts.forEach { p ->
+        drawCircle(color = rivetFill, radius = r, center = p)
+        drawCircle(color = rivetHighlight, radius = r, center = p, style = Stroke(width = 0.5.dp.toPx()))
+        drawLine(
+            color = rivetSlot,
+            start = Offset(p.x - r * 0.65f, p.y - r * 0.65f),
+            end = Offset(p.x + r * 0.65f, p.y + r * 0.65f),
+            strokeWidth = 0.7.dp.toPx()
+        )
+    }
+}
+
+internal fun formatCarWarmUpLabel(remainingSeconds: Int): String {
+    val safe = remainingSeconds.coerceAtLeast(0)
+    return if (safe >= 60) {
+        String.format(Locale.US, "PANAS %d:%02d", safe / 60, safe % 60)
+    } else {
+        "PANAS ${safe}s"
+    }
 }
 
 // ============================================================================
-// SHARED METALLIC CAR STARTER DIAL (STARTER / MATIKAN + LONG PRESS KONTAK OFF)
+// COMPACT LIVE TELEMETRY STRIP (ALERT-FIRST SO IT STAYS CLEAN & 1-SCREEN)
 // ============================================================================
 
-@OptIn(ExperimentalFoundationApi::class)
+private data class CarStatusBadge(
+    val label: String,
+    val color: Color,
+    val alert: Boolean = false,
+    val blinking: Boolean = false,
+    val onClick: (() -> Unit)? = null
+)
+
 @Composable
-internal fun CarMetallicStarterDial(
+internal fun CarTelemetryStatusStrip(
+    state: CarCockpitState,
+    palette: CarCockpitPalette,
+    onTurnOffHazard: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val alerts = buildList {
+        if (state.ignTamperActive) add(CarStatusBadge("JUMPER!", palette.neonRed, alert = true))
+        if (state.hijackStage > 0) add(CarStatusBadge("BEGAL T${state.hijackStage}", palette.neonRed, alert = true))
+        if (state.immoCutActive) add(CarStatusBadge("IMMO AKTIF", palette.neonAmber, alert = true))
+        if (state.battLow) add(CarStatusBadge("AKI LEMAH", palette.neonRed, alert = true))
+        else if (state.battHigh) add(CarStatusBadge("OVERCHARGE", palette.neonAmber, alert = true))
+        if (state.hazardOn) add(
+            CarStatusBadge(
+                label = "HAZARD • OFF",
+                color = palette.neonAmber,
+                alert = true,
+                blinking = true,
+                onClick = onTurnOffHazard
+            )
+        )
+        if (state.handbrakeOn) add(CarStatusBadge("REM TANGAN", palette.neonGreen))
+        state.crankMinVolts?.takeIf { it > 0f && it < 10.5f }?.let { minV ->
+            add(CarStatusBadge(String.format(Locale.US, "DROP %.1fV", minV), palette.neonAmber))
+        }
+    }.take(3)
+
+    if (alerts.isEmpty()) return
+
+    val blinkAlpha = if (alerts.any { it.blinking }) {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "car_hazard_blink")
+        val alpha by transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(durationMillis = 450, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "car_hazard_blink_alpha"
+        )
+        alpha
+    } else {
+        1f
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        alerts.forEach { badge ->
+            val dotAlpha = if (badge.blinking) blinkAlpha else 1f
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(badge.color.copy(alpha = if (palette.isDark) 0.22f else 0.16f))
+                    .border(
+                        width = 0.8.dp,
+                        color = badge.color.copy(alpha = if (badge.alert) (0.78f * if (badge.blinking) (0.55f + 0.45f * dotAlpha) else 1f) else 0.42f),
+                        shape = RoundedCornerShape(99.dp)
+                    )
+                    .then(
+                        if (badge.onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = badge.onClick
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = 7.dp, vertical = 1.5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(badge.color.copy(alpha = dotAlpha))
+                    )
+                    Text(
+                        text = badge.label,
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 8.sp,
+                        lineHeight = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (palette.isDark) lerp(badge.color, Color.White, 0.35f) else lerp(badge.color, Color(0xFF0F172A), 0.30f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// SHARED MULTI-STYLE STARTER DIAL WITH OEM HOLD RING
+// ============================================================================
+
+@Composable
+internal fun CarReferenceStarterDial(
     state: CarCockpitState,
     palette: CarCockpitPalette,
     callbacks: CarCockpitCallbacks,
-    dialSize: Dp = 140.dp,
-    showTicks: Boolean = true,
-    darkCenterOnLightMode: Boolean = false,
-    sleekRingStyle: Boolean = false
+    dialStyle: CarDialStyle,
+    primaryAccent: Color,
+    secondaryAccent: Color,
+    dialSize: Dp = 122.dp,
+    modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
-    val useDarkFace = isDark || darkCenterOnLightMode
-    val goldAmber = if (useDarkFace) Color(0xFFE67E22) else palette.neonAmber
-    val cyanGlow = if (useDarkFace) Color(0xFF00D2FF) else palette.neonCyan
 
-    val ringPrimary by animateColorAsState(
+    var isPointerDown by remember { mutableStateOf(false) }
+    val isCranking = state.isStarterPressed || isPointerDown
+
+    val dialScale by animateFloatAsState(
+        targetValue = if (isCranking) 0.935f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
+        label = "car_dial_scale"
+    )
+    val holdProgress = remember { Animatable(0f) }
+    val holdRingAlpha by animateFloatAsState(
+        targetValue = if (isCranking) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isCranking) 90 else 180),
+        label = "car_hold_ring_alpha"
+    )
+    LaunchedEffect(isCranking) {
+        if (isCranking) {
+            holdProgress.snapTo(0.06f)
+            holdProgress.animateTo(1f, tween(durationMillis = 2400, easing = LinearEasing))
+        } else {
+            holdProgress.snapTo(0f)
+        }
+    }
+
+    val activeColor by animateColorAsState(
         targetValue = when {
-            state.isStarterPressed -> palette.neonGreen
-            state.ignitionOn -> goldAmber
-            else -> cyanGlow
+            isCranking -> palette.neonGreen
+            state.ignitionOn -> secondaryAccent
+            else -> primaryAccent
         },
         animationSpec = tween(160),
-        label = "car_dial_primary"
+        label = "car_dial_active"
     )
-    val ringSecondary by animateColorAsState(
-        targetValue = when {
-            state.isStarterPressed -> goldAmber
-            state.ignitionOn -> cyanGlow
-            else -> goldAmber.copy(alpha = 0.85f)
-        },
-        animationSpec = tween(160),
-        label = "car_dial_secondary"
-    )
+
     val latestPressDown by rememberUpdatedState(callbacks.onStarterPressDown)
     val latestRelease by rememberUpdatedState(callbacks.onStarterRelease)
     DisposableEffect(Unit) {
-        onDispose { latestRelease() }
+        onDispose {
+            isPointerDown = false
+            latestRelease()
+        }
     }
 
-    val label = "STARTER"
     val subtitle = when {
-        state.isStarterPressed -> "Sedang Starter"
+        isCranking -> "Sedang Starter"
         state.ignitionOn -> "Tekan & Tahan"
         else -> "Kontak Mati"
     }
-    val iconRes = R.drawable.ic_car_start
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(dialSize)
-            .scale(if (state.isStarterPressed) 0.94f else 1f)
+            .graphicsLayer {
+                scaleX = dialScale
+                scaleY = dialScale
+            }
             .shadow(
-                elevation = if (!isDark) 0.dp else if (state.isStarterPressed) 22.dp else 18.dp,
+                elevation = if (!isDark) 0.dp else if (isCranking) 22.dp else 16.dp,
                 shape = CircleShape,
-                ambientColor = ringPrimary.copy(alpha = if (state.isStarterPressed) 0.80f else 0.58f),
-                spotColor = ringSecondary.copy(alpha = if (state.isStarterPressed) 0.80f else 0.55f)
+                ambientColor = activeColor.copy(alpha = if (isCranking) 0.85f else 0.55f),
+                spotColor = secondaryAccent.copy(alpha = if (isCranking) 0.80f else 0.45f)
             )
             .clip(CircleShape)
+            .drawWithContent {
+                drawContent()
+                if (holdRingAlpha > 0.01f) {
+                    val radius = (size.minDimension / 2f) * 0.94f
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val topLeft = Offset(center.x - radius, center.y - radius)
+                    val arcSize = Size(radius * 2f, radius * 2f)
+                    val sweep = (holdProgress.value.coerceIn(0f, 1f) * 360f).coerceAtLeast(12f)
+                    val strokeW = 3.2.dp.toPx()
+                    drawCircle(
+                        color = palette.neonGreen.copy(alpha = 0.18f * holdRingAlpha),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = strokeW)
+                    )
+                    drawArc(
+                        color = palette.neonGreen.copy(alpha = 0.30f * holdRingAlpha),
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeW * 2f, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = palette.neonGreen.copy(alpha = 0.96f * holdRingAlpha),
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                    )
+                }
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    isPointerDown = true
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     latestPressDown()
                     try {
                         waitForUpOrCancellation()
                     } finally {
+                        isPointerDown = false
                         latestRelease()
                     }
                 }
@@ -287,11 +650,12 @@ internal fun CarMetallicStarterDial(
             val radius = size.minDimension / 2f
             val center = Offset(size.width / 2f, size.height / 2f)
 
+            // Ambient radial halo
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        ringPrimary.copy(alpha = if (isDark) 0.36f else 0.22f),
-                        ringSecondary.copy(alpha = if (isDark) 0.14f else 0.08f),
+                        activeColor.copy(alpha = if (isDark) 0.34f else 0.22f),
+                        secondaryAccent.copy(alpha = if (isDark) 0.10f else 0.06f),
                         Color.Transparent
                     ),
                     center = center,
@@ -301,260 +665,372 @@ internal fun CarMetallicStarterDial(
                 center = center
             )
 
-            val bezelOuter = radius * 0.96f
-            val bezelStroke = if (sleekRingStyle) radius * 0.08f else radius * 0.13f
-
-            if (sleekRingStyle) {
-                drawCircle(
-                    color = if (useDarkFace) Color(0xFF0A1622) else Color(0xFFE2E8F0),
-                    radius = bezelOuter,
-                    center = center
-                )
-                drawCircle(
-                    brush = Brush.verticalGradient(
-                        colors = if (useDarkFace) {
-                            listOf(ringPrimary.copy(alpha = 0.50f), Color(0xFF1A2D40), ringSecondary.copy(alpha = 0.45f))
-                        } else {
-                            listOf(ringPrimary.copy(alpha = 0.45f), Color(0xFFCBD5E1), ringSecondary.copy(alpha = 0.38f))
-                        }
-                    ),
-                    radius = bezelOuter - 1.dp.toPx(),
-                    center = center,
-                    style = Stroke(width = 1.4.dp.toPx())
-                )
-            } else {
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFE2E8F0),
-                                Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF1E293B), Color(0xFF94A3B8)
-                            )
-                        } else {
-                            listOf(
-                                Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFFFFFFF),
-                                Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFE2E8F0)
-                            )
-                        },
-                        center = center
-                    ),
-                    radius = bezelOuter - bezelStroke / 2f,
-                    center = center,
-                    style = Stroke(width = bezelStroke)
-                )
-            }
-
-            if (showTicks && !sleekRingStyle) {
-                val tickOuter = bezelOuter - bezelStroke * 0.15f
-                val tickInner = bezelOuter - bezelStroke * 0.85f
-                val tickCount = 36
-                for (i in 0 until tickCount) {
-                    val angleRad = (i * (360.0 / tickCount) - 90.0) * PI / 180.0
-                    val isMajor = i % 3 == 0
-                    val startR = if (isMajor) tickInner else (tickInner + tickOuter) * 0.52f
-                    val p1 = Offset(
-                        center.x + (cos(angleRad) * startR).toFloat(),
-                        center.y + (sin(angleRad) * startR).toFloat()
-                    )
-                    val p2 = Offset(
-                        center.x + (cos(angleRad) * tickOuter).toFloat(),
-                        center.y + (sin(angleRad) * tickOuter).toFloat()
-                    )
-                    val tickColor = when {
-                        i % 9 == 0 -> ringSecondary.copy(alpha = 0.9f)
-                        isMajor -> ringPrimary.copy(alpha = 0.72f)
-                        else -> Color(0xFF94A3B8).copy(alpha = 0.35f)
+            val outerR = radius * 0.94f
+            when (dialStyle) {
+                CarDialStyle.RADIAL_SPLIT_TICKS -> {
+                    // Tema 1: Split Cyan (left) + Amber (right) multi-tick radial ring
+                    val tickOuter = radius * 0.99f
+                    val tickInner = radius * 0.89f
+                    for (i in 0 until 60) {
+                        val deg = i * 6.0 - 90.0
+                        val rad = deg * PI / 180.0
+                        val isMajor = i % 5 == 0
+                        val isRight = deg in -75.0..105.0
+                        val col = if (isRight) secondaryAccent else primaryAccent
+                        val rIn = if (isMajor) tickInner - 2.dp.toPx() else tickInner
+                        drawLine(
+                            color = col.copy(alpha = if (isMajor) 0.92f else 0.45f),
+                            start = Offset(center.x + (cos(rad) * rIn).toFloat(), center.y + (sin(rad) * rIn).toFloat()),
+                            end = Offset(center.x + (cos(rad) * tickOuter).toFloat(), center.y + (sin(rad) * tickOuter).toFloat()),
+                            strokeWidth = if (isMajor) 1.5.dp.toPx() else 0.85.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
                     }
-                    drawLine(
-                        color = tickColor,
-                        start = p1,
-                        end = p2,
-                        strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.7.dp.toPx(),
-                        cap = StrokeCap.Round
+                    val faceR = radius * 0.78f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            if (isDark) listOf(Color(0xFF10303F), Color(0xFF071620)) else listOf(Color(0xFFFFFFFF), Color(0xFFE6F3F8)),
+                            center = Offset(center.x, center.y - faceR * 0.2f),
+                            radius = faceR * 1.2f
+                        ),
+                        radius = faceR,
+                        center = center
+                    )
+                    val arcR = faceR * 1.04f
+                    val arcRect = Rect(center.x - arcR, center.y - arcR, center.x + arcR, center.y + arcR)
+                    drawArc(primaryAccent, 105f, 165f, false, arcRect.topLeft, Size(arcRect.width, arcRect.height), style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round))
+                    drawArc(secondaryAccent, -75f, 165f, false, arcRect.topLeft, Size(arcRect.width, arcRect.height), style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round))
+                }
+
+                CarDialStyle.CARBON_TACH_CRIMSON -> {
+                    // Tema 2 & 3: Metallic bezel + carbon face + red tach ticks
+                    val bezelW = radius * 0.11f
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            if (isDark) listOf(Color(0xFF6B7280), Color(0xFF1F2937), Color(0xFF9CA3AF), Color(0xFF111827), Color(0xFF6B7280))
+                            else listOf(Color(0xFFE5E7EB), Color(0xFF9CA3AF), Color(0xFFFFFFFF), Color(0xFF9CA3AF), Color(0xFFE5E7EB)),
+                            center = center
+                        ),
+                        radius = outerR - bezelW / 2f,
+                        center = center,
+                        style = Stroke(width = bezelW)
+                    )
+                    val faceR = outerR - bezelW
+                    val facePath = Path().apply { addOval(Rect(center.x - faceR, center.y - faceR, center.x + faceR, center.y + faceR)) }
+                    drawCarCarbonWeave(facePath, isDark, Color(0xFF171316))
+                    drawCircle(
+                        color = primaryAccent.copy(alpha = 0.28f),
+                        radius = faceR,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    val tickOuter = faceR * 0.94f
+                    val tickInner = faceR * 0.80f
+                    for (i in 0 until 40) {
+                        val deg = 135.0 + i * (270.0 / 39.0)
+                        val rad = deg * PI / 180.0
+                        val isMajor = i % 4 == 0
+                        val isRed = i >= 24
+                        val col = if (isRed) primaryAccent else if (isDark) Color(0xFFD1D5DB) else Color(0xFF475569)
+                        drawLine(
+                            color = col.copy(alpha = if (isRed || isMajor) 0.95f else 0.50f),
+                            start = Offset(center.x + (cos(rad) * (if (isMajor) tickInner else tickInner + 3.dp.toPx())).toFloat(), center.y + (sin(rad) * (if (isMajor) tickInner else tickInner + 3.dp.toPx())).toFloat()),
+                            end = Offset(center.x + (cos(rad) * tickOuter).toFloat(), center.y + (sin(rad) * tickOuter).toFloat()),
+                            strokeWidth = if (isMajor) 1.5.dp.toPx() else 0.9.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    val arcR = faceR * 0.96f
+                    drawArc(
+                        primaryAccent, -55f, 110f, false,
+                        Offset(center.x - arcR, center.y - arcR), Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
+
+                CarDialStyle.CHROME_ICE_RING -> {
+                    // Tema 4: Brushed chrome bezel + ice-blue glowing inner ticks
+                    val bezelW = radius * 0.13f
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            if (isDark) listOf(Color(0xFFCBD5E1), Color(0xFF334155), Color(0xFFF1F5F9), Color(0xFF1E293B), Color(0xFFCBD5E1))
+                            else listOf(Color(0xFFFFFFFF), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFFFFFFFF)),
+                            center = center
+                        ),
+                        radius = outerR - bezelW / 2f,
+                        center = center,
+                        style = Stroke(width = bezelW)
+                    )
+                    val faceR = outerR - bezelW
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            if (isDark) listOf(Color(0xFF172736), Color(0xFF0A141E)) else listOf(Color(0xFFFFFFFF), Color(0xFFE6EEF6)),
+                            center = Offset(center.x, center.y - faceR * 0.25f),
+                            radius = faceR * 1.25f
+                        ),
+                        radius = faceR,
+                        center = center
+                    )
+                    val ringR = faceR * 0.91f
+                    drawCircle(
+                        color = primaryAccent.copy(alpha = 0.85f),
+                        radius = ringR,
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                    for (i in 0 until 48) {
+                        val rad = (i * 7.5 - 90.0) * PI / 180.0
+                        val major = i % 4 == 0
+                        val rOut = ringR - 2.dp.toPx()
+                        val rIn = if (major) rOut - 6.dp.toPx() else rOut - 3.5.dp.toPx()
+                        drawLine(
+                            color = primaryAccent.copy(alpha = if (major) 0.92f else 0.42f),
+                            start = Offset(center.x + (cos(rad) * rIn).toFloat(), center.y + (sin(rad) * rIn).toFloat()),
+                            end = Offset(center.x + (cos(rad) * rOut).toFloat(), center.y + (sin(rad) * rOut).toFloat()),
+                            strokeWidth = if (major) 1.3.dp.toPx() else 0.8.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+
+                CarDialStyle.CYAN_QUAD_GLOW -> {
+                    // Tema 5: Soft obsidian rim + glowing cyan ticks + lower crescent arcs
+                    val faceR = outerR * 0.95f
+                    drawCircle(
+                        color = if (isDark) Color(0xFF08141D) else Color(0xFFE5F0F5),
+                        radius = outerR,
+                        center = center
+                    )
+                    drawCircle(
+                        color = primaryAccent.copy(alpha = if (isDark) 0.34f else 0.38f),
+                        radius = outerR - 1.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 1.6.dp.toPx())
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            if (isDark) listOf(Color(0xFF0E2633), Color(0xFF07131C)) else listOf(Color(0xFFFFFFFF), Color(0xFFE8F5F8)),
+                            center = center,
+                            radius = faceR
+                        ),
+                        radius = faceR,
+                        center = center
+                    )
+                    val arcR = faceR * 0.90f
+                    drawArc(
+                        primaryAccent, -50f, 280f, false,
+                        Offset(center.x - arcR, center.y - arcR), Size(arcR * 2f, arcR * 2f),
+                        style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    val tickOut = arcR - 4.dp.toPx()
+                    val tickIn = tickOut - 5.5.dp.toPx()
+                    for (i in 0 until 36) {
+                        val deg = 135.0 + i * (270.0 / 35.0)
+                        val rad = deg * PI / 180.0
+                        val major = i % 3 == 0
+                        drawLine(
+                            color = primaryAccent.copy(alpha = if (major) 0.90f else 0.44f),
+                            start = Offset(center.x + (cos(rad) * (if (major) tickIn else tickIn + 2.dp.toPx())).toFloat(), center.y + (sin(rad) * (if (major) tickIn else tickIn + 2.dp.toPx())).toFloat()),
+                            end = Offset(center.x + (cos(rad) * tickOut).toFloat(), center.y + (sin(rad) * tickOut).toFloat()),
+                            strokeWidth = if (major) 1.4.dp.toPx() else 0.9.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    // Dual bright bottom cyan crescents
+                    val crR = outerR * 0.96f
+                    drawArc(
+                        primaryAccent, 18f, 46f, false,
+                        Offset(center.x - crR, center.y - crR), Size(crR * 2f, crR * 2f),
+                        style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        primaryAccent, 116f, 46f, false,
+                        Offset(center.x - crR, center.y - crR), Size(crR * 2f, crR * 2f),
+                        style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+
+                CarDialStyle.ARMOR_EMERALD_BEZEL -> {
+                    // Tema 6: Heavy gunmetal armor bezel + luminous emerald ring
+                    val bezelW = radius * 0.16f
+                    drawCircle(
+                        brush = Brush.verticalGradient(
+                            if (isDark) listOf(Color(0xFF3E4844), Color(0xFF1E2422), Color(0xFF333B37))
+                            else listOf(Color(0xFFD3DBD7), Color(0xFF9EA9A4), Color(0xFFC2CCC7))
+                        ),
+                        radius = outerR - bezelW / 2f,
+                        center = center,
+                        style = Stroke(width = bezelW)
+                    )
+                    val faceR = outerR - bezelW
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            if (isDark) listOf(Color(0xFF1B2B24), Color(0xFF0E1713)) else listOf(Color(0xFFF3F8F5), Color(0xFFDCE7E2)),
+                            center = center,
+                            radius = faceR
+                        ),
+                        radius = faceR,
+                        center = center
+                    )
+                    // Subtle outer emerald groove
+                    drawCircle(
+                        color = primaryAccent.copy(alpha = 0.34f),
+                        radius = faceR + 2.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 5.5.dp.toPx())
+                    )
+                    drawCircle(
+                        color = primaryAccent,
+                        radius = faceR + 1.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 2.2.dp.toPx())
+                    )
+                    // 4 subtle inner tactical rivets at cardinal diagonals
+                    val dotR = faceR * 0.80f
+                    listOf(45.0, 135.0, 225.0, 315.0).forEach { deg ->
+                        val rad = deg * PI / 180.0
+                        drawCircle(
+                            color = if (isDark) Color(0xFF47534E) else Color(0xFF94A39D),
+                            radius = 1.6.dp.toPx(),
+                            center = Offset(center.x + (cos(rad) * dotR).toFloat(), center.y + (sin(rad) * dotR).toFloat())
+                        )
+                    }
+                }
             }
-
-            val innerR = bezelOuter - bezelStroke
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = if (useDarkFace) {
-                        listOf(Color(0xFF102030), Color(0xFF0A1420), Color(0xFF060D15))
-                    } else {
-                        listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFFE2E8F0))
-                    },
-                    center = Offset(center.x, center.y - innerR * 0.25f),
-                    radius = innerR * 1.25f
-                ),
-                radius = innerR,
-                center = center
-            )
-
-            val arcR = if (sleekRingStyle) innerR * 0.92f else innerR * 0.88f
-            val arcRect = Rect(
-                left = center.x - arcR,
-                top = center.y - arcR,
-                right = center.x + arcR,
-                bottom = center.y + arcR
-            )
-            drawArc(
-                color = ringPrimary.copy(alpha = if (sleekRingStyle) 0.38f else 0.30f),
-                startAngle = 135f,
-                sweepAngle = 270f,
-                useCenter = false,
-                topLeft = arcRect.topLeft,
-                size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = if (sleekRingStyle) 6.dp.toPx() else 4.5.dp.toPx(), cap = StrokeCap.Round)
-            )
-            drawArc(
-                color = ringPrimary,
-                startAngle = 140f,
-                sweepAngle = 260f,
-                useCenter = false,
-                topLeft = arcRect.topLeft,
-                size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = if (sleekRingStyle) 2.6.dp.toPx() else 2.2.dp.toPx(), cap = StrokeCap.Round)
-            )
-            drawArc(
-                color = ringSecondary,
-                startAngle = 52f,
-                sweepAngle = 76f,
-                useCenter = false,
-                topLeft = arcRect.topLeft,
-                size = Size(arcRect.width, arcRect.height),
-                style = Stroke(width = if (sleekRingStyle) 2.2.dp.toPx() else 1.8.dp.toPx(), cap = StrokeCap.Round)
-            )
         }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            modifier = Modifier.padding(horizontal = 8.dp)
         ) {
             Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = label,
-                tint = when {
-                    state.isStarterPressed -> palette.neonGreen
-                    state.ignitionOn -> goldAmber
-                    else -> cyanGlow
-                },
-                modifier = Modifier.size(if (dialSize >= 136.dp) 30.dp else 26.dp)
+                painter = painterResource(id = R.drawable.ic_car_start),
+                contentDescription = "STARTER",
+                tint = activeColor,
+                modifier = Modifier.size(if (dialSize >= 116.dp) 28.dp else 23.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = label,
+                text = "STARTER",
                 fontFamily = ChakraPetchFamily,
-                fontSize = if (dialSize >= 136.dp) 12.sp else 10.5.sp,
-                lineHeight = 13.sp,
+                fontSize = if (dialSize >= 116.dp) 11.5.sp else 10.sp,
+                lineHeight = 12.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (useDarkFace) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                letterSpacing = 0.4.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
+                letterSpacing = 0.6.sp,
+                maxLines = 1
             )
             Text(
                 text = subtitle,
-                fontSize = 8.5.sp,
-                lineHeight = 10.sp,
+                fontSize = if (dialSize >= 116.dp) 8.2.sp else 7.5.sp,
+                lineHeight = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = when {
-                    state.isStarterPressed -> palette.neonGreen
-                    state.ignitionOn -> if (useDarkFace) Color(0xFFFDE68A) else Color(0xFFB45309)
-                    else -> if (useDarkFace) Color(0xFF94A3B8) else Color(0xFF475569)
+                    isCranking -> palette.neonGreen
+                    state.ignitionOn -> if (isDark) lerp(secondaryAccent, Color.White, 0.3f) else lerp(secondaryAccent, Color(0xFF0F172A), 0.25f)
+                    else -> if (isDark) Color(0xFFA0B0BE) else Color(0xFF475569)
                 },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
         }
     }
 }
 
 // ============================================================================
-// SHARED CAR PRO CARDS (HAZARD, SIRINE, IMMO, SENSOR DEKAT)
+// RIPPLE-FREE REFERENCE ACTION TILE (SUPPORTS HORIZONTAL, VERTICAL, CARBON,
+// SIDE-PIN ACCENTS, RIVETS, AND TACTILE ROCKER SWITCHES)
 // ============================================================================
 
 @Composable
-internal fun CarPanelTile(
+internal fun CarRefTile(
     title: String,
-    subtitle: String,
     @DrawableRes iconRes: Int,
     accent: Color,
     isActive: Boolean,
-    palette: CarCockpitPalette,
-    shape: Shape = RoundedCornerShape(16.dp),
+    isDark: Boolean,
+    surfaceTop: Color,
+    surfaceBottom: Color,
+    borderIdle: Color,
+    shape: Shape = RoundedCornerShape(12.dp),
+    horizontal: Boolean = false,
+    carbonWeave: Boolean = false,
+    sideAccentEdge: Color? = null,
+    skewedEdge: Boolean = false,
+    riveted: Boolean = false,
+    activeFillAlpha: Float = 0.28f,
+    isGlassMode: Boolean = false,
+    iconSize: Dp = 16.dp,
+    fontSize: Float = 9.5f,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = palette.isDark
-    val isGlass = palette.isGlassMode
-    val targetBgTop = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.30f else 0.25f)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.24f else 0.16f)
-        isDark -> if (isGlass) Color(0x800B1623) else Color(0xFF0E1B28)
-        else -> if (isGlass) Color(0xA6FFFFFF) else Color(0xFFFFFFFF)
-    }
-    val targetBgBottom = when {
-        isActive && isDark -> accent.copy(alpha = if (isGlass) 0.15f else 0.13f)
-        isActive && !isDark -> accent.copy(alpha = if (isGlass) 0.12f else 0.07f)
-        isDark -> if (isGlass) Color(0x78070F19) else Color(0xFF09131D)
-        else -> if (isGlass) Color(0x94F1F6FC) else Color(0xFFF5F8FC)
-    }
-    val targetBorderColor = if (isActive) {
-        accent.copy(alpha = if (isDark) 0.92f else 0.80f)
-    } else if (isDark) {
-        if (isGlass) Color.White.copy(alpha = 0.20f) else Color(0xFF22364A)
-    } else {
-        if (isGlass) Color(0xFF1E3A5F).copy(alpha = 0.20f) else Color(0xFFD7E2EE)
-    }
-    val targetIconTint = if (isActive) accent else if (isDark) accent.copy(alpha = 0.88f) else Color(0xFF1E3A5F)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
-    val bgTop by androidx.compose.animation.animateColorAsState(
-        targetValue = targetBgTop,
-        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-        label = "car_tile_bg_top"
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.955f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
+        label = "car_ref_tile_press"
     )
-    val bgBottom by androidx.compose.animation.animateColorAsState(
-        targetValue = targetBgBottom,
-        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-        label = "car_tile_bg_bottom"
+    val bgTop by animateColorAsState(
+        targetValue = when {
+            isActive && isDark -> lerp(surfaceTop, accent, activeFillAlpha)
+            isActive && !isDark -> lerp(surfaceTop, accent, activeFillAlpha * 0.72f)
+            isPressed && isDark -> lerp(surfaceTop, accent, 0.16f)
+            isPressed && !isDark -> lerp(surfaceTop, accent, 0.10f)
+            isGlassMode -> surfaceTop.copy(alpha = if (isDark) 0.68f else 0.78f)
+            else -> surfaceTop
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "car_ref_bg_top"
     )
-    val borderColor by androidx.compose.animation.animateColorAsState(
-        targetValue = targetBorderColor,
-        animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-        label = "car_tile_border"
+    val bgBot by animateColorAsState(
+        targetValue = when {
+            isActive && isDark -> lerp(surfaceBottom, accent, activeFillAlpha * 0.58f)
+            isActive && !isDark -> lerp(surfaceBottom, accent, activeFillAlpha * 0.44f)
+            isGlassMode -> surfaceBottom.copy(alpha = if (isDark) 0.58f else 0.72f)
+            else -> surfaceBottom
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "car_ref_bg_bot"
     )
-    val iconTint by androidx.compose.animation.animateColorAsState(
-        targetValue = targetIconTint,
-        animationSpec = androidx.compose.animation.core.tween(220),
-        label = "car_tile_icon"
+    val borderCol by animateColorAsState(
+        targetValue = when {
+            isPressed -> accent.copy(alpha = 0.96f)
+            isActive -> accent.copy(alpha = if (isDark) 0.90f else 0.80f)
+            else -> borderIdle
+        },
+        animationSpec = tween(180),
+        label = "car_ref_border"
     )
-    val borderWidth by androidx.compose.animation.core.animateDpAsState(
-        targetValue = if (isActive) 1.35.dp else 1.dp,
-        animationSpec = androidx.compose.animation.core.tween(220),
-        label = "car_tile_border_w"
+    val borderW by animateDpAsState(
+        targetValue = if (isActive || isPressed) 1.4.dp else 1.dp,
+        animationSpec = tween(180),
+        label = "car_ref_border_w"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = when {
+            isActive || isPressed -> if (isDark) lerp(accent, Color.White, 0.18f) else accent
+            isDark -> lerp(accent, Color(0xFFD5E1EB), 0.25f)
+            else -> lerp(Color(0xFF1E293B), accent, 0.45f)
+        },
+        animationSpec = tween(160),
+        label = "car_ref_icon"
     )
 
-    val popScale = remember { androidx.compose.animation.core.Animatable(1f) }
-    val sheenProgress = remember { androidx.compose.animation.core.Animatable(1f) }
-    var prevActive by remember { mutableStateOf<Boolean?>(null) }
-    androidx.compose.runtime.LaunchedEffect(isActive) {
-        val prev = prevActive
-        prevActive = isActive
-        if (prev != null && prev != isActive) {
+    val popScale = remember { Animatable(1f) }
+    val sheen = remember { Animatable(1f) }
+    var prev by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(isActive) {
+        val old = prev
+        prev = isActive
+        if (old != null && old != isActive) {
             popScale.snapTo(0.93f)
-            popScale.animateTo(
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 520f)
-            )
+            popScale.animateTo(1f, spring(dampingRatio = 0.54f, stiffness = 520f))
             if (isActive) {
-                sheenProgress.snapTo(0f)
-                sheenProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = androidx.compose.animation.core.tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                )
+                sheen.snapTo(0f)
+                sheen.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
             }
         }
     }
@@ -562,62 +1038,124 @@ internal fun CarPanelTile(
     Box(
         modifier = modifier
             .graphicsLayer {
-                scaleX = popScale.value
-                scaleY = popScale.value
+                scaleX = popScale.value * pressScale
+                scaleY = popScale.value * pressScale
             }
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+            .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
             .drawBehind {
-                if (sheenProgress.value < 1f) {
-                    val x = -size.width * 0.4f + sheenProgress.value * (size.width * 1.8f)
+                if (carbonWeave) {
+                    val p = Path().apply { addRect(Rect(0f, 0f, size.width, size.height)) }
+                    drawCarCarbonWeave(p, isDark, surfaceTop)
+                    if (isActive || isPressed) {
+                        val glazeTop = accent.copy(alpha = if (isActive) (if (isDark) activeFillAlpha * 0.92f else activeFillAlpha * 0.55f) else 0.16f)
+                        val glazeBot = accent.copy(alpha = if (isActive) (if (isDark) activeFillAlpha * 0.42f else activeFillAlpha * 0.24f) else 0.08f)
+                        drawRect(brush = Brush.verticalGradient(listOf(glazeTop, glazeBot)))
+                    }
+                }
+                if (sideAccentEdge != null) {
+                    val barW = 2.6.dp.toPx()
+                    val edgeColor = sideAccentEdge.copy(alpha = if (isActive) 0.96f else 0.72f)
+                    if (skewedEdge) {
+                        val sk = (size.height * 0.34f).coerceAtMost(size.width * 0.08f)
+                        drawLine(
+                            color = edgeColor,
+                            start = Offset(sk + 2.2.dp.toPx(), size.height * 0.18f),
+                            end = Offset(2.8.dp.toPx(), size.height * 0.82f),
+                            strokeWidth = barW,
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = edgeColor,
+                            start = Offset(size.width - 2.8.dp.toPx(), size.height * 0.18f),
+                            end = Offset(size.width - sk - 2.2.dp.toPx(), size.height * 0.82f),
+                            strokeWidth = barW,
+                            cap = StrokeCap.Round
+                        )
+                    } else {
+                        drawLine(
+                            color = edgeColor,
+                            start = Offset(barW * 1.1f, size.height * 0.22f),
+                            end = Offset(barW * 1.1f, size.height * 0.78f),
+                            strokeWidth = barW,
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = edgeColor,
+                            start = Offset(size.width - barW * 1.1f, size.height * 0.22f),
+                            end = Offset(size.width - barW * 1.1f, size.height * 0.78f),
+                            strokeWidth = barW,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+                if (riveted) {
+                    drawCornerRivets(isDark)
+                }
+                if (sheen.value < 1f) {
+                    val x = -size.width * 0.4f + sheen.value * (size.width * 1.8f)
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, accent.copy(alpha = 0.30f), Color.Transparent),
+                            listOf(Color.Transparent, accent.copy(alpha = 0.28f), Color.Transparent),
                             startX = x - size.width * 0.35f,
                             endX = x + size.width * 0.35f
                         )
                     )
                 }
             }
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
+            .border(borderW, borderCol, shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = if (riveted) 7.5.dp else 6.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = title,
-                tint = iconTint,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = title,
-                fontFamily = ChakraPetchFamily,
-                fontSize = 10.sp,
-                lineHeight = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                maxLines = if (title.contains('\n')) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            if (subtitle.isNotBlank()) {
+        val textColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+        if (horizontal) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    tint = iconTint,
+                    modifier = Modifier.size(iconSize)
+                )
                 Text(
-                    text = subtitle,
-                    fontSize = 8.5.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isActive) accent else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
+                    text = title,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = fontSize.sp,
+                    lineHeight = (fontSize + 1.5f).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor,
                     maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    tint = iconTint,
+                    modifier = Modifier.size(iconSize)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = title,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = fontSize.sp,
+                    lineHeight = (fontSize + 1.5f).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor,
+                    maxLines = if (title.contains('\n')) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
@@ -626,216 +1164,184 @@ internal fun CarPanelTile(
     }
 }
 
+/** Tema 6: Recessed dual-position mechanical rocker switch beside the 2x2 armor plates. */
 @Composable
-internal fun CarCockpitSectionHeader(
+internal fun CarArmorRockerTile(
     title: String,
-    palette: CarCockpitPalette,
+    @DrawableRes iconRes: Int,
+    @DrawableRes secondaryIconRes: Int = iconRes,
+    accent: Color,
+    isActive: Boolean,
+    isDark: Boolean,
+    isLeft: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = title,
-        fontFamily = ChakraPetchFamily,
-        fontSize = 9.5.sp,
-        lineHeight = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.2.sp,
-        color = if (palette.isDark) Color(0xFF7D9BB3) else Color(0xFF64748B),
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 1.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
+        label = "armor_rocker_press"
     )
-}
+    val baseTop = if (isDark) Color(0xFF28312E) else Color(0xFFE3EAE7)
+    val baseBot = if (isDark) Color(0xFF1A201E) else Color(0xFFCDD6D2)
+    val borderCol = when {
+        isPressed -> accent
+        isActive -> accent.copy(alpha = 0.85f)
+        isDark -> Color(0xFF45524C)
+        else -> Color(0xFF9FB0A9)
+    }
+    val plateShape = RoundedCornerShape(10.dp)
+    val rockerWell = RoundedCornerShape(6.dp)
 
-/**
- * Grid Aksi Harian Lengkap Khusus Mobil (10 tombol unik, 0 duplikasi, 0 menu tersembunyi):
- * Kontrol Utama (baris 2): ACC | KONTAK ON/OFF
- * AKSI CEPAT: PANASKAN | CARI MOBIL | MODE SENYAP
- * KEAMANAN & SISTEM:
- *   Baris 1: ANTI-BEGAL | MODE NORMAL/AMAN (menampilkan JUMPER! saat ada tamper)
- *   Baris 2: ALARM REM | REMOTE FISIK | MODE BENGKEL
- */
-@Composable
-internal fun CarDailyActionGrid(
-    state: CarCockpitState,
-    palette: CarCockpitPalette,
-    callbacks: CarCockpitCallbacks,
-    tileShape: Shape = RoundedCornerShape(14.dp)
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(plateShape)
+            .background(Brush.verticalGradient(listOf(baseTop, baseBot)))
+            .drawBehind { drawCornerRivets(isDark, insetDp = 5f) }
+            .border(if (isActive || isPressed) 1.4.dp else 1.dp, borderCol, plateShape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Baris 2 Kontrol Utama: ACC | KONTAK ON/OFF
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CarPanelTile(
-                title = if (state.acOn) "ACC ON" else "ACC OFF",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_climate,
-                accent = palette.neonCyan,
-                isActive = state.acOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleAcc,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = if (state.ignitionOn) "KONTAK ON" else "KONTAK OFF",
-                subtitle = "",
-                iconRes = R.drawable.ic_dial_contact,
-                accent = palette.neonAmber,
-                isActive = state.ignitionOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleKontakOn,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
+        val labelBlock: @Composable () -> Unit = {
+            Text(
+                text = title,
+                fontFamily = ChakraPetchFamily,
+                fontSize = 9.5.sp,
+                lineHeight = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) Color(0xFFF1F5F3) else Color(0xFF10201A),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
             )
         }
-
-        // Seksi 1: AKSI CEPAT (PANASKAN | CARI MOBIL | MODE SENYAP)
-        CarCockpitSectionHeader(title = "AKSI CEPAT", palette = palette)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CarPanelTile(
-                title = if (state.warmUpRunning) "PANAS ${state.warmUpRemainingSeconds} dtk" else "PANASKAN",
-                subtitle = "",
-                iconRes = R.drawable.ic_quick_warmup,
-                accent = palette.neonAmber,
-                isActive = state.warmUpRunning,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onOpenWarmUp,
+        val rockerSwitch: @Composable () -> Unit = {
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = if (state.sirenActive) "STOP CARI" else "CARI MOBIL",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_siren,
-                accent = palette.neonRed,
-                isActive = state.sirenActive,
-                palette = palette,
-                shape = tileShape,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = "MODE SENYAP",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_silent,
-                accent = palette.neonRed,
-                isActive = state.silenceModeOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleSilence,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
+                    .width(24.dp)
+                    .height(38.dp)
+                    .clip(rockerWell)
+                    .background(if (isDark) Color(0xFF121715) else Color(0xFFBAC5C0))
+                    .border(
+                        width = 1.dp,
+                        color = if (isActive) accent.copy(alpha = 0.85f) else if (isDark) Color(0xFF39443F) else Color(0xFF8C9A94),
+                        shape = rockerWell
+                    )
+                    .padding(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (isActive) accent.copy(alpha = if (isDark) 0.34f else 0.28f)
+                            else Color.Transparent
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = iconRes),
+                        contentDescription = null,
+                        tint = if (isActive) accent else if (isDark) Color(0xFF6B7B74) else Color(0xFF697872),
+                        modifier = Modifier.size(10.5.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (!isActive) (if (isDark) Color(0xFF2B3531) else Color(0xFFE7EEEC))
+                            else Color.Transparent
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = secondaryIconRes),
+                        contentDescription = null,
+                        tint = if (!isActive) (if (isDark) Color(0xFFD2DFD9) else Color(0xFF283731)) else if (isDark) Color(0xFF53635C) else Color(0xFF7B8983),
+                        modifier = Modifier.size(10.dp)
+                    )
+                }
+            }
         }
-
-        // Seksi 2: KEAMANAN & SISTEM
-        CarCockpitSectionHeader(title = "KEAMANAN & SISTEM", palette = palette)
-        // Baris 1: ANTI-BEGAL | MODE NORMAL / MODE AMAN (termasuk peringatan tamper JUMPER!)
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            val hijackActive = state.hijackStage > 0
-            CarPanelTile(
-                title = when {
-                    hijackActive -> "BEGAL T${state.hijackStage}!"
-                    state.antiBegalOn -> "ANTI-BEGAL"
-                    else -> "BEGAL OFF"
-                },
-                subtitle = "",
-                iconRes = R.drawable.ic_car_shield,
-                accent = if (hijackActive) palette.neonRed else palette.neonCyan,
-                isActive = state.antiBegalOn || hijackActive,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleAntiBegal,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = when {
-                    state.ignTamperActive -> "JUMPER!"
-                    state.lockModeAman -> "MODE AMAN"
-                    else -> "MODE NORMAL"
-                },
-                subtitle = "",
-                iconRes = if (state.ignTamperActive) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-                accent = if (state.ignTamperActive) palette.neonRed else palette.neonGreen,
-                isActive = state.ignTamperActive || state.lockModeAman,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleModeAman,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-        }
-
-        // Baris 2: ALARM REM | REMOTE FISIK | MODE BENGKEL
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CarPanelTile(
-                title = "ALARM REM",
-                subtitle = "",
-                iconRes = R.drawable.ic_car_brake_alarm,
-                accent = palette.neonAmber,
-                isActive = state.alarmBrakeOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleAlarmBrake,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = "REMOTE FISIK",
-                subtitle = "",
-                iconRes = R.drawable.ic_util_rf,
-                accent = palette.neonAmber,
-                isActive = state.remoteRfOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleRemoteRf,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
-            CarPanelTile(
-                title = "MODE BENGKEL",
-                subtitle = "",
-                iconRes = R.drawable.ic_util_workshop,
-                accent = palette.neonGold,
-                isActive = state.valetModeOn,
-                palette = palette,
-                shape = tileShape,
-                onClick = callbacks.onToggleValetMode,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp)
-            )
+            if (isLeft) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { labelBlock() }
+                rockerSwitch()
+            } else {
+                rockerSwitch()
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { labelBlock() }
+            }
         }
     }
 }
 
+@Composable
+internal fun CarCockpitSectionHeader(
+    title: String,
+    isDark: Boolean,
+    accent: Color,
+    showLines: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (showLines) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, accent.copy(alpha = if (isDark) 0.36f else 0.32f))
+                        )
+                    )
+            )
+        }
+        Text(
+            text = title,
+            fontFamily = ChakraPetchFamily,
+            fontSize = 9.sp,
+            lineHeight = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.25.sp,
+            color = if (isDark) Color(0xFF9EB1C2) else Color(0xFF5B6B7B),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = if (showLines) Modifier else Modifier.fillMaxWidth()
+        )
+        if (showLines) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accent.copy(alpha = if (isDark) 0.36f else 0.32f), Color.Transparent)
+                        )
+                    )
+            )
+        }
+    }
+}

@@ -212,13 +212,27 @@ fun heroDrawableForMotorTheme(
     }
 }
 
-fun heroDrawableForCarTheme(theme: CarCockpitTheme): Int = when (theme) {
-    CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne
-    CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic
-    CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt
-    CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight
-    CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight
-    CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev
+fun heroDrawableForCarTheme(
+    theme: CarCockpitTheme,
+    darkTheme: Boolean = true
+): Int = if (darkTheme) {
+    when (theme) {
+        CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne
+        CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic
+        CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt
+        CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight
+        CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight
+        CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev
+    }
+} else {
+    when (theme) {
+        CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne_light
+        CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic_light
+        CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt_light
+        CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight_light
+        CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight_light
+        CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev_light
+    }
 }
 
 fun buildCockpitDesignTokens(
@@ -229,7 +243,7 @@ fun buildCockpitDesignTokens(
 ): CockpitDesignTokens {
     val pair = if (isCarMode) carPaletteFor(carTheme) else motorPaletteFor(motorTheme)
     val heroRes = if (isCarMode) {
-        heroDrawableForCarTheme(carTheme)
+        heroDrawableForCarTheme(carTheme, darkTheme = darkTheme)
     } else {
         heroDrawableForMotorTheme(motorTheme, darkTheme = darkTheme)
     }
