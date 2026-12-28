@@ -1,7 +1,7 @@
 # Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
 **Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
-**Firmware:** `Sarama_SmartKey v3.1.5` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.40` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.34` *(Mobil Box X3)*  
+**Firmware:** `Sarama_SmartKey v3.1.6` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.41` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.35` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155 & sepeda motor injeksi/karburator 12V umum
 
 ---
@@ -61,7 +61,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 
 ## 3. Penyesuaian untuk Jenis Motor (Injeksi vs Karburator)
 
-Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melalui aplikasi (**Setelan → Kalibrasi Starter**) atau Serial Monitor (`starter set <crankMs> <pumpMs>`):
+Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melalui aplikasi (**Setelan → Perangkat → Setelan Starter & Pompa**) atau Serial Monitor (`starter set <crankMs> <pumpMs>`):
 
 | Jenis Motor | Jeda Pompa Bensin (`fuelPumpDelayMs`) | Durasi Crank (`starterCrankMs`) |
 | :--- | :---: | :---: |
@@ -74,7 +74,7 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
 ## 4. Pengujian Cepat Teknisi Setelah Pemasangan
 
 1. Nyalakan aki → pastikan **tidak ada satu pun relay berkedip** saat modul menyala.
-2. Pastikan Wi-Fi `Bikora_Setup_XXXX` (ESP32-C3 Motor), `Moto_Setup_XXXX` (ESP8266 Motor), atau `Car_Setup_XXXX` (ESP32-C3 Mobil) muncul, pasangkan dengan Hotspot HP test, dan verifikasi koneksi di aplikasi Autora.
+2. Pastikan Wi-Fi `Autora_Setup_XXXX` (motor) atau `Car_Setup_XXXX` (mobil) muncul, pasangkan dengan Hotspot HP test, dan verifikasi koneksi di aplikasi Autora.
 3. Uji **Mode Normal** dengan **Kunci Kontak Asli**: kontak menyala, standar samping turun harus memutus mesin, tombol starter stang menyalakan mesin normal.
 4. Uji **Mode Aman**:
    - Putar paksa kunci kontak asli → mesin **wajib tetap mati** dan sirine berbunyi 10 detik + notifikasi masuk ke HP.

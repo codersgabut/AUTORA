@@ -1,6 +1,10 @@
 package id.sarama.autora
 
+import id.sarama.autora.network.LendingStatus
 import id.sarama.autora.network.ModuleSafety
+import id.sarama.autora.network.RF_NO_PHONE_ALWAYS_MIN
+import id.sarama.autora.network.RemoteAccess
+import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.network.MotorBleClient
 import id.sarama.autora.network.SimpleJsonParser
@@ -68,5 +72,20 @@ class BluetoothKeeperTest {
         assertTrue(rf(pin = true, allow = true).contains("tanpa HP"))
         assertFalse(rf(pin = true, allow = false).contains("Remote"))
         assertFalse(ModuleSafety().lowBatteryAdvice(10, ignitionOn = false).contains("belum dibuat"))
+    }
+
+    @Test
+    fun `remote access shown in the app follows the module rule`() {
+        val module = LendingStatus(basicRemoteEqual = true)
+        val always = module.copy(rfNoPhoneMin = RF_NO_PHONE_ALWAYS_MIN)
+        val sixHours = module.copy(rfNoPhoneMin = 360)
+        // Tanpa PIN Darurat, modul tidak membatasi remote supaya pemilik tidak terkunci di luar
+        assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = module))
+        assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = true, lending = module))
+        assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = always))
+        assertEquals(RemoteAccess.TEMPORARY, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = sixHours))
+        // Firmware lama: remote biasa tetap butuh HP, dan izin tanpa HP tidak punya batas waktu
+        assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = null))
+        assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = false, lending = null))
     }
 }

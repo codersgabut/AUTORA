@@ -127,6 +127,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   // --- Akses sementara dan remote ---
   if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { actionSetRfAllowNoPhone(true, PASS_SELALU); return MOTOR_CMD_OK; }
   if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
     const long hours = cmd.substring(21).toInt();
     if (!validPassHours(hours)) return MOTOR_CMD_INVALID;

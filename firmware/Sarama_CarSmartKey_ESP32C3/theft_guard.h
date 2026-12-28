@@ -13,6 +13,7 @@ static const unsigned long OWNER_NEAR_GRACE_MS = 30000UL;   // Sinyal HP putus s
 static const unsigned long START_GRANT_MS      = 300000UL;  // Setelah buka kunci sah
 static const unsigned long RESTART_GRANT_MS    = 30000UL;   // Setelah mesin dimatikan oleh pengemudi sah
 static const unsigned long UNATTENDED_LOCK_MS  = 120000UL;
+static const unsigned long UNATTENDED_DUDUK_MS = 600000UL;  // Tanpa HP dan belum ada yang keluar: pengemudi mungkin masih duduk di dalam
 
 // HP pemilik terverifikasi DAN dekat
 static inline bool carOwnerNear() {

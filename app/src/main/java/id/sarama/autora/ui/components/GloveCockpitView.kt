@@ -102,7 +102,6 @@ fun GloveCockpitView(
     onStarterRelease: () -> Unit,
     onExecuteAction: (MotorAction) -> Unit,
     onQuickReconnect: () -> Unit,
-    onRefreshStatus: () -> Unit,
     onExitGloveMode: () -> Unit,
     onOpenGoogleMaps: () -> Unit = {},
     modifier: Modifier = Modifier

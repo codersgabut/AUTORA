@@ -140,8 +140,7 @@ object MotorAlertNotifier {
 
     fun notifyVibrationAlert(
         context: Context,
-        motorName: String,
-        ipAddress: String
+        motorName: String
     ) {
         if (!tryAcquireDebounce(lastAlertTimeMs, 5000L)) return
 
@@ -402,7 +401,6 @@ object MotorAlertNotifier {
 
     fun notifyLowBatterySafeguard(
         context: Context,
-        motorName: String,
         batteryPct: Int,
         hasSeatActuator: Boolean,
         requireAppLock: Boolean = false,

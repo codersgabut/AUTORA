@@ -1,7 +1,6 @@
 package id.sarama.autora.ui.screens
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -58,9 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,10 +63,10 @@ import androidx.compose.ui.unit.sp
 import id.sarama.autora.BuildConfig
 import id.sarama.autora.R
 import id.sarama.autora.data.rememberBundledDrawableBitmap
-import id.sarama.autora.network.ApkInstallLaunchResult
 import id.sarama.autora.network.ApkUpdateInstaller
 import id.sarama.autora.network.GitHubReleaseChecker
 import id.sarama.autora.network.ReleaseCheckResult
+import id.sarama.autora.ui.components.InAppUpdateSheet
 import id.sarama.autora.ui.components.SaramaPageHeader
 import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import id.sarama.autora.ui.theme.StatusInfo
@@ -81,7 +76,6 @@ import id.sarama.autora.ui.theme.StatusOnlineLight
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import id.sarama.autora.viewmodel.WifiMotorUiState
 import kotlinx.coroutines.launch
-import java.io.File
 
 
 private val GuideHeroShape = RoundedCornerShape(24.dp)
@@ -101,12 +95,8 @@ fun GuideAndAboutScreen(
     modifier: Modifier = Modifier,
     uiState: WifiMotorUiState? = null,
     onOpenWifiProvisioning: (() -> Unit)? = null,
-    onStartOtaUpdate: (ByteArray, String) -> Unit = { _, _ -> },
-    onResetOtaState: () -> Unit = {},
-    onSuppressNextBackgroundLock: () -> Unit = {},
-    onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onOpenPinSettings: () -> Unit = {}
+    onOpenFirmwareUpdate: () -> Unit = {},
+    onSuppressNextBackgroundLock: () -> Unit = {}
 ) {
     val isCar = uiState?.isCarMode == true
     val activeGuideCategories = remember(isCar) { if (isCar) carGuideCategories else motorGuideCategories }
@@ -118,13 +108,7 @@ fun GuideAndAboutScreen(
             uiState?.availableAppUpdate?.let { ReleaseCheckResult.UpdateAvailable(it) }
         )
     }
-    var isDownloadingApk by remember { mutableStateOf(false) }
-    var apkDownloadProgress by remember { mutableIntStateOf(0) }
-    var downloadedApkFile by remember { mutableStateOf<File?>(null) }
-    var needsInstallPermission by remember { mutableStateOf(false) }
-    var apkDownloadError by remember { mutableStateOf<String?>(null) }
-    var showOtaDialog by remember { mutableStateOf(false) }
-    var showOtaAuthGate by remember { mutableStateOf(false) }
+    var showAppUpdateSheet by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = selectedTab != 0) {
@@ -132,52 +116,13 @@ fun GuideAndAboutScreen(
     }
 
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = isCockpitDarkTheme()
     val otaHistoryPrefs = remember(context) {
         context.getSharedPreferences("sarama_ota_history", Context.MODE_PRIVATE)
     }
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner, needsInstallPermission, downloadedApkFile, releaseCheckResult) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && needsInstallPermission) {
-                val releaseApkName = (releaseCheckResult as? ReleaseCheckResult.UpdateAvailable)
-                    ?.release?.apkAssetName
-                val readyApk = downloadedApkFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
-                    ?: ApkUpdateInstaller.findValidCachedApk(context, releaseApkName)
-                if (readyApk != null && context.packageManager.canRequestPackageInstalls()) {
-                    downloadedApkFile = readyApk
-                    needsInstallPermission = false
-                    apkDownloadError = null
-                    onSuppressNextBackgroundLock()
-                    when (val launch = ApkUpdateInstaller.launchApkInstaller(context, readyApk)) {
-                        is ApkInstallLaunchResult.Launched -> Unit
-                        is ApkInstallLaunchResult.NeedsInstallPermission -> needsInstallPermission = true
-                        is ApkInstallLaunchResult.Error -> apkDownloadError = launch.message
-                    }
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
     val connectedVariant = uiState?.resolvedConnectedOtaVariant
-    val installedFwReleaseTag = remember(connectedVariant, uiState?.otaState?.succeeded, showOtaDialog) {
+    val installedFwReleaseTag = remember(connectedVariant, uiState?.otaState?.succeeded) {
         connectedVariant?.let { otaHistoryPrefs.getString("installed_release_tag_${it.name}", null) }
-    }
-
-    fun requestOpenOtaDialog() {
-        id.sarama.autora.network.BiometricAuthHelper.requestProtectedAccess(
-            context = context,
-            settings = uiState?.settings,
-            title = "Verifikasi Pembaruan Perangkat",
-            subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
-            requireFallbackWhenNoCredential = true,
-            onAuthorized = {
-                onResetOtaState()
-                showOtaDialog = true
-            },
-            onFallbackToAppLockDialog = { showOtaAuthGate = true }
-        )
     }
 
     val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
@@ -484,7 +429,7 @@ fun GuideAndAboutScreen(
                                     val fwSubLabel = when {
                                         connectedVariant != null -> connectedVariant.productSeries
                                         isModuleConn -> "Perangkat aktif"
-                                        else -> "Ketuk untuk kelola"
+                                        else -> "Belum terhubung"
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -545,11 +490,7 @@ fun GuideAndAboutScreen(
                                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
                                                 }
                                             ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .clickable { requestOpenOtaDialog() }
-                                                .testTag("tile_ota_firmware_update")
+                                            modifier = Modifier.weight(1f)
                                         ) {
                                             Column(
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -594,13 +535,9 @@ fun GuideAndAboutScreen(
                                     }
                                     FilledTonalButton(
                                         onClick = {
-                                            if (!isCheckingUpdate && !isDownloadingApk) {
+                                            if (!isCheckingUpdate) {
                                                 isCheckingUpdate = true
                                                 releaseCheckResult = null
-                                                downloadedApkFile = null
-                                                needsInstallPermission = false
-                                                apkDownloadError = null
-                                                apkDownloadProgress = 0
                                                 coroutineScope.launch {
                                                     releaseCheckResult = GitHubReleaseChecker.checkLatestRelease(
                                                         BuildConfig.VERSION_NAME
@@ -609,7 +546,7 @@ fun GuideAndAboutScreen(
                                                 }
                                             }
                                         },
-                                        enabled = !isCheckingUpdate && !isDownloadingApk,
+                                        enabled = !isCheckingUpdate,
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -646,8 +583,6 @@ fun GuideAndAboutScreen(
                                         val updateApkUrl = (result as? ReleaseCheckResult.UpdateAvailable)
                                             ?.release?.apkDownloadUrl
                                             ?.takeIf { ApkUpdateInstaller.isTrustedApkDownloadUrl(it) }
-                                        val updateApkName = (result as? ReleaseCheckResult.UpdateAvailable)
-                                            ?.release?.apkAssetName
                                         val fwAssetForConnected = if (latestRelease != null && connectedVariant != null) {
                                             latestRelease.firmwareFor(connectedVariant)
                                         } else {
@@ -722,110 +657,9 @@ fun GuideAndAboutScreen(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
-                                            if (isDownloadingApk) {
-                                                LinearProgressIndicator(
-                                                    progress = { (apkDownloadProgress / 100f).coerceIn(0f, 1f) },
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(6.dp)
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                )
-                                                Text(
-                                                    text = "Mengunduh pembaruan... $apkDownloadProgress%",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            apkDownloadError?.let { errMsg ->
-                                                Text(
-                                                    text = errMsg,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.error
-                                                )
-                                            }
-                                            if (needsInstallPermission) {
-                                                Text(
-                                                    text = "Aktifkan izin \"Izinkan dari sumber ini\" untuk Autora, lalu kembali dan ketuk Pasang Sekarang.",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        onSuppressNextBackgroundLock()
-                                                        if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                "Buka Setelan HP → Aplikasi → Autora → Pasang aplikasi tidak dikenal.",
-                                                                Toast.LENGTH_LONG
-                                                            ).show()
-                                                        }
-                                                    },
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("btn_open_install_permission")
-                                                ) {
-                                                    Text("Buka Izin Pemasangan", style = MaterialTheme.typography.labelMedium)
-                                                }
-                                            }
                                             if (updateApkUrl != null) {
-                                                val cachedReady = downloadedApkFile?.takeIf { ApkUpdateInstaller.isValidCachedApkFile(it) }
-                                                    ?: ApkUpdateInstaller.findValidCachedApk(context, updateApkName)
                                                 FilledTonalButton(
-                                                    onClick = {
-                                                        if (cachedReady != null) {
-                                                            downloadedApkFile = cachedReady
-                                                            onSuppressNextBackgroundLock()
-                                                            when (val launch = ApkUpdateInstaller.launchApkInstaller(context, cachedReady)) {
-                                                                is ApkInstallLaunchResult.Launched -> {
-                                                                    needsInstallPermission = false
-                                                                    apkDownloadError = null
-                                                                }
-                                                                is ApkInstallLaunchResult.NeedsInstallPermission -> {
-                                                                    needsInstallPermission = true
-                                                                    apkDownloadError = null
-                                                                }
-                                                                is ApkInstallLaunchResult.Error -> {
-                                                                    apkDownloadError = launch.message
-                                                                }
-                                                            }
-                                                        } else if (!isDownloadingApk) {
-                                                            isDownloadingApk = true
-                                                            apkDownloadProgress = 0
-                                                            apkDownloadError = null
-                                                            needsInstallPermission = false
-                                                            coroutineScope.launch {
-                                                                val dlResult = ApkUpdateInstaller.downloadApk(
-                                                                    context = context,
-                                                                    downloadUrl = updateApkUrl,
-                                                                    fileName = updateApkName,
-                                                                    userAgentVersion = BuildConfig.VERSION_NAME,
-                                                                    onProgress = { pct -> apkDownloadProgress = pct }
-                                                                )
-                                                                isDownloadingApk = false
-                                                                dlResult.onSuccess { file ->
-                                                                    downloadedApkFile = file
-                                                                    onSuppressNextBackgroundLock()
-                                                                    when (val launch = ApkUpdateInstaller.launchApkInstaller(context, file)) {
-                                                                        is ApkInstallLaunchResult.Launched -> {
-                                                                            needsInstallPermission = false
-                                                                        }
-                                                                        is ApkInstallLaunchResult.NeedsInstallPermission -> {
-                                                                            needsInstallPermission = true
-                                                                        }
-                                                                        is ApkInstallLaunchResult.Error -> {
-                                                                            apkDownloadError = launch.message
-                                                                        }
-                                                                    }
-                                                                }.onFailure { err ->
-                                                                    apkDownloadError = err.message
-                                                                        ?: "Gagal mengunduh pembaruan. Pastikan koneksi internet aktif."
-                                                                }
-                                                            }
-                                                        }
-                                                    },
-                                                    enabled = !isDownloadingApk,
+                                                    onClick = { showAppUpdateSheet = true },
                                                     shape = RoundedCornerShape(10.dp),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
@@ -833,11 +667,7 @@ fun GuideAndAboutScreen(
                                                         .testTag("btn_download_install_apk")
                                                 ) {
                                                     Text(
-                                                        text = when {
-                                                            isDownloadingApk -> "Mengunduh... $apkDownloadProgress%"
-                                                            cachedReady != null -> "Pasang Sekarang"
-                                                            else -> "Unduh & Pasang Aplikasi"
-                                                        },
+                                                        text = "Perbarui Aplikasi",
                                                         style = MaterialTheme.typography.labelMedium
                                                     )
                                                 }
@@ -871,23 +701,21 @@ fun GuideAndAboutScreen(
                                                         color = fwStatusColor
                                                     )
                                                 }
-                                                if (fwAssetForConnected != null && !isFwUpToDate) {
-                                                    FilledTonalButton(
-                                                        onClick = { requestOpenOtaDialog() },
-                                                        shape = RoundedCornerShape(10.dp),
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .minimumInteractiveComponentSize()
-                                                            .testTag("btn_update_firmware_unified")
-                                                    ) {
-                                                        Text(
-                                                            text = "Perbarui Firmware ($targetFwLabel)",
-                                                            style = MaterialTheme.typography.labelMedium
-                                                        )
-                                                    }
-                                                }
                                             }
                                         }
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenFirmwareUpdate,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("btn_update_firmware_unified")
+                                    ) {
+                                        Text(
+                                            text = "Perbarui Firmware Perangkat",
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
                                     }
                                 }
                             }
@@ -1089,49 +917,12 @@ fun GuideAndAboutScreen(
         }
     }
 
-    if (showOtaDialog && uiState != null) {
-        OtaFirmwareDialog(
-            isModuleConnected = uiState.isModuleConnected,
-            ignitionOn = uiState.ignitionOn,
-            lockModeAman = uiState.lockModeAman,
-            activeIp = uiState.selectedMotor?.ipAddress ?: uiState.settings.activeIp,
-            otaState = uiState.otaState,
-            connectedVariant = uiState.resolvedConnectedOtaVariant,
-            currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
-            batteryVolts = uiState.moduleBatteryVolts,
-            onStartOtaUpdate = onStartOtaUpdate,
+    val appUpdateRelease = (releaseCheckResult as? ReleaseCheckResult.UpdateAvailable)?.release
+    if (showAppUpdateSheet && appUpdateRelease != null) {
+        InAppUpdateSheet(
+            release = appUpdateRelease,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
-            onDismiss = {
-                if (!uiState.otaState.isUploading) {
-                    onResetOtaState()
-                    showOtaDialog = false
-                }
-            }
-        )
-    }
-
-    if (showOtaAuthGate && uiState != null) {
-        OwnerSecurityAuthGateDialog(
-            featureName = "Pembaruan Perangkat",
-            actionButtonLabel = "Lanjutkan",
-            expectedPin = uiState.settings.appPin,
-            expectedPattern = uiState.settings.appPattern,
-            biometricLockEnabled = uiState.settings.fingerprintUnlockEnabled,
-            preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
-            failedAttempts = uiState.lockFailedAttempts,
-            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
-            onVerifyPin = onVerifyOwnerPin,
-            onVerifyPattern = onVerifyOwnerPattern,
-            onVerified = {
-                showOtaAuthGate = false
-                onResetOtaState()
-                showOtaDialog = true
-            },
-            onOpenPinSettings = {
-                showOtaAuthGate = false
-                onOpenPinSettings()
-            },
-            onDismiss = { showOtaAuthGate = false }
+            onDismiss = { showAppUpdateSheet = false }
         )
     }
 }

@@ -153,8 +153,10 @@ unsigned long hijackStopHoldStartMs      = 0;
 unsigned long hijackDoorClosedMs         = 0; // Pintu ditutup lagi selagi HP pemilik masih terjangkau
 unsigned long hijackCutMs                = 0; // Saat bahan bakar/ECU diputus
 uint8_t       cutoffBegalSec             = 0;  // Bawaan mati; 0/30/60/120/180 detik setelah sirine
-bool     remoteStartActive       = false;
-unsigned long remoteStartEndAtMs = 0;
+bool     remoteStartActive       = false; // Mesin dihidupkan dari luar (aplikasi / tombol 4) dan belum ada yang mengemudikan
+unsigned long remoteStartEndAtMs = 0;     // Batas waktu Panaskan; 0 = start biasa, mesin tidak mati sendiri
+bool     amanSebelumStartLuar    = false; // Mobil sedang terkunci saat dihidupkan dari luar: bila dimatikan lagi tanpa dipakai, kembali terkunci
+bool     terakhirTanpaHp         = false; // Mobil terakhir dibuka / dihidupkan dengan remote atau PIN, tanpa HP di dekatnya
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
 unsigned long carAutoRelockStartedMs = 0;
 static const unsigned long CAR_AUTO_RELOCK_IDLE_MS = 45000UL;
@@ -297,7 +299,7 @@ void flushConfigNow();
 void setModeAman(bool aktif);
 void aksiKunciPintu(bool olehMenjauh = false);
 void aksiBukaPintu();
-void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS, bool disarmModeAman = false);
+void aksiStartMesin(bool dariLuar = false, unsigned long batasMs = 0, bool disarmModeAman = false);
 void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
 void aksiKontakOn();
 void aksiAcOn();
@@ -323,3 +325,4 @@ void          persistGuardState();
 // Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
 static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
 bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
+static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }

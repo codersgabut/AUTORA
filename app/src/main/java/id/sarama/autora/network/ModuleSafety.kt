@@ -31,7 +31,7 @@ data class ModuleSafety(
     /** Cara membuka kendaraan bila HP padam. Remote saja tidak cukup selama pilihannya "Wajib dengan HP". */
     fun lowBatteryAdvice(batteryPct: Int, ignitionOn: Boolean): String {
         val cut = if (ignitionOn && willCutEngine) {
-            " Mesin akan dimatikan otomatis bila HP padam. Isi daya HP, atau nyalakan Sedang Dipinjamkan di Setelan."
+            " Mesin akan dimatikan otomatis bila HP padam. Isi daya HP, atau nyalakan Mode Peminjaman di Setelan."
         } else {
             ""
         }
@@ -58,7 +58,7 @@ data class ModuleSafety(
                 cutoffSec = push.lending?.cutoffSec ?: 0,
                 loanMin = push.lending?.loanMin ?: 0,
                 pinSet = push.emergencyPinSet == true,
-                rfAllowNoPhone = push.rfAllowNoPhone == true,
+                rfAllowNoPhone = remoteAccess(push.rfAllowNoPhone == true, push.emergencyPinSet == true, push.lending) != RemoteAccess.PHONE_REQUIRED,
                 known = push.emergencyPinSet != null
             )
         }

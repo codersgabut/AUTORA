@@ -64,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sarama.autora.network.RemoteAccess
+import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.components.LowBatterySafeguardBanner
@@ -111,8 +113,7 @@ internal fun CockpitFloatingOverlayStack(
     onStopWarmUpAndKill: () -> Unit,
     onCancelWarmUpKeepRunning: () -> Unit,
     onSelectVehicleMode: (VehicleMode) -> Unit,
-    onOpenMotorsScreen: () -> Unit,
-    onOpenSerialScreen: () -> Unit,
+    onOpenVehicleEditor: () -> Unit,
     onOpenAppUpdateSheet: () -> Unit,
     onDismissAppUpdateBanner: () -> Unit,
     onOpenFirmwareUpdate: () -> Unit = {},
@@ -134,11 +135,12 @@ internal fun CockpitFloatingOverlayStack(
     val showAlarmVibration = uiState.alarmVibrationAlert != null
     val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
     val showRfNoPhoneWarning = uiState.isModuleConnected &&
-        uiState.rfAllowNoPhone &&
-        uiState.firmwareCapabilities.hasRfNoPhone
+        uiState.firmwareCapabilities.hasRfNoPhone &&
+        // Izin sementara saja; "Selalu" adalah pilihan tetap pemilik
+        remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, uiState.lending) == RemoteAccess.TEMPORARY
     val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
     val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
-    val showMissingSerial = !uiState.settings.isSerialConfigured
+    val showMissingSerial = !showMissingProfile && !uiState.settings.isSerialConfigured // Belum ada profil: satu ajakan saja
 
     var lastAlarmAlert by remember { mutableStateOf("") }
     if (uiState.alarmVibrationAlert != null) lastAlarmAlert = uiState.alarmVibrationAlert
@@ -243,7 +245,7 @@ internal fun CockpitFloatingOverlayStack(
         ) {
             MissingGarageProfileOverlayBanner(
                 isCarMode = uiState.isCarMode,
-                onOpenMotorsScreen = onOpenMotorsScreen
+                onOpenVehicleEditor = onOpenVehicleEditor
             )
         }
 
@@ -255,9 +257,7 @@ internal fun CockpitFloatingOverlayStack(
         ) {
             LowBatterySafeguardBanner(
                 message = lastLowBatteryAlert,
-                onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
-                onDismiss = onDismissLowBatteryAlert,
-                hasSeat = uiState.effectiveHasSeatActuator
+                onDismiss = onDismissLowBatteryAlert
             )
         }
 
@@ -307,7 +307,7 @@ internal fun CockpitFloatingOverlayStack(
         ) {
             MissingSerialOverlayBanner(
                 isCarMode = uiState.isCarMode,
-                onOpenSerialScreen = onOpenSerialScreen
+                onOpenVehicleEditor = onOpenVehicleEditor
             )
         }
     }
@@ -397,7 +397,7 @@ internal fun HardwareMismatchOverlayBanner(
 @Composable
 internal fun MissingGarageProfileOverlayBanner(
     isCarMode: Boolean,
-    onOpenMotorsScreen: () -> Unit,
+    onOpenVehicleEditor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
@@ -417,7 +417,7 @@ internal fun MissingGarageProfileOverlayBanner(
         modifier = modifier
             .fillMaxWidth()
             .testTag("banner_missing_garage_profile")
-            .clickable(onClick = onOpenMotorsScreen)
+            .clickable(onClick = onOpenVehicleEditor)
     ) {
         Row(
             modifier = Modifier
@@ -623,7 +623,7 @@ internal fun AppUpdateOverlayBanner(
 @Composable
 internal fun MissingSerialOverlayBanner(
     isCarMode: Boolean,
-    onOpenSerialScreen: () -> Unit,
+    onOpenVehicleEditor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
@@ -643,7 +643,7 @@ internal fun MissingSerialOverlayBanner(
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
-            .clickable(onClick = onOpenSerialScreen)
+            .clickable(onClick = onOpenVehicleEditor)
             .testTag("banner_missing_serial")
     ) {
         Row(
@@ -731,13 +731,13 @@ internal fun RfNoPhoneActiveBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Remote Tanpa HP Aktif",
+                    text = "Remote Tanpa HP Sementara",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Text(
-                    text = "Kembalikan ke Wajib dengan HP setelah selesai.",
+                    text = "Berakhir sendiri. Ketuk bila remote sudah kembali.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                 )

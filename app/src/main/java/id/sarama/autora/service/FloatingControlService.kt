@@ -112,7 +112,6 @@ class FloatingControlService : Service() {
         if (rootFrame != null) {
             val isCar = isCarModeActive(currentSettings)
             val nextPalette = resolveFloatingMaterialPalette(
-                context = this,
                 darkTheme = currentSettings.resolvedDarkTheme(isSystemNightMode(newConfig)),
                 accentTheme = currentSettings.accentTheme,
                 isCarMode = isCar,
@@ -243,7 +242,6 @@ class FloatingControlService : Service() {
     ): FloatingMaterialPalette {
         val isCar = isCarModeActive(settings)
         return resolveFloatingMaterialPalette(
-            context = this,
             darkTheme = settings.resolvedDarkTheme(isSystemNightMode(config)),
             accentTheme = settings.accentTheme,
             isCarMode = isCar,
@@ -259,8 +257,7 @@ class FloatingControlService : Service() {
     private fun resolvePodFromSnapshot(snapshot: LiveMotorButtonSnapshot): HudPodId? {
         return when {
             snapshot.ignitionOn && (snapshot.engineStartedInCycle ||
-                snapshot.lastAction == MotorAction.DIRECT_START ||
-                snapshot.lastAction == MotorAction.ENGINE_START) -> HudPodId.HIDUP
+                snapshot.lastAction == MotorAction.DIRECT_START) -> HudPodId.HIDUP
             snapshot.ignitionOn -> HudPodId.KONTAK
             snapshot.updatedAtMs > 0L && !snapshot.ignitionOn -> HudPodId.MATI
             else -> activePod

@@ -31,8 +31,8 @@ internal fun CarSecuritySystemBar(
         accent = if (state.valetModeOn) palette.neonGold else accent,
         alertColor = palette.neonRed.takeIf { isCritical },
         iconRes = if (isCritical) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-        hint = "Mode Aman, Sensor Getar, Remote, Bengkel",
-        featureCount = 4,
+        hint = "Sensor Getar, Remote, Bengkel",
+        featureCount = 3,
         pills = buildList {
             if (state.ignTamperActive) add(SecurityPill("KONTAK PAKSA!", palette.neonRed))
             if (hijackActive) add(SecurityPill("BEGAL TAHAP ${state.hijackStage}!", palette.neonRed))
@@ -73,24 +73,18 @@ internal fun CarSecuritySystemSheet(
                 onClick = null
             )
         }
-        SecurityToggleRow(
-            iconRes = if (state.ignTamperActive) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-            title = when {
-                state.ignTamperActive -> "Kontak Paksa Terdeteksi!"
-                state.lockModeAman -> "Mode Aman"
-                else -> "Mode Normal"
-            },
-            subtitle = when {
-                state.ignTamperActive -> "Kontak dinyalakan paksa. Alarm dan pemutus mesin aktif."
-                state.lockModeAman -> "Alarm dan pemutus mesin siaga"
-                else -> "Mobil terbuka. Ketuk untuk mengaktifkan Mode Aman."
-            },
-            isActive = state.ignTamperActive || state.lockModeAman,
-            pillLabel = if (state.lockModeAman) "Aman" else "Normal",
-            accent = if (state.ignTamperActive) palette.neonRed else palette.neonGreen,
-            isDark = isDark,
-            onClick = callbacks.onToggleModeAman
-        )
+        if (state.ignTamperActive) {
+            SecurityToggleRow(
+                iconRes = R.drawable.ic_car_lock,
+                title = "Kontak Paksa Terdeteksi!",
+                subtitle = "Kontak dinyalakan paksa. Alarm dan pemutus mesin aktif.",
+                isActive = true,
+                pillLabel = "BAHAYA",
+                accent = palette.neonRed,
+                isDark = isDark,
+                onClick = null
+            )
+        }
         SecurityToggleRow(
             iconRes = R.drawable.ic_act_shock,
             title = "Sensor Getar",

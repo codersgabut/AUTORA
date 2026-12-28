@@ -44,7 +44,7 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
     consecutivePollFailures = 0
     if (inFlightIgnitionSeq == 0L) {
         when (action) {
-            MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
+            MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START, MotorAction.STARTER_PRESS -> engineStartedInCycle = true
             MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
             MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> engineStartedInCycle = false
             else -> Unit
@@ -99,7 +99,7 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
         transientState.update { current ->
             val nextIgn = if (inFlightIgnitionSeq == 0L) {
                 when (action) {
-                    MotorAction.IGNITION_ON, MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                    MotorAction.IGNITION_ON, MotorAction.DIRECT_START,
                     MotorAction.CAR_KONTAK_ON, MotorAction.CAR_ENGINE_START -> true
                     MotorAction.IGNITION_OFF, MotorAction.MODE_AMAN, MotorAction.SLEEP,
                     MotorAction.CAR_ENGINE_STOP, MotorAction.CAR_KONTAK_OFF, MotorAction.CAR_MODE_AMAN -> false
@@ -118,7 +118,7 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
                     when (action) {
                         MotorAction.MODE_AMAN, MotorAction.CAR_MODE_AMAN -> true
                         MotorAction.MODE_NORMAL, MotorAction.IGNITION_ON,
-                        MotorAction.DIRECT_START, MotorAction.ENGINE_START,
+                        MotorAction.DIRECT_START,
                         MotorAction.CAR_MODE_NORMAL, MotorAction.CAR_KONTAK_ON,
                         MotorAction.CAR_ENGINE_START -> false
                         else -> current.lockModeAman
@@ -770,7 +770,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
         it.copy(
             isQuickReconnecting = true,
             connectionState = ConnectionBannerState.Sending(
-                "Mencari perangkat motor..."
+                "Mencari kendaraan..."
             )
         )
     }
@@ -872,58 +872,34 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                     }
                 }
             }
+            // Hotspot boleh menyala selagi Wi-Fi modul tidur: Bluetooth tetap dicoba sebelum memindai seluruh Hotspot
+            if (!discoveredMatched) {
+                discoveredMatched = connectViaBluetooth(settings, motor, quick = snapshot.hasLocalLan)
+            }
             if (!discoveredMatched && autoFallbackScan && snapshot.hasLocalLan) {
                 transientState.update {
                     it.copy(
-                        connectionState = ConnectionBannerState.Sending(
-                            "Mencari perangkat di Hotspot HP..."
+                        isQuickReconnecting = false,
+                        connectionState = ConnectionBannerState.Sending("Mencari kendaraan di Hotspot HP...")
+                    )
+                }
+                autoScanAndSaveModuleIp()
+            } else if (!discoveredMatched) {
+                val vehicleLower = if (uiState.value.isCarMode) "mobil" else "motor"
+                transientState.update {
+                    it.copy(
+                        isModuleConnected = false,
+                        isStarterPressed = false,
+                        connectionState = ConnectionBannerState.Offline(
+                            "Perangkat $vehicleLower belum merespons. Pastikan Hotspot HP atau Bluetooth aktif dan perangkat menyala."
                         )
                     )
                 }
-                transientState.update { it.copy(isQuickReconnecting = false) }
-                autoScanAndSaveModuleIp()
-            } else if (!discoveredMatched) {
-                val effectiveSerial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial).trim()
-                val bleConnected = if (effectiveSerial.length >= 6 && repository.canAttemptBleConnect()) {
-                    transientState.update {
-                        it.copy(
-                            connectionState = ConnectionBannerState.Sending(
-                                "Mencari perangkat via Bluetooth..."
-                            )
-                        )
-                    }
-                    repository.connectBleAuto(effectiveSerial, timeoutMs = 8500L)
-                } else {
-                    false
-                }
-                if (bleConnected) {
-                    hadActiveConnection = true
-                    consecutivePollFailures = 0
-                    stopAutoReconnectLoop()
-                    transientState.update {
-                        it.copy(
-                            isModuleConnected = true,
-                            isBleActive = true,
-                            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
-                        )
-                    }
-                } else {
-                    val vehicleLower = if (uiState.value.isCarMode) "mobil" else "motor"
-                    transientState.update {
-                        it.copy(
-                            isModuleConnected = false,
-                            isStarterPressed = false,
-                            connectionState = ConnectionBannerState.Offline(
-                                "Perangkat $vehicleLower belum merespons. Pastikan Hotspot HP atau Bluetooth aktif dan perangkat menyala."
-                            )
-                        )
-                    }
-                    if (settings.autoReconnectEnabled &&
-                        hadActiveConnection &&
-                        transientState.value.localNetwork.hasLocalLan
-                    ) {
-                        startAutoReconnectLoop(immediate = false)
-                    }
+                if (settings.autoReconnectEnabled &&
+                    hadActiveConnection &&
+                    transientState.value.localNetwork.hasLocalLan
+                ) {
+                    startAutoReconnectLoop(immediate = false)
                 }
             }
         } else {
@@ -942,6 +918,31 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
             transientState.update { it.copy(isQuickReconnecting = false) }
         }
     }
+}
+
+/** Sambungkan lewat Bluetooth. Dilewati bila Bluetooth HP mati, izin belum ada, atau modulnya ESP8266 (tanpa Bluetooth). */
+private suspend fun WifiMotorViewModel.connectViaBluetooth(
+    settings: AppSettings,
+    motor: id.sarama.autora.data.MotorEntity?,
+    quick: Boolean
+): Boolean {
+    val serial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial).trim()
+    if (serial.length < 6 || uiState.value.isEsp8266Board || !repository.canAttemptBleConnect()) return false
+    transientState.update {
+        it.copy(connectionState = ConnectionBannerState.Sending("Mencari kendaraan lewat Bluetooth..."))
+    }
+    if (!repository.connectBleAuto(serial, timeoutMs = if (quick) 6000L else 8500L)) return false
+    hadActiveConnection = true
+    consecutivePollFailures = 0
+    stopAutoReconnectLoop()
+    transientState.update {
+        it.copy(
+            isModuleConnected = true,
+            isBleActive = true,
+            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
+        )
+    }
+    return true
 }
 
 internal fun WifiMotorViewModel.scheduleHandshakeRefreshIfNeeded(force: Boolean = false) {
@@ -965,7 +966,7 @@ internal fun WifiMotorViewModel.performSyncEspHandshake(silent: Boolean) {
         transientState.update {
             it.copy(
                 isSyncingHandshake = true,
-                handshakeStatusNote = "Memeriksa fitur perangkat motor..."
+                handshakeStatusNote = "Memeriksa fitur perangkat..."
             )
         }
     } else {
@@ -1507,7 +1508,7 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                                     isBackgroundPoll = true
                                 )
                                 if (cmdResult is MotorCommandResult.Success) {
-                                    saveVerifiedIpToDataStore(host.ip, host.port, cmdResult, silent = true)
+                                    saveVerifiedIpToDataStore(host.ip, host.port, cmdResult)
                                     sweepFound = true
                                     reconnected = true
                                     break

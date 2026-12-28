@@ -250,7 +250,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                 it.copy(
                     rfPairingState = it.rfPairingState.copy(
                         isLoading = false,
-                        statusMessage = "Perangkat motor belum terhubung. Sambungkan terlebih dahulu untuk membaca remote fisik.",
+                        statusMessage = "Kendaraan belum terhubung. Sambungkan terlebih dahulu untuk membaca remote fisik.",
                         isError = true
                     )
                 )
@@ -304,7 +304,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                 val slotLabel = when (prevLearning) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> "Tombol 3 (Cari Motor)"
+                    3 -> "Tombol 3 (Cari Kendaraan)"
                     4 -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                     else -> "Tombol Remote"
                 }
@@ -400,7 +400,7 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                 val label = when (slot) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Motor)"
+                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Kendaraan)"
                     else -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                 }
                 transientState.update {
@@ -486,7 +486,7 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
         transientState.update {
             it.copy(
                 rfPairingState = it.rfPairingState.copy(
-                    statusMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum menghapus kode remote.",
+                    statusMessage = "Matikan kontak dan mesin terlebih dahulu sebelum menghapus kode remote.",
                     isError = true
                 )
             )

@@ -4,15 +4,12 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import id.sarama.autora.data.AccentTheme
-import id.sarama.autora.data.AppLockMethod
 import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.AutoLockDelay
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
 import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.WifiMotorRepository
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.EspHandshakeParser
 import id.sarama.autora.network.MotorCommandResult
@@ -62,14 +59,12 @@ class WifiMotorViewModel(
     @Volatile internal var autoStartSeq = 0L
     @Volatile internal var silenceSeq = 0L
     @Volatile internal var vibrationSensorSeq = 0L
-    @Volatile internal var rssiThresholdSeq = 0L
     @Volatile internal var inFlightIgnitionSeq = 0L
     @Volatile internal var inFlightLockSeq = 0L
     @Volatile internal var inFlightRemoteSeq = 0L
     @Volatile internal var inFlightAutoStartSeq = 0L
     @Volatile internal var inFlightSilenceSeq = 0L
     @Volatile internal var inFlightVibrationSensorSeq = 0L
-    @Volatile internal var lastJarakClickAtMs = 0L
     @Volatile internal var lastFindVehicleClickAtMs = 0L
     @Volatile internal var lastSeatClickAtMs = 0L
     @Volatile private var lastGloveToggleAtMs = 0L
@@ -79,9 +74,6 @@ class WifiMotorViewModel(
     @Volatile private var feedbackNonce = 0L
     @Volatile private var connectionToastNonce = 0L
     @Volatile private var suppressNextDisconnectToast = false
-    @Volatile internal var dynamicSeq = 0L
-    internal val activeDynamicSeqs = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    internal val committedDynamicValues = java.util.concurrent.ConcurrentHashMap<String, Float>()
     internal var consecutivePollFailures = 0
     internal var hadActiveConnection = false
     private data class HandshakeCacheEntry(
@@ -603,11 +595,6 @@ class WifiMotorViewModel(
     fun stopAutoReconnectLoop() = performStopAutoReconnectLoop()
 
     // --- Pemindaian Subnet & Auto-Scan Hotspot ---
-    fun startSubnetScan(
-        customPrefix: String? = null,
-        port: Int = 80,
-        autoBindFirstResult: Boolean = false
-    ) = performStartSubnetScan(customPrefix, port, autoBindFirstResult)
 
     fun stopSubnetScan() = performStopSubnetScan()
 
@@ -621,22 +608,6 @@ class WifiMotorViewModel(
     ) = performAutoScanAndSaveModuleIp(customPrefix, port, silent)
 
     // --- Kontrol Motor, Dynamic ESP & Starter ---
-    fun toggleDynamicSwitch(item: DynamicFeatureItem, targetState: Boolean) =
-        performToggleDynamicSwitch(item, targetState)
-
-    fun previewDynamicSlider(itemId: String, value: Float) {
-        val currentState = transientState.value
-        if (!currentState.isModuleConnected && !currentState.isWebSocketConnected) return
-        transientState.update { current ->
-            val prev = current.dynamicOverrides[itemId] ?: DynamicFeatureOverride()
-            current.copy(
-                dynamicOverrides = current.dynamicOverrides + (itemId to prev.copy(currentValue = value))
-            )
-        }
-    }
-
-    fun commitDynamicSlider(item: DynamicFeatureItem, value: Float) =
-        performCommitDynamicSlider(item, value)
 
     fun executeAction(action: MotorAction) {
         when (action) {
@@ -689,9 +660,9 @@ class WifiMotorViewModel(
         hasLocalLan: Boolean = transientState.value.localNetwork.hasLocalLan
     ): String {
         return if (!hasLocalLan) {
-            "Motor belum terhubung. Aktifkan Hotspot HP lalu sambungkan perangkat."
+            "Kendaraan belum terhubung. Nyalakan Hotspot HP atau Bluetooth lalu sambungkan."
         } else {
-            "Motor belum terhubung. Sambungkan perangkat terlebih dahulu."
+            "Kendaraan belum terhubung. Sambungkan dulu."
         }
     }
 
@@ -858,7 +829,7 @@ class WifiMotorViewModel(
                         transientState.update { it.copy(rfAllowNoPhone = confirmed) }
                         repository.updateRfAllowNoPhone(confirmed)
                         val msg = if (confirmed) {
-                            "Remote bisa dipakai tanpa HP selama 1 hari, lalu kembali ke Wajib dengan HP."
+                            "Remote bisa dipakai tanpa HP."
                         } else if (uiState.value.emergencyPinSet) {
                             "Remote kembali ke Wajib dengan HP. Bila HP mati, buka dengan PIN Darurat."
                         } else {
@@ -873,7 +844,7 @@ class WifiMotorViewModel(
                     }
                 }
                 is MotorCommandResult.Failure -> {
-                    emitCommandFeedback("Gagal mengubah Akses Remote Fisik: ${res.message}", isError = true)
+                    emitCommandFeedback("Gagal mengubah Akses Remote: ${res.message}", isError = true)
                 }
             }
         }
@@ -884,7 +855,14 @@ class WifiMotorViewModel(
         viewModelScope.launch {
             when (val res = repository.sendRawCommand(command)) {
                 is MotorCommandResult.Success -> emitCommandFeedback(successMessage, isError = false)
-                is MotorCommandResult.Failure -> emitCommandFeedback("Perintah ditolak: ${res.message}", isError = true)
+                is MotorCommandResult.Failure -> emitCommandFeedback(
+                    if (res.isUnknownCommand) { // Firmware lama
+                        "Pilihan ini belum dikenali perangkat. Perbarui firmware dulu."
+                    } else {
+                        "Perintah ditolak: ${res.message.removePrefix("Perintah ditolak: ")}"
+                    },
+                    isError = true
+                )
             }
         }
     }
@@ -924,7 +902,7 @@ class WifiMotorViewModel(
                 is MotorCommandResult.Success -> {
                     transientState.update { it.copy(emergencyPinSet = true) }
                     repository.updateEmergencyPinSet(true)
-                    emitCommandFeedback("PIN Darurat 4 digit tersimpan aman di modul motor.", isError = false)
+                    emitCommandFeedback("PIN Darurat 4 digit tersimpan aman di modul.", isError = false)
                 }
                 is MotorCommandResult.Failure -> {
                     emitCommandFeedback("Gagal menyimpan PIN Darurat: ${res.message}", isError = true)
@@ -979,7 +957,7 @@ class WifiMotorViewModel(
     fun saveStarterCalibration(crankMs: Int, pumpDelayMs: Int) {
         if (transientState.value.starterCalibrationState.isSaving) return
         if (!transientState.value.isModuleConnected) {
-            val msg = "Perangkat motor belum terhubung. Sambungkan terlebih dahulu untuk menyimpan setelan."
+            val msg = "Kendaraan belum terhubung. Sambungkan dulu untuk menyimpan setelan."
             transientState.update {
                 it.copy(
                     starterCalibrationState = StarterCalibrationUiState(
@@ -1292,24 +1270,11 @@ class WifiMotorViewModel(
         }
     }
 
-    fun saveDeviceSerial(serial: String): Boolean {
-        val clean = serial.trim()
-        if (clean.length < 6) return false
-        if (clean != uiState.value.selectedMotor?.serialNumber?.trim() && rejectIfEngineRunning("mengganti Kode Perangkat")) return false
-        viewModelScope.launch {
-            repository.updateDeviceSerial(clean)
-            verifyConnectionWithUpdatedSerial()
-        }
-        return true
-    }
 
     fun completeFirstRunSecuritySetup(
         serial: String,
         pin: String,
-        pinConfirm: String,
-        requirePinOnLaunch: Boolean,
-        safeHoldEnabled: Boolean,
-        alarmNotifEnabled: Boolean
+        pinConfirm: String
     ): String? {
         val cleanSerial = serial.trim()
         val cleanPin = pin.trim()
@@ -1335,10 +1300,8 @@ class WifiMotorViewModel(
                 repository.updateDeviceSerial(cleanSerial)
             }
             if (cleanPin.length == 4) {
-                repository.updateAppPin(cleanPin, requirePinOnLaunch)
+                repository.updateAppPin(cleanPin, true)
             }
-            repository.updateSafeHoldButtons(safeHoldEnabled)
-            repository.updateAlarmNotificationEnabled(alarmNotifEnabled)
             repository.updateFirstRunSetupCompleted(true)
             if (cleanSerial.length >= 6) {
                 verifyConnectionWithUpdatedSerial()
@@ -1346,13 +1309,13 @@ class WifiMotorViewModel(
             emitCommandFeedback(
                 message = when {
                     cleanSerial.length >= 6 && cleanPin.length == 4 ->
-                        "Keamanan awal aktif: Kode Perangkat & PIN aplikasi tersimpan."
+                        "Kode Perangkat & PIN aplikasi tersimpan."
                     cleanSerial.length >= 6 ->
-                        "Kode Perangkat & pengaman awal tersimpan."
+                        "Kode Perangkat tersimpan."
                     cleanPin.length == 4 ->
-                        "PIN aplikasi & pengaman awal tersimpan."
+                        "PIN aplikasi tersimpan."
                     else ->
-                        "Setelan keamanan awal diterapkan."
+                        "Kode Perangkat bisa diisi nanti di Garasi."
                 },
                 isError = false
             )
@@ -1414,11 +1377,6 @@ class WifiMotorViewModel(
             repository.updateAppPattern(targetPattern, requireOnLaunch)
         }
         return true
-    }
-
-    fun setPreferredLockMethod(method: AppLockMethod) {
-        if (uiState.value.settings.preferredLockMethod == method) return
-        viewModelScope.launch { repository.updatePreferredLockMethod(method) }
     }
 
     fun toggleRequireAppPin(enabled: Boolean) {
@@ -1666,12 +1624,6 @@ class WifiMotorViewModel(
         }
     }
 
-    fun toggleDarkTheme(enabled: Boolean) {
-        val targetMode = if (enabled) AppThemeMode.DARK else AppThemeMode.LIGHT
-        if (uiState.value.settings.themeMode == targetMode) return
-        viewModelScope.launch { repository.updateDarkTheme(enabled) }
-    }
-
     fun setThemeMode(mode: AppThemeMode) {
         if (uiState.value.settings.themeMode == mode) return
         viewModelScope.launch { repository.updateThemeMode(mode) }
@@ -1682,10 +1634,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateNavMenuPosition(position) }
     }
 
-    fun setMenuLayoutStyle(style: id.sarama.autora.data.MenuLayoutStyle) {
-        if (uiState.value.settings.menuLayoutStyle == style) return
-        viewModelScope.launch { repository.updateMenuLayoutStyle(style) }
-    }
 
     fun setVehicleMode(mode: id.sarama.autora.data.VehicleMode) {
         val currentPreferred = uiState.value.settings.vehicleMode
@@ -1711,11 +1659,6 @@ class WifiMotorViewModel(
                 }
             }
         }
-    }
-
-    fun setAccentTheme(accent: AccentTheme) {
-        if (uiState.value.settings.accentTheme == accent) return
-        viewModelScope.launch { repository.updateAccentTheme(accent) }
     }
 
     fun setMotorTheme(theme: id.sarama.autora.ui.theme.MotorCockpitTheme) {
@@ -1971,21 +1914,12 @@ class WifiMotorViewModel(
 
     companion object {
         internal const val DISCONNECT_FAILURE_THRESHOLD = 1
-        const val MIN_RSSI_THRESHOLD_DBM = -77
-        const val MAX_RSSI_THRESHOLD_DBM = -47
         const val DEFAULT_RSSI_THRESHOLD_DBM = -65
-        const val RSSI_STEP_DBM = 3
-        const val JARAK_COOLDOWN_MS = 450L
         const val FIND_VEHICLE_COOLDOWN_MS = 1400L
         const val SEAT_COOLDOWN_MS = 1300L
         const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
-
-        fun stepRssiThreshold(currentDbm: Int, isIncrease: Boolean): Int {
-            val delta = if (isIncrease) -RSSI_STEP_DBM else RSSI_STEP_DBM
-            return (currentDbm + delta).coerceIn(MIN_RSSI_THRESHOLD_DBM, MAX_RSSI_THRESHOLD_DBM)
-        }
 
         fun estimateMetersFromRssi(dbm: Int): Float {
             val exp = (-52f - dbm.toFloat()) / 25f
@@ -2014,10 +1948,8 @@ class WifiMotorViewModel(
 
         internal fun actionPulseIdFor(action: MotorAction): String? = when (action) {
             MotorAction.SEAT -> "seat"
-            MotorAction.JARAK_PLUS -> "jarak_plus"
-            MotorAction.JARAK_MIN -> "jarak_min"
             MotorAction.FIND_VEHICLE -> "find_motor"
-            MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START -> "direct_start"
+            MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START -> "direct_start"
             MotorAction.CAR_LOCK -> "car_lock"
             MotorAction.CAR_UNLOCK -> "car_unlock"
             else -> null

@@ -521,18 +521,5 @@ class WarmUpTimerService : Service() {
             } catch (_: Exception) {
             }
         }
-
-        fun stopAndShutdown(context: Context) {
-            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
-            isStartPendingOrRunning.set(false)
-            val intent = Intent(context, WarmUpTimerService::class.java).apply {
-                action = ACTION_STOP_AND_SHUTDOWN
-                putExtra(EXTRA_IS_CAR_MODE, lastIsCarMode)
-            }
-            try {
-                context.startService(intent)
-            } catch (_: Exception) {
-            }
-        }
     }
 }

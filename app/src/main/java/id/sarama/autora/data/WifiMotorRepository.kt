@@ -6,7 +6,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
 import id.sarama.autora.network.DiscoveredHost
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.EspHandshakeFetchResult
 import id.sarama.autora.network.HapticHelper
@@ -208,7 +207,7 @@ class WifiMotorRepository(
                             ?: runCatching { getSelectedMotorOnce()?.name }.getOrNull()
                             ?: context.getString(id.sarama.autora.R.string.widget_title)
                         if (settings != null) {
-                            triggerVibrationAlertNotification(settings, motorName, event.ip)
+                            triggerVibrationAlertNotification(settings, motorName)
                         }
                         refreshWidgets(
                             overrideStatusText = "ALARM!",
@@ -571,11 +570,6 @@ class WifiMotorRepository(
         settingsStore.updateAppPattern(storedPattern, requireOnLaunch)
     }
 
-    suspend fun updatePreferredLockMethod(method: AppLockMethod) {
-        cachedSettings = cachedSettings?.copy(preferredLockMethod = method)
-        settingsStore.updatePreferredLockMethod(method)
-    }
-
     suspend fun updateRequireAppPin(enabled: Boolean) {
         cachedSettings = cachedSettings?.copy(requireAppPin = enabled)
         settingsStore.updateRequireAppPin(enabled)
@@ -654,12 +648,6 @@ class WifiMotorRepository(
             android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
-    suspend fun updateDarkTheme(enabled: Boolean) {
-        val mode = if (enabled) AppThemeMode.DARK else AppThemeMode.LIGHT
-        cachedSettings = cachedSettings?.copy(darkTheme = enabled, themeMode = mode)
-        settingsStore.updateDarkTheme(enabled)
-    }
-
     suspend fun updateThemeMode(mode: AppThemeMode) {
         cachedSettings = cachedSettings?.copy(
             themeMode = mode,
@@ -677,10 +665,6 @@ class WifiMotorRepository(
         settingsStore.updateNavMenuPosition(position)
     }
 
-    suspend fun updateMenuLayoutStyle(style: MenuLayoutStyle) {
-        cachedSettings = cachedSettings?.copy(menuLayoutStyle = style)
-        settingsStore.updateMenuLayoutStyle(style)
-    }
 
     suspend fun updateVehicleMode(mode: VehicleMode): VehicleModeSwitchOutcome {
         val currentSelected = getSelectedMotorOnce()
@@ -715,11 +699,6 @@ class WifiMotorRepository(
             missingTargetProfile = selection.missingTargetProfile,
             targetIsCar = mode == VehicleMode.CAR
         )
-    }
-
-    suspend fun updateAccentTheme(accent: AccentTheme) {
-        cachedSettings = cachedSettings?.copy(accentTheme = accent)
-        settingsStore.updateAccentTheme(accent)
     }
 
     suspend fun updateMotorTheme(theme: id.sarama.autora.ui.theme.MotorCockpitTheme) {
@@ -1027,14 +1006,12 @@ class WifiMotorRepository(
 
     fun triggerVibrationAlertNotification(
         settings: AppSettings,
-        motorName: String,
-        ipAddress: String
+        motorName: String
     ) {
         if (settings.alarmNotificationEnabled) {
             MotorAlertNotifier.notifyVibrationAlert(
                 context = context,
-                motorName = motorName,
-                ipAddress = ipAddress
+                motorName = motorName
             )
         } else {
             val now = System.currentTimeMillis()
@@ -1253,16 +1230,6 @@ class WifiMotorRepository(
         }
     }
 
-    suspend fun executeDynamicSwitch(
-        item: DynamicFeatureItem,
-        targetState: Boolean
-    ): MotorCommandResult = commandRunner.executeDynamicSwitch(item, targetState)
-
-    suspend fun executeDynamicSlider(
-        item: DynamicFeatureItem,
-        newValue: Float
-    ): MotorCommandResult = commandRunner.executeDynamicSlider(item, newValue)
-
     suspend fun getSelectedMotorOnce(): MotorEntity? {
         if (hasCachedSelectedMotor) return cachedSelectedMotor
         return dao.getSelectedMotorOnce()?.withDecryptedSerial().also {
@@ -1318,11 +1285,10 @@ class WifiMotorRepository(
         settingsStore.updateAppLockoutState(failedAttempts, lockoutUntilWallMs, lockoutUntilElapsedMs)
     }
 
-    fun notifyLowBatterySafeguard(motorName: String, batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {
+    fun notifyLowBatterySafeguard(batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {
         val lockActive = cachedSettings?.let { it.requireAppPin && it.hasAnyAppLockCredential } ?: false
         MotorAlertNotifier.notifyLowBatterySafeguard(
             context = context,
-            motorName = motorName,
             batteryPct = batteryPct,
             hasSeatActuator = hasSeat,
             requireAppLock = lockActive,
@@ -1355,9 +1321,6 @@ class WifiMotorRepository(
         val motor = cachedSelectedMotor
         val settings = cachedSettings
         val title = motor?.name ?: context.getString(id.sarama.autora.R.string.widget_title)
-        val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() }
-            ?: settings?.activeIp
-            ?: DEFAULT_SETUP_AP_IP
         val isCarMode = VehicleMode.resolveEffective(
             preferred = settings?.vehicleMode ?: VehicleMode.MOTOR,
             motor = motor,
@@ -1368,7 +1331,6 @@ class WifiMotorRepository(
         MotorWidgetProvider.updateAllWidgetsNow(
             context = context,
             title = title,
-            ipLabel = ipLabel,
             showSeatButton = showSeat,
             snapshot = _liveSnapshot.value,
             isCarMode = isCarMode,

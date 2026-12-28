@@ -83,7 +83,7 @@ fun resolveWsSignalStatus(
             rssiDbm = moduleRssi,
             latencyMs = latencyMs,
             statusLabel = "Mencari",
-            detailLabel = "Mencari perangkat motor..."
+            detailLabel = "Mencari kendaraan..."
         )
     }
 

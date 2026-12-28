@@ -21,7 +21,6 @@ object WifiMotorRoutes {
     const val ROUTE_NETWORK = "ip_scan"
     const val ROUTE_SETTINGS = "setingan"
     const val ROUTE_PASSWORD = "setting_password"
-    const val ROUTE_SERIAL = "serial"
     const val ROUTE_GUIDE_ABOUT = "guide_about"
 }
 
@@ -71,17 +70,10 @@ val topLevelDestinations = listOf(
     )
 )
 
-val compactTopLevelDestinations = topLevelDestinations.filter {
-    it.route != WifiMotorRoutes.ROUTE_GUIDE_ABOUT
-}
-
-fun destinationsForMenuLayout(
-    style: id.sarama.autora.data.MenuLayoutStyle,
-    isCarMode: Boolean = false
-): List<TopLevelDestination> {
-    val base = if (style.usesCompactFourTabs) compactTopLevelDestinations else topLevelDestinations
-    if (!isCarMode) return base
-    return base.map { dest ->
+/** Lima tab yang sama di semua posisi menu; tab Garasi mengikuti jenis kendaraan. */
+fun destinationsFor(isCarMode: Boolean): List<TopLevelDestination> {
+    if (!isCarMode) return topLevelDestinations
+    return topLevelDestinations.map { dest ->
         if (dest.route == WifiMotorRoutes.ROUTE_MOTORS) {
             dest.copy(
                 label = "Mobil",

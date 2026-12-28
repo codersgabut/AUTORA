@@ -64,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,11 +112,20 @@ fun PilihMotorScreen(
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onOpenPasswordScreen: () -> Unit = {},
+    openEditorForActive: Boolean = false,
+    onEditorOpened: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var editingMotor by remember { mutableStateOf<MotorEntity?>(null) }
     var showEditorDialog by remember { mutableStateOf(false) }
     var motorPendingDelete by remember { mutableStateOf<MotorEntity?>(null) }
+    LaunchedEffect(openEditorForActive) {
+        if (openEditorForActive) {
+            editingMotor = uiState.matchingSelectedMotor
+            showEditorDialog = true
+            onEditorOpened()
+        }
+    }
     val requestOwnerVerification = rememberOwnerVerification(
         uiState = uiState,
         onVerifyPin = onVerifyOwnerPin,
@@ -287,10 +297,12 @@ fun PilihMotorScreen(
     }
 
     if (showEditorDialog) {
-        val originalSerialForEdit = if (editingMotor?.isSelected == true) {
-            editingMotor?.serialNumber?.ifBlank { uiState.settings.deviceSerial }.orEmpty()
-        } else {
-            editingMotor?.serialNumber.orEmpty()
+        val originalSerialForEdit = when {
+            editingMotor?.isSelected == true ->
+                editingMotor?.serialNumber?.ifBlank { uiState.settings.deviceSerial }.orEmpty()
+            // Kendaraan pertama: pakai kode dari pengaturan awal atau pemasangan, jangan minta lagi
+            editingMotor == null && uiState.motors.isEmpty() -> uiState.settings.deviceSerial
+            else -> editingMotor?.serialNumber.orEmpty()
         }
         MotorEditorDialog(
             initialMotor = editingMotor,

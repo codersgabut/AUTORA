@@ -62,146 +62,6 @@ internal fun WifiMotorViewModel.buildReconnectCandidates(
         }
 }
 
-internal fun WifiMotorViewModel.performStartSubnetScan(
-    customPrefix: String?,
-    port: Int,
-    autoBindFirstResult: Boolean
-) {
-    scanJob?.cancel()
-    scanJob = viewModelScope.launch {
-        val snapshot = refreshLocalNetworkNow()
-        val settings = uiState.value.settings
-        val isCarMode = uiState.value.isCarMode
-        val targetPrefix = customPrefix?.trim()?.takeIf { it.isNotEmpty() }
-            ?: snapshot.subnetPrefix
-            ?: settings.lastConnectedIp.takeIf { it.isNotBlank() }?.split(".")?.take(3)?.joinToString(".")
-            ?: settings.activeIp.split(".").take(3).joinToString(".")
-
-        val priorityIps = buildList {
-            // Prioritaskan klien ARP Hotspot (ESP32-C3 / ESP8266 paling atas) + IP tersimpan
-            addAll(snapshot.arpCandidateIps.filter { it.startsWith("$targetPrefix.") })
-            if (settings.lastConnectedIp.isNotBlank()) add(settings.lastConnectedIp)
-            add(settings.activeIp)
-            snapshot.suggestedGatewayIp?.let { add(it) }
-        }.filter { NetworkValidator.isPrivateLanIp(it) && !snapshot.ownIps.contains(it) }.distinct()
-
-        val verifiedHosts = linkedMapOf<String, DiscoveredHost>()
-        val checkedIps = ConcurrentHashMap.newKeySet<String>()
-
-        fun sortedDiscovered(): List<DiscoveredHost> = verifiedHosts.values.sortedWith(
-            compareByDescending<DiscoveredHost> { it.matchesActiveVehicleMode(isCarMode) }
-                .thenByDescending { it.isLastConnected }
-                .thenBy { it.latencyMs }
-        )
-
-        var didAutoBind = false
-        transientState.update {
-            it.copy(
-                scanState = ScanUiState(
-                    isScanning = true,
-                    scannedCount = 0,
-                    totalCount = priorityIps.size.coerceAtLeast(1),
-                    subnetLabel = "$targetPrefix.*",
-                    discoveredHosts = emptyList(),
-                    statusNote = "Mencari perangkat kendaraan di Hotspot HP..."
-                )
-            )
-        }
-
-        // Jalankan UDP Broadcast & pemindaian subnet secara paralel agar jauh lebih cepat
-        val udpHosts = if (snapshot.hasLocalLan) {
-            repository.discoverUdpModules(snapshot = snapshot, timeoutMs = 450L, stopOnFirst = false)
-        } else {
-            emptyList()
-        }
-        udpHosts.forEach { host ->
-            if (checkedIps.add(host.ip)) {
-                verifiedHosts[host.ip] = host
-            }
-        }
-        if (verifiedHosts.isNotEmpty()) {
-            val instantList = sortedDiscovered()
-            if (autoBindFirstResult && !didAutoBind) {
-                val first = instantList.first()
-                didAutoBind = true
-                repository.updateActiveIpAndPort(first.ip, first.port)
-                executeAction(MotorAction.STATUS)
-            }
-            transientState.update {
-                it.copy(
-                    scanState = it.scanState.copy(
-                        discoveredHosts = instantList,
-                        statusNote = "Ditemukan ${instantList.size} perangkat — melengkapi pemindaian..."
-                    )
-                )
-            }
-        }
-
-        repository.scanSubnet(
-            subnetPrefix = targetPrefix,
-            port = port,
-            excludeIps = snapshot.ownIps,
-            priorityIps = (verifiedHosts.keys + priorityIps).distinct(),
-            lastConnectedIp = settings.lastConnectedIp,
-            timeoutMs = 240,
-            fullHotspotSweep = snapshot.hasLocalLan
-        ).collect { progress ->
-            val uncheckedCandidates = progress.discoveredHosts.filter { checkedIps.add(it.ip) }
-            if (uncheckedCandidates.isNotEmpty()) {
-                val newlyVerified = coroutineScope {
-                    uncheckedCandidates.map { candidate ->
-                        async {
-                            val info = repository.fetchSetupApInfo(candidate.ip, candidate.port, timeoutMs = 600).getOrNull()
-                            if (info != null) {
-                                val detectedType = if (info.deviceName.contains("Car", ignoreCase = true)) "car" else "motor"
-                                candidate.copy(
-                                    vehicleType = detectedType,
-                                    deviceName = info.deviceName
-                                )
-                            } else {
-                                null
-                            }
-                        }
-                    }.awaitAll().filterNotNull()
-                }
-                newlyVerified.forEach { host ->
-                    verifiedHosts[host.ip] = host
-                }
-            }
-
-            val filteredList = sortedDiscovered()
-
-            if (autoBindFirstResult && !didAutoBind && filteredList.isNotEmpty()) {
-                val first = filteredList.first()
-                didAutoBind = true
-                repository.updateActiveIpAndPort(first.ip, first.port)
-                executeAction(MotorAction.STATUS)
-            }
-
-            transientState.update {
-                it.copy(
-                    scanState = ScanUiState(
-                        isScanning = !progress.isFinished,
-                        scannedCount = progress.scannedCount,
-                        totalCount = progress.totalCount,
-                        subnetLabel = progress.subnetLabel,
-                        discoveredHosts = filteredList,
-                        statusNote = if (progress.isFinished) {
-                            if (filteredList.isEmpty()) {
-                                "Pencarian selesai — belum ada perangkat kendaraan yang aktif."
-                            } else {
-                                "Ditemukan ${filteredList.size} perangkat kendaraan aktif."
-                            }
-                        } else {
-                            "Mencari perangkat (${progress.scannedCount}/${progress.totalCount})..."
-                        }
-                    )
-                )
-            }
-        }
-    }
-}
-
 internal fun WifiMotorViewModel.performStopSubnetScan() {
     scanJob?.cancel()
     transientState.update {
@@ -446,7 +306,7 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
         val stage1Winner = winnerHost
         val stage1Result = winnerResult
         if (stage1Winner != null && stage1Result != null) {
-            saveVerifiedIpToDataStore(stage1Winner.ip, stage1Winner.port, stage1Result, silent = silent)
+            saveVerifiedIpToDataStore(stage1Winner.ip, stage1Winner.port, stage1Result)
             return@launch
         }
 
@@ -522,7 +382,7 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
             val wHost = winnerHost
             val wRes = winnerResult
             if (wHost != null && wRes != null) {
-                saveVerifiedIpToDataStore(wHost.ip, wHost.port, wRes, silent = silent)
+                saveVerifiedIpToDataStore(wHost.ip, wHost.port, wRes)
                 return@launch
             }
         }
@@ -594,20 +454,19 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
 internal suspend fun WifiMotorViewModel.saveVerifiedIpToDataStore(
     ip: String,
     port: Int,
-    result: MotorCommandResult.Success,
-    silent: Boolean = false
+    result: MotorCommandResult.Success
 ) {
     repository.updateActiveIpAndPort(ip, port)
     hadActiveConnection = true
     consecutivePollFailures = 0
     stopAutoReconnectLoop()
     ensureWebSocketConnected(ip)
-    applyParsedStatus(result.parsedStatus, result.latencyMs, "Terhubung ke perangkat motor")
+    applyParsedStatus(result.parsedStatus, result.latencyMs, "Terhubung ke kendaraan")
     transientState.update {
         it.copy(
             isModuleConnected = true,
             connectionState = ConnectionBannerState.Online(
-                message = "Perangkat motor terhubung & tersimpan",
+                message = "Kendaraan terhubung & tersimpan",
                 latencyMs = result.latencyMs
             ),
             scanState = it.scanState.copy(

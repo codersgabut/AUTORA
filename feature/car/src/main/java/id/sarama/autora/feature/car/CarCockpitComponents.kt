@@ -403,6 +403,8 @@ internal fun CarTelemetryStatusStrip(
 // SHARED MULTI-STYLE STARTER DIAL WITH OEM HOLD RING
 // ============================================================================
 
+private const val CAR_ENGINE_HOLD_MS = 1000L
+
 @Composable
 internal fun CarReferenceStarterDial(
     state: CarCockpitState,
@@ -418,24 +420,32 @@ internal fun CarReferenceStarterDial(
     val haptic = LocalHapticFeedback.current
     val isDark = palette.isDark
 
+    // Sama seperti Tombol 4 remote: tahan untuk menghidupkan dari kontak mati, tahan lagi untuk mematikan.
+    // Kontak sudah ON tetapi mesin mati: tekan & tahan memutar dinamo selama ditahan.
+    val engineOn = state.ignitionOn && state.engineStartedInCycle
     var isPointerDown by remember { mutableStateOf(false) }
+    var isHoldingEngine by remember { mutableStateOf(false) }
     val isCranking = state.isStarterPressed || isPointerDown
+    val isRingActive = isCranking || isHoldingEngine
 
     val dialScale by animateFloatAsState(
-        targetValue = if (isCranking) 0.935f else 1f,
+        targetValue = if (isRingActive) 0.935f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
         label = "car_dial_scale"
     )
     val holdProgress = remember { Animatable(0f) }
     val holdRingAlpha by animateFloatAsState(
-        targetValue = if (isCranking) 1f else 0f,
-        animationSpec = tween(durationMillis = if (isCranking) 90 else 180),
+        targetValue = if (isRingActive) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isRingActive) 90 else 180),
         label = "car_hold_ring_alpha"
     )
-    LaunchedEffect(isCranking) {
-        if (isCranking) {
+    LaunchedEffect(isRingActive, isHoldingEngine) {
+        if (isRingActive) {
             holdProgress.snapTo(0.06f)
-            holdProgress.animateTo(1f, tween(durationMillis = 2400, easing = LinearEasing))
+            holdProgress.animateTo(
+                1f,
+                tween(durationMillis = if (isHoldingEngine) CAR_ENGINE_HOLD_MS.toInt() else 2400, easing = LinearEasing)
+            )
         } else {
             holdProgress.snapTo(0f)
         }
@@ -443,7 +453,7 @@ internal fun CarReferenceStarterDial(
 
     val activeColor by animateColorAsState(
         targetValue = when {
-            isCranking -> palette.neonGreen
+            isRingActive -> palette.neonGreen
             state.ignitionOn -> secondaryAccent
             else -> primaryAccent
         },
@@ -453,17 +463,27 @@ internal fun CarReferenceStarterDial(
 
     val latestPressDown by rememberUpdatedState(callbacks.onStarterPressDown)
     val latestRelease by rememberUpdatedState(callbacks.onStarterRelease)
+    val latestHoldAction by rememberUpdatedState(
+        when {
+            engineOn -> callbacks.onStopEngine
+            !state.ignitionOn -> callbacks.onStartEngine
+            else -> null
+        }
+    )
     DisposableEffect(Unit) {
         onDispose {
             isPointerDown = false
+            isHoldingEngine = false
             latestRelease()
         }
     }
 
+    val title = if (state.ignitionOn && !engineOn) "STARTER" else "MESIN"
     val subtitle = when {
         isCranking -> "MEMUTAR..."
+        engineOn -> "TAHAN: MATI"
         state.ignitionOn -> "TEKAN & TAHAN"
-        else -> "KONTAK MATI"
+        else -> "TAHAN: NYALA"
     }
 
     Box(
@@ -518,14 +538,34 @@ internal fun CarReferenceStarterDial(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
-                    isPointerDown = true
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    latestPressDown()
-                    try {
-                        waitForUpOrCancellation()
-                    } finally {
-                        isPointerDown = false
-                        latestRelease()
+                    val holdAction = latestHoldAction
+                    if (holdAction == null) {
+                        isPointerDown = true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestPressDown()
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            isPointerDown = false
+                            latestRelease()
+                        }
+                    } else {
+                        isHoldingEngine = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        try {
+                            val releasedEarly = withTimeoutOrNull(CAR_ENGINE_HOLD_MS) {
+                                waitForUpOrCancellation()
+                                true
+                            } != null
+                            isHoldingEngine = false
+                            if (!releasedEarly) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                holdAction()
+                                waitForUpOrCancellation()
+                            }
+                        } finally {
+                            isHoldingEngine = false
+                        }
                     }
                 }
             },
@@ -936,13 +976,13 @@ internal fun CarReferenceStarterDial(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_car_start),
-                contentDescription = "STARTER",
+                contentDescription = title,
                 tint = activeColor,
                 modifier = Modifier.size(if (dialSize >= 116.dp) 28.dp else 23.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "STARTER",
+                text = title,
                 fontFamily = ChakraPetchFamily,
                 fontSize = if (dialSize >= 116.dp) 11.5.sp else 10.sp,
                 lineHeight = 12.5.sp,

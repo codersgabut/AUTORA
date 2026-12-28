@@ -44,7 +44,6 @@ import id.sarama.autora.viewmodel.WifiMotorUiState
 fun ThemedCockpitUtilityDock(
     uiState: WifiMotorUiState,
     onOpenParkingSheet: () -> Unit,
-    onToggleFloating: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalCockpitDesignTokens.current

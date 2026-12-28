@@ -21,8 +21,6 @@ val StatusWarning = Color(0xFFF59E0B)
 val StatusWarningLight = Color(0xFFB45309)
 val StatusWarningBright = Color(0xFFFDE68A)
 val StatusWarningContainerDark = Color(0xFF2D1B04)
-val StatusWarningContainerLight = Color(0xFFFEF3C7)
-val StatusWarningOnLight = Color(0xFF78350F)
 val StatusDanger = Color(0xFFF43F5E)
 val StatusDangerLight = Color(0xFFDC2626)
 

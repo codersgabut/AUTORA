@@ -1,7 +1,5 @@
 package id.sarama.autora.ui.screens
 
-import android.content.ClipboardManager
-import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -25,8 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
@@ -45,7 +41,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -61,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -75,7 +69,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.text.style.TextAlign
 import id.sarama.autora.data.AppLockMethod
 import id.sarama.autora.network.BiometricAuthHelper
-import id.sarama.autora.network.NetworkValidator
 import id.sarama.autora.ui.components.InfoKeyValueRow
 import id.sarama.autora.ui.components.PatternGridIcon
 import id.sarama.autora.ui.components.PatternLockPad
@@ -120,9 +113,8 @@ fun PasswordScreen(
     var patternFeedback by remember { mutableStateOf(PatternPadFeedback.NORMAL) }
     var patternResetNonce by remember { mutableIntStateOf(0) }
 
-    var requireOnLaunch by remember(uiState.settings.requireAppPin, hasAnyCredential) {
-        mutableStateOf(uiState.settings.requireAppPin || !hasAnyCredential)
-    }
+    // Sakelar "Kunci Aplikasi" ada di Setelan. Kunci pertama yang dibuat langsung aktif.
+    val requireOnLaunch = uiState.settings.requireAppPin || !hasAnyCredential
     var showDeleteConfirmDialog by remember { mutableStateOf<AppLockMethod?>(null) }
     var pendingVerifiedAction by remember { mutableStateOf<String?>(null) }
 
@@ -136,10 +128,8 @@ fun PasswordScreen(
     }
 
     fun commitPinUpdate() {
-        val clean1 = pin1.trim()
-        val clean2 = pin2.trim()
-        val targetPin = if (hasExistingPin && clean1.isEmpty() && clean2.isEmpty()) existingPin else clean1
-        if (onSaveAppPin(targetPin, targetPin, requireOnLaunch)) {
+        val newPin = pin1.trim()
+        if (onSaveAppPin(newPin, newPin, requireOnLaunch)) {
             pinError = null
             Toast.makeText(context, "PIN 4 digit tersimpan", Toast.LENGTH_SHORT).show()
             onBack()
@@ -149,8 +139,8 @@ fun PasswordScreen(
     }
 
     fun commitPatternUpdate() {
-        val targetPattern = confirmedPattern ?: if (hasExistingPattern) existingPattern else ""
-        if (onSaveAppPattern(targetPattern, requireOnLaunch)) {
+        val newPattern = confirmedPattern ?: return
+        if (onSaveAppPattern(newPattern, requireOnLaunch)) {
             patternIsError = false
             Toast.makeText(context, "Pola keamanan tersimpan", Toast.LENGTH_SHORT).show()
             onBack()
@@ -450,23 +440,6 @@ fun PasswordScreen(
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Kunci saat aplikasi dibuka",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Switch(
-                                        checked = requireOnLaunch,
-                                        onCheckedChange = { requireOnLaunch = it },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("switch_pin_require_on_launch")
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Button(
@@ -474,13 +447,13 @@ fun PasswordScreen(
                                             val clean1 = pin1.trim()
                                             val clean2 = pin2.trim()
                                             when {
-                                                !hasExistingPin && clean1.isEmpty() ->
+                                                clean1.isEmpty() ->
                                                     pinError = "Masukkan PIN 4 digit terlebih dahulu."
-                                                clean1.isNotEmpty() && clean1.length != 4 ->
+                                                clean1.length != 4 ->
                                                     pinError = "PIN harus tepat 4 digit angka."
                                                 clean1 != clean2 ->
                                                     pinError = "Konfirmasi PIN tidak cocok."
-                                                hasAnyCredential && (clean1.isNotEmpty() || (!requireOnLaunch && uiState.settings.requireAppPin)) -> {
+                                                hasAnyCredential -> {
                                                     requestOwnerAuth(
                                                         actionType = "save_pin",
                                                         subtitle = "Konfirmasi identitas pemilik sebelum mengubah setelan PIN."
@@ -638,47 +611,20 @@ fun PasswordScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Kunci saat aplikasi dibuka",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Switch(
-                                        checked = requireOnLaunch,
-                                        onCheckedChange = { requireOnLaunch = it },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("switch_pattern_require_on_launch")
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Button(
                                         onClick = {
-                                            when {
-                                                confirmedPattern == null && !hasExistingPattern -> {
-                                                    patternIsError = true
-                                                    patternStatusText = if (firstPattern == null) {
-                                                        "Gambar pola minimal 4 titik terlebih dahulu."
-                                                    } else {
-                                                        "Gambar ulang pola untuk konfirmasi terlebih dahulu."
-                                                    }
-                                                }
-                                                hasAnyCredential && (confirmedPattern != null || (!requireOnLaunch && uiState.settings.requireAppPin)) -> {
-                                                    requestOwnerAuth(
-                                                        actionType = "save_pattern",
-                                                        subtitle = "Konfirmasi identitas pemilik sebelum menyimpan pola."
-                                                    )
-                                                }
-                                                else -> commitPatternUpdate()
+                                            if (hasAnyCredential) {
+                                                requestOwnerAuth(
+                                                    actionType = "save_pattern",
+                                                    subtitle = "Konfirmasi identitas pemilik sebelum menyimpan pola."
+                                                )
+                                            } else {
+                                                commitPatternUpdate()
                                             }
                                         },
-                                        enabled = confirmedPattern != null || hasExistingPattern,
+                                        enabled = confirmedPattern != null,
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
@@ -772,307 +718,6 @@ fun PasswordScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SerialScreen(
-    uiState: WifiMotorUiState,
-    onBack: () -> Unit,
-    onSaveSerial: (String) -> Boolean,
-    onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onOpenPasswordScreen: () -> Unit = {}
-) {
-    SecureScreenEffect(enabled = true)
-    val context = LocalContext.current
-    val effectiveActiveSerial = uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
-        ?: uiState.settings.deviceSerial
-    val hasSavedSerial = effectiveActiveSerial.trim().length >= 6
-    var serialInput by remember(effectiveActiveSerial) {
-        mutableStateOf("")
-    }
-    var showSerial by remember { mutableStateOf(false) }
-    var showSerialConfirmDialog by remember { mutableStateOf(false) }
-    val handshake = uiState.espHandshakeConfig
-
-    fun commitSerialUpdate() {
-        if (onSaveSerial(serialInput)) {
-            onBack()
-        }
-    }
-
-    val requestOwnerVerification = rememberOwnerVerification(
-        uiState = uiState,
-        onVerifyPin = onVerifyOwnerPin,
-        onVerifyPattern = onVerifyOwnerPattern,
-        onOpenPinSettings = onOpenPasswordScreen
-    )
-
-    val isCar = uiState.isCarMode
-    val vehicleLower = if (isCar) "mobil" else "motor"
-    val isDarkSerial = id.sarama.autora.ui.theme.isCockpitDarkTheme()
-
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            GlassSubScreenTopBar(
-                title = "Kode & Info Perangkat",
-                subtitle = if (isCar) {
-                    "Kunci akses perangkat Autora - Mobil"
-                } else {
-                    "Kunci akses perangkat Autora - Motor"
-                },
-                backTestTag = "btn_back_serial",
-                isCarMode = isCar,
-                isConnected = uiState.isModuleConnected,
-                onBack = onBack
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 680.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                item {
-                    val bannerTint = MaterialTheme.colorScheme.tertiary
-                    Surface(
-                        color = bannerTint.copy(alpha = if (isDarkSerial) 0.14f else 0.10f),
-                        shape = RoundedCornerShape(20.dp),
-                        border = androidx.compose.foundation.BorderStroke(
-                            width = 1.dp,
-                            color = bannerTint.copy(alpha = if (isDarkSerial) 0.35f else 0.30f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Informasi keamanan kode perangkat",
-                                tint = bannerTint
-                            )
-                            Text(
-                                text = "Kode Perangkat adalah kunci akses $vehicleLower Anda. Pastikan sesuai dengan stiker perangkat agar aplikasi dapat terhubung. Kode tersimpan dikunci agar tidak bisa disalin orang lain.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = if (isDarkSerial) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-                        tonalElevation = if (isDarkSerial) 1.dp else 0.dp,
-                        shadowElevation = 0.dp,
-                        border = androidx.compose.foundation.BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkSerial) 0.34f else 0.52f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Key,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Kode Perangkat",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                text = if (hasSavedSerial) {
-                                    "Kode aktif saat ini terkunci aman. Isi kode baru (minimal 6 karakter) hanya jika Anda mengganti perangkat $vehicleLower."
-                                } else {
-                                    "Masukkan Kode Perangkat (minimal 6 huruf/angka) yang tertera pada stiker perangkat $vehicleLower."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (hasSavedSerial) {
-                                InfoKeyValueRow(
-                                    label = "Kode Aktif Tersimpan",
-                                    value = "${NetworkValidator.maskSerialNumber(effectiveActiveSerial)} (${effectiveActiveSerial.trim().length} karakter • Terkunci)"
-                                )
-                            }
-                            OutlinedTextField(
-                                value = serialInput,
-                                onValueChange = { serialInput = it.filter { ch -> ch.isLetterOrDigit() }.uppercase().take(20) },
-                                label = { Text(if (hasSavedSerial) "Kode Perangkat Baru" else "Kode Perangkat") },
-                                placeholder = { Text(if (hasSavedSerial) "Ketik kode baru jika ingin mengganti" else "Minimal 6 huruf/angka") },
-                                supportingText = {
-                                    val len = serialInput.trim().length
-                                    Text(
-                                        when {
-                                            len == 0 -> "Huruf atau angka tanpa spasi ($len/6 min)"
-                                            len < 6 -> "Kurang ${6 - len} karakter ($len/6)"
-                                            else -> "Siap disimpan ($len karakter)"
-                                        }
-                                    )
-                                },
-                                trailingIcon = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(
-                                            onClick = {
-                                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                val pasted = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                                                    ?.filter { ch -> ch.isLetterOrDigit() }
-                                                    ?.uppercase()
-                                                    ?.take(20)
-                                                    .orEmpty()
-                                                if (pasted.isNotEmpty()) {
-                                                    serialInput = pasted
-                                                } else {
-                                                    Toast.makeText(context, "Papan klip kosong atau kode tidak sesuai.", Toast.LENGTH_SHORT).show()
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("btn_paste_serial")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.ContentPaste,
-                                                contentDescription = "Tempel Kode Perangkat"
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { showSerial = !showSerial },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("btn_toggle_serial_visibility")
-                                        ) {
-                                            Icon(
-                                                imageVector = if (showSerial) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                                contentDescription = if (showSerial) "Sembunyikan Kode Perangkat" else "Tampilkan Kode Perangkat"
-                                            )
-                                        }
-                                    }
-                                },
-                                visualTransformation = if (showSerial) VisualTransformation.None else PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Text,
-                                    capitalization = KeyboardCapitalization.Characters
-                                ),
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("input_device_serial")
-                            )
-
-                            val hasVerifiedHandshakeFw = handshake?.handshakeDetected == true &&
-                                handshake.rawJson.isNotBlank() &&
-                                handshake.firmwareVersion != "1.0" &&
-                                handshake.firmwareVersion != "2.2.2-dev"
-                            val firmwareInfoValue = when {
-                                uiState.isModuleConnected && hasVerifiedHandshakeFw ->
-                                    "v${handshake.firmwareVersion} (Terhubung)"
-                                hasVerifiedHandshakeFw ->
-                                    "v${handshake.firmwareVersion} (Terakhir terhubung)"
-                                uiState.isModuleConnected && uiState.isSyncingHandshake ->
-                                    "Memeriksa versi perangkat..."
-                                uiState.isModuleConnected ->
-                                    "Terhubung & Terverifikasi"
-                                else ->
-                                    "Terbaca otomatis saat $vehicleLower terhubung"
-                            }
-                            InfoKeyValueRow(
-                                label = "Versi Perangkat",
-                                value = firmwareInfoValue,
-                                showDivider = false,
-                                valueColor = if (uiState.isModuleConnected) {
-                                    MaterialTheme.colorScheme.tertiary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-
-                            Button(
-                                onClick = {
-                                    if (hasSavedSerial) {
-                                        showSerialConfirmDialog = true
-                                    } else {
-                                        commitSerialUpdate()
-                                    }
-                                },
-                                enabled = serialInput.trim().length >= 6,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("btn_save_serial")
-                            ) {
-                                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (hasSavedSerial) "Perbarui Kode Perangkat" else "Simpan Kode Perangkat")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showSerialConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showSerialConfirmDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.WarningAmber,
-                    contentDescription = "Konfirmasi ganti Kode Perangkat",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            },
-            title = { Text("Ganti Kode Perangkat?") },
-            text = {
-                Text(
-                    text = "Pastikan Kode Perangkat baru sesuai dengan stiker pada perangkat di $vehicleLower Anda. Jika tidak cocok, aplikasi tidak dapat terhubung.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSerialConfirmDialog = false
-                        requestOwnerVerification(serialChangeVerification(onVerified = { commitSerialUpdate() }))
-                    },
-                    modifier = Modifier.testTag("btn_confirm_replace_serial")
-                ) {
-                    Text("Ya, Perbarui")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSerialConfirmDialog = false }) {
-                    Text("Batal")
-                }
-            }
-        )
-    }
-}
 
 @Composable
 private fun GlassSubScreenTopBar(

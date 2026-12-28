@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Password
@@ -74,17 +73,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import id.sarama.autora.data.AccentTheme
-import id.sarama.autora.data.AppLockMethod
 import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.AutoLockDelay
 import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.BiometricAuthHelper
+import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.network.BiometricAvailability
 import id.sarama.autora.network.BiometricPromptMode
 import id.sarama.autora.network.HapticHelper
-import id.sarama.autora.network.NetworkValidator
 import id.sarama.autora.ui.components.PatternGridIcon
 import id.sarama.autora.ui.components.SaramaPageHeader
 import id.sarama.autora.ui.theme.StatusInfo
@@ -171,7 +168,7 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
     START_LOAN(
-        featureName = "Sedang Dipinjamkan",
+        featureName = "Mode Peminjaman",
         promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan anti-begal untuk peminjam",
         actionButtonLabel = "Verifikasi & Pinjamkan"
     ),
@@ -187,7 +184,7 @@ private enum class ProtectedSettingsAction(
     ),
     ALLOW_RF_WITHOUT_PHONE(
         featureName = "Remote Tanpa HP",
-        promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote fisik membuka & menyalakan kendaraan tanpa HP terhubung",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote membuka & menghidupkan kendaraan tanpa HP",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
     DISABLE_SAFE_HOLD(
@@ -216,13 +213,11 @@ private enum class ProtectedSettingsAction(
 @Composable
 fun SettingsHubScreen(
     uiState: WifiMotorUiState,
-    onToggleAutoReconnect: (Boolean) -> Unit,
     onRequestAddQuickTile: () -> Unit,
     onToggleRequirePin: (Boolean) -> Unit,
     onToggleFingerprintUnlock: (Boolean) -> Unit = {},
     onToggleFingerprintMotorControl: (Boolean) -> Unit = {},
     onSelectAutoLockDelay: (AutoLockDelay) -> Unit = {},
-    onSelectPreferredLockMethod: (AppLockMethod) -> Unit = {},
     onLockAppNow: () -> Unit = {},
     onToggleSafeHoldButtons: (Boolean) -> Unit,
     onToggleAlarmNotification: (Boolean) -> Unit,
@@ -236,30 +231,20 @@ fun SettingsHubScreen(
     onDisableEmergencyPin: () -> Unit = {},
     onClearSecurityEventLog: () -> Unit = {},
     onToggleHaptic: (Boolean) -> Unit,
-    onToggleDarkTheme: (Boolean) -> Unit = {},
-    onSelectThemeMode: (AppThemeMode) -> Unit = { mode -> onToggleDarkTheme(mode == AppThemeMode.DARK) },
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onSelectNavMenuPosition: (NavMenuPosition) -> Unit = {},
-    onSelectMenuLayoutStyle: (id.sarama.autora.data.MenuLayoutStyle) -> Unit = {},
-    onOpenGuideScreen: () -> Unit = {},
-    onSelectAccentTheme: (AccentTheme) -> Unit,
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onPickCustomBackground: () -> Unit = {},
     onResetCustomBackground: () -> Unit = {},
     onBackgroundDimChange: (Float) -> Unit = {},
     onOpenPasswordScreen: () -> Unit,
     onOpenPatternScreen: () -> Unit = onOpenPasswordScreen,
-    onOpenSerialScreen: () -> Unit,
-    onStartOtaUpdate: (ByteArray, String) -> Unit = { _, _ -> },
-    onResetOtaState: () -> Unit = {},
     onRefreshRfPairingState: (Boolean) -> Unit = {},
     onStartRfLearnSlot: (Int) -> Unit = {},
     onCancelRfLearn: () -> Unit = {},
     onClearRfRemoteCodes: () -> Unit = {},
     onSaveStarterCalibration: (Int, Int) -> Unit = { _, _ -> },
     onClearStarterCalibrationStatus: () -> Unit = {},
-    onToggleBackgroundDiscovery: (Boolean) -> Unit = {},
-    onTriggerBackgroundScanNow: () -> Unit = {},
-    onSuppressNextBackgroundLock: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onExecuteCarAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
@@ -277,13 +262,13 @@ fun SettingsHubScreen(
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
     var showGuestPinDialog by remember { mutableStateOf(false) }
     var showRollingDialog by remember { mutableStateOf(false) }
-    var pendingRfHours by remember { mutableStateOf(24) }
+    var pendingRfHours by remember { mutableStateOf(RF_ALWAYS_HOURS) }
     var pendingCutoffSec by remember { mutableStateOf(60) }
     var requirePhoneAfterPin by remember { mutableStateOf(false) }
     var pendingLoanHours by remember { mutableStateOf(6) }
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
-    var rfAllowNoPhoneExpanded by remember { mutableStateOf(false) }
+    var remoteAccessExpanded by remember { mutableStateOf(false) }
     var batteryCalExpanded by remember { mutableStateOf(false) }
     var techOptionsExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
@@ -318,7 +303,7 @@ fun SettingsHubScreen(
             } else if (event == Lifecycle.Event.ON_STOP) {
                 vibSensitivityExpanded = false
                 antiBegalExpanded = false
-                rfAllowNoPhoneExpanded = false
+                remoteAccessExpanded = false
                 techOptionsExpanded = false
                 themeModeExpanded = false
                 navMenuPositionExpanded = false
@@ -392,13 +377,16 @@ fun SettingsHubScreen(
                 showRollingDialog = true
             }
             ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE -> {
-                if (uiState.lending?.supportsPasses == true) {
-                    onSendLendingCommand(
+                when {
+                    uiState.lending?.supportsPasses != true -> onSelectRfAllowNoPhone(true)
+                    pendingRfHours == RF_ALWAYS_HOURS -> onSendLendingCommand(
+                        "fitur/rf_tanpa_hp/selalu",
+                        "Remote bisa menggantikan HP sampai Anda memilih Wajib dengan HP."
+                    )
+                    else -> onSendLendingCommand(
                         "fitur/rf_tanpa_hp/on/$pendingRfHours",
                         "Remote bisa dipakai tanpa HP selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingRfHours }.second}, lalu kembali ke Wajib dengan HP."
                     )
-                } else {
-                    onSelectRfAllowNoPhone(true)
                 }
             }
             ProtectedSettingsAction.DISABLE_SAFE_HOLD -> {
@@ -434,7 +422,10 @@ fun SettingsHubScreen(
                 },
                 subtitle = action.promptSubtitle,
                 actionButtonLabel = action.actionButtonLabel,
-                onDismiss = { pendingAutoLockDelay = null },
+                onDismiss = {
+                    pendingAutoLockDelay = null
+                    requirePhoneAfterPin = false
+                },
                 onVerified = { openProtectedAction(action) }
             )
         )
@@ -497,18 +488,6 @@ fun SettingsHubScreen(
                 }
             }
 
-            if (settings.menuLayoutStyle.usesCompactFourTabs) {
-                item(key = "settings_quick_status_banner") {
-                    id.sarama.autora.ui.components.SettingsQuickStatusBanner(
-                        isModuleConnected = uiState.isModuleConnected,
-                        isSerialConfigured = settings.isSerialConfigured,
-                        hasSecurityLock = settings.hasAnyAppLockCredential || settings.anyBiometricEnabled,
-                        menuLayoutStyle = settings.menuLayoutStyle,
-                        onOpenGuide = onOpenGuideScreen
-                    )
-                }
-            }
-
             // Segmented Category Tabs (consistent with Jaringan screen, zero ambiguity vs multi-select filter chips)
             item(key = "settings_filter_chips") {
                 val categories = SettingsCategory.entries
@@ -543,21 +522,6 @@ fun SettingsHubScreen(
                 SettingsCategory.CONNECTION -> {
                     item(key = "cat_connection") {
                         GroupedSettingsPanel {
-                            SettingsNavRow(
-                                title = "Kode Perangkat",
-                                subtitle = if (settings.hasValidSerial) {
-                                    "Kode aktif: ${NetworkValidator.maskSerialNumber(settings.deviceSerial)}"
-                                } else {
-                                    "Masukkan kode unik perangkat $vehicleLower"
-                                },
-                                icon = Icons.Filled.Key,
-                                iconTint = if (settings.isSerialConfigured) connectionTint else warningTint,
-                                badgeText = if (settings.isSerialConfigured) "Aktif" else "Belum",
-                                badgeColor = if (settings.isSerialConfigured) onlineTint else warningTint,
-                                testTag = "tile_serial_settings",
-                                onClick = onOpenSerialScreen
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             val pumpSummary = if (settings.fuelPumpDelayMs == 0) {
                                 if (isCar) "Starter Langsung" else "Karburator (Langsung)"
                             } else {
@@ -575,21 +539,77 @@ fun SettingsHubScreen(
                                     requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
                                 }
                             )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsNavRow(
-                                title = "Daftarkan 4 Tombol Remote",
-                                subtitle = if (uiState.isModuleConnected) {
-                                    "Dilindungi verifikasi pemilik • Pastikan Mode Normal & Kontak mati"
-                                } else {
-                                    "Sambungkan $vehicleLower dulu • Dilindungi verifikasi pemilik"
-                                },
-                                icon = Icons.Filled.SettingsRemote,
-                                iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
-                                badgeText = if (uiState.isModuleConnected) "Siap" else "Terputus",
-                                badgeColor = if (uiState.isModuleConnected) onlineTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                                testTag = "tile_rf_remote_pairing",
-                                onClick = { requestProtectedAccess(ProtectedSettingsAction.RF_PAIRING) }
+                        }
+                    }
+
+                    // Semua urusan remote di satu tempat: daftar, rolling code, dan boleh tidaknya tanpa HP
+                    item(key = "cat_connection_remote") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "REMOTE",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
+                            GroupedSettingsPanel {
+                                SettingsNavRow(
+                                    title = "Remote Biasa",
+                                    subtitle = if (uiState.isModuleConnected) {
+                                        "Daftarkan 4 tombol: Kunci, Buka, Cari, dan Mesin"
+                                    } else {
+                                        "Sambungkan $vehicleLower dulu untuk mendaftarkan 4 tombol"
+                                    },
+                                    icon = Icons.Filled.SettingsRemote,
+                                    iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
+                                    badgeText = if (uiState.isModuleConnected) "Daftarkan" else "Terputus",
+                                    badgeColor = if (uiState.isModuleConnected) onlineTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    testTag = "tile_rf_remote_pairing",
+                                    onClick = { requestProtectedAccess(ProtectedSettingsAction.RF_PAIRING) }
+                                )
+                                uiState.lending?.takeIf { it.supportsPasses }?.let { lending ->
+                                    RollingRemoteSettingsSection(
+                                        isCar = isCar,
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        lending = lending,
+                                        onRegisterRolling = {
+                                            requestProtectedAccess(ProtectedSettingsAction.ROLLING_REGISTER)
+                                        },
+                                        onCancelRolling = {
+                                            onSendLendingCommand("rolling/batal", "Pendaftaran remote dibatalkan.")
+                                        },
+                                        onEraseRolling = {
+                                            onSendLendingCommand("rolling/hapus", "Semua remote rolling code dihapus.")
+                                        }
+                                    )
+                                }
+                                if (capabilities.hasRfNoPhone) {
+                                    val timedAccess = uiState.lending?.takeIf { it.supportsPasses }
+                                    RemoteAccessSettingsSection(
+                                        isCar = isCar,
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        access = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, uiState.lending),
+                                        remainingMinutes = timedAccess?.rfNoPhoneMin ?: 0,
+                                        canLimitTime = timedAccess != null,
+                                        emergencyPinSet = uiState.emergencyPinSet,
+                                        expanded = remoteAccessExpanded,
+                                        onToggleExpanded = { remoteAccessExpanded = !remoteAccessExpanded },
+                                        onAllowWithoutPhone = { hours ->
+                                            pendingRfHours = hours
+                                            requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
+                                        },
+                                        onRequirePhone = {
+                                            if (uiState.emergencyPinSet) {
+                                                onSelectRfAllowNoPhone(false)
+                                            } else {
+                                                // Tanpa PIN, pemilik terkunci di luar saat HP mati: buat PIN dulu, lalu pindah sendiri
+                                                requirePhoneAfterPin = true
+                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -1252,44 +1272,6 @@ fun SettingsHubScreen(
                                         },
                                         onRevokeGuestPin = {
                                             onSendLendingCommand("fitur/pin_tamu/off", "PIN Tamu dicabut.")
-                                        },
-                                        onRegisterRolling = {
-                                            requestProtectedAccess(ProtectedSettingsAction.ROLLING_REGISTER)
-                                        },
-                                        onCancelRolling = {
-                                            onSendLendingCommand("rolling/batal", "Pendaftaran remote dibatalkan.")
-                                        },
-                                        onEraseRolling = {
-                                            onSendLendingCommand("rolling/hapus", "Semua remote rolling code dihapus.")
-                                        }
-                                    )
-                                }
-                                if (capabilities.hasRfNoPhone) {
-                                    RfNoPhoneSettingsSection(
-                                        isCar = isCar,
-                                        isModuleConnected = uiState.isModuleConnected,
-                                        rfAllowNoPhone = uiState.rfAllowNoPhone,
-                                        expanded = rfAllowNoPhoneExpanded,
-                                        onToggleExpanded = { rfAllowNoPhoneExpanded = !rfAllowNoPhoneExpanded },
-                                        remainingMinutes = uiState.lending?.takeIf { it.supportsPasses }?.rfNoPhoneMin,
-                                        basicRemoteEqual = uiState.lending?.basicRemoteEqual == true,
-                                        selectedHours = pendingRfHours,
-                                        onSelectHours = { pendingRfHours = it },
-                                        onRequestAllowNoPhone = {
-                                            requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
-                                        },
-                                        onDisallowNoPhone = {
-                                            if (uiState.emergencyPinSet) {
-                                                onSelectRfAllowNoPhone(false)
-                                            } else {
-                                                // Tanpa PIN, pemilik terkunci di luar saat HP mati: buat PIN dulu, lalu pindah sendiri
-                                                requirePhoneAfterPin = true
-                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
-                                            }
-                                        },
-                                        emergencyPinSet = uiState.emergencyPinSet,
-                                        onCreatePin = {
-                                            requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
                                         }
                                     )
                                 }
@@ -1521,7 +1503,6 @@ fun SettingsHubScreen(
             lockModeAman = uiState.lockModeAman,
             ignitionOn = uiState.ignitionOn,
             isCarMode = uiState.isCarMode,
-            activeIp = uiState.selectedMotor?.ipAddress ?: settings.activeIp,
             rfState = uiState.rfPairingState,
             onRefreshState = onRefreshRfPairingState,
             onStartLearnSlot = onStartRfLearnSlot,

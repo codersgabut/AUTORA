@@ -41,7 +41,6 @@ val JetBrainsMonoFamily: FontFamily = FontFamily(
  * - Numeric Telemetry (`AKI 12.6V`, timers): `JetBrains Mono`.
  */
 fun buildCockpitTypography(
-    isCarMode: Boolean,
     highVisBoost: Boolean = false
 ): Typography {
     val displayFamily = DmSansFamily

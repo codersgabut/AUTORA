@@ -77,7 +77,6 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     MotorWidgetProvider.updateAllWidgetsNow(
                         context = context,
                         title = title,
-                        ipLabel = ipLabel,
                         showSeatButton = showSeat,
                         snapshot = repo.liveSnapshot.value,
                         isCarMode = isCarMode,

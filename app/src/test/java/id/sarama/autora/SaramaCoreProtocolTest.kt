@@ -329,23 +329,13 @@ class SaramaCoreProtocolTest {
     }
 
     @Test
-    fun `Auto Start RSSI calibration bounds and meter estimates stay consistent`() {
+    fun `Auto Start RSSI default is described in meters`() {
         val defaultDbm = id.sarama.autora.viewmodel.WifiMotorViewModel.DEFAULT_RSSI_THRESHOLD_DBM
         assertEquals(-65, defaultDbm)
         val defaultMeters = id.sarama.autora.viewmodel.WifiMotorViewModel.estimateMetersFromRssi(defaultDbm)
         assertTrue(defaultMeters in 2.5f..4.0f)
         assertEquals("~3,3 m", id.sarama.autora.viewmodel.WifiMotorViewModel.formatMeterEstimate(defaultMeters))
         assertTrue(id.sarama.autora.viewmodel.WifiMotorViewModel.describeRssiThreshold(defaultDbm).contains("~3,3 m"))
-
-        // Stepping beyond min/max clamps safely so Auto-OFF stays above WiFi disconnect floor
-        assertEquals(
-            id.sarama.autora.viewmodel.WifiMotorViewModel.MIN_RSSI_THRESHOLD_DBM,
-            id.sarama.autora.viewmodel.WifiMotorViewModel.stepRssiThreshold(-77, isIncrease = true)
-        )
-        assertEquals(
-            id.sarama.autora.viewmodel.WifiMotorViewModel.MAX_RSSI_THRESHOLD_DBM,
-            id.sarama.autora.viewmodel.WifiMotorViewModel.stepRssiThreshold(-47, isIncrease = false)
-        )
     }
 
     @Test

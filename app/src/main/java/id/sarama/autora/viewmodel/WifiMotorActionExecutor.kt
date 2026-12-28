@@ -2,136 +2,11 @@ package id.sarama.autora.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import id.sarama.autora.data.MotorAction
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.network.ModuleStatusBits
 import id.sarama.autora.network.MotorCommandResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-internal fun WifiMotorViewModel.performToggleDynamicSwitch(
-    item: DynamicFeatureItem,
-    targetState: Boolean
-) {
-    val currentState = transientState.value
-    if (!currentState.isModuleConnected && !currentState.isWebSocketConnected) {
-        notifyModuleNotConnected()
-        return
-    }
-    repository.triggerLightHaptic()
-    val currentBool = currentState.dynamicOverrides[item.id]?.boolState ?: item.boolState
-    if (currentBool == targetState) {
-        emitCommandFeedback(
-            message = "${item.label} sudah dalam kondisi ${if (targetState) "aktif" else "nonaktif"}",
-            isError = false
-        )
-        return
-    }
-    val mySeq = ++dynamicSeq
-    activeDynamicSeqs[item.id] = mySeq
-    val prevOverride = currentState.dynamicOverrides[item.id]
-    transientState.update { current ->
-        val prev = current.dynamicOverrides[item.id] ?: DynamicFeatureOverride()
-        current.copy(
-            dynamicOverrides = current.dynamicOverrides + (item.id to prev.copy(boolState = targetState)),
-            connectionState = ConnectionBannerState.Sending("Mengirim ${item.label}...")
-        )
-    }
-    viewModelScope.launch {
-        activeCommandCount += 1
-        try {
-            when (val res = repository.executeDynamicSwitch(item, targetState)) {
-                is MotorCommandResult.Success -> {
-                    applyTelemetryFromResponse(res.rawBody)
-                    transientState.update {
-                        it.copy(
-                            isModuleConnected = true,
-                            lastCommandLatencyMs = res.latencyMs,
-                            connectionState = ConnectionBannerState.Online(
-                                message = "${item.label} ${if (targetState) "ON" else "OFF"}",
-                                latencyMs = res.latencyMs
-                            )
-                        )
-                    }
-                }
-                is MotorCommandResult.Failure -> {
-                    transientState.update { current ->
-                        val nextOverrides = if (activeDynamicSeqs[item.id] == mySeq) {
-                            if (prevOverride != null) {
-                                current.dynamicOverrides + (item.id to prevOverride)
-                            } else {
-                                current.dynamicOverrides - item.id
-                            }
-                        } else {
-                            current.dynamicOverrides
-                        }
-                        current.copy(
-                            dynamicOverrides = nextOverrides,
-                            connectionState = ConnectionBannerState.Offline(res.message)
-                        )
-                    }
-                }
-            }
-        } finally {
-            activeCommandCount = (activeCommandCount - 1).coerceAtLeast(0)
-        }
-    }
-}
-
-internal fun WifiMotorViewModel.performCommitDynamicSlider(
-    item: DynamicFeatureItem,
-    value: Float
-) {
-    val currentState = transientState.value
-    if (!currentState.isModuleConnected && !currentState.isWebSocketConnected) {
-        notifyModuleNotConnected()
-        return
-    }
-    val mySeq = ++dynamicSeq
-    activeDynamicSeqs[item.id] = mySeq
-    val fallbackValue = committedDynamicValues[item.id] ?: item.currentValue
-    previewDynamicSlider(item.id, value)
-    transientState.update {
-        it.copy(connectionState = ConnectionBannerState.Sending("Mengirim ${item.label}..."))
-    }
-    viewModelScope.launch {
-        activeCommandCount += 1
-        try {
-            when (val res = repository.executeDynamicSlider(item, value)) {
-                is MotorCommandResult.Success -> {
-                    committedDynamicValues[item.id] = value
-                    applyTelemetryFromResponse(res.rawBody)
-                    transientState.update {
-                        it.copy(
-                            isModuleConnected = true,
-                            lastCommandLatencyMs = res.latencyMs,
-                            connectionState = ConnectionBannerState.Online(
-                                message = "${item.label} diperbarui",
-                                latencyMs = res.latencyMs
-                            )
-                        )
-                    }
-                }
-                is MotorCommandResult.Failure -> {
-                    transientState.update { current ->
-                        val nextOverrides = if (activeDynamicSeqs[item.id] == mySeq) {
-                            val prev = current.dynamicOverrides[item.id] ?: DynamicFeatureOverride()
-                            current.dynamicOverrides + (item.id to prev.copy(currentValue = fallbackValue))
-                        } else {
-                            current.dynamicOverrides
-                        }
-                        current.copy(
-                            dynamicOverrides = nextOverrides,
-                            connectionState = ConnectionBannerState.Offline(res.message)
-                        )
-                    }
-                }
-            }
-        } finally {
-            activeCommandCount = (activeCommandCount - 1).coerceAtLeast(0)
-        }
-    }
-}
 
 internal fun WifiMotorViewModel.performExecuteAction(
     action: MotorAction,
@@ -196,15 +71,11 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val effectiveSilence = prevSnapshot.optimisticSilenceMode ?: currentSettings.silenceMode
     val effectiveVibrationSensor = prevSnapshot.optimisticVibrationSensor ?: currentSettings.vibrationSensorEnabled
     val prevVibrationSensor = prevSnapshot.optimisticVibrationSensor
-    val prevRssiThreshold = prevSnapshot.rssiThresholdDbm
     val wasConnected = prevSnapshot.isModuleConnected
     repository.triggerInstantActionFeedback(action)
 
-
-
     // Strict anti-2nd-command guard across all modes BEFORE network send
     if (action == MotorAction.DIRECT_START ||
-        action == MotorAction.ENGINE_START ||
         action == MotorAction.CAR_ENGINE_START
     ) {
         if (directStartInFlight) {
@@ -222,8 +93,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
             prevSnapshot.ignitionOn && !prevSnapshot.lockModeAman
         MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START ->
             !prevSnapshot.lockModeAman && prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
-        MotorAction.ENGINE_START ->
-            prevSnapshot.ignitionOn && (engineStartedInCycle || prevSnapshot.engineStartedInCycle)
         MotorAction.MODE_NORMAL, MotorAction.CAR_MODE_NORMAL ->
             hasKnownLockState && !prevSnapshot.lockModeAman && prevSnapshot.alarmVibrationAlert == null
         MotorAction.AUTO_START_ON, MotorAction.CAR_PROXIMITY_ON ->
@@ -251,44 +120,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
     if (!isSafetyBypass) {
         lastActionDispatchAtMs = nowMs
         lastActionDispatchByActionMs[action] = nowMs
-    }
-
-    val touchesJarak = action == MotorAction.JARAK_PLUS || action == MotorAction.JARAK_MIN
-    if (touchesJarak) {
-        val nowMs = System.currentTimeMillis()
-        if (nowMs - lastJarakClickAtMs < WifiMotorViewModel.JARAK_COOLDOWN_MS) {
-            onFinished?.invoke(false)
-            return
-        }
-        if (action == MotorAction.JARAK_PLUS && prevRssiThreshold <= WifiMotorViewModel.MIN_RSSI_THRESHOLD_DBM) {
-            val msg = "Sudah di batas jarak terjauh (${WifiMotorViewModel.describeRssiThreshold(WifiMotorViewModel.MIN_RSSI_THRESHOLD_DBM)})"
-            transientState.update {
-                it.copy(
-                    connectionState = ConnectionBannerState.Online(
-                        message = msg,
-                        latencyMs = it.lastCommandLatencyMs ?: 1L
-                    )
-                )
-            }
-            emitCommandFeedback(message = msg, isError = false)
-            onFinished?.invoke(true)
-            return
-        }
-        if (action == MotorAction.JARAK_MIN && prevRssiThreshold >= WifiMotorViewModel.MAX_RSSI_THRESHOLD_DBM) {
-            val msg = "Sudah di batas jarak terdekat (${WifiMotorViewModel.describeRssiThreshold(WifiMotorViewModel.MAX_RSSI_THRESHOLD_DBM)})"
-            transientState.update {
-                it.copy(
-                    connectionState = ConnectionBannerState.Online(
-                        message = msg,
-                        latencyMs = it.lastCommandLatencyMs ?: 1L
-                    )
-                )
-            }
-            emitCommandFeedback(message = msg, isError = false)
-            onFinished?.invoke(true)
-            return
-        }
-        lastJarakClickAtMs = nowMs
     }
 
     if (action == MotorAction.FIND_VEHICLE) {
@@ -342,7 +173,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.MODE_NORMAL ||
         action == MotorAction.IGNITION_ON ||
         action == MotorAction.DIRECT_START ||
-        action == MotorAction.ENGINE_START ||
         action == MotorAction.CAR_MODE_AMAN ||
         action == MotorAction.CAR_MODE_NORMAL
     val touchesRemote = action == MotorAction.REMOTE_ON || action == MotorAction.REMOTE_OFF
@@ -368,13 +198,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val myAutoStartSeq = if (touchesAutoStart) (++autoStartSeq).also { inFlightAutoStartSeq = it } else 0L
     val mySilenceSeq = if (touchesSilence) (++silenceSeq).also { inFlightSilenceSeq = it } else 0L
     val myVibrationSensorSeq = if (touchesVibrationSensor) (++vibrationSensorSeq).also { inFlightVibrationSensorSeq = it } else 0L
-    val myRssiThresholdSeq = if (touchesJarak) ++rssiThresholdSeq else 0L
-
-    val nextThresholdDbm = when (action) {
-        MotorAction.JARAK_PLUS -> WifiMotorViewModel.stepRssiThreshold(prevRssiThreshold, isIncrease = true)
-        MotorAction.JARAK_MIN -> WifiMotorViewModel.stepRssiThreshold(prevRssiThreshold, isIncrease = false)
-        else -> prevRssiThreshold
-    }
 
     val pulseId = WifiMotorViewModel.actionPulseIdFor(action)
     val nextPulseNonce = if (pulseId != null) ++actionPulseNonce else 0L
@@ -384,7 +207,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
             connectionState = ConnectionBannerState.Sending("Mengirim ${action.label}..."),
             lastTriggeredActionId = pulseId,
             lastTriggeredActionNonce = nextPulseNonce,
-            rssiThresholdDbm = if (touchesJarak) nextThresholdDbm else current.rssiThresholdDbm,
             ignitionOn = if (touchesIgnition) targetIgnitionOn else current.ignitionOn,
             engineStartedInCycle = if (touchesIgnition && !targetIgnitionOn) false else current.engineStartedInCycle,
             lockModeAman = if (touchesLock) targetLockModeAman else current.lockModeAman,
@@ -488,12 +310,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         }
                     }
 
-                    if (touchesJarak && rssiThresholdSeq == myRssiThresholdSeq) {
-                        transientState.update { current ->
-                            current.copy(rssiThresholdDbm = nextThresholdDbm)
-                        }
-                    }
-
                     if (result.parsedHandshake != null) {
                         transientState.update {
                             it.copy(
@@ -505,10 +321,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         applyTelemetryFromResponse(result.rawBody)
                     }
                     val successBanner = when {
-                        touchesJarak -> {
-                            val activeDbm = transientState.value.rssiThresholdDbm
-                            "Jarak Auto Start: ${WifiMotorViewModel.describeRssiThreshold(activeDbm)}"
-                        }
                         action == MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
                             "Auto Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
@@ -528,9 +340,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     if (!isSuperseded) {
                         applyParsedStatus(result.parsedStatus, result.latencyMs, successBanner)
                     }
-                    val shouldAnnounceSuccessPill = action == MotorAction.JARAK_PLUS ||
-                        action == MotorAction.JARAK_MIN ||
-                        action == MotorAction.AUTO_START_ON ||
+                    val shouldAnnounceSuccessPill = action == MotorAction.AUTO_START_ON ||
                         action == MotorAction.SLEEP
                     if (shouldAnnounceSuccessPill) {
                         emitCommandFeedback(message = successBanner, isError = false)
@@ -572,8 +382,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         MotorAction.MODE_NORMAL -> "Mode Normal dibuka"
                         MotorAction.CAR_MODE_AMAN -> "Mode Aman Mobil diaktifkan"
                         MotorAction.CAR_MODE_NORMAL -> "Mode Normal Mobil dibuka"
-                        MotorAction.DIRECT_START, MotorAction.ENGINE_START -> "Starter mesin dari aplikasi"
-                        MotorAction.CAR_ENGINE_START -> "Remote Start mesin mobil"
+                        MotorAction.DIRECT_START -> "Mesin dihidupkan dari aplikasi"
+                        MotorAction.CAR_ENGINE_START -> "Mesin mobil dihidupkan dari aplikasi"
                         MotorAction.VALET_ON, MotorAction.CAR_VALET_ON -> "Mode Bengkel diaktifkan"
                         MotorAction.VALET_OFF, MotorAction.CAR_VALET_OFF -> "Mode Bengkel dinonaktifkan"
                         else -> null
@@ -604,8 +414,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         remoteFisikOn = if (touchesRemote && remoteSeq == myRemoteSeq) prevSnapshot.remoteFisikOn else remoteFisikOn,
                         optimisticAutoStart = if (touchesAutoStart && autoStartSeq == myAutoStartSeq) prevAutoStart else optimisticAutoStart,
                         optimisticSilenceMode = if (touchesSilence && silenceSeq == mySilenceSeq) prevSilence else optimisticSilenceMode,
-                        optimisticVibrationSensor = if (touchesVibrationSensor && vibrationSensorSeq == myVibrationSensorSeq) prevVibrationSensor else optimisticVibrationSensor,
-                        rssiThresholdDbm = if (touchesJarak && rssiThresholdSeq == myRssiThresholdSeq) prevRssiThreshold else rssiThresholdDbm
+                        optimisticVibrationSensor = if (touchesVibrationSensor && vibrationSensorSeq == myVibrationSensorSeq) prevVibrationSensor else optimisticVibrationSensor
                     )
 
                     fun restoreEngineStartedFlagIfNeeded() {
@@ -672,9 +481,9 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         ) {
                             emitCommandFeedback(
                                 message = if (subnetChanged) {
-                                    "Jaringan Hotspot berubah — otomatis mencari perangkat motor..."
+                                    "Jaringan Hotspot berubah — otomatis mencari kendaraan..."
                                 } else {
-                                    "Koneksi berubah — otomatis mencari perangkat motor..."
+                                    "Koneksi berubah — otomatis mencari kendaraan..."
                                 },
                                 isError = false
                             )
@@ -740,7 +549,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             } else if (verifyRes is MotorCommandResult.Success) {
                                 restoreEngineStartedFlagIfNeeded()
                                 transientState.update { it.revertTouchedDomains() }
-                                applyParsedStatus(verifyRes.parsedStatus, verifyRes.latencyMs, "Status motor tersinkron")
+                                applyParsedStatus(verifyRes.parsedStatus, verifyRes.latencyMs, "Status tersinkron")
                                 if (action != MotorAction.STATUS && action != MotorAction.STARTER_RELEASE) {
                                     emitCommandFeedback(
                                         message = "Sinyal sempat tertunda, status disinkronkan — coba tekan ${action.label} sekali lagi.",
@@ -776,7 +585,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             }
                             if (action != MotorAction.STARTER_RELEASE) {
                                 emitCommandFeedback(
-                                    message = "Koneksi motor terputus — cek Hotspot HP lalu ketuk Sambung.",
+                                    message = "Koneksi terputus — cek Hotspot HP atau Bluetooth lalu ketuk Sambung.",
                                     isError = true,
                                     showScanAction = true
                                 )

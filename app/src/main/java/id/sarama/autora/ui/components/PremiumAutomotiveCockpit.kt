@@ -83,7 +83,6 @@ fun PremiumAutomotiveCockpit(
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
-    onOpenMotorsScreen: () -> Unit = {},
     viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
 ) {
@@ -335,19 +334,14 @@ fun PremiumAutomotiveCockpit(
                             onToggleKontakOn = {
                                 onExecuteAction(if (uiState.ignitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
                             },
-                            onKontakOff = { onExecuteAction(MotorAction.CAR_KONTAK_OFF) },
                             onStartEngine = { onExecuteAction(MotorAction.CAR_ENGINE_START) },
                             onStopEngine = { onExecuteAction(MotorAction.CAR_ENGINE_STOP) },
                             onToggleHazard = { onExecuteAction(MotorAction.CAR_HAZARD_TOGGLE) },
                             onFindCar = { onExecuteAction(MotorAction.FIND_VEHICLE) },
                             onStopAlarm = { onExecuteAction(MotorAction.CAR_ALARM_STOP) },
-                            onToggleModeAman = {
-                                onExecuteAction(if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN)
-                            },
                             onOpenWarmUp = onOpenWarmUpSheet,
                             onToggleSilence = onToggleSilence,
                             onToggleVibration = onToggleVibrationSensor,
-                            onToggleKeyless = onToggleAutoStart,
                             onToggleRemoteRf = onToggleRemoteFisik,
                             onToggleValetMode = onToggleValetMode,
                             onStarterPressDown = onStarterPressDown,

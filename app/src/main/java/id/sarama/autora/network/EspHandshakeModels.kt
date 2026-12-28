@@ -64,12 +64,6 @@ data class DynamicFeatureItem(
         return if (unit.isNotBlank()) "$formattedNum $unit" else formattedNum
     }
 
-    val normalizedFraction: Float
-        get() {
-            val span = (maxValue - minValue).takeIf { it > 0.0001f } ?: return 0f
-            return ((currentValue - minValue) / span).coerceIn(0f, 1f)
-        }
-
     val isWarningActive: Boolean
         get() {
             val warn = warnThreshold ?: return false
@@ -182,15 +176,6 @@ data class EspHandshakeConfig(
 
     val supportsSeat: Boolean
         get() = capabilities.seat || hasCommandToken("jok", "bukajok", "seat", "bagasi")
-
-    val supportsBle: Boolean
-        get() = capabilities.ble
-
-    val supportsBatteryAdc: Boolean
-        get() = capabilities.batteryAdc
-
-    val supportsHazard: Boolean
-        get() = capabilities.hazard || hasCommandToken("hazard", "sein")
 }
 
 /**

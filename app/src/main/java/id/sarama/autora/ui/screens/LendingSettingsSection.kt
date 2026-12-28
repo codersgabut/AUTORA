@@ -129,16 +129,16 @@ private fun LoanSection(
         }
         if (lending.guestPinMin <= 0 && lending.rollCount <= 0) {
             Text(
-                text = "Peminjam belum bisa membuka kunci setelah parkir. Buat PIN Tamu di bawah, atau beri " +
-                    if (lending.basicRemoteEqual) "remote yang sudah terdaftar." else "remote rolling code.",
+                text = "Peminjam butuh " + (if (lending.basicRemoteEqual) "remote yang sudah terdaftar" else "remote rolling code") +
+                    " atau PIN Tamu (buat di bawah) untuk membuka kunci setelah parkir.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-/** Peminjaman, PIN Tamu & remote rolling code. Hanya tampil bila firmware melaporkan statusnya. */
+/** Peminjaman & PIN Tamu. Hanya tampil bila firmware melaporkan statusnya. */
 @Composable
 internal fun LendingSettingsSection(
     isCar: Boolean,
@@ -147,10 +147,7 @@ internal fun LendingSettingsSection(
     onStartLoan: (Int) -> Unit,
     onEndLoan: () -> Unit,
     onConfigureGuestPin: () -> Unit,
-    onRevokeGuestPin: () -> Unit,
-    onRegisterRolling: () -> Unit,
-    onCancelRolling: () -> Unit,
-    onEraseRolling: () -> Unit
+    onRevokeGuestPin: () -> Unit
 ) {
     lending.loanMin?.let { loanMin ->
         LoanSection(isCar, isModuleConnected, lending, loanMin, onStartLoan, onEndLoan)
@@ -180,6 +177,18 @@ internal fun LendingSettingsSection(
             }
         }
     }
+}
+
+/** Mendaftarkan remote rolling code (maksimal dua). */
+@Composable
+internal fun RollingRemoteSettingsSection(
+    isCar: Boolean,
+    isModuleConnected: Boolean,
+    lending: LendingStatus,
+    onRegisterRolling: () -> Unit,
+    onCancelRolling: () -> Unit,
+    onEraseRolling: () -> Unit
+) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionTitle("Remote Rolling Code")
@@ -190,7 +199,7 @@ internal fun LendingSettingsSection(
                 3 -> if (isCar) "Mendaftarkan: tekan tombol CARI MOBIL pada remote." else "Mendaftarkan: tekan tombol CARI MOTOR pada remote."
                 4 -> "Mendaftarkan: tekan tombol START pada remote."
                 else -> if (lending.rollCount > 0) {
-                    "Terdaftar ${lending.rollCount} dari 2. Sinyalnya tidak bisa disalin atau diputar ulang. Perlu HP di dekat kendaraan atau tidak, mengikuti Akses Remote Fisik."
+                    "Terdaftar ${lending.rollCount} dari 2. Sinyalnya tidak bisa disalin atau diputar ulang."
                 } else {
                     "Remote kode acak (rolling code) yang kodenya selalu berubah. Lebih aman daripada remote biasa. Butuh kunci 16 karakter dari kartu remote."
                 }

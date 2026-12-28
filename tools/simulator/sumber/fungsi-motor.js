@@ -29,10 +29,20 @@ for (const j of ['biasa', 'rolling']) {
   u = baru(); u.tahan(j, 4, 3200, 0); u.maju(700); u.tahan(j, 4, 3500, 8000); cek(`Remote ${j}: sinyal terputus 0,7 detik saat ditahan tidak mematikan lagi`, u.mesin);
   u = baru(); u.tahan(j, 4, 400, 6000); cek(`Remote ${j}: ketukan singkat tidak menghidupkan`, !u.mesin && !(u.out & R.KONTAK));
   u = baru(); u.kirim('fitur/remote_rf/off'); u.tahan(j, 4, 3200, 6000); cek(`Remote ${j}: diabaikan saat Remote Fisik OFF`, !u.mesin);
-  u = baru(); u.jarak = 45; u.maju(4000); u.tahan(j, 4, 3200, 0); cek(`Remote ${j}: ditolak saat HP jauh, alasannya terkirim`, !u.mesin && u.sumber.has('rf_blocked'), [...u.sumber].join());
+  u = baru(); u.kirim('fitur/rf_tanpa_hp/off'); u.jarak = 45; u.maju(4000); u.tahan(j, 4, 3200, 0); cek(`Remote ${j}: ditolak saat Wajib dengan HP dan HP jauh, alasannya terkirim`, !u.mesin && u.sumber.has('rf_blocked'), [...u.sumber].join());
   u = baru(); u.tahan(j, 1, 200); s = u.baca(); cek(`Remote ${j}: tombol 1 mengunci`, !!s.aman); u.tahan(j, 2, 200); s = u.baca(); cek(`Remote ${j}: tombol 2 membuka`, !s.aman);
   u = baru(); u.tahan(j, 3, 200, 10000); cek(`Remote ${j}: tombol 3 Cari Motor 3 x 3`, u.bunyiX >= 8);
 }
+
+// --- Hanya membawa remote: HP mati atau tertinggal ---
+for (const j of ['biasa', 'rolling']) for (const [m, atur] of [['bawaan', null], ['tanpa PIN', 'fitur/pin_darurat/off'], ['Tanpa HP 6 jam', 'fitur/rf_tanpa_hp/on/6']]) {
+  const L = `Tanpa HP, remote ${j}, ${m}:`, mulai = () => { u = baru(); if (atur) u.kirim(atur); u.hpHidup = false; u.maju(40000); };
+  mulai(); u.tahan(j, 1, 300); const kunci = !!u.baca().aman; u.tahan(j, 2, 300); cek(`${L} tombol 1 mengunci, tombol 2 membuka`, kunci && !u.baca().aman);
+  u.tahan(j, 4, 3200, 8000); const hidup = u.mesin; u.jalan = 1; s = u.maju(25 * 60000); cek(`${L} tombol 4 menghidupkan, dikendarai 25 menit`, hidup && u.mesin && !s.alarm); u.jalan = 0; u.tahan(j, 4, 3200, 2500); cek(`${L} tombol 4 mematikan`, !u.mesin);
+  mulai(); u.tahan(j, 1, 300, 3000); u.tahan(j, 4, 3200, 8000); cek(`${L} menghidupkan dari terkunci`, u.mesin); mulai(); u.tahan(j, 2, 300); u.kunci = 1; u.maju(800); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(3000); s = u.maju(5 * 60000); cek(`${L} dibuka remote, dihidupkan kunci asli, jalan 5 menit`, u.mesin && !s.alarm);
+}
+u = baru(); s = u.baca(); cek('PIN Darurat baru dibuat: remote tetap bisa tanpa HP', s.pin === 1 && s.rfnp === 1 && s.rfMin === 65535); u.lompat(80); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000); cek('Tanpa HP selalu: tidak hangus setelah 80 jam dan aki dicabut', s.rfnp === 1 && s.rfMin === 65535);
+u = baru(); u.kirim('fitur/rf_tanpa_hp/on/6'); u.lompat(7); s = u.maju(1000); cek('Tanpa HP 6 jam: kembali Wajib dengan HP', !s.rfnp && !s.rfMin); s = u.kirim('fitur/rf_tanpa_hp/selalu'); cek('Pilih Tanpa HP selalu', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Pilih Wajib dengan HP', !s.rfnp); s = u.kirim('fitur/pin_darurat/set/1234'); cek('Mengubah PIN tidak mengubah pilihan Wajib dengan HP', !s.rfnp);
 
 // --- Kontak, starter, pemanasan ---
 u = baru(); u.kirim('kontak/on'); cek('Kontak ON', !!(u.out & R.KONTAK)); u.kirim('starter/tekan', 1200); cek('Tahan STARTER: mesin hidup', u.mesin && !!(u.pernah & R.STARTER)); u.kirim('starter/lepas', 3000); cek('Starter lepas', !(u.out & R.STARTER)); u.kirim('kontak/off', 2000); cek('Kontak OFF mematikan mesin', !u.mesin && !(u.out & R.KONTAK));

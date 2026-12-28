@@ -11,6 +11,7 @@
 
 static const uint16_t PASS_SAVE_EVERY_MIN = 5;
 static const uint16_t PASS_DEFAULT_HOURS  = 24;
+static const uint16_t PASS_SELALU         = 0xFFFF; // Izin remote tanpa HP yang tidak pernah hangus
 
 struct AccessPass { uint8_t pin[4]; uint16_t guestMin; uint16_t rfMin; };
 static AccessPass accessPass = {{0, 0, 0, 0}, 0, 0};
@@ -34,7 +35,7 @@ static void accessPassLoad() {
     PASS_PREFS.getBytes("pass", &accessPass, sizeof(accessPass));
     for (uint8_t i = 0; i < 4; i++) accessPass.pin[i] ^= PASS_MASK(i);
     accessPass.guestMin = (accessPass.guestMin > PASS_SAVE_EVERY_MIN) ? accessPass.guestMin - PASS_SAVE_EVERY_MIN : 0;
-    accessPass.rfMin    = (accessPass.rfMin > PASS_SAVE_EVERY_MIN) ? accessPass.rfMin - PASS_SAVE_EVERY_MIN : 0;
+    if (accessPass.rfMin != PASS_SELALU) accessPass.rfMin = (accessPass.rfMin > PASS_SAVE_EVERY_MIN) ? accessPass.rfMin - PASS_SAVE_EVERY_MIN : 0;
   }
   loanMin = PASS_PREFS.getUShort("loan", 0);
   loanMin = (loanMin > PASS_SAVE_EVERY_MIN) ? loanMin - PASS_SAVE_EVERY_MIN : 0;
@@ -56,9 +57,8 @@ static inline bool rfLockedOut() { return robberyLock && pinEntryEnabled(); }
 
 static inline bool loanActive() { return loanMin > 0 || guestTrip; }
 
-// Wajib dengan HP (bawaan) berlaku untuk remote biasa maupun rolling code, karena remote biasanya menyatu dengan kunci.
-// Tanpa HP di dekatnya, Buka dan Start dari remote hanya boleh bila: pemilik memilih "Tanpa HP" (ada batas waktu), PIN baru
-// dimasukkan untuk perjalanan ini, atau remote rolling code dipakai saat dipinjamkan / PIN Darurat belum pernah dibuat.
+// Bawaan: remote menggantikan HP sepenuhnya. Bila pemilik memilih "Wajib dengan HP", Buka dan Start dari remote tanpa HP di dekatnya
+// hanya boleh bila PIN baru dimasukkan untuk perjalanan ini, atau kendaraan sedang dipinjamkan. "Tanpa HP" bisa sementara atau selalu.
 static inline bool rfTanpaHpBoleh(bool rolling) {
   if (rfLockedOut()) return false;
   if (rfAllowNoPhone || emergencyPinTripActive) return true;
@@ -93,8 +93,18 @@ static void clearGuestPin() {
 }
 
 static void setRfNoPhoneHours(uint16_t hours) {
-  accessPass.rfMin = (uint16_t)(hours * 60U);
+  accessPass.rfMin = (hours == PASS_SELALU) ? PASS_SELALU : (uint16_t)(hours * 60U);
   accessPassSave();
+}
+
+static inline bool rfSelaluTanpaHp() { return rfAllowNoPhone && accessPass.rfMin == PASS_SELALU; }
+
+// PIN Darurat baru dibuat: remote yang selama ini bekerja tanpa HP tetap begitu, sampai pemilik memilih "Wajib dengan HP".
+static bool pertahankanRemoteTanpaHp() {
+  if (emergencyPinEnabled || rfAllowNoPhone) return false;
+  setRfNoPhoneHours(PASS_SELALU);
+  rfAllowNoPhone = true;
+  return true;
 }
 
 // "0" = selesai, "6"/"24"/"72" = dipinjamkan selama sekian jam
@@ -135,7 +145,7 @@ static uint8_t updateAccessPass(unsigned long now, bool ignitionOff) {
       }
       save = save || (accessPass.guestMin % PASS_SAVE_EVERY_MIN == 0);
     }
-    if (accessPass.rfMin > 0) {
+    if (accessPass.rfMin > 0 && accessPass.rfMin != PASS_SELALU) {
       accessPass.rfMin--;
       save = save || (accessPass.rfMin % PASS_SAVE_EVERY_MIN == 0);
     }

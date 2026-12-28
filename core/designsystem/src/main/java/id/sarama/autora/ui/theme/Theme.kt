@@ -245,7 +245,7 @@ fun WifiMotorTheme(
     }
 
     val typography = remember(isCarMode) {
-        buildCockpitTypography(isCarMode = isCarMode, highVisBoost = false)
+        buildCockpitTypography(highVisBoost = false)
     }
     val shapes = remember(isCarMode) {
         if (isCarMode) CarCabinShapes else MotorSportShapes

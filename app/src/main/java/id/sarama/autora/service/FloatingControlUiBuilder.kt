@@ -71,7 +71,6 @@ internal data class FloatingMaterialPalette(
 )
 
 internal fun resolveFloatingMaterialPalette(
-    context: Context,
     darkTheme: Boolean,
     accentTheme: AccentTheme,
     isCarMode: Boolean = false,

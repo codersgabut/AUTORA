@@ -157,8 +157,6 @@ val SaramaCarOutlinedIcon: ImageVector by lazy {
  */
 object SaramaDesignTokens {
     val CardRadius = 24.dp
-    val SubCardRadius = 18.dp
-    val ChipRadius = 14.dp
     val CardShape: Shape = RoundedCornerShape(CardRadius)
 
     fun isCarCategory(category: String): Boolean {

@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.ui.components.GloveCockpitView
 import id.sarama.autora.ui.components.InAppUpdateSheet
 import id.sarama.autora.ui.components.LowBatterySafeguardBanner
@@ -81,13 +80,8 @@ fun DashboardScreen(
     onToggleFloating: () -> Unit,
     onToggleGloveMode: () -> Unit,
     onExitGloveMode: () -> Unit,
-    onOpenNetworkScreen: () -> Unit,
     onOpenMotorsScreen: () -> Unit,
-    onOpenSerialScreen: () -> Unit,
-    onToggleDynamicSwitch: (DynamicFeatureItem, Boolean) -> Unit,
-    onPreviewDynamicSlider: (String, Float) -> Unit,
-    onCommitDynamicSlider: (DynamicFeatureItem, Float) -> Unit,
-    onAutoScanAndSave: () -> Unit = {},
+    onOpenVehicleEditor: () -> Unit,
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (id.sarama.autora.data.VehicleMode) -> Unit = {},
     onCycleThemeStyle: () -> Unit = {},
@@ -258,10 +252,6 @@ fun DashboardScreen(
                 onStarterRelease = onStarterRelease,
                 onExecuteAction = guardedExecuteAction,
                 onQuickReconnect = onQuickReconnect,
-                onRefreshStatus = {
-                    onRefreshNetwork()
-                    onExecuteAction(MotorAction.STATUS)
-                },
                 onExitGloveMode = onExitGloveMode,
                 onOpenGoogleMaps = onOpenMapsWithFloating,
                 modifier = Modifier.fillMaxSize()
@@ -297,9 +287,7 @@ fun DashboardScreen(
                     if (uiState.lowBatteryAlertMessage != null) {
                         LowBatterySafeguardBanner(
                             message = uiState.lowBatteryAlertMessage,
-                            onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
-                            onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = uiState.effectiveHasSeatActuator
+                            onDismiss = onDismissLowBatteryAlert
                         )
                     }
                 }
@@ -414,7 +402,6 @@ fun DashboardScreen(
                                 onQuickReconnect()
                             }
                         },
-                        onOpenMotorsScreen = onOpenMotorsScreen,
                         viewportHeight = viewportHeight,
                         modifier = Modifier
                             .padding(horizontal = 8.dp)
@@ -430,10 +417,6 @@ fun DashboardScreen(
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         showParkingSheet = true
                     },
-                    onToggleFloating = {
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        onToggleFloating()
-                    },
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)
                 )
             }
@@ -447,8 +430,7 @@ fun DashboardScreen(
             onStopWarmUpAndKill = onStopWarmUpAndKill,
             onCancelWarmUpKeepRunning = onCancelWarmUpKeepRunning,
             onSelectVehicleMode = onUpdateVehicleMode,
-            onOpenMotorsScreen = onOpenMotorsScreen,
-            onOpenSerialScreen = onOpenSerialScreen,
+            onOpenVehicleEditor = onOpenVehicleEditor,
             onOpenAppUpdateSheet = { showAppUpdateSheet = true },
             onDismissAppUpdateBanner = onDismissAppUpdateBanner,
             onOpenFirmwareUpdate = onOpenFirmwareUpdate,

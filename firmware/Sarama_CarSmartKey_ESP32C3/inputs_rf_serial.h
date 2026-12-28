@@ -60,6 +60,30 @@ static bool getarTerdeteksi(unsigned long now, bool pantau, bool levelAktif) {
   return true;
 }
 
+// Rem diinjak atau rem tangan dilepas pada mobil yang dihidupkan dari luar: ada yang mulai mengemudi. Sah bila HP pemilik ada, kunci
+// dibuka dengan sah, atau mobil dihidupkan oleh remote yang berhak. Selain itu pasti pembobol: mesin dimatikan selagi mobil masih diam.
+// false = ditolak. Pintu yang dibuka paksa ditangani terpisah, jadi remote tidak perlu ditekan lagi setelah masuk.
+static bool pengemudiMengambilAlih(unsigned long now) {
+  if (!remoteStartActive || !(kontakHidup || startState != START_IDLE)) return true;
+  if ((bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient() || carStartAuthorized(now)) {
+    remoteStartActive    = false;
+    remoteStartEndAtMs   = 0;
+    amanSebelumStartLuar = false;
+    driveAuthorized      = true;
+    bip(1, 90, 0);
+    SARAMA_LOGLN(F("[JALAN] Pengemudi mengambil alih -> mode berkendara."));
+    broadcastStatusAll();
+    return true;
+  }
+  SARAMA_LOGLN(F("[ANTI-HIJACK] Mobil dipakai tanpa HP, tanpa buka kunci, dan tanpa remote -> matikan mesin & kunci!"));
+  setCarLastAlarmReason("anti_hijack");
+  aksiMatikanMesin(false);
+  setModeAman(true);
+  aksiKunciPintu();
+  bip(10, 140, 140, true);
+  return false;
+}
+
 void prosesInputFisikMobil(unsigned long now) {
   // 0. Tombol RESET Fisik (SW1 di GPIO9, tahan 5 detik = Reset Wi-Fi & masuk Setup AP)
   //    Keamanan: Ditolak saat Mode Aman atau saat kontak/mesin/AC/starter aktif agar aman saat berkendara.
@@ -95,6 +119,7 @@ void prosesInputFisikMobil(unsigned long now) {
   if (elapsedSince(now, handbrakeChangedMs) >= DEBOUNCE_INPUT_MS && rawHandbrake != handbrakeStable) {
     handbrakeStable = rawHandbrake;
     broadcastStatusAll();
+    if (!handbrakeStable && startState != START_WAIT_ECU && !pengemudiMengambilAlih(now)) return; // Mobil manual bisa berangkat tanpa menginjak rem
   }
 
   if (rawIgnSense != ignSenseLastRaw) {
@@ -162,28 +187,7 @@ void prosesInputFisikMobil(unsigned long now) {
     remStable = rawRem;
     kontakOnSinceMs = kontakHidup ? now : 0; // Pedal rem bergerak = ada pengemudi -> mulai ulang hitungan auto-OFF kontak
     if (remStable) {
-      // OEM Keyless Takeover / Anti-Hijack saat mesin menyala dari Remote Start
-      if (remoteStartActive && (kontakHidup || startState != START_IDLE)) {
-        const bool ownerPresent = (bleClientConnected && bleClientAuthed) ||
-                                  hasAuthenticatedWsClient() ||
-                                  bengkelModeActive;
-        if (ownerPresent) {
-          remoteStartActive  = false;
-          remoteStartEndAtMs = 0;
-          driveAuthorized    = true;
-          bip(1, 90, 0);
-          SARAMA_LOGLN(F("[TAKEOVER] Rem diinjak dengan HP terautentikasi -> berpindah mulus ke mode berkendara!"));
-          broadcastStatusAll();
-        } else {
-          SARAMA_LOGLN(F("[ANTI-HIJACK] Rem diinjak saat Remote Start TANPA HP terautentikasi -> matikan mesin & kunci!"));
-          setCarLastAlarmReason("anti_hijack");
-          aksiMatikanMesin(false);
-          setModeAman(true);
-          aksiKunciPintu();
-          bip(10, 140, 140, true);
-          return;
-        }
-      }
+      if (!pengemudiMengambilAlih(now)) return;
       if (alarmRemAktif && (cfg.modeAman || pintuTerkunci) && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
         remDiinjakTerkunciMs = (now == 0) ? 1 : now;
       }
@@ -376,6 +380,7 @@ void prosesInputFisikMobil(unsigned long now) {
               if (guestTrip) setStateSource("guest_pin");
               clearPinFailures();
               emergencyPinTripActive = true;
+              terakhirTanpaHp = true;
               setModeAman(false);
               aksiBukaPintu();
               bip(2, 120, 90, true);
@@ -480,12 +485,20 @@ void prosesInputFisikMobil(unsigned long now) {
     broadcastStatusAll();
   }
 
-  // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri
+  // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri.
+  // Bila terakhir dipakai dengan remote/PIN saja, remote bisa tertinggal di kabin atau pengemudinya masih duduk di dalam. Karena itu
+  // hitungannya menunggu pintu dibuka-tutup sesudah mesin mati, dan yang diaktifkan hanya alarm + pemutus mesin, pintu tidak dikunci.
   static unsigned long unattendedSinceMs = 0;
+  static bool pernahKontak = false, sudahKeluar = false, pintuSebelumnya = false;
+  if (kontakHidup) { pernahKontak = true; sudahKeluar = false; }
+  else if (cfg.modeAman) pernahKontak = sudahKeluar = false;
+  else if (pintuSebelumnya && !pintuBuka && pernahKontak) sudahKeluar = true;
+  pintuSebelumnya = pintuBuka;
   const bool ownerConnected = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
   const bool ownerNear = carOwnerNear();
   if (ownerNear) setRobberyLock(false); // Sesudah perampasan, HP harus benar-benar di dekat mobil
   if (ownerNear) lastOwnerNearMs = (now == 0) ? 1 : now;
+  if (ownerConnected) terakhirTanpaHp = false;
   if (ownerConnected && !ownerPaired) {
     ownerPaired = true;
     persistGuardState();
@@ -494,11 +507,18 @@ void prosesInputFisikMobil(unsigned long now) {
       !pintuBuka && !bengkelModeActive && !inSetupApMode && !emergPinRearmAfterExit && rfLearnSlot == RF_LEARN_NONE && !otaUpdateAuth) {
     if (unattendedSinceMs == 0) {
       unattendedSinceMs = (now == 0) ? 1 : now;
-    } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
+    } else if (elapsedSince(now, unattendedSinceMs) >= ((terakhirTanpaHp && !sudahKeluar) ? UNATTENDED_DUDUK_MS : UNATTENDED_LOCK_MS)) {
       unattendedSinceMs = 0;
       setModeAman(true);
-      aksiKunciPintu(true);
-      SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal tanpa HP pemilik -> terkunci otomatis."));
+      if (terakhirTanpaHp) {
+        bip(1, 180, 0);
+        kedipSein(1);
+        broadcastStatusAll();
+        SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal (dipakai tanpa HP) -> alarm & pemutus mesin aktif, pintu tidak dikunci."));
+      } else {
+        aksiKunciPintu(true);
+        SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal tanpa HP pemilik -> terkunci otomatis."));
+      }
     }
   } else {
     unattendedSinceMs = 0;
@@ -739,7 +759,7 @@ void prosesRemoteRF(unsigned long now) {
 
   // Wajib dengan HP: remote apa pun hanya boleh unlock/start bila HP pemilik dekat, ATAU rfTanpaHpBoleh() mengizinkan,
   // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
-  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear());
+  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || carOwnerNear());
 
   if (val == (rfPacketRolling ? rollCode(4) : cfg.rfMesin)) {
     if (rfMesinLastPkt == 0) {
@@ -785,10 +805,13 @@ void prosesRemoteRF(unsigned long now) {
           }
         } else if (rfSensitiveAllowed) {
           setStateSource("rf");
-          aksiStartMesin(true, REMOTE_START_CUTOFF_MS, true);
+          aksiStartMesin(true, 0, true);
           if (carStartRejectReason != nullptr) {
             setStateSource(!handbrakeStable ? "rf_brake" : (digitalRead(PIN_SENSOR) == LOW ? "rf_door" : "rf_tolak"));
             broadcastStatusAll();
+          } else {
+            driveAuthorized = rfTanpaHpBoleh(rfHakPenuh()); // Pemegang remote boleh langsung mengemudi walau HP tidak ada
+            terakhirTanpaHp = !carOwnerNear();
           }
         } else {
           SARAMA_LOGLN(F("[RF] Remote Start ditolak: wajib HP pemilik di dekat mobil atau PIN."));
@@ -818,6 +841,7 @@ void prosesRemoteRF(unsigned long now) {
     if (rfSensitiveAllowed) {
       setStateSource("rf");
       aksiBukaMobil();
+      terakhirTanpaHp = !carOwnerNear();
     } else {
       SARAMA_LOGLN(F("[RF] Unlock ditolak: wajib HP pemilik di dekat mobil atau PIN."));
       bip(2, 60, 60, true);
@@ -832,7 +856,7 @@ void prosesProximityWiFi() {
   static uint8_t wifiNearTicks = 0;
   static uint8_t wifiAwayTicks = 0;
   if (!cfg.modeProximity || (bleClientConnected && bleClientAuthed) || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
-      kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive) {
+      ((kontakHidup || mesinHidup) && !remoteStartActive) || startState != START_IDLE || bengkelModeActive) {
     wifiNearTicks = 0;
     wifiAwayTicks = 0;
     return;
@@ -853,7 +877,7 @@ void prosesProximityWiFi() {
       setModeAman(false);
       aksiBukaPintu();
     }
-  } else if (siapKunciProximity && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
+  } else if (siapKunciProximity && !kontakHidup && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
     wifiNearTicks = 0;
     if (++wifiAwayTicks >= 3) {
       wifiAwayTicks = 0;

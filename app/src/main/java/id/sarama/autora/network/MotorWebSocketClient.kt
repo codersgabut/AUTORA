@@ -40,7 +40,6 @@ sealed interface WsModuleEvent {
         val rssi: Int?,
         val silentMode: Boolean?,
         val rawPayload: String,
-        val receivedAtMs: Long = System.currentTimeMillis(),
         val rssiThreshold: Int? = null,
         val autoEvent: String? = null,
         val autoEventSeq: Long? = null,

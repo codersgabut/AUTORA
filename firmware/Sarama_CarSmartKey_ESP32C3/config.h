@@ -8,8 +8,9 @@
 #define REQUIRE_SERIAL_LOCK         true
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
-#define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.34"
+#define RF_STATIC_SAMA_ROLLING      true    // Remote biasa berhak sama dengan rolling code, seperti di motor (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
+#define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
+#define FIRMWARE_VERSION            "3.0.35"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -115,7 +116,7 @@ static const unsigned long HIJACK_DOOR_MEMORY_MS     = 120000UL; // Pelaku menut
 static const unsigned long HIJACK_COAST_MS           = 60000UL;  // Setelah bahan bakar diputus, kontak tetap ON agar setir & rem tetap dibantu
 static const unsigned long HIJACK_OVERRIDE_WINDOW_MS = 5000UL;   // Batas waktu 5x klik tombol + rem + rem tangan untuk pembatalan darurat oleh pemilik
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
-static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover
+static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // Hanya fitur Panaskan: mesin mati sendiri setelah 10 menit bila tidak ada yang mengemudi
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
 static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
 static const unsigned long CRANK_RETRY_WINDOW_MS       = 60000UL;   // Rem tangan turun: starter ulang via tombol hanya boleh <= 60 dtk setelah crank terakhir (mesin mungkin sudah hidup)

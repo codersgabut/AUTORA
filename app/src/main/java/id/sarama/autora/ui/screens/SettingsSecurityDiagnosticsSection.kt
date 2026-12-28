@@ -14,20 +14,22 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.network.ModuleTelemetryParser
+import id.sarama.autora.network.RemoteAccess
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import java.util.Locale
 
@@ -132,32 +135,34 @@ internal fun EmergencyPinSettingsSection(
     }
 }
 
+
+/** Durasi izin tanpa HP: 0 = selalu, sampai pemilik memilih Wajib dengan HP. */
+internal const val RF_ALWAYS_HOURS = 0
+
+/**
+ * Akses remote: menggantikan HP sepenuhnya, sementara, atau wajib dengan HP.
+ * [canLimitTime] false pada firmware lama yang hanya mengenal boleh/tidak.
+ */
 @Composable
-internal fun RfNoPhoneSettingsSection(
+internal fun RemoteAccessSettingsSection(
     isCar: Boolean,
     isModuleConnected: Boolean,
-    rfAllowNoPhone: Boolean,
+    access: RemoteAccess,
+    remainingMinutes: Int,
+    canLimitTime: Boolean,
+    emergencyPinSet: Boolean,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
-    remainingMinutes: Int? = null,
-    selectedHours: Int = 24,
-    onSelectHours: (Int) -> Unit = {},
-    onRequestAllowNoPhone: () -> Unit,
-    onDisallowNoPhone: () -> Unit,
-    emergencyPinSet: Boolean = true,
-    onCreatePin: () -> Unit = {},
-    basicRemoteEqual: Boolean = false
+    onAllowWithoutPhone: (hours: Int) -> Unit,
+    onRequirePhone: () -> Unit
 ) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    val rfModeSummary = if (rfAllowNoPhone) {
-        if (remainingMinutes != null && remainingMinutes > 0) {
-            "Tanpa HP, sisa ${formatRemainingMinutes(remainingMinutes)}"
-        } else {
-            "Tanpa HP"
-        }
-    } else {
-        if (emergencyPinSet) "Wajib dengan HP" else "Wajib dengan HP, PIN Darurat belum dibuat"
+    var pickTemporary by remember(access) { mutableStateOf(access == RemoteAccess.TEMPORARY) }
+    val summary = when (access) {
+        RemoteAccess.ALWAYS -> "Tanpa HP, selalu"
+        RemoteAccess.TEMPORARY -> "Tanpa HP, sisa ${formatRemainingMinutes(remainingMinutes)}"
+        RemoteAccess.PHONE_REQUIRED -> "Wajib dengan HP"
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier
@@ -174,126 +179,111 @@ internal fun RfNoPhoneSettingsSection(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Akses Remote Fisik",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (rfAllowNoPhone) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        }
-                    ) {
-                        Text(
-                            text = if (rfAllowNoPhone) "Sementara" else "Paling Aman",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (rfAllowNoPhone) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
                 Text(
-                    text = "Saat ini: $rfModeSummary",
+                    text = "Akses Remote",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Saat ini: $summary",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Icon(
                 imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Tutup setelan Akses Remote Fisik $rfModeSummary" else "Buka setelan Akses Remote Fisik $rfModeSummary",
+                contentDescription = if (expanded) "Tutup Akses Remote, $summary" else "Buka Akses Remote, $summary",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
         }
         AnimatedVisibility(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = if (rfAllowNoPhone) {
-                        "Remote bisa membuka dan menyalakan kendaraan tanpa HP. Siapa pun yang memegang remote bisa membawanya. Sinyal remote biasa juga bisa disalin orang lain. Pilihan ini berakhir sendiri."
-                    } else {
-                        "Tombol Buka dan Start hanya bekerja saat HP Anda terhubung dan dekat kendaraan. Tombol Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat; setelah itu remote bisa dipakai sampai kendaraan terkunci lagi."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (rfAllowNoPhone) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                RemoteAccessOption(
+                    title = "Tanpa HP, selalu",
+                    description = "Remote menggantikan HP: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
+                    selected = access == RemoteAccess.ALWAYS && !pickTemporary,
+                    enabled = isModuleConnected,
+                    testTag = "rf_no_phone_opt_always",
+                    onClick = { if (access != RemoteAccess.ALWAYS) onAllowWithoutPhone(RF_ALWAYS_HOURS) else pickTemporary = false }
                 )
-                if (!emergencyPinSet) {
-                    Text(
-                        text = if (basicRemoteEqual) {
-                            "Buat PIN Darurat dulu. Tanpa PIN, semua remote bisa membuka dan menyalakan ${if (isCar) "mobil" else "motor"} tanpa HP supaya Anda tidak terkunci di luar. Atur PIN Darurat di bagian atas terlebih dahulu."
-                        } else {
-                            "Buat PIN Darurat dulu. Tanpa PIN, remote biasa tidak bisa membuka kendaraan saat HP mati, dan remote rolling code belum dibatasi supaya Anda tidak terkunci di luar. Atur PIN Darurat di bagian atas terlebih dahulu."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                if (canLimitTime) {
+                    RemoteAccessOption(
+                        title = "Tanpa HP, sementara",
+                        description = "Berakhir sendiri, lalu kembali ke Wajib dengan HP.",
+                        selected = pickTemporary,
+                        enabled = isModuleConnected && emergencyPinSet,
+                        testTag = "rf_no_phone_opt_temporary",
+                        onClick = { pickTemporary = true }
                     )
-                }
-                if (remainingMinutes != null && !rfAllowNoPhone) {
-                    LendingHoursRow(selectedHours = selectedHours, onSelect = onSelectHours)
-                }
-                val rfModeOptions = listOf(
-                    false to "Wajib dengan HP",
-                    true to "Tanpa HP"
-                )
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("rf_no_phone_selector")
-                ) {
-                    rfModeOptions.forEachIndexed { idx, (allowNoPhone, label) ->
-                        SegmentedButton(
-                            selected = rfAllowNoPhone == allowNoPhone,
-                            enabled = isModuleConnected,
-                            onClick = {
-                                if (allowNoPhone && !rfAllowNoPhone) {
-                                    onRequestAllowNoPhone()
-                                } else if (!allowNoPhone && rfAllowNoPhone) {
-                                    onDisallowNoPhone()
-                                }
-                            },
-                            modifier = Modifier.testTag(
-                                if (allowNoPhone) "rf_no_phone_opt_on" else "rf_no_phone_opt_off"
-                            ),
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = idx,
-                                count = rfModeOptions.size
-                            ),
-                            label = {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
+                    if (pickTemporary && emergencyPinSet) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LENDING_HOUR_OPTIONS.forEach { (hours, label) ->
+                                AssistChip(
+                                    onClick = { onAllowWithoutPhone(hours) },
+                                    enabled = isModuleConnected,
+                                    label = { Text(label) },
+                                    modifier = Modifier.testTag("rf_no_phone_hours_$hours")
                                 )
                             }
-                        )
+                        }
                     }
                 }
-                if (!isModuleConnected) {
-                    Text(
-                        text = "Hubungkan kendaraan untuk mengubah pilihan ini.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                RemoteAccessOption(
+                    title = "Wajib dengan HP",
+                    description = "Paling aman. Tombol Buka dan Mesin hanya bekerja saat HP Anda dekat; Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat.",
+                    selected = access == RemoteAccess.PHONE_REQUIRED && !pickTemporary,
+                    enabled = isModuleConnected,
+                    testTag = "rf_no_phone_opt_off",
+                    onClick = { if (access != RemoteAccess.PHONE_REQUIRED) onRequirePhone() else pickTemporary = false }
+                )
+                Text(
+                    text = when {
+                        !isModuleConnected -> "Hubungkan kendaraan untuk mengubah pilihan ini."
+                        !emergencyPinSet -> "Selain \"selalu\" butuh PIN Darurat, supaya Anda tidak terkunci di luar saat HP mati."
+                        else -> "Sinyal remote biasa bisa disalin orang lain. Remote rolling code tidak."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun RemoteAccessOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 6.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

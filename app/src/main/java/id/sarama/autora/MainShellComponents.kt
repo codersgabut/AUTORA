@@ -46,9 +46,7 @@ import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -86,16 +84,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.network.HapticHelper
 import id.sarama.autora.ui.navigation.WifiMotorRoutes
+import id.sarama.autora.ui.navigation.destinationsFor
 import id.sarama.autora.ui.theme.StatusDanger
 import id.sarama.autora.ui.theme.StatusDangerLight
 import id.sarama.autora.ui.theme.StatusOnline
 import id.sarama.autora.ui.theme.StatusOnlineLight
 import id.sarama.autora.ui.theme.StatusWarning
-import id.sarama.autora.ui.theme.StatusWarningBright
-import id.sarama.autora.ui.theme.StatusWarningContainerDark
-import id.sarama.autora.ui.theme.StatusWarningContainerLight
 import id.sarama.autora.ui.theme.StatusWarningLight
-import id.sarama.autora.ui.theme.StatusWarningOnLight
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import id.sarama.autora.viewmodel.CommandFeedbackToast
 import kotlinx.coroutines.launch
@@ -144,85 +139,6 @@ internal fun OverlayPermissionDialog(
     )
 }
 
-@Composable
-internal fun AutoReconnectTopStatusBar(
-    visible: Boolean,
-    attempt: Int,
-    isCarMode: Boolean = false,
-    onRetryNow: () -> Unit
-) {
-    val isDark = isCockpitDarkTheme()
-    val bannerBg = if (isDark) StatusWarningContainerDark else StatusWarningContainerLight
-    val bannerText = if (isDark) StatusWarningBright else StatusWarningOnLight
-    val bannerAccent = if (isDark) StatusWarning else StatusWarningLight
-    val vehicleNoun = if (isCarMode) "mobil" else "motor"
-
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
-    ) {
-        Surface(
-            color = bannerBg,
-            contentColor = bannerText,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .testTag("banner_auto_reconnect_status")
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(15.dp),
-                        strokeWidth = 2.dp,
-                        color = bannerAccent
-                    )
-                    Text(
-                        text = if (attempt > 0) {
-                            "Menyambung ulang perangkat $vehicleNoun (#$attempt)..."
-                        } else {
-                            "Menyambung ulang perangkat $vehicleNoun..."
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = bannerText,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(
-                        onClick = onRetryNow,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_global_reconnect_now")
-                    ) {
-                        Text(
-                            text = "Coba",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = bannerAccent
-                        )
-                    }
-                }
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.5.dp),
-                    color = bannerAccent,
-                    trackColor = bannerAccent.copy(alpha = 0.24f)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun CockpitFloatingNavBar(
@@ -230,471 +146,158 @@ internal fun CockpitFloatingNavBar(
     isModuleConnected: Boolean,
     isAutoReconnecting: Boolean,
     isSerialConfigured: Boolean,
-    menuLayoutStyle: id.sarama.autora.data.MenuLayoutStyle = id.sarama.autora.data.MenuLayoutStyle.CLASSIC,
     isCarMode: Boolean = false,
     hasCustomBg: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
     val isDark = isCockpitDarkTheme()
-    val destinations = remember(menuLayoutStyle, isCarMode) {
-        id.sarama.autora.ui.navigation.destinationsForMenuLayout(menuLayoutStyle, isCarMode)
-    }
+    val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
 
-    when (menuLayoutStyle) {
-        id.sarama.autora.data.MenuLayoutStyle.CLASSIC -> {
-            val navShape = if (hasCustomBg) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
-            Box(
+    val navShape = if (hasCustomBg) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (hasCustomBg) {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = when {
+                hasCustomBg && isDark -> Color(0x7A09101A)
+                hasCustomBg -> Color(0xA6FFFFFF)
+                else -> MaterialTheme.colorScheme.surfaceContainer
+            },
+            shape = navShape,
+            border = if (hasCustomBg) {
+                androidx.compose.foundation.BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
+                )
+            } else null,
+            tonalElevation = if (hasCustomBg) 0.dp else 3.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp)
+                .testTag("floating_cockpit_nav_bar")
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (hasCustomBg) {
-                            Modifier
-                                .navigationBarsPadding()
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
-                        } else {
-                            Modifier
-                        }
+                    .then(if (hasCustomBg) Modifier else Modifier.navigationBarsPadding())
+                    .padding(horizontal = 8.dp, vertical = if (hasCustomBg) 5.dp else 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+            destinations.forEach { dest ->
+                val selected = currentRoute == dest.route
+                val onItemClick = remember(onNavigate, dest.route, context) {
+                    {
+                        HapticHelper.vibrateTick(context, strong = false)
+                        onNavigate(dest.route)
+                    }
+                }
+                val interactionSource = remember { MutableInteractionSource() }
+                val pillColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    label = "nav_pill_${dest.route}"
+                )
+                val iconTint by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(160, easing = FastOutSlowInEasing),
+                    label = "nav_icon_${dest.route}"
+                )
+                val labelColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(160, easing = FastOutSlowInEasing),
+                    label = "nav_label_${dest.route}"
+                )
+                val iconScaleState = animateFloatAsState(
+                    targetValue = if (selected) 1.04f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = 0.84f,
+                        stiffness = Spring.StiffnessMedium
                     ),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    color = when {
-                        hasCustomBg && isDark -> Color(0x7A09101A)
-                        hasCustomBg -> Color(0xA6FFFFFF)
-                        else -> MaterialTheme.colorScheme.surfaceContainer
-                    },
-                    shape = navShape,
-                    border = if (hasCustomBg) {
-                        androidx.compose.foundation.BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
-                        )
-                    } else null,
-                    tonalElevation = if (hasCustomBg) 0.dp else 3.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 560.dp)
-                        .testTag("floating_cockpit_nav_bar")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (hasCustomBg) Modifier else Modifier.navigationBarsPadding())
-                            .padding(horizontal = 8.dp, vertical = if (hasCustomBg) 5.dp else 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                    destinations.forEach { dest ->
-                        val selected = currentRoute == dest.route
-                        val onItemClick = remember(onNavigate, dest.route, context) {
-                            {
-                                HapticHelper.vibrateTick(context, strong = false)
-                                onNavigate(dest.route)
-                            }
-                        }
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val pillColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                Color.Transparent
-                            },
-                            animationSpec = tween(180, easing = FastOutSlowInEasing),
-                            label = "nav_pill_${dest.route}"
-                        )
-                        val iconTint by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(160, easing = FastOutSlowInEasing),
-                            label = "nav_icon_${dest.route}"
-                        )
-                        val labelColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(160, easing = FastOutSlowInEasing),
-                            label = "nav_label_${dest.route}"
-                        )
-                        val iconScaleState = animateFloatAsState(
-                            targetValue = if (selected) 1.04f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = 0.84f,
-                                stiffness = Spring.StiffnessMedium
-                            ),
-                            label = "nav_scale_${dest.route}"
-                        )
+                    label = "nav_scale_${dest.route}"
+                )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = ripple(bounded = true),
-                                    onClick = onItemClick
-                                )
-                                .padding(vertical = 2.dp)
-                                .testTag(dest.testTag),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(bounded = true),
+                            onClick = onItemClick
+                        )
+                        .padding(vertical = 2.dp)
+                        .testTag(dest.testTag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(24.dp)
+                            .clip(CircleShape)
+                            .background(pillColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                val s = iconScaleState.value * 0.88f
+                                scaleX = s
+                                scaleY = s
+                            }
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(48.dp)
-                                    .height(24.dp)
-                                    .clip(CircleShape)
-                                    .background(pillColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier.graphicsLayer {
-                                        val s = iconScaleState.value * 0.88f
-                                        scaleX = s
-                                        scaleY = s
-                                    }
-                                ) {
-                                    NavIconWithStatusDot(
-                                        route = dest.route,
-                                        icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label,
-                                        tint = iconTint,
-                                        isModuleConnected = isModuleConnected,
-                                        isAutoReconnecting = isAutoReconnecting,
-                                        isSerialConfigured = isSerialConfigured,
-                                        isDark = isDark
-                                    )
-                                }
-                            }
-                            Text(
-                                text = dest.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp
-                                ),
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = labelColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                            NavIconWithStatusDot(
+                                route = dest.route,
+                                icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                contentDescription = dest.label,
+                                tint = iconTint,
+                                isModuleConnected = isModuleConnected,
+                                isAutoReconnecting = isAutoReconnecting,
+                                isSerialConfigured = isSerialConfigured,
+                                isDark = isDark
                             )
                         }
                     }
-                }
-            }
-            }
-        }
-
-        id.sarama.autora.data.MenuLayoutStyle.MODERN_COMPACT -> {
-            // Tampilan Baru #1: Kapsul Melayang 4 Tab dengan glass border halus
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = if (hasCustomBg) 4.dp else 8.dp)
-                    .testTag("floating_cockpit_nav_bar"),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    color = when {
-                        hasCustomBg && isDark -> Color(0x7A09101A)
-                        hasCustomBg -> Color(0xA6FFFFFF)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.94f else 0.96f)
-                    },
-                    shape = RoundedCornerShape(24.dp),
-                    tonalElevation = if (hasCustomBg) 0.dp else 6.dp,
-                    shadowElevation = if (hasCustomBg) 0.dp else 6.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 520.dp)
-                        .border(
-                            width = 1.dp,
-                            color = if (hasCustomBg) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.35f)
-                            },
-                            shape = RoundedCornerShape(24.dp)
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        destinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val pillColor by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f)
-                                } else {
-                                    Color.Transparent
-                                },
-                                animationSpec = tween(180, easing = FastOutSlowInEasing),
-                                label = "modern_pill_${dest.route}"
-                            )
-                            val tintColor by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                animationSpec = tween(160, easing = FastOutSlowInEasing),
-                                label = "modern_tint_${dest.route}"
-                            )
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(pillColor)
-                                    .clickable {
-                                        HapticHelper.vibrateTick(context, strong = false)
-                                        onNavigate(dest.route)
-                                    }
-                                    .padding(vertical = 6.dp)
-                                    .testTag(dest.testTag),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                NavIconWithStatusDot(
-                                    route = dest.route,
-                                    icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.label,
-                                    tint = tintColor,
-                                    isModuleConnected = isModuleConnected,
-                                    isAutoReconnecting = isAutoReconnecting,
-                                    isSerialConfigured = isSerialConfigured,
-                                    isDark = isDark
-                                )
-                                Text(
-                                    text = dest.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = tintColor,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = dest.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp
+                        ),
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = labelColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
-
-        id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD -> {
-            // Tampilan Baru #2: Sport HUD Instrumen Balap dengan garis indikator menyala
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .testTag("floating_cockpit_nav_bar"),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    color = when {
-                        hasCustomBg && isDark -> Color(0x7A09101A)
-                        hasCustomBg -> Color(0xA6FFFFFF)
-                        isDark -> Color(0xEE0D121B)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.96f)
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                    tonalElevation = if (hasCustomBg) 0.dp else 4.dp,
-                    shadowElevation = if (hasCustomBg) 0.dp else 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 540.dp)
-                        .border(
-                            width = 1.2.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.30f),
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        destinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val accent = MaterialTheme.colorScheme.primary
-                            val tintColor by animateColorAsState(
-                                targetValue = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                animationSpec = tween(160),
-                                label = "sport_tint_${dest.route}"
-                            )
-                            val bgColor by animateColorAsState(
-                                targetValue = if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
-                                animationSpec = tween(160),
-                                label = "sport_bg_${dest.route}"
-                            )
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(bgColor)
-                                    .clickable {
-                                        HapticHelper.vibrateTick(context, strong = false)
-                                        onNavigate(dest.route)
-                                    }
-                                    .padding(top = 6.dp, bottom = 5.dp)
-                                    .testTag(dest.testTag),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                NavIconWithStatusDot(
-                                    route = dest.route,
-                                    icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.label,
-                                    tint = tintColor,
-                                    isModuleConnected = isModuleConnected,
-                                    isAutoReconnecting = isAutoReconnecting,
-                                    isSerialConfigured = isSerialConfigured,
-                                    isDark = isDark
-                                )
-                                Text(
-                                    text = dest.label.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        letterSpacing = 0.7.sp
-                                    ),
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    color = tintColor,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .width(if (selected) 26.dp else 0.dp)
-                                        .height(3.dp)
-                                        .clip(CircleShape)
-                                        .background(if (selected) accent else Color.Transparent)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN -> {
-            // Tampilan Baru #3: Minimalis Expandable Pill (tab aktif melebar dengan label, non-aktif ikon bersih)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
-                    .testTag("floating_cockpit_nav_bar"),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    color = when {
-                        hasCustomBg && isDark -> Color(0x7A09101A)
-                        hasCustomBg -> Color(0xA6FFFFFF)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.94f else 0.97f)
-                    },
-                    shape = CircleShape,
-                    tonalElevation = if (hasCustomBg) 0.dp else 6.dp,
-                    shadowElevation = if (hasCustomBg) 0.dp else 6.dp,
-                    modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .border(
-                            width = 1.dp,
-                            color = if (hasCustomBg) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            },
-                            shape = CircleShape
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        destinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val pillBg by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Transparent
-                                },
-                                animationSpec = tween(200, easing = FastOutSlowInEasing),
-                                label = "zen_bg_${dest.route}"
-                            )
-                            val contentTint by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                animationSpec = tween(180, easing = FastOutSlowInEasing),
-                                label = "zen_tint_${dest.route}"
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(CircleShape)
-                                    .background(pillBg)
-                                    .clickable {
-                                        HapticHelper.vibrateTick(context, strong = false)
-                                        onNavigate(dest.route)
-                                    }
-                                    .padding(
-                                        horizontal = if (selected) 14.dp else 10.dp,
-                                        vertical = 10.dp
-                                    )
-                                    .testTag(dest.testTag),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                NavIconWithStatusDot(
-                                    route = dest.route,
-                                    icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.label,
-                                    tint = contentTint,
-                                    isModuleConnected = isModuleConnected,
-                                    isAutoReconnecting = isAutoReconnecting,
-                                    isSerialConfigured = isSerialConfigured,
-                                    isDark = isDark
-                                )
-                                AnimatedVisibility(visible = selected) {
-                                    Text(
-                                        text = dest.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = contentTint,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    }
     }
 }
 
@@ -704,32 +307,18 @@ internal fun CockpitTopNavBar(
     isModuleConnected: Boolean,
     isAutoReconnecting: Boolean,
     isSerialConfigured: Boolean,
-    menuLayoutStyle: id.sarama.autora.data.MenuLayoutStyle = id.sarama.autora.data.MenuLayoutStyle.CLASSIC,
     isCarMode: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
     val isDark = isCockpitDarkTheme()
     val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val destinations = remember(menuLayoutStyle, isCarMode) {
-        id.sarama.autora.ui.navigation.destinationsForMenuLayout(menuLayoutStyle, isCarMode)
-    }
+    val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
     val navSurfaceColor = when {
         hasCustomBg && isDark -> Color(0x7A09101A)
         hasCustomBg -> Color(0xA6FFFFFF)
-        menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD ->
-            if (isDark) Color(0xEE0D121B) else MaterialTheme.colorScheme.surfaceContainerHighest
-        menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.MODERN_COMPACT ||
-            menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN ->
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.94f else 0.96f)
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
-    val barShape = if (menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD) {
-        RoundedCornerShape(16.dp)
-    } else {
-        RoundedCornerShape(24.dp)
-    }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -739,27 +328,12 @@ internal fun CockpitTopNavBar(
     ) {
         Surface(
             color = navSurfaceColor,
-            shape = barShape,
+            shape = RoundedCornerShape(24.dp),
             tonalElevation = 3.dp,
             shadowElevation = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
-                .then(
-                    if (menuLayoutStyle != id.sarama.autora.data.MenuLayoutStyle.CLASSIC) {
-                        Modifier.border(
-                            width = 1.dp,
-                            color = if (menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
-                            },
-                            shape = barShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
         ) {
             Row(
                 modifier = Modifier
@@ -779,11 +353,7 @@ internal fun CockpitTopNavBar(
                     val interactionSource = remember { MutableInteractionSource() }
                     val pillColor by animateColorAsState(
                         targetValue = if (selected) {
-                            if (menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            }
+                            MaterialTheme.colorScheme.secondaryContainer
                         } else {
                             Color.Transparent
                         },
@@ -792,12 +362,7 @@ internal fun CockpitTopNavBar(
                     )
                     val iconTint by animateColorAsState(
                         targetValue = if (selected) {
-                            when (menuLayoutStyle) {
-                                id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN -> MaterialTheme.colorScheme.onPrimary
-                                id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD,
-                                id.sarama.autora.data.MenuLayoutStyle.MODERN_COMPACT -> MaterialTheme.colorScheme.primary
-                                id.sarama.autora.data.MenuLayoutStyle.CLASSIC -> MaterialTheme.colorScheme.onSecondaryContainer
-                            }
+                            MaterialTheme.colorScheme.onSecondaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -848,24 +413,18 @@ internal fun CockpitTopNavBar(
                                 isDark = isDark
                             )
                         }
-                        if (menuLayoutStyle != id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN || selected) {
-                            Text(
-                                text = if (menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD) {
-                                    dest.label.uppercase()
-                                } else {
-                                    dest.label
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp
-                                ),
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = labelColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = dest.label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp
+                            ),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = labelColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -879,21 +438,17 @@ internal fun CockpitSideNavRail(
     isModuleConnected: Boolean,
     isAutoReconnecting: Boolean,
     isSerialConfigured: Boolean,
-    menuLayoutStyle: id.sarama.autora.data.MenuLayoutStyle = id.sarama.autora.data.MenuLayoutStyle.CLASSIC,
     isCarMode: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
     val isDark = isCockpitDarkTheme()
     val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val destinations = remember(menuLayoutStyle, isCarMode) {
-        id.sarama.autora.ui.navigation.destinationsForMenuLayout(menuLayoutStyle, isCarMode)
-    }
+    val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
     Surface(
         color = when {
             hasCustomBg && isDark -> Color(0x7A09101A)
             hasCustomBg -> Color(0xA6FFFFFF)
-            menuLayoutStyle == id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD && isDark -> Color(0xEE0D121B)
             else -> MaterialTheme.colorScheme.surfaceContainer
         },
         shape = RoundedCornerShape(24.dp),
@@ -916,7 +471,6 @@ internal fun CockpitSideNavRail(
                         HapticHelper.vibrateTick(context, strong = false)
                         onNavigate(dest.route)
                     },
-                    alwaysShowLabel = menuLayoutStyle != id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN,
                     colors = NavigationRailItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                         selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1186,7 +740,7 @@ internal fun NavIconWithStatusDot(
             isModuleConnected -> if (isDark) StatusOnline else StatusOnlineLight
             else -> if (isDark) StatusDanger else StatusDangerLight
         }
-        WifiMotorRoutes.ROUTE_SETTINGS -> if (!isSerialConfigured) {
+        WifiMotorRoutes.ROUTE_MOTORS -> if (!isSerialConfigured) {
             if (isDark) StatusWarning else StatusWarningLight
         } else {
             null

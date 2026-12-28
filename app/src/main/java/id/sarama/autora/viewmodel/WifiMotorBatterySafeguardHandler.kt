@@ -62,7 +62,6 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
             }
 
             repository.notifyLowBatterySafeguard(
-                motorName = motorName,
                 batteryPct = batteryPct,
                 isIgnitionOn = isIgnition,
                 hasSeat = hasSeat

@@ -58,15 +58,12 @@ private fun noopCarCallbacks() = CarCockpitCallbacks(
     onUnlockDoors = {},
     onToggleAcc = {},
     onToggleKontakOn = {},
-    onKontakOff = {},
     onStartEngine = {},
     onStopEngine = {},
     onToggleHazard = {},
     onFindCar = {},
-    onToggleModeAman = {},
     onOpenWarmUp = {},
-    onToggleSilence = {},
-    onToggleKeyless = {}
+    onToggleSilence = {}
 )
 
 @androidx.compose.ui.tooling.preview.Preview(name = "Car Tema 1 Executive Champagne - Dark", showBackground = true)

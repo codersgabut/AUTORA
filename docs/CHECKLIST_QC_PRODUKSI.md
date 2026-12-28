@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.40` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.34` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.5` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.41` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.35` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.6` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -46,7 +46,8 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] **Setup:** sambung ke Hotspot Setup memakai Kode dari stiker, simpan Hotspot, dan aplikasi terhubung lewat Wi-Fi.
 - [ ] **Bluetooth (ESP32-C3):** matikan Hotspot. Nyalakan minimal 2 unit bersamaan, dan pastikan aplikasi tersambung ke unit yang benar.
 - [ ] **OTA:** perbarui sekali lewat aplikasi, tunggu 1 menit, lalu cek versinya. Jangan cabut daya selama 20 detik pertama, karena ESP32-C3 akan kembali ke versi lama.
-- [ ] **Remote RF (bila ada):** daftarkan 4 tombol dan uji semuanya. Dengan PIN Darurat sudah dibuat dan tanpa HP di dekatnya, buka kunci dan start harus **ditolak** untuk remote biasa maupun rolling code. Masukkan PIN Darurat: keduanya harus **bisa** sampai unit dikunci lagi. Pilih Tanpa HP di aplikasi: keduanya harus **bisa** tanpa PIN.
+- [ ] **Remote RF menggantikan HP (bila ada):** daftarkan 4 tombol, matikan HP, lalu uji: buka, hidupkan, matikan, kunci. Semuanya harus **bisa** untuk remote biasa maupun rolling code.
+- [ ] **Wajib dengan HP:** buat PIN Darurat, pilih Wajib dengan HP di *Setelan → Perangkat → Remote → Akses Remote*, lalu matikan HP. Buka dan start dari remote harus **ditolak**. Masukkan PIN Darurat: harus **bisa** sampai unit dikunci lagi. Kembalikan ke Tanpa HP, selalu.
 - [ ] **Alarm getar:** kunci unit, tunggu 5 detik, ketuk 2 kali dalam 10 detik, dan sirine berbunyi.
 
 ## 4. QC tambahan motor
@@ -66,8 +67,11 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] Delapan relay bekerja: ON/IG1, ACC, IG2, START, UNLOCK, LOCK, Sirine, dan Sein.
 - [ ] IG2/ACC mati selama starter berputar, lalu menyala lagi.
 - [ ] Input rem kaki, pintu, dan rem tangan terbaca benar.
-- [ ] Remote start **ditolak dengan alasan** saat rem tangan turun, dan saat pintu terbuka.
-- [ ] Kontak ON, rem tangan turun: tombol starter di aplikasi **ditolak**.
+- [ ] Tahan tombol 4: mesin hidup dan **tidak mati sendiri** (tunggu 11 menit di tempat terbuka). Tahan lagi: mesin mati.
+- [ ] Hidupkan dengan tombol 4 tanpa HP, buka pintu dengan tombol 2, injak rem, lepas rem tangan, dan jalan pelan. Mesin **tidak boleh mati**. Ulangi pada mobil manual.
+- [ ] Tahan tombol MESIN di aplikasi 1 detik: mesin hidup. Tahan lagi: mesin mati.
+- [ ] Start dari remote atau aplikasi **ditolak dengan alasan** saat rem tangan turun, dan saat mobil terkunci dengan pintu terbuka.
+- [ ] Kontak ON, rem tangan turun: tombol STARTER di aplikasi **ditolak**.
 - [ ] Mesin hidup, **rem tangan aktif**: tombol 4 remote dan aplikasi bisa mematikan mesin.
 - [ ] Mesin hidup, **rem tangan turun**: tombol 4 remote, Kontak OFF, dan Mode Aman di aplikasi **ditolak**. Tombol start ditahan 2 detik tetap mematikan mesin.
 - [ ] Start Jarak Jauh dimatikan di Setelan: start dari aplikasi dan remote RF **ditolak**, tombol start di mobil tetap bekerja.
@@ -95,15 +99,15 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 
 ### Uji anti-begal & anti-maling (per batch)
 
-- [ ] **Remote biasa saat mesin hidup:** tekan LOCK dan tahan START/STOP. Mesin **tidak boleh mati**.
+- [ ] **Remote saat mesin hidup:** tekan LOCK singkat. Mesin **tidak boleh mati**.
 - [ ] **HP hilang saat mesin hidup:** matikan Bluetooth & Hotspot HP. Sirine menyala dan starter ditolak. Matikan kontak: unit terkunci.
 - [ ] **Setelan bawaan:** *Matikan Mesin Saat Dirampas* harus **Mati** pada unit baru.
 - [ ] **Aplikasi ditutup, tanpa Hotspot:** geser Autora dari daftar aplikasi dan matikan layar 10 menit dengan mesin hidup. Sambungan harus tetap ada. Lalu matikan-nyalakan Bluetooth HP tanpa membuka aplikasi: harus tersambung lagi dalam 1 menit.
 - [ ] **Mesin mati otomatis (uji di tempat, standar tengah / rem tangan):** setel ke 1 menit, biarkan mesin hidup. Motor harus mati sekitar 75 detik setelah HP dimatikan, lalu terkunci. Mobil: buka-tutup pintu, bawa HP menjauh, dan mesin mati sekitar 90 detik kemudian dengan kontak tetap ON 1 menit.
 - [ ] **Batal:** matikan Bluetooth HP 40 detik, lalu nyalakan lagi. Mesin **tidak boleh mati**.
 - [ ] **HP mati di jalan (motor):** saat sirine berbunyi, matikan kontak dan masukkan PIN Darurat. Mesin hidup lagi dan tidak diputus ulang
-- [ ] **Remote rampasan:** setelah unit terkunci oleh anti-begal, tekan BUKA pada remote rolling code. Harus ditolak (PIN Darurat sudah dibuat).
-- [ ] **Sedang Dipinjamkan:** nyalakan di aplikasi, hidupkan mesin, lalu jauhkan HP 3 menit. Sirine tidak berbunyi dan mesin tetap hidup.
+- [ ] **Remote rampasan:** setelah unit terkunci oleh anti-begal, tekan BUKA pada remote biasa dan rolling code. Harus ditolak (PIN Darurat sudah dibuat).
+- [ ] **Mode Peminjaman:** nyalakan di aplikasi, hidupkan mesin, lalu jauhkan HP 3 menit. Sirine tidak berbunyi dan mesin tetap hidup.
 - [ ] **Cabut aki saat sirine anti-begal berbunyi:** setelah dipasang lagi, unit harus terkunci.
 - [ ] **Jarak HP (motor):** ketuk starter 3x dengan HP di 1 m (diterima) dan di 15 m (ditolak). Catat jarak batasnya: ______ m.
 - [ ] **Mobil tanpa HP:** Mode Normal, bawa HP menjauh lebih dari 30 detik, rem + tombol start. Harus **ditolak**. Setelah 2 menit mobil terkunci sendiri.

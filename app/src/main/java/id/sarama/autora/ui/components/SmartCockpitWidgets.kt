@@ -168,9 +168,7 @@ fun WalkAwayAlertBanner(
 @Composable
 fun LowBatterySafeguardBanner(
     message: String,
-    onOpenSeat: () -> Unit,
     onDismiss: () -> Unit,
-    hasSeat: Boolean,
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
