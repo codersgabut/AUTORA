@@ -1,153 +1,32 @@
 #pragma once
 
 // ============================================================================
-// HTTP REST API, UPDATE FIRMWARE OTA & HALAMAN PAIRING REMOTE RF
+// HTTP: STATUS, PERINTAH BERTANDA TANGAN, PENDAFTARAN REMOTE, PORTAL SETUP & UPDATE OTA
+// Hak akses diperiksa sekali di setupWebRoutes(); handler di bawah hanya mengerjakan tugasnya.
 // ============================================================================
 
-String jsonEscapeSimple(const String& src);
+static void sendHttpText(int code, const __FlashStringHelper* text) {
+  server.sendHeader(F("Connection"), F("close"));
+  server.send(code, F("text/plain"), text);
+}
 
-void sendStatusResponse() {
+// Status lengkap yang sama dengan jalur WebSocket dan Bluetooth
+static void kirimStatusHttp() {
+  static char buf[1280];
   lastConnectedActivityMs = millis();
-  char codeBuf[6];
-  if (alarmTriggered) {
-    codeBuf[0] = '2';
-    codeBuf[1] = '\0';
-  } else {
-    formatStatusCode5Bit(codeBuf);
-  }
-  char html[128];
-  snprintf_P(
-    html,
-    sizeof(html),
-    PSTR("<!DOCTYPE html><html><head><title>%s</title></head><body><p>%s</p></body></html>"),
-    codeBuf,
-    codeBuf
-  );
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("text/html"), html);
-  updateBeepTimer(millis());
-}
-
-void handleHandshake() {
-  if (!checkHttpAuthAllowed()) return;
-  lastConnectedActivityMs = millis();
-  String json = buildHandshakeJson();
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), json);
-}
-
-inline bool rejectIfInSetupApMode() {
-  if (!inSetupApMode) return false;
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(409, F("text/plain"), F("Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu."));
-  return true;
-}
-
-static bool guardHttpActionCooldown(bool allowDuringStarterBusy = false) {
-  static unsigned long lastHttpActMs = 0UL;
-  static char lastHttpUri[48] = "";
-  unsigned long now = millis();
-  String uri = server.uri();
-  bool isSameUri = (lastHttpUri[0] != '\0') && uri.equalsIgnoreCase(lastHttpUri);
-  if (isSameUri && lastHttpActMs != 0UL && (unsigned long)(now - lastHttpActMs) < 100UL) {
-    sendStatusResponse();
-    return false; // Debounce per-endpoint identik (100ms) tanpa menahan tombol berbeda
-  }
-  if (!allowDuringStarterBusy && (dsPhase != DS_IDLE || starterPreDelayActive)) {
-    sendStatusResponse();
-    return false; // Transisi starter sedang aktif (senyap)
-  }
-  copySafeCString(lastHttpUri, sizeof(lastHttpUri), uri.c_str());
-  lastHttpActMs = now;
-  return true;
-}
-
-void handleStatus()         { if (!checkHttpAuthAllowed()) return; sendStatusResponse(); }
-void handleKontakOn()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionKontakOn();       sendStatusResponse(); }
-void handleKontakOff()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionKontakOff();      sendStatusResponse(); }
-void handleLangsungHidup()  { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionLangsungHidup();  sendStatusResponse(); }
-void handleModeAman()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionModeAman();       sendStatusResponse(); }
-void handleModeNormal()     { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionModeNormal();     sendStatusResponse(); }
-void handleBukaJok()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return; actionBukaJok();        sendStatusResponse(); }
-void handleStarterPress()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterPress();   sendStatusResponse(); }
-void handleStarterRelease() { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return; actionStarterRelease(); sendStatusResponse(); }
-void handleAutoStartOn()    { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionAutoStartOn();    sendStatusResponse(); }
-void handleAutoStartOff()   { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionAutoStartOff();   sendStatusResponse(); }
-void handleModeBunyi()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionModeBunyi();      sendStatusResponse(); }
-void handleModeSenyap()     { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionModeSenyap();     sendStatusResponse(); }
-void handleRemotOn()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionRemotOn();        sendStatusResponse(); }
-void handleRemotOff()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionRemotOff();       sendStatusResponse(); }
-void handleGetarOn()        { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionGetarOn();        sendStatusResponse(); }
-void handleGetarOff()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionGetarOff();       sendStatusResponse(); }
-void handleBengkelOn()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionModeBengkelOn();  sendStatusResponse(); }
-void handleBengkelOff()     { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionModeBengkelOff(); sendStatusResponse(); }
-void handlePemanasanStart() {
-  if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return;
-  unsigned long durMs = WARMUP_DEFAULT_MS;
-  if (server.hasArg("durasi")) {
-    long sec = server.arg("durasi").toInt();
-    if (sec > 0) durMs = (unsigned long)sec * 1000UL;
-  }
-  actionPemanasanStart(durMs);
-  sendStatusResponse();
-}
-void handlePemanasanBatal() { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionPemanasanBatal(); sendStatusResponse(); }
-void handleJarakPlus()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionJarakPlus();      sendStatusResponse(); }
-void handleJarakMin()       { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionJarakMin();       sendStatusResponse(); }
-void handleCariMotor()      { if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return; actionCariMotor();      sendStatusResponse(); }
-
-void handleSleep() {
-  if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return;
-  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum masuk Mode Hemat Daya.\"}"));
+  if (formatWsStatusJson(buf, sizeof(buf), nullptr, lastWifiRssi()) == 0) {
+    sendHttpText(500, F("Status belum tersedia."));
     return;
   }
-  if (!cfg.modeAman) {
-    cfg.modeAman = true;
-    saveConfig();
-  }
-  flushConfigNow();
-  allRelaysOffSafe();
-  sendStatusResponse();
-  sleepPending = true;
-  sleepPendingAtMs = millis() + 80UL;
-}
-
-void handleStarterCalValues(int crankVal, int pumpVal) {
-  if (!checkHttpAuthAllowed() || rejectIfInSetupApMode()) return;
-  lastConnectedActivityMs = millis();
-  if (crankVal >= 0 || pumpVal >= 0) {
-    if (crankVal < 0) crankVal = (int)cfg.starterCrankMs;
-    if (pumpVal < 0)  pumpVal  = (int)cfg.fuelPumpDelayMs;
-    if (!actionSetStarterCalibration(
-          (uint16_t)constrain(crankVal, (int)STARTER_CRANK_MIN_MS, (int)STARTER_CRANK_MAX_MS),
-          (uint16_t)constrain(pumpVal, (int)FUEL_PUMP_MIN_MS, (int)FUEL_PUMP_MAX_MS))) {
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}"));
-      return;
-    }
-  }
-  char respBuf[160];
-  snprintf_P(
-    respBuf,
-    sizeof(respBuf),
-    PSTR("{\"ok\":true,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"a0Baseline\":%d}"),
-    (unsigned int)cfg.starterCrankMs,
-    (unsigned int)cfg.fuelPumpDelayMs,
-    starterA0Baseline
-  );
   server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), respBuf);
-}
-
-void handleStarterCal() {
-  handleStarterCalValues(server.hasArg("crank") ? server.arg("crank").toInt() : -1,
-                         server.hasArg("pump") ? server.arg("pump").toInt() : -1);
+  server.send(200, F("application/json"), buf);
+  updateBeepTimer(millis());
+#if defined(ESP32)
+  updateSeinTimer(millis());
+#endif
 }
 
 void handleDiag() {
-  if (!checkHttpAuthAllowed()) return;
   lastConnectedActivityMs = millis();
   char codeBuf[6];
   formatStatusCode5Bit(codeBuf);
@@ -195,8 +74,7 @@ void handleDiag() {
     gp16eVal,
     gp16iVal
   );
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), respBuf);
+  sendHttpJson(200, respBuf);
 }
 
 // --- Endpoint Update Firmware OTA ---
@@ -222,13 +100,11 @@ void scanOtaMagicMarkerChunk(const uint8_t* data, size_t len) {
 }
 
 void handleOtaInfo() {
-  if (!checkHttpAuthAllowed()) return;
   lastConnectedActivityMs = millis();
   // Referensikan stamp agar linker selalu mempertahankan penanda identitas resmi di biner .bin
   char stampFirst = pgm_read_byte(BIKORA_OTA_SIGNATURE_STAMP);
   (void)stampFirst;
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), F("{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\"}"));
+  sendHttpJson(200, F("{\"ok\":true,\"ota\":true,\"md5Required\":true,\"md5Supported\":true,\"signatureGuard\":true,\"vehicleType\":\"motor\",\"board\":\"Wemos D1 Mini\",\"firmware\":\"" FIRMWARE_VERSION "\"}"));
 }
 
 static bool otaPausedWs   = false;
@@ -266,7 +142,6 @@ static void resumeNetworkServicesAfterFailedOta() {
   otaPausedUdp  = false;
 }
 
-static uint8_t cekHttpHmac(const String& rawCmdPath, char freshNonce[33]);
 
 void handleOtaUploadChunk() {
   HTTPUpload& upload = server.upload();
@@ -280,23 +155,14 @@ void handleOtaUploadChunk() {
     otaErrorMessage = "";
 
     if (isAuthLocked(httpPeerIp(), millis())) {
-      otaErrorMessage = "Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.";
+      otaErrorMessage = F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.");
       return;
     }
-#if HTTP_HMAC_REQUIRED
-    {
-      // Upload hanya sah bila MD5 firmware ditandatangani HMAC (path bertanda tangan: ota/<md5>)
-      String signedMd5 = server.header("X-Firmware-MD5");
-      signedMd5.trim();
-      signedMd5.toLowerCase();
-      char freshNonce[33];
-      if (!isValidMd5Hex32(signedMd5) || cekHttpHmac(String(F("ota/")) + signedMd5, freshNonce) != 0) {
-        otaErrorMessage = F("Autentikasi pembaruan gagal. Gunakan aplikasi Autora terbaru.");
-        return;
-      }
+    String expectedMd5;
+    if (!otaUploadSah(expectedMd5)) {
+      otaErrorMessage = F("Autentikasi pembaruan gagal. Gunakan aplikasi Autora terbaru.");
+      return;
     }
-#endif
-    resetAuthFailures(httpPeerIp());
 
     if (inSetupApMode) {
       otaErrorMessage = "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum memperbarui perangkat.";
@@ -308,16 +174,6 @@ void handleOtaUploadChunk() {
     }
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
       otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
-      return;
-    }
-
-    String expectedMd5 = server.hasHeader("X-Firmware-MD5")
-      ? server.header("X-Firmware-MD5")
-      : (server.hasArg("md5") ? server.arg("md5") : "");
-    expectedMd5.trim();
-    expectedMd5.toLowerCase();
-    if (expectedMd5.length() != 32 || !isValidMd5Hex32(expectedMd5)) {
-      otaErrorMessage = "Verifikasi keamanan file pembaruan tidak valid.";
       return;
     }
 
@@ -437,17 +293,9 @@ void handleOtaFinished() {
   }
 }
 
-// --- Halaman Web Pairing 4 Tombol Remote RF (HTML di web_portal_html.h) ---
-
-void handleRfPairPage() {
-  if (!checkHttpAuthAllowed()) return;
-  lastConnectedActivityMs = millis();
-  server.sendHeader(F("Connection"), F("close"));
-  server.send_P(200, PSTR("text/html"), RF_PAIR_HTML);
-}
+// --- Pendaftaran 4 Tombol Remote (dipakai aplikasi) ---
 
 void handleRfStateJson() {
-  if (!checkHttpAuthAllowed()) return;
   unsigned long now = millis();
   lastConnectedActivityMs = now;
   int learnLeftSec = 0;
@@ -480,24 +328,20 @@ void handleRfStateJson() {
   json += F(",\"startStop\":");
   json += String(cfg.rfStartStop);
   json += '}';
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), json);
+  sendHttpJson(200, json);
 }
 
 void handleRfLearnSlot(int slot) {
-  if (!checkHttpAuthAllowed()) return;
   unsigned long now = millis();
   lastConnectedActivityMs = now;
   if (cfg.modeAman) {
     setRfLearnMode(RF_LEARN_NONE, now);
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum mendaftarkan remote."));
+    sendHttpText(409, F("Nonaktifkan Mode Aman terlebih dahulu sebelum mendaftarkan remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     setRfLearnMode(RF_LEARN_NONE, now);
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan kontak dan mesin motor terlebih dahulu sebelum pairing remote."));
+    sendHttpText(409, F("Matikan kontak dan mesin motor terlebih dahulu sebelum pairing remote."));
     return;
   }
   switch (slot) {
@@ -507,33 +351,24 @@ void handleRfLearnSlot(int slot) {
     case 4: setRfLearnMode(RF_LEARN_STARTSTOP, now); break;
     default:
       setRfLearnMode(RF_LEARN_NONE, now);
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("text/plain"), F("Slot remote harus antara 1 hingga 4."));
+      sendHttpText(400, F("Slot remote harus antara 1 hingga 4."));
       return;
   }
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("text/plain"), F("OK"));
+  sendHttpText(200, F("OK"));
 }
 
-void handleRfLearnWeb() { handleRfLearnSlot(server.hasArg("slot") ? server.arg("slot").toInt() : 0); }
-
-void handleRfCancelWeb() {
-  if (!checkHttpAuthAllowed()) return;
+void handleRfCancel() {
   setRfLearnMode(RF_LEARN_NONE, millis());
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("text/plain"), F("OK"));
+  sendHttpText(200, F("OK"));
 }
 
-void handleRfClearWeb() {
-  if (!checkHttpAuthAllowed()) return;
+void handleRfClear() {
   if (cfg.modeAman) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Nonaktifkan Mode Aman terlebih dahulu sebelum menghapus kode remote."));
+    sendHttpText(409, F("Nonaktifkan Mode Aman terlebih dahulu sebelum menghapus kode remote."));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("text/plain"), F("Matikan kontak dan mesin motor terlebih dahulu sebelum menghapus kode remote."));
+    sendHttpText(409, F("Matikan kontak dan mesin motor terlebih dahulu sebelum menghapus kode remote."));
     return;
   }
   setRfLearnMode(RF_LEARN_NONE, millis());
@@ -541,32 +376,16 @@ void handleRfClearWeb() {
   saveConfig();
   flushConfigNow();
   forceLongBeepCount(1); // 1x Beep Panjang (450ms) tanda seluruh kode remote RF dihapus
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("text/plain"), F("OK"));
+  sendHttpText(200, F("OK"));
 }
 
 // --- Endpoint Provisioning WiFi Hotspot (HTML di web_portal_html.h) ---
-
-String jsonEscapeSimple(const String& src) {
-  String out;
-  out.reserve(src.length() + 8);
-  for (size_t i = 0; i < src.length(); i++) {
-    char c = src[i];
-    if (c == '\\' || c == '"') {
-      out += '\\';
-      out += c;
-    } else if (c >= 0x20) {
-      out += c;
-    }
-  }
-  return out;
-}
 
 void handleSetupInfo() {
   if (!checkHttpNotLocked()) return;
   lastConnectedActivityMs = millis();
   char serialHint[16];
-  formatMaskedSerialHint(serialHint, sizeof(serialHint));
+  formatMaskedSerialHint(activeSerialPrefix(), serialHint, sizeof(serialHint));
   String apName = setupApSsid.length() > 0 ? setupApSsid : buildSetupApSsid();
   char tmpApPass[64];
   bool usesSerialPass = buildSetupApPassword(tmpApPass, sizeof(tmpApPass));
@@ -581,14 +400,6 @@ void handleSetupInfo() {
   json += (cfg.wifiProvisioned ? F("true") : F("false"));
   json += F(",\"serialHint\":\"");
   json += serialHint;
-#if !COMMERCIAL_LOCKED_SETUP_AP
-  if (inSetupApMode) {
-    // Saat COMMERCIAL_LOCKED_SETUP_AP = false (belum cetak stiker Serial per boks), tampilkan Serial utuh
-    // saat Setup AP agar aplikasi Bikora mengisi Kode Perangkat secara otomatis tanpa kabel USB.
-    json += F("\",\"deviceSerial\":\"");
-    json += jsonEscapeSimple(String(activeSerialPrefix()));
-  }
-#endif
   json += F("\",\"requireSerial\":");
   json += (REQUIRE_SERIAL_LOCK ? F("true") : F("false"));
   json += F(",\"apSsid\":\"");
@@ -597,15 +408,13 @@ void handleSetupInfo() {
   json += (usesSerialPass ? F("serial") : F("default"));
   json += F("\",\"apIp\":\"192.168.4.1\"}");
 
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), json);
+  sendHttpJson(200, json);
 }
 
 void handleSetupPortalPage() {
   if (!checkHttpNotLocked()) return;
   if (!inSetupApMode) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(404, F("text/plain"), F("Akses ditolak / perintah tidak dikenali."));
+    sendHttpText(404, F("Akses ditolak / perintah tidak dikenali."));
     return;
   }
   lastConnectedActivityMs = millis();
@@ -613,16 +422,10 @@ void handleSetupPortalPage() {
   server.send_P(200, PSTR("text/html"), SETUP_WIFI_HTML);
 }
 
-void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
-  if (authenticatedWithSerial) {
-    if (!checkHttpAuthAllowed()) return;
-  } else {
-    if (!checkHttpNotLocked()) return;
-  }
+void handleSetupWifiSubmit() {
   lastConnectedActivityMs = millis();
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengubah WiFi Hotspot.\"}"));
+    sendHttpJson(409, F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengubah WiFi Hotspot.\"}"));
     return;
   }
 
@@ -637,13 +440,11 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   newSerial.trim();
 
   if (ssid.length() < 1 || ssid.length() > 32) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Nama Hotspot HP harus 1 hingga 32 karakter.\"}"));
+    sendHttpJson(400, F("{\"ok\":false,\"message\":\"Nama Hotspot HP harus 1 hingga 32 karakter.\"}"));
     return;
   }
   if (pass.length() > 0 && (pass.length() < 8 || pass.length() > 63)) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Sandi Hotspot harus 8 hingga 63 karakter (atau kosongkan jika tanpa sandi).\"}"));
+    sendHttpJson(400, F("{\"ok\":false,\"message\":\"Sandi Hotspot harus 8 hingga 63 karakter (atau kosongkan jika tanpa sandi).\"}"));
     return;
   }
 
@@ -651,8 +452,7 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   bool serialUpdated = false;
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(activeSerialPrefix())) {
     if (!isValidSerialString(newSerial.c_str())) {
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 8 hingga 20 huruf/angka tanpa spasi.\"}"));
+      sendHttpJson(400, F("{\"ok\":false,\"message\":\"Kode Perangkat wajib 8 hingga 20 huruf/angka tanpa spasi.\"}"));
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
@@ -672,8 +472,7 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   json += jsonEscapeSimple(ssid);
   json += F("' tersimpan! Nyalakan Hotspot HP Anda, lalu gunakan Pencarian Otomatis di aplikasi.\",\"mode\":\"STA\"}");
 
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), json);
+  sendHttpJson(200, json);
   forceBeepCount(2); // 2x Beep Pendek tanda pengaturan Hotspot berhasil disimpan
   if (serialUpdated) {
     // Jika Kode Perangkat ikut diubah saat Mode Pengaturan Awal, simpan WiFi dan tunggu 2x beep tuntas sebelum restart.
@@ -691,491 +490,115 @@ void handleSetupWifiSubmitInternal(bool authenticatedWithSerial) {
   }
 }
 
-void handleSetupWifiSubmit() {
-  handleSetupWifiSubmitInternal(true);
-}
-
 void handleSetupResetWifi() {
-  if (!checkHttpAuthAllowed()) return;
   lastConnectedActivityMs = millis();
   if (cfg.modeAman) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    sendHttpJson(409, F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
   if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(409, F("application/json"), F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
+    sendHttpJson(409, F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
   wifiSwitchPending = false;
   wifiResetPending = true;
   wifiActionPendingAtMs = millis() + 450UL;
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), F("{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}"));
+  sendHttpJson(200, F("{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}"));
 }
 
-// Registrasi upload multipart OTA (ESP8266WebServer hanya memanggil callback upload pada route POST eksplisit;
-// GET /<SERIAL>ota & seluruh route GET/POST serial lain ditangani case-insensitive oleh server.onNotFound untuk hemat heap)
-void registerOtaPostVariants(const char* serialActive) {
-  if (strlen(serialActive) == 0) return;
-  const char* suffixes[2] = { "ota", "/ota" };
-  String variants[3];
-  int vCount = 0;
-  String exact(serialActive);
-  variants[vCount++] = exact;
-  String up = exact; up.toUpperCase();
-  if (!up.equals(exact)) variants[vCount++] = up;
-  String lo = exact; lo.toLowerCase();
-  if (!lo.equals(exact) && !lo.equals(up)) variants[vCount++] = lo;
-  for (int i = 0; i < vCount; i++) {
-    for (int s = 0; s < 2; s++) {
-      String path = String("/") + variants[i] + suffixes[s];
-      server.on(path.c_str(), HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-    }
-  }
-}
-
-// --- Registrasi Route HTTP Server (hanya dipakai saat REQUIRE_SERIAL_LOCK == false; mode Serial Lock diproses lewat onNotFound) ---
-void registerRoute(const char* cmdPath, void (*fn)()) {
-  if (!REQUIRE_SERIAL_LOCK) {
-    server.on(String("/") + cmdPath, HTTP_GET, fn);
-  }
-}
-
-// --- HTTP + HMAC-SHA256 Anti-Replay (Ring-Buffer 8 Nonce + Rolling X-Next-Nonce) ---
-static const uint8_t       HTTP_NONCE_SLOTS  = 8;
-static const unsigned long HTTP_NONCE_TTL_MS = 60000UL;
-struct HttpNonceSlot {
-  char          nonce[33];
-  unsigned long issuedAtMs;
-};
-static HttpNonceSlot httpNonceRing[HTTP_NONCE_SLOTS] = {};
-static uint8_t       httpNonceWriteIdx = 0;
-
-static void issueHttpNonce(char outHex[33]) {
-  generateRandomNonceHex(outHex);
-  uint8_t idx = httpNonceWriteIdx % HTTP_NONCE_SLOTS;
-  httpNonceWriteIdx = (uint8_t)((idx + 1) % HTTP_NONCE_SLOTS);
-  memcpy(httpNonceRing[idx].nonce, outHex, 33);
-  httpNonceRing[idx].issuedAtMs = millis();
-}
-
-static void handleHttpAuthNonce() {
-  unsigned long now = millis();
-  if (isAuthLocked(httpPeerIp(), now)) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}"));
-    return;
-  }
-  static IPAddress lastNonceIp;
-  static unsigned long lastNonceAtMs = 0;
-  IPAddress callerIp = server.client().remoteIP();
-  if (lastNonceAtMs != 0 && callerIp == lastNonceIp && elapsedSince(now, lastNonceAtMs) < 250UL) {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Terlalu cepat.\"}"));
-    return;
-  }
-  lastNonceIp = callerIp;
-  lastNonceAtMs = (now == 0) ? 1UL : now;
-  char nonceHex[33];
-  issueHttpNonce(nonceHex);
-  server.sendHeader(F("Connection"), F("close"));
-  server.sendHeader(F("X-Next-Nonce"), nonceHex);
-  String body;
-  body.reserve(64);
-  body += F("{\"nonce\":\"");
-  body += nonceHex;
-  body += F("\"}");
-  server.send(200, F("application/json"), body);
-}
-
-// Hasil verifikasi tanda tangan HTTP: 0=sah, 1=terkunci, 2=header kurang, 3=nonce tidak berlaku, 4=tanda tangan salah.
-// Tidak mengirim respons, sehingga aman dipanggil dari callback upload OTA.
-static uint8_t cekHttpHmac(const String& rawCmdPath, char freshNonce[33]) {
-  freshNonce[0] = '\0';
-  unsigned long now = millis();
-  if (isAuthLocked(httpPeerIp(), now)) {
-    return 1;
-  }
-  const char* serialActive = activeSerialPrefix();
-  if (!REQUIRE_SERIAL_LOCK || strlen(serialActive) == 0) {
-    return 0;
-  }
-  String nonceStr = server.header("X-Auth-Nonce");
-  String sigStr   = server.header("X-Auth-Sig");
-  nonceStr.trim();
-  sigStr.trim();
-  if (nonceStr.length() != 32 || sigStr.length() != 64) {
-    recordAuthFailure(httpPeerIp(), now);
-    return 2;
-  }
-  int matchedSlot = -1;
-  for (uint8_t i = 0; i < HTTP_NONCE_SLOTS; i++) {
-    if (httpNonceRing[i].nonce[0] != '\0' &&
-        elapsedSince(now, httpNonceRing[i].issuedAtMs) <= HTTP_NONCE_TTL_MS &&
-        constantTimeEqualsIgnoreCaseHex(httpNonceRing[i].nonce, nonceStr.c_str(), 32)) {
-      matchedSlot = (int)i;
-      break;
-    }
-  }
-  if (matchedSlot < 0) {
-    issueHttpNonce(freshNonce);
-    return 3;
-  }
-  String normCmd = rawCmdPath;
-  while (normCmd.startsWith("/")) normCmd.remove(0, 1);
-  normCmd.trim();
-  normCmd.toLowerCase();
-  String msg = nonceStr;
-  msg.toLowerCase();
-  msg += ':';
-  msg += normCmd;
-  char expectedHex[65];
-  computeHmacSha256HexUpperKey(serialActive, msg.c_str(), expectedHex);
-  if (!constantTimeEqualsIgnoreCaseHex(sigStr.c_str(), expectedHex, 64)) {
-    recordAuthFailure(httpPeerIp(), now);
-    return 4;
-  }
-  httpNonceRing[matchedSlot].nonce[0] = '\0';
-  httpNonceRing[matchedSlot].issuedAtMs = 0;
-  resetAuthFailures(httpPeerIp());
-  issueHttpNonce(freshNonce);
-  return 0;
-}
-
-static bool verifyAndConsumeHttpHmac(const String& rawCmdPath) {
-  char freshNonce[33];
-  const uint8_t res = cekHttpHmac(rawCmdPath, freshNonce);
-  if (freshNonce[0] != '\0') server.sendHeader(F("X-Next-Nonce"), freshNonce);
-  if (res == 0) return true;
-  server.sendHeader(F("Connection"), F("close"));
-  if (res == 1) {
-    server.send(429, F("application/json"), F("{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}"));
-  } else if (res == 2) {
-    server.send(401, F("application/json"), F("{\"error\":\"HMAC_REQUIRED\",\"message\":\"Header X-Auth-Nonce & X-Auth-Sig wajib valid.\"}"));
-  } else if (res == 3) {
-    server.send(401, F("application/json"), F("{\"error\":\"NONCE_INVALID\",\"message\":\"Nonce kedaluwarsa atau sudah terpakai.\"}"));
-  } else {
-    server.send(401, F("application/json"), F("{\"error\":\"HMAC_INVALID\",\"message\":\"Tanda tangan HMAC tidak valid.\"}"));
-  }
-  return false;
-}
-
-// POST setup/wifi/<digest>: digest = HMAC(Kode Perangkat, ssid \n pass \n newSerial) ikut ditandatangani sebagai bagian path,
-// sehingga isi form tidak bisa diganti di tengah jalan.
-static bool signedWifiBodyMatches(const String& digestHex) {
-  if (digestHex.length() != 64) return false;
-  String msg = server.arg("ssid");
-  msg += '\n';
-  msg += server.arg("pass");
-  msg += '\n';
-  msg += server.arg("newSerial");
-  char expectedHex[65];
-  computeHmacSha256HexUpperKey(activeSerialPrefix(), msg.c_str(), expectedHex);
-  return constantTimeEqualsIgnoreCaseHex(digestHex.c_str(), expectedHex, 64);
-}
-
-// Utilitas bertanda tangan (pairing RF, kalibrasi, info OTA): parameter menjadi bagian path supaya ikut ditandatangani
-static bool dispatchMotorSignedUtility(const String& subCmd) {
-  if      (subCmd.equalsIgnoreCase("ota"))      { handleOtaInfo();     return true; }
-  else if (subCmd.equalsIgnoreCase("rfstate"))  { handleRfStateJson(); return true; }
-  else if (subCmd.equalsIgnoreCase("rfcancel")) { handleRfCancelWeb(); return true; }
-  else if (subCmd.equalsIgnoreCase("rfclear"))  { handleRfClearWeb();  return true; }
-  else if (startsWithIgnoreCase(subCmd, "rflearn/")) { handleRfLearnSlot(subCmd.substring(8).toInt()); return true; }
-  else if (startsWithIgnoreCase(subCmd, "startercal/")) {
-    String args = subCmd.substring(11);
-    int sep = args.indexOf('/');
-    if (sep <= 0) return false;
-    handleStarterCalValues(args.substring(0, sep).toInt(), args.substring(sep + 1).toInt());
-    return true;
-  }
-  return false;
-}
-
-// Status lengkap motor (JSON) untuk jalur HTTP
-static void kirimStatusJson() {
-  static char statusJsonBuf[1024];
-  if (formatWsStatusJson(statusJsonBuf, sizeof(statusJsonBuf), nullptr) == 0) {
-    sendStatusResponse();
-    return;
-  }
-  server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), statusJsonBuf);
-}
-
-// Fitur akses sementara & remote rolling code: satu logika dengan jalur WebSocket
-static bool dispatchAksesSementara(const String& subCmd) {
-  static const char* const PREFIKS[] = { "fitur/rf_tanpa_hp/", "fitur/pinjam/", "fitur/pin_tamu/", "rolling/" };
-  bool cocok = false;
-  for (uint8_t i = 0; i < 4 && !cocok; i++) cocok = startsWithIgnoreCase(subCmd, PREFIKS[i]);
-  if (!cocok) return false;
-  if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-  if (executeModuleCommandToken(String(activeSerialPrefix()) + ":" + subCmd, 255, false)) {
-    kirimStatusJson();
-  } else {
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(400, F("text/plain"), F("Perintah ditolak: periksa isian, dan pastikan motor dalam Mode Normal dengan kontak OFF."));
-  }
+// Utilitas yang hanya punya jalur HTTP. Parameter menjadi bagian path supaya ikut ditandatangani.
+static bool layaniUtilitasHttp(const String& subCmd) {
+  if      (subCmd.equalsIgnoreCase("sistem/diagnostik")) handleDiag();
+  else if (subCmd.equalsIgnoreCase("ota"))               handleOtaInfo();
+  else if (subCmd.equalsIgnoreCase("rfstate"))           handleRfStateJson();
+  else if (subCmd.equalsIgnoreCase("rfcancel"))          handleRfCancel();
+  else if (subCmd.equalsIgnoreCase("rfclear"))           handleRfClear();
+  else if (startsWithIgnoreCase(subCmd, "rflearn/"))     handleRfLearnSlot(subCmd.substring(8).toInt());
+  else return false;
   return true;
 }
 
-static bool dispatchMotorHttpControlCmd(const String& subCmd) {
-  if (dispatchAksesSementara(subCmd)) return true;
-  if      (subCmd.length() == 0 || subCmd.equalsIgnoreCase("sistem/status"))     { handleStatus(); return true; }
-  else if (subCmd.equalsIgnoreCase("sistem/info"))                               { handleHandshake(); return true; }
-  else if (subCmd.equalsIgnoreCase("sistem/diagnostik"))                         { handleDiag(); return true; }
-  else if (subCmd.equalsIgnoreCase("kontak/on"))                                 { handleKontakOn(); return true; }
-  else if (subCmd.equalsIgnoreCase("kontak/off"))                                { handleKontakOff(); return true; }
-  else if (subCmd.equalsIgnoreCase("starter/tekan"))                             { handleStarterPress(); return true; }
-  else if (subCmd.equalsIgnoreCase("starter/lepas"))                             { handleStarterRelease(); return true; }
-  else if (subCmd.equalsIgnoreCase("mesin/start"))                               { handleLangsungHidup(); return true; }
-  else if (subCmd.equalsIgnoreCase("mesin/stop"))                                { handleKontakOff(); return true; }
-  else if (subCmd.equalsIgnoreCase("mesin/pemanasan"))                           { handlePemanasanStart(); return true; }
-  else if (subCmd.equalsIgnoreCase("mesin/pemanasan/batal"))                     { handlePemanasanBatal(); return true; }
-  else if (startsWithIgnoreCase(subCmd, "mesin/pemanasan/")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown()) return true;
-    long sec = subCmd.substring(16).toInt();
-    unsigned long durMs = (sec > 0) ? ((unsigned long)sec * 1000UL) : WARMUP_DEFAULT_MS;
-    actionPemanasanStart(durMs);
-    sendStatusResponse();
+// Info dan status: boleh dibaca kapan pun, termasuk dari portal Setup
+static bool layaniInfoHttp(const String& subCmd) {
+  if (subCmd.equalsIgnoreCase("sistem/info")) {
+    lastConnectedActivityMs = millis();
+    sendHttpJson(200, buildHandshakeJson());
     return true;
   }
-  else if (subCmd.equalsIgnoreCase("keamanan/aman"))                             { handleModeAman(); return true; }
-  else if (subCmd.equalsIgnoreCase("keamanan/normal"))                           { handleModeNormal(); return true; }
-  else if (subCmd.equalsIgnoreCase("jok/buka"))                                  { handleBukaJok(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/proximity/on"))                        { handleAutoStartOn(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/proximity/off"))                       { handleAutoStartOff(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/proximity/jauh"))                      { handleJarakPlus(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/proximity/dekat"))                     { handleJarakMin(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/senyap/on"))                           { handleModeSenyap(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/senyap/off"))                          { handleModeBunyi(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/remote_rf/on"))                        { handleRemotOn(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/remote_rf/off"))                       { handleRemotOff(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/getar/on"))                            { handleGetarOn(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/getar/off"))                           { handleGetarOff(); return true; }
-  else if (startsWithIgnoreCase(subCmd, "fitur/getar/level/")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-    int lv = subCmd.substring(18).toInt();
-    if (lv >= 1 && lv <= 3) {
-      actionSetGetarLevel((uint8_t)lv);
-    }
-    sendStatusResponse();
+  if (subCmd.length() == 0 || subCmd.equalsIgnoreCase("sistem/status")) {
+    kirimStatusHttp();
     return true;
   }
-  else if (startsWithIgnoreCase(subCmd, "fitur/cutoff_begal/")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-    const long sec = subCmd.substring(19).toInt();
-    if (subCmd.length() > 19 && isDigit(subCmd.charAt(19)) && validCutoffSec(sec)) actionSetCutoffBegalSec((uint8_t)sec);
-    sendStatusResponse();
-    return true;
-  }
-  else if (startsWithIgnoreCase(subCmd, "fitur/anti_begal_kunci/")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-    int sec = subCmd.substring(23).toInt();
-    if (sec == 0 || sec == 10 || sec == 15 || sec == 20) {
-      actionSetAntiBegalKeySec((uint8_t)sec);
-    }
-    sendStatusResponse();
-    return true;
-  }
-  else if (startsWithIgnoreCase(subCmd, "fitur/pin_darurat/set/")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-    String pinArg = subCmd.substring(22);
-    pinArg.trim();
-    if (pinArg.length() == 4 && actionSetEmergencyPin(pinArg.c_str())) {
-      sendStatusResponse();
-    } else {
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("text/plain"), F("PIN darurat harus 4 digit angka 1-5."));
-    }
-    return true;
-  }
-  else if (subCmd.equalsIgnoreCase("fitur/pin_darurat/off")) {
-    if (!checkHttpAuthAllowed() || rejectIfInSetupApMode() || !guardHttpActionCooldown(true)) return true;
-    actionDisableEmergencyPin();
-    sendStatusResponse();
-    return true;
-  }
-  else if (subCmd.equalsIgnoreCase("fitur/bengkel/on"))                          { handleBengkelOn(); return true; }
-  else if (subCmd.equalsIgnoreCase("fitur/bengkel/off"))                         { handleBengkelOff(); return true; }
-  else if (subCmd.equalsIgnoreCase("pencarian/bunyi"))                           { handleCariMotor(); return true; }
-  else if (subCmd.equalsIgnoreCase("daya/hemat"))                                { handleSleep(); return true; }
   return false;
 }
 
+// GET /cmd/<perintah> yang tanda tangannya sudah sah
+static void layaniPerintahHttp(const String& subCmd) {
+  if (layaniInfoHttp(subCmd) || layaniUtilitasHttp(subCmd)) return;
+  if (inSetupApMode) {
+    sendHttpText(409, F("Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu."));
+    return;
+  }
+  const MotorCmdStatus hasil = jalankanPerintahMotor(subCmd, "http", -1);
+  if (hasil == MOTOR_CMD_OK || hasil == MOTOR_CMD_STATUS) kirimStatusHttp();
+  else sendHttpJson(hasil == MOTOR_CMD_UNKNOWN ? 404 : 409, motorCmdErrorJson(hasil));
+}
+
 void setupWebRoutes() {
-  const char* serialActive = activeSerialPrefix();
   static const char* COLLECTED_HEADERS[] = { "X-Firmware-MD5", "X-Auth-Nonce", "X-Auth-Sig" };
   server.collectHeaders(COLLECTED_HEADERS, static_cast<size_t>(3));
 
-  // Endpoint informasi provisioning (tanpa membocorkan plaintext Serial), Nonce HMAC & Portal Web Setup AP
-  server.on("/setup/info", HTTP_GET, handleSetupInfo);
+  server.on("/setup/info", HTTP_GET, handleSetupInfo); // Tidak membocorkan Kode Perangkat utuh
   server.on("/", HTTP_GET, handleSetupPortalPage);
   server.on("/auth/nonce", HTTP_GET, handleHttpAuthNonce);
-
-  registerRoute("sistem/status",          handleStatus);
-#if !HTTP_HMAC_REQUIRED
-  registerRoute("kontak/on",              handleKontakOn);
-  registerRoute("kontak/off",             handleKontakOff);
-  registerRoute("starter/tekan",          handleStarterPress);
-  registerRoute("starter/lepas",          handleStarterRelease);
-  registerRoute("mesin/start",            handleLangsungHidup);
-  registerRoute("mesin/stop",             handleKontakOff);
-  registerRoute("keamanan/aman",          handleModeAman);
-  registerRoute("keamanan/normal",        handleModeNormal);
-  registerRoute("jok/buka",               handleBukaJok);
-  registerRoute("fitur/proximity/on",     handleAutoStartOn);
-  registerRoute("fitur/proximity/off",    handleAutoStartOff);
-  registerRoute("fitur/proximity/jauh",   handleJarakPlus);
-  registerRoute("fitur/proximity/dekat",  handleJarakMin);
-  registerRoute("fitur/senyap/on",        handleModeSenyap);
-  registerRoute("fitur/senyap/off",       handleModeBunyi);
-  registerRoute("fitur/remote_rf/on",     handleRemotOn);
-  registerRoute("fitur/remote_rf/off",    handleRemotOff);
-  registerRoute("fitur/getar/on",         handleGetarOn);
-  registerRoute("fitur/getar/off",        handleGetarOff);
-  registerRoute("fitur/bengkel/on",       handleBengkelOn);
-  registerRoute("fitur/bengkel/off",      handleBengkelOff);
-  registerRoute("mesin/pemanasan",        handlePemanasanStart);
-  registerRoute("mesin/pemanasan/batal",  handlePemanasanBatal);
-  registerRoute("pencarian/bunyi",        handleCariMotor);
-  registerRoute("daya/hemat",             handleSleep);
-#endif
-
-  // Handshake kapabilitas & diagnostik live sensor (dilindungi Serial Lock)
-  registerRoute("sistem/info",            handleHandshake);
-  registerRoute("sistem/diagnostik",      handleDiag);
-
-  // Pairing 4 Tombol Remote RF & Kalibrasi Starter (saat REQUIRE_SERIAL_LOCK=true, seluruh rute Serial ditangani oleh onNotFound)
-  registerRoute("rf",             handleRfPairPage);
-  registerRoute("rfstate",        handleRfStateJson);
-  registerRoute("rflearn",        handleRfLearnWeb);
-  registerRoute("rfcancel",       handleRfCancelWeb);
-  registerRoute("rfclear",        handleRfClearWeb);
-  registerRoute("startercal",     handleStarterCal);
-
-  // Provisioning WiFi Hotspot & Kalibrasi Starter non-Serial (bila REQUIRE_SERIAL_LOCK = false)
-  if (!REQUIRE_SERIAL_LOCK) {
-    server.on("/startercal", HTTP_POST, handleStarterCal);
-    server.on("/setup/wifi", HTTP_GET, handleSetupWifiSubmit);
-    server.on("/setup/wifi", HTTP_POST, handleSetupWifiSubmit);
-    server.on("/ota", HTTP_GET, handleOtaInfo);
-    server.on("/ota", HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-  }
-
-  // Update Firmware OTA POST multipart (wajib registrasi eksplisit agar callback upload chunk bekerja)
-#if HTTP_HMAC_REQUIRED
-  // Kode Perangkat adalah kunci HMAC -> tidak boleh muncul di URL. Upload ditandatangani lewat header.
   server.on("/cmd/ota", HTTP_POST, handleOtaFinished, handleOtaUploadChunk);
-  (void)serialActive;
-#else
-  registerOtaPostVariants(serialActive);
-#endif
 
   server.onNotFound([]() {
-    String uri = server.uri();
-    if (uri.equalsIgnoreCase(F("/favicon.ico")) || uri.equalsIgnoreCase(F("/robots.txt"))) {
-      server.send(404, F("text/plain"), F("Not found"));
+    String path = server.uri();
+    if (path.equalsIgnoreCase(F("/favicon.ico")) || path.equalsIgnoreCase(F("/robots.txt"))) {
+      sendHttpText(404, F("Not found"));
       return;
     }
+    while (path.startsWith("/")) path.remove(0, 1);
+    path.replace("%20", " ");
 
-    String normUri = uri;
-    while (normUri.startsWith("/")) normUri.remove(0, 1);
-    normUri.replace("%20", " ");
-
-    // 0) Pengaturan WiFi bertanda tangan: POST /cmd/setup/...
-    if (server.method() == HTTP_POST && startsWithIgnoreCase(normUri, "cmd/setup/")) {
-      String subCmd = normUri.substring(4);
-      subCmd.trim();
-      if (!verifyAndConsumeHttpHmac(subCmd)) return;
-      if (subCmd.equalsIgnoreCase("setup/resetwifi")) { handleSetupResetWifi(); return; }
-      if (startsWithIgnoreCase(subCmd, "setup/wifi/") && signedWifiBodyMatches(subCmd.substring(11))) {
-        handleSetupWifiSubmitInternal(true);
-        return;
-      }
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(400, F("application/json"), F("{\"ok\":false,\"message\":\"Permintaan pengaturan tidak valid.\"}"));
-      return;
-    }
-
-    // 1) Jalur HTTP + HMAC-SHA256 Anti-Replay: GET /cmd/<perintah>
-    if (server.method() == HTTP_GET && startsWithIgnoreCase(normUri, "cmd/")) {
-      String subCmd = normUri.substring(4);
+    // 1) Jalur utama, bertanda tangan HMAC: GET /cmd/<perintah> dan POST /cmd/setup/...
+    if (startsWithIgnoreCase(path, "cmd/")) {
+      String subCmd = path.substring(4);
       while (subCmd.startsWith("/")) subCmd.remove(0, 1);
       subCmd.trim();
       if (!verifyAndConsumeHttpHmac(subCmd)) return;
-      if (dispatchMotorSignedUtility(subCmd)) return;
-      if (dispatchMotorHttpControlCmd(subCmd)) return;
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(404, F("text/plain"), F("Perintah tidak dikenali."));
+      if (server.method() == HTTP_GET) {
+        layaniPerintahHttp(subCmd);
+      } else if (subCmd.equalsIgnoreCase("setup/resetwifi")) {
+        handleSetupResetWifi();
+      } else if (startsWithIgnoreCase(subCmd, "setup/wifi/") && signedWifiBodyMatches(subCmd.substring(11))) {
+        handleSetupWifiSubmit();
+      } else {
+        sendHttpJson(400, F("{\"ok\":false,\"message\":\"Permintaan pengaturan tidak valid.\"}"));
+      }
       return;
     }
 
-    const char* activeSn = activeSerialPrefix();
-    // 2) Fallback HTTP GET/POST case-insensitive untuk Serial Prefix (mis. srm... / SRM...)
-    if ((server.method() == HTTP_GET || server.method() == HTTP_POST) && strlen(activeSn) > 0) {
-      String prefix = String(activeSn);
-      if (startsWithIgnoreCase(normUri, prefix)) {
-        String subCmd = normUri.substring(prefix.length());
-        while (subCmd.startsWith("/")) subCmd.remove(0, 1);
-        subCmd.trim();
-#if HTTP_HMAC_REQUIRED
-        // Di jaringan Hotspot, URL berisi Kode Perangkat bisa disadap -> hanya diterima di Setup AP (WPA2 per unit)
-        if (!inSetupApMode) {
-          server.sendHeader(F("Connection"), F("close"));
-          server.send(403, F("application/json"), F("{\"ok\":false,\"error\":\"HTTP_HMAC_REQUIRED\",\"message\":\"Perbarui aplikasi Autora: jalur lama tanpa tanda tangan sudah ditutup.\"}"));
-          return;
-        }
-#endif
-        if      (subCmd.equalsIgnoreCase("setup/wifi"))                                                  { handleSetupWifiSubmit(); return; }
-        else if (subCmd.equalsIgnoreCase("setup/resetwifi"))                                             { handleSetupResetWifi(); return; }
-        else if (subCmd.equalsIgnoreCase("startercal"))                                                  { handleStarterCal(); return; }
-        else if (server.method() == HTTP_GET) {
-          if      (subCmd.length() == 0 || subCmd.equalsIgnoreCase("sistem/status"))     { handleStatus(); return; }
-          else if (subCmd.equalsIgnoreCase("sistem/info"))                               { handleHandshake(); return; }
-          else if (subCmd.equalsIgnoreCase("sistem/diagnostik"))                         { handleDiag(); return; }
-          else if (subCmd.equalsIgnoreCase("rf"))                                        { handleRfPairPage(); return; }
-          else if (subCmd.equalsIgnoreCase("rfstate"))                                   { handleRfStateJson(); return; }
-          else if (subCmd.equalsIgnoreCase("rflearn"))                                   { handleRfLearnWeb(); return; }
-          else if (subCmd.equalsIgnoreCase("rfcancel"))                                  { handleRfCancelWeb(); return; }
-          else if (subCmd.equalsIgnoreCase("rfclear"))                                   { handleRfClearWeb(); return; }
-          else if (subCmd.equalsIgnoreCase("ota"))                                       { handleOtaInfo(); return; }
-#if HTTP_HMAC_REQUIRED
-          server.sendHeader(F("Connection"), F("close"));
-          server.send(403, F("application/json"), F("{\"error\":\"HTTP_HMAC_REQUIRED\",\"message\":\"Gunakan jalur /cmd/<perintah> dengan HMAC-SHA256.\"}"));
-          return;
-#else
-          if (dispatchMotorHttpControlCmd(subCmd)) return;
-#endif
-        }
-      }
-    }
-
-#if !COMMERCIAL_LOCKED_SETUP_AP
-    // Saat modul berada di Mode Setup AP (192.168.4.1) pada mode praktis (tanpa stiker Serial),
-    // izinkan submit /setup/wifi langsung agar pengguna dapat menyimpan Hotspot sekaligus mengganti Serial tanpa USB.
-    // Bila COMMERCIAL_LOCKED_SETUP_AP = true, submit wajib memakai prefix /<SERIAL>setup/wifi yang valid.
-    if (inSetupApMode && (server.method() == HTTP_GET || server.method() == HTTP_POST)) {
-      String cleanPath = uri;
-      while (cleanPath.startsWith("/")) cleanPath.remove(0, 1);
-      cleanPath.trim();
-      if (cleanPath.equalsIgnoreCase("setup/wifi") || cleanPath.endsWith("setup/wifi")) {
-        handleSetupWifiSubmitInternal(false);
+    // 2) Portal Setup di browser (Wi-Fi Autora_Setup_XXXX, sandi per unit): /<Kode Perangkat>/setup/...
+    const char* serialActive = activeSerialPrefix();
+    if (strlen(serialActive) > 0 && startsWithIgnoreCase(path, serialActive)) {
+      if (!inSetupApMode) { // Di jaringan Hotspot, URL berisi Kode Perangkat bisa disadap
+        sendHttpJson(403, F("{\"ok\":false,\"error\":\"HTTP_HMAC_REQUIRED\",\"message\":\"Perbarui aplikasi Autora: jalur lama tanpa tanda tangan sudah ditutup.\"}"));
         return;
       }
+      if (!checkHttpNotLocked()) return;
+      String subCmd = path.substring(strlen(serialActive));
+      while (subCmd.startsWith("/")) subCmd.remove(0, 1);
+      subCmd.trim();
+      if (subCmd.equalsIgnoreCase("setup/wifi"))      { handleSetupWifiSubmit(); return; }
+      if (subCmd.equalsIgnoreCase("setup/resetwifi")) { handleSetupResetWifi(); return; }
+      if (server.method() == HTTP_GET && layaniInfoHttp(subCmd)) return;
     }
-#endif
 
-    unsigned long now = millis();
-    if (isAuthLocked(httpPeerIp(), now)) {
-      server.sendHeader(F("Connection"), F("close"));
-      server.send(429, F("text/plain"), F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik."));
-      return;
-    }
-    recordAuthFailure(httpPeerIp(), now);
-    server.sendHeader(F("Connection"), F("close"));
-    server.send(404, F("text/plain"), F("Akses ditolak / perintah tidak dikenali."));
+    if (!checkHttpNotLocked()) return;
+    recordAuthFailure(httpPeerIp(), millis());
+    sendHttpText(404, F("Akses ditolak / perintah tidak dikenali."));
   });
   server.begin();
 }

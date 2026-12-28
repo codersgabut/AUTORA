@@ -814,10 +814,6 @@ class WifiMotorViewModel(
         executeAction(if (!effectiveVib) MotorAction.VIBRATION_SENSOR_ON else MotorAction.VIBRATION_SENSOR_OFF)
     }
 
-    fun setVibrationSensorEnabled(enabled: Boolean) {
-        executeAction(if (enabled) MotorAction.VIBRATION_SENSOR_ON else MotorAction.VIBRATION_SENSOR_OFF)
-    }
-
     fun setVibrationSensitivityLevel(level: Int) {
         val safeLevel = level.coerceIn(1, 3)
         transientState.update { it.copy(vibrationSensitivityLevel = safeLevel) }
@@ -870,7 +866,7 @@ class WifiMotorViewModel(
                         emitCommandFeedback(msg, isError = false)
                     } else {
                         emitCommandFeedback(
-                            "Firmware ESP32-C3 belum mendukung opsi ini. Perbarui firmware terlebih dahulu.",
+                            "Perangkat belum mendukung opsi ini. Perbarui firmware terlebih dahulu.",
                             isError = true
                         )
                     }
@@ -1434,11 +1430,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateRequireAppPin(enabled) }
     }
 
-    fun toggleBiometricUnlock(enabled: Boolean) {
-        if (uiState.value.settings.biometricUnlockEnabled == enabled) return
-        viewModelScope.launch { repository.updateBiometricUnlock(enabled) }
-    }
-
     fun toggleFingerprintUnlock(enabled: Boolean) {
         if (uiState.value.settings.fingerprintUnlockEnabled == enabled) return
         val shouldActivateLock = enabled && !uiState.value.settings.requireAppPin
@@ -1736,19 +1727,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateCarTheme(theme) }
     }
 
-    fun saveCarAuxConfig(
-        aux1: id.sarama.autora.data.AuxChannelConfig,
-        aux2: id.sarama.autora.data.AuxChannelConfig
-    ) {
-        viewModelScope.launch {
-            repository.updateCarAuxConfig(aux1, aux2)
-            emitCommandFeedback(
-                message = "Preferensi AUX tersimpan di HP (modul Mobil V4.3 X3 menggunakan jalur True Immobilizer).",
-                isError = false
-            )
-        }
-    }
-
     fun toggleValetMode() {
         val snapshot = uiState.value
         if (snapshot.isVehicleModeHardwareMismatch) {
@@ -1854,47 +1832,6 @@ class WifiMotorViewModel(
     fun setGloveMode(active: Boolean) {
         if (transientState.value.gloveModeActive == active) return
         transientState.update { it.copy(gloveModeActive = active) }
-    }
-
-    fun connectViaBle() {
-        viewModelScope.launch {
-            val settings = repository.getSettingsOnce()
-            val motor = repository.getSelectedMotorOnce()
-            val serial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial).trim()
-            if (serial.length < 6) {
-                emitCommandFeedback("Kode perangkat belum diatur.", isError = true)
-                return@launch
-            }
-            if (!repository.canAttemptBleConnect()) {
-                emitCommandFeedback("Aktifkan Bluetooth & izin Perangkat Terdekat terlebih dahulu.", isError = true)
-                return@launch
-            }
-            transientState.update {
-                it.copy(connectionState = ConnectionBannerState.Sending("Menyambungkan Bluetooth..."))
-            }
-            val ok = repository.connectBleAuto(serial, timeoutMs = 5000L)
-            if (ok) {
-                hadActiveConnection = true
-                consecutivePollFailures = 0
-                stopAutoReconnectLoop()
-                transientState.update {
-                    it.copy(
-                        isModuleConnected = true,
-                        isBleActive = true,
-                        connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
-                    )
-                }
-            } else {
-                transientState.update {
-                    it.copy(
-                        connectionState = ConnectionBannerState.Offline(
-                            "Perangkat tidak ditemukan di dekat HP. Pastikan Bluetooth aktif."
-                        )
-                    )
-                }
-                emitCommandFeedback("Perangkat Bluetooth tidak merespons.", isError = true)
-            }
-        }
     }
 
     @Volatile

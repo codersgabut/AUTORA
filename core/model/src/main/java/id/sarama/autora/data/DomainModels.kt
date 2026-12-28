@@ -2,14 +2,6 @@ package id.sarama.autora.data
 
 import androidx.compose.runtime.Immutable
 
-/**
- * Pure vehicle domain classification for strict Motor vs Car module separation.
- */
-enum class VehicleType {
-    MOTOR,
-    CAR
-}
-
 enum class AccentTheme(
     val label: String,
     val previewColorHex: Long
@@ -135,87 +127,3 @@ enum class MenuLayoutStyle(
     }
 }
 
-enum class AuxOutputMode(val code: Int, val label: String, val shortLabel: String) {
-    OFF(0, "Nonaktif (OFF)", "Nonaktif"),
-    PULSE_SHORT(1, "Pulsa 0,8 dtk", "Pulsa 0,8 dtk"),
-    PULSE_MED(2, "Pulsa 1,5 dtk", "Pulsa 1,5 dtk"),
-    TIMER_15S(3, "Timer 15 dtk", "Timer 15 dtk"),
-    TIMER_30S(4, "Timer 30 dtk", "Timer 30 dtk"),
-    TOGGLE(5, "Sakelar ON/OFF", "Sakelar ON/OFF");
-
-    companion object {
-        fun fromCode(code: Int): AuxOutputMode = entries.firstOrNull { it.code == code } ?: OFF
-    }
-}
-
-enum class AuxAutoTrigger(val code: Int, val label: String, val shortLabel: String) {
-    MANUAL(0, "Manual Saja", "Manual"),
-    ON_LOCK(1, "Otomatis saat Kunci Pintu", "Auto Kunci"),
-    ON_UNLOCK(2, "Otomatis saat Buka Pintu", "Auto Buka"),
-    ON_ENGINE_OFF(3, "Otomatis saat Mesin Mati", "Auto Mati");
-
-    companion object {
-        fun fromCode(code: Int): AuxAutoTrigger = entries.firstOrNull { it.code == code } ?: MANUAL
-    }
-}
-
-@Immutable
-data class AuxChannelConfig(
-    val label: String,
-    val mode: AuxOutputMode,
-    val trigger: AuxAutoTrigger,
-    val blockWhenIgnitionOn: Boolean
-) {
-    val isEnabled: Boolean get() = mode != AuxOutputMode.OFF
-
-    fun summarySubtitle(channelTag: String): String {
-        if (!isEnabled) return "$channelTag • Nonaktif"
-        return "$channelTag • ${mode.shortLabel} • ${trigger.shortLabel}"
-    }
-
-    fun toStored(): String {
-        val safeLabel = label.trim().replace("|", " ").take(24)
-        return "$safeLabel|${mode.code}|${trigger.code}|${if (blockWhenIgnitionOn) 1 else 0}"
-    }
-
-    companion object {
-        fun defaultAux1() = AuxChannelConfig(
-            label = "Tutup Kaca",
-            mode = AuxOutputMode.PULSE_MED,
-            trigger = AuxAutoTrigger.ON_LOCK,
-            blockWhenIgnitionOn = true
-        )
-
-        fun defaultAux2() = AuxChannelConfig(
-            label = "Buka Kaca",
-            mode = AuxOutputMode.PULSE_MED,
-            trigger = AuxAutoTrigger.MANUAL,
-            blockWhenIgnitionOn = true
-        )
-
-        fun fromStored(raw: String?, fallback: AuxChannelConfig): AuxChannelConfig {
-            if (raw.isNullOrBlank()) return fallback
-            val parts = raw.split('|')
-            if (parts.size < 4) return fallback
-            val lbl = parts[0].trim().ifBlank { fallback.label }
-            val m = AuxOutputMode.fromCode(parts[1].toIntOrNull() ?: fallback.mode.code)
-            val t = AuxAutoTrigger.fromCode(parts[2].toIntOrNull() ?: fallback.trigger.code)
-            val b = (parts[3].toIntOrNull() ?: 0) != 0
-            return AuxChannelConfig(label = lbl, mode = m, trigger = t, blockWhenIgnitionOn = b)
-        }
-    }
-}
-
-enum class AuxPreset(
-    val title: String,
-    val config: AuxChannelConfig
-) {
-    OFF("Nonaktif", AuxChannelConfig("Nonaktif", AuxOutputMode.OFF, AuxAutoTrigger.MANUAL, false)),
-    TRUNK("Buka Bagasi", AuxChannelConfig("Buka Bagasi", AuxOutputMode.PULSE_SHORT, AuxAutoTrigger.MANUAL, true)),
-    WINDOW_UP("Tutup Kaca Otomatis", AuxChannelConfig("Tutup Kaca", AuxOutputMode.PULSE_MED, AuxAutoTrigger.ON_LOCK, false)),
-    RETRACT_MIRROR("Lipat Spion Otomatis", AuxChannelConfig("Lipat Spion", AuxOutputMode.PULSE_MED, AuxAutoTrigger.ON_LOCK, false)),
-    WELCOME_LIGHT("Lampu Sambut", AuxChannelConfig("Lampu Sambut", AuxOutputMode.TIMER_15S, AuxAutoTrigger.ON_UNLOCK, false)),
-    FOLLOW_ME_HOME("Follow Me Home", AuxChannelConfig("Follow Me Home", AuxOutputMode.TIMER_30S, AuxAutoTrigger.ON_ENGINE_OFF, false)),
-    DOME_LIGHT("Lampu Kabin", AuxChannelConfig("Lampu Kabin", AuxOutputMode.TIMER_15S, AuxAutoTrigger.ON_UNLOCK, false)),
-    ACCESSORY_SWITCH("Lampu / Aksesori", AuxChannelConfig("Aksesori", AuxOutputMode.TOGGLE, AuxAutoTrigger.MANUAL, false))
-}

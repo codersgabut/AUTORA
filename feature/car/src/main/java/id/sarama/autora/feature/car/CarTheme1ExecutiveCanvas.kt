@@ -1,8 +1,6 @@
 package id.sarama.autora.feature.car
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -271,30 +269,3 @@ internal fun CarExecutiveChampagneCockpit(
     }
 }
 
-/** Subtle luxury top champagne-gold hairline pin accent wrapping primary security cards. */
-@Composable
-private fun LuxuryAccentCard(
-    accent: Color,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .border(width = 0.6.dp, color = accent.copy(alpha = if (isDark) 0.20f else 0.18f), shape = shape)
-    ) {
-        content()
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(0.55f)
-                .height(1.5.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, accent.copy(alpha = if (isDark) 0.85f else 0.72f), Color.Transparent)
-                    )
-                )
-        )
-    }
-}

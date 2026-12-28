@@ -126,125 +126,6 @@ internal fun carConcaveSideShape(isLeft: Boolean, notchFraction: Float = 0.22f):
         close()
     }
 
-/** Tema 2: Angled carbon wing flanking the central tachometer dial. */
-internal fun carAngledWingShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val c = minOf(w, h) * 0.18f
-    if (isLeft) {
-        moveTo(c, 0f)
-        lineTo(w - c * 1.4f, 0f)
-        lineTo(w, h * 0.32f)
-        lineTo(w, h - c * 0.5f)
-        quadraticTo(w, h, w - c * 0.5f, h)
-        lineTo(c * 0.6f, h)
-        lineTo(0f, h - c * 0.9f)
-        lineTo(0f, c)
-    } else {
-        moveTo(c * 1.4f, 0f)
-        lineTo(w - c, 0f)
-        lineTo(w, c)
-        lineTo(w, h - c * 0.9f)
-        lineTo(w - c * 0.6f, h)
-        lineTo(c * 0.5f, h)
-        quadraticTo(0f, h, 0f, h - c * 0.5f)
-        lineTo(0f, h * 0.32f)
-    }
-    close()
-}
-
-/** Tema 2: Dynamic racing parallelogram with softened chamfered corners. */
-internal fun carParallelogramShape(skewFraction: Float = 0.09f): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val sk = (h * 0.34f).coerceAtMost(w * skewFraction)
-    val c = minOf(w, h) * 0.12f
-    moveTo(sk + c, 0f)
-    lineTo(w - c * 0.6f, 0f)
-    quadraticTo(w, 0f, w - c * 0.25f, c)
-    lineTo(w - sk, h - c)
-    quadraticTo(w - sk - c * 0.2f, h, w - sk - c, h)
-    lineTo(c * 0.6f, h)
-    quadraticTo(0f, h, c * 0.25f, h - c)
-    lineTo(sk, c)
-    quadraticTo(sk + c * 0.2f, 0f, sk + c, 0f)
-    close()
-}
-
-/** Tema 2 & 3: Top chamfered racing plate. */
-internal fun carChamferPlateShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val c = minOf(w, h) * 0.22f
-    if (isLeft) {
-        moveTo(c, 0f)
-        lineTo(w - c * 0.45f, 0f)
-        lineTo(w, c * 0.45f)
-        lineTo(w, h - c * 0.45f)
-        lineTo(w - c * 0.45f, h)
-        lineTo(c * 0.4f, h)
-        lineTo(0f, h - c * 0.45f)
-        lineTo(0f, c)
-    } else {
-        moveTo(c * 0.45f, 0f)
-        lineTo(w - c, 0f)
-        lineTo(w, c)
-        lineTo(w, h - c * 0.45f)
-        lineTo(w - c * 0.4f, h)
-        lineTo(c * 0.45f, h)
-        lineTo(0f, h - c * 0.45f)
-        lineTo(0f, c * 0.45f)
-    }
-    close()
-}
-
-/** Tema 3: Tactical titanium wing angled toward the central carbon dial. */
-internal fun carTacticalWingShape(corner: CarQuadCorner): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val outerC = minOf(w, h) * 0.19f
-    val innerCut = w * 0.14f
-    when (corner) {
-        CarQuadCorner.TOP_LEFT -> {
-            moveTo(outerC, 0f)
-            lineTo(w - innerCut * 0.15f, 0f)
-            lineTo(w, h * 0.24f)
-            lineTo(w - innerCut * 0.95f, h)
-            lineTo(outerC * 0.7f, h)
-            lineTo(0f, h - outerC * 0.7f)
-            lineTo(0f, outerC)
-        }
-        CarQuadCorner.TOP_RIGHT -> {
-            moveTo(innerCut * 0.15f, 0f)
-            lineTo(w - outerC, 0f)
-            lineTo(w, outerC)
-            lineTo(w, h - outerC * 0.7f)
-            lineTo(w - outerC * 0.7f, h)
-            lineTo(innerCut * 0.95f, h)
-            lineTo(0f, h * 0.24f)
-        }
-        CarQuadCorner.BOTTOM_LEFT -> {
-            moveTo(outerC * 0.7f, 0f)
-            lineTo(w - innerCut * 0.95f, 0f)
-            lineTo(w, h * 0.76f)
-            lineTo(w - innerCut * 0.15f, h)
-            lineTo(outerC, h)
-            lineTo(0f, h - outerC)
-            lineTo(0f, outerC * 0.7f)
-        }
-        CarQuadCorner.BOTTOM_RIGHT -> {
-            moveTo(innerCut * 0.95f, 0f)
-            lineTo(w - outerC * 0.7f, 0f)
-            lineTo(w, outerC * 0.7f)
-            lineTo(w, h - outerC)
-            lineTo(w - outerC, h)
-            lineTo(innerCut * 0.15f, h)
-            lineTo(0f, h * 0.76f)
-        }
-    }
-    close()
-}
-
 /** Tema 4: Inner-curved split pill bar wrapping beneath the central dial. */
 internal fun carSplitCurvedBarShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
     val w = size.width
@@ -424,7 +305,7 @@ internal fun CarTelemetryStatusStrip(
 ) {
     val alerts = buildList {
         if (state.ignTamperActive) add(CarStatusBadge("KONTAK PAKSA!", palette.neonRed, alert = true))
-        if (state.hijackStage > 0) add(CarStatusBadge("HIJACK T${state.hijackStage}", palette.neonRed, alert = true))
+        if (state.hijackStage > 0) add(CarStatusBadge("BEGAL T${state.hijackStage}", palette.neonRed, alert = true))
         if (state.immoCutActive) add(CarStatusBadge("IMMO AKTIF", palette.neonAmber, alert = true))
         if (state.battLow) add(CarStatusBadge("AKI LEMAH", palette.neonRed, alert = true))
         else if (state.battHigh) add(CarStatusBadge("OVERCHARGE", palette.neonAmber, alert = true))

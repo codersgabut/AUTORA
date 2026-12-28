@@ -56,6 +56,24 @@ object HapticHelper {
             ?: legacyVibrator
     }
 
+    /** USAGE_ALARM: tetap bergetar walau getar sentuhan sistem dimatikan, Mode Senyap, atau hemat baterai. */
+    private fun vibrateAsAlarm(vibrator: Vibrator, effect: VibrationEffect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val attrs = VibrationAttributes.Builder()
+                .setUsage(VibrationAttributes.USAGE_ALARM)
+                .build()
+            vibrator.vibrate(effect, attrs)
+        } else {
+            @Suppress("DEPRECATION")
+            val audioAttrs = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .build()
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(effect, audioAttrs)
+        }
+    }
+
     /**
      * Getar sentuhan responsif di aplikasi saat tombol kendali atau saklar ditekan.
      * Menggunakan USAGE_ALARM + DEFAULT_AMPLITUDE agar tetap bergetar di semua merek HP
@@ -80,20 +98,7 @@ object HapticHelper {
 
         val effect = VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE)
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val attrs = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_ALARM)
-                    .build()
-                vibrator.vibrate(effect, attrs)
-            } else {
-                @Suppress("DEPRECATION")
-                val audioAttrs = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .build()
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(effect, audioAttrs)
-            }
+            vibrateAsAlarm(vibrator, effect)
         }.onFailure {
             runCatching { vibrator.vibrate(effect) }.onFailure {
                 triggerViewHapticFallback()
@@ -119,20 +124,7 @@ object HapticHelper {
         val timings = longArrayOf(0L, 380L, 140L, 380L, 140L, 480L)
         val effect = VibrationEffect.createWaveform(timings, -1)
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val attrs = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_ALARM)
-                    .build()
-                vibrator.vibrate(effect, attrs)
-            } else {
-                @Suppress("DEPRECATION")
-                val audioAttrs = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .build()
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(effect, audioAttrs)
-            }
+            vibrateAsAlarm(vibrator, effect)
         }.onFailure {
             runCatching { vibrator.vibrate(effect) }
         }

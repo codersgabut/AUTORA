@@ -63,7 +63,6 @@ import id.sarama.autora.ui.theme.isCockpitDarkTheme
 
 
 internal val GuideCategoryShape = RoundedCornerShape(18.dp)
-internal val SupportRowShape = RoundedCornerShape(16.dp)
 
 @Composable
 internal fun GuideCategoryAccordionCard(

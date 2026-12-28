@@ -12,6 +12,10 @@
 using std::isfinite;
 #define PROGMEM
 #define F(x) x
+typedef char __FlashStringHelper;
+#ifndef ESP32
+#define ESP32 1
+#endif
 #define PSTR(x) x
 #define snprintf_P snprintf
 #define strncpy_P strncpy
@@ -68,7 +72,7 @@ struct SerialT{void begin(int){}int available(){return 0;}int read(){return -1;}
  template<class...A>void p(const char*f,A...a){char b[256];snprintf(b,256,f,a...);logPut(b);}}; extern SerialT Serial;
 struct Ticker{unsigned long at=0;void(*fn)()=nullptr;Ticker*nx;static Ticker*&head(){static Ticker*h=nullptr;return h;}Ticker(){nx=head();head()=this;}
  void detach(){fn=nullptr;}void once_ms(uint32_t ms,void(*f)()){fn=f;at=gNow+ms;}static void poll(){for(Ticker*t=head();t;t=t->nx)if(t->fn&&(long)(gNow-t->at)>=0){auto f=t->fn;t->fn=nullptr;f();}}};
-struct IPAddress{int v=0;IPAddress(){}IPAddress(int){}IPAddress(int,int,int,int){}bool operator==(const IPAddress&o)const{return v==o.v;}String toString()const{return String("0.0.0.0");}};
+struct IPAddress{int v=0;IPAddress(){}IPAddress(int){}IPAddress(int,int,int,int){}bool operator==(const IPAddress&o)const{return v==o.v;}operator uint32_t()const{return (uint32_t)v;}String toString()const{return String("0.0.0.0");}};
 inline void SerialT::print(const IPAddress&){logPut("192.168.43.10");}
 enum wl_status_t{WL_IDLE_STATUS=0,WL_NO_SSID_AVAIL=1,WL_CONNECTED=3,WL_CONNECT_FAILED=4,WL_CONNECTION_LOST=5,WL_DISCONNECTED=6};
 enum{WIFI_OFF=0,WIFI_STA=1,WIFI_AP=2};enum{WIFI_POWER_15dBm=1,WIFI_POWER_17dBm=2,WIFI_POWER_8_5dBm,WIFI_POWER_11dBm,WIFI_POWER_13dBm,WIFI_POWER_19_5dBm};
@@ -78,7 +82,7 @@ struct MDNST{template<class...A>void addService(A...){}template<class...A>void a
 struct WiFiUDP{bool begin(int){return true;}void stop(){}int parsePacket(){return 0;}int read(char*,int){return 0;}IPAddress remoteIP(){return IPAddress();}int remotePort(){return 0;}template<class...A>void beginPacket(A...){}template<class...A>void write(A...){}void endPacket(){}};
 #define WEBSOCKETS_SERVER_CLIENT_MAX 5
 enum WStype_t{WStype_ERROR,WStype_DISCONNECTED,WStype_CONNECTED,WStype_TEXT};
-struct WebSocketsServer{WebSocketsServer(int){}void begin(){}void close(){}void loop(){}int connectedClients(){return 0;}template<class T>void onEvent(T){}template<class...A>void enableHeartbeat(A...){}void disconnect(int){}template<class...A>bool sendTXT(A&&...){return true;}};
+struct WebSocketsServer{WebSocketsServer(int){}IPAddress remoteIP(int){return IPAddress();}void begin(){}void close(){}void loop(){}int connectedClients(){return 0;}template<class T>void onEvent(T){}template<class...A>void enableHeartbeat(A...){}void disconnect(int){}template<class...A>bool sendTXT(A&&...){return true;}};
 class RCSwitch{static void handleInterrupt(){}public:bool available(){return gRf!=0;}unsigned long getReceivedValue(){return gRf;}void resetAvailable(){gRf=0;}void enableReceive(int){}void disableReceive(){}void setReceiveTolerance(int){}};
 enum{HTTP_GET=1,HTTP_POST=3,HTTP_ANY=0};enum{UPLOAD_FILE_START,UPLOAD_FILE_WRITE,UPLOAD_FILE_END,UPLOAD_FILE_ABORTED};
 struct HTTPUpload{int status=0;size_t totalSize=0,currentSize=0;uint8_t*buf=nullptr;String filename;};

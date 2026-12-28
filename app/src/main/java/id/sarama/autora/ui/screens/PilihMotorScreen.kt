@@ -1,6 +1,5 @@
 package id.sarama.autora.ui.screens
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -16,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
@@ -78,7 +75,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -114,14 +110,18 @@ fun PilihMotorScreen(
     onSuppressNextBackgroundLock: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onOpenPasswordScreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     var editingMotor by remember { mutableStateOf<MotorEntity?>(null) }
     var showEditorDialog by remember { mutableStateOf(false) }
     var motorPendingDelete by remember { mutableStateOf<MotorEntity?>(null) }
-    var motorPendingSerialAuth by remember { mutableStateOf<MotorEntity?>(null) }
-    var showSerialAuthGate by remember { mutableStateOf(false) }
+    val requestOwnerVerification = rememberOwnerVerification(
+        uiState = uiState,
+        onVerifyPin = onVerifyOwnerPin,
+        onVerifyPattern = onVerifyOwnerPattern,
+        onOpenPinSettings = onOpenPasswordScreen
+    )
 
     val listState = rememberLazyListState()
     val fabExpanded by remember {
@@ -307,31 +307,16 @@ fun PilihMotorScreen(
                 }
                 val serialChanged = originalSerialForEdit.trim().length >= 6 &&
                     !motor.serialNumber.trim().equals(originalSerialForEdit.trim(), ignoreCase = true)
-                val hasAppLock = uiState.settings.hasAnyAppLockCredential
-                if (serialChanged && hasAppLock) {
-                    motorPendingSerialAuth = motor
-                    id.sarama.autora.network.BiometricAuthHelper.requestProtectedAccess(
-                        context = context,
-                        settings = uiState.settings,
-                        title = "Verifikasi Ganti Kode Perangkat",
-                        subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat kendaraan.",
-                        deviceCredentialSubtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat kendaraan.",
-                        onAuthorized = {
-                            val pending = motorPendingSerialAuth
-                            motorPendingSerialAuth = null
-                            if (pending != null) commitSave(pending)
-                        },
-                        onFallbackToAppLockDialog = { showSerialAuthGate = true },
-                        onDeviceCredentialError = { msg ->
-                            val cancelled = motorPendingSerialAuth
-                            motorPendingSerialAuth = null
-                            if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoPath) {
-                                id.sarama.autora.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
-                            }
-                            if (msg.isNotBlank()) {
-                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                if (serialChanged) {
+                    requestOwnerVerification(
+                        serialChangeVerification(
+                            onDismiss = {
+                                if (motor.photoPath.isNotBlank() && motor.photoPath != oldPhotoPath) {
+                                    id.sarama.autora.data.LocalPhotoHelper.deletePhotoFile(motor.photoPath)
+                                }
+                            },
+                            onVerified = { commitSave(motor) }
+                        )
                     )
                 } else {
                     commitSave(motor)
@@ -341,48 +326,6 @@ fun PilihMotorScreen(
         )
     }
 
-    if (showSerialAuthGate && motorPendingSerialAuth != null) {
-        val oldPhotoForPending = editingMotor?.photoPath.orEmpty()
-        OwnerSecurityAuthGateDialog(
-            featureName = "Penggantian Kode Perangkat",
-            actionButtonLabel = "Verifikasi & Simpan",
-            expectedPin = uiState.settings.appPin,
-            expectedPattern = uiState.settings.appPattern,
-            biometricLockEnabled = uiState.settings.fingerprintUnlockEnabled,
-            preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
-            failedAttempts = uiState.lockFailedAttempts,
-            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
-            onVerifyPin = onVerifyOwnerPin,
-            onVerifyPattern = onVerifyOwnerPattern,
-            onVerified = {
-                val pending = motorPendingSerialAuth
-                motorPendingSerialAuth = null
-                showSerialAuthGate = false
-                if (pending != null) {
-                    if (oldPhotoForPending.isNotBlank() && oldPhotoForPending != pending.photoPath) {
-                        id.sarama.autora.data.LocalPhotoHelper.deletePhotoFile(oldPhotoForPending)
-                    }
-                    onSaveMotor(pending, true)
-                }
-            },
-            onOpenPinSettings = {
-                val cancelled = motorPendingSerialAuth
-                motorPendingSerialAuth = null
-                showSerialAuthGate = false
-                if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoForPending) {
-                    id.sarama.autora.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
-                }
-            },
-            onDismiss = {
-                val cancelled = motorPendingSerialAuth
-                motorPendingSerialAuth = null
-                showSerialAuthGate = false
-                if (cancelled != null && cancelled.photoPath.isNotBlank() && cancelled.photoPath != oldPhotoForPending) {
-                    id.sarama.autora.data.LocalPhotoHelper.deletePhotoFile(cancelled.photoPath)
-                }
-            }
-        )
-    }
 
     motorPendingDelete?.let { targetMotor ->
         AlertDialog(

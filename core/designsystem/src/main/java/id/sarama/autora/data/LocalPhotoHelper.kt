@@ -96,10 +96,20 @@ object LocalPhotoHelper {
         }.getOrDefault(bitmap)
     }
 
-    suspend fun savePickedPhotoToInternal(
+    suspend fun savePickedPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
+        savePhoto(context, uri, previousPath, maxDim = 1280, folder = "motor_photos", filePrefix = "motor", jpegQuality = 86)
+
+    suspend fun saveBackgroundPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
+        savePhoto(context, uri, previousPath, maxDim = 1920, folder = "backgrounds", filePrefix = "bg", jpegQuality = 88)
+
+    private suspend fun savePhoto(
         context: Context,
         uri: Uri,
-        previousPath: String = ""
+        previousPath: String,
+        maxDim: Int,
+        folder: String,
+        filePrefix: String,
+        jpegQuality: Int
     ): String? = withContext(Dispatchers.IO) {
         runCatching {
             val resolver = context.contentResolver
@@ -110,7 +120,6 @@ object LocalPhotoHelper {
             if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return@withContext null
 
             var sampleSize = 1
-            val maxDim = 1280
             while (boundsOpts.outWidth / sampleSize > maxDim || boundsOpts.outHeight / sampleSize > maxDim) {
                 sampleSize *= 2
             }
@@ -121,49 +130,10 @@ object LocalPhotoHelper {
             } ?: return@withContext null
             val bitmap = applyExifOrientation(context, uri, decoded)
 
-            val dir = File(context.filesDir, "motor_photos").apply { mkdirs() }
-            val outFile = File(dir, "motor_${System.currentTimeMillis()}.jpg")
+            val dir = File(context.filesDir, folder).apply { mkdirs() }
+            val outFile = File(dir, "${filePrefix}_${System.currentTimeMillis()}.jpg")
             FileOutputStream(outFile).use { fos ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 86, fos)
-            }
-            bitmap.recycle()
-
-            if (previousPath.isNotBlank()) {
-                deletePhotoFile(previousPath)
-            }
-            outFile.absolutePath
-        }.getOrNull()
-    }
-
-    suspend fun saveBackgroundPhotoToInternal(
-        context: Context,
-        uri: Uri,
-        previousPath: String = ""
-    ): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val resolver = context.contentResolver
-            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
-            }
-            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return@withContext null
-
-            var sampleSize = 1
-            val maxDim = 1920
-            while (boundsOpts.outWidth / sampleSize > maxDim || boundsOpts.outHeight / sampleSize > maxDim) {
-                sampleSize *= 2
-            }
-
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = resolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: return@withContext null
-            val bitmap = applyExifOrientation(context, uri, decoded)
-
-            val dir = File(context.filesDir, "backgrounds").apply { mkdirs() }
-            val outFile = File(dir, "bg_${System.currentTimeMillis()}.jpg")
-            FileOutputStream(outFile).use { fos ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, fos)
+                bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, fos)
             }
             bitmap.recycle()
 

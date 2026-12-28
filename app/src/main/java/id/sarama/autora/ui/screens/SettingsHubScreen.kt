@@ -3,7 +3,6 @@ package id.sarama.autora.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessHigh
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -37,7 +34,6 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Shield
 import android.widget.Toast
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,7 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -144,11 +139,6 @@ private enum class ProtectedSettingsAction(
         featureName = "Nonaktifkan PIN Darurat",
         promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan PIN darurat",
         actionButtonLabel = "Verifikasi & Nonaktifkan"
-    ),
-    DISABLE_VIBRATION_SENSOR(
-        featureName = "Nonaktifkan Sensor Getar",
-        promptSubtitle = "Konfirmasi pemilik sebelum mematikan sensor getar kendaraan",
-        actionButtonLabel = "Verifikasi & Matikan"
     ),
     CHANGE_AUTO_LOCK_DELAY(
         featureName = "Jeda Kunci Otomatis",
@@ -229,7 +219,6 @@ fun SettingsHubScreen(
     onToggleAutoReconnect: (Boolean) -> Unit,
     onRequestAddQuickTile: () -> Unit,
     onToggleRequirePin: (Boolean) -> Unit,
-    onToggleBiometricUnlock: (Boolean) -> Unit,
     onToggleFingerprintUnlock: (Boolean) -> Unit = {},
     onToggleFingerprintMotorControl: (Boolean) -> Unit = {},
     onSelectAutoLockDelay: (AutoLockDelay) -> Unit = {},
@@ -238,7 +227,6 @@ fun SettingsHubScreen(
     onToggleSafeHoldButtons: (Boolean) -> Unit,
     onToggleAlarmNotification: (Boolean) -> Unit,
     onToggleWalkAwayAlert: (Boolean) -> Unit,
-    onToggleVibrationSensor: (Boolean) -> Unit = {},
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
     onSelectRfAllowNoPhone: (Boolean) -> Unit = {},
@@ -275,9 +263,6 @@ fun SettingsHubScreen(
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onExecuteCarAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
-    onToggleSilenceMode: () -> Unit = {},
-    onToggleRemoteFisik: () -> Unit = {},
-    onToggleValetMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -286,7 +271,6 @@ fun SettingsHubScreen(
     val settings = uiState.settings
     var bioCaps by remember { mutableStateOf(BiometricAuthHelper.getCapabilities(context)) }
     val biometricAvailability = bioCaps.availability
-    var pendingAuthAction by remember { mutableStateOf<ProtectedSettingsAction?>(null) }
     var pendingAutoLockDelay by remember { mutableStateOf<AutoLockDelay?>(null) }
     var showRfPairingDialog by remember { mutableStateOf(false) }
     var showStarterCalDialog by remember { mutableStateOf(false) }
@@ -372,10 +356,6 @@ fun SettingsHubScreen(
             ProtectedSettingsAction.EMERGENCY_PIN_DISABLE -> {
                 onDisableEmergencyPin()
             }
-            ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR -> {
-                vibSensitivityExpanded = false
-                onToggleVibrationSensor(false)
-            }
             ProtectedSettingsAction.CHANGE_AUTO_LOCK_DELAY -> {
                 pendingAutoLockDelay?.let { onSelectAutoLockDelay(it) }
                 pendingAutoLockDelay = null
@@ -437,20 +417,26 @@ fun SettingsHubScreen(
         }
     }
 
+    val requestOwnerVerification = rememberOwnerVerification(
+        uiState = uiState,
+        onVerifyPin = onVerifyOwnerPin,
+        onVerifyPattern = onVerifyOwnerPattern,
+        onOpenPinSettings = onOpenPasswordScreen
+    )
+
     fun requestProtectedAccess(action: ProtectedSettingsAction) {
-        BiometricAuthHelper.requestProtectedAccess(
-            context = context,
-            settings = settings,
-            title = "Verifikasi ${action.featureName}",
-            subtitle = action.promptSubtitle,
-            requireFallbackWhenNoCredential = true,
-            onAuthorized = { openProtectedAction(action) },
-            onFallbackToAppLockDialog = { pendingAuthAction = action },
-            onDeviceCredentialError = { msg ->
-                if (msg.isNotBlank()) {
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                }
-            }
+        requestOwnerVerification(
+            OwnerVerificationRequest(
+                featureName = if (action == ProtectedSettingsAction.EMERGENCY_PIN_CONFIG) {
+                    if (uiState.isCarMode) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter"
+                } else {
+                    action.featureName
+                },
+                subtitle = action.promptSubtitle,
+                actionButtonLabel = action.actionButtonLabel,
+                onDismiss = { pendingAutoLockDelay = null },
+                onVerified = { openProtectedAction(action) }
+            )
         )
     }
 
@@ -613,10 +599,7 @@ fun SettingsHubScreen(
                                 uiState = uiState,
                                 securityTint = securityTint,
                                 warningTint = warningTint,
-                                onExecuteCarAction = onExecuteCarAction,
-                                onToggleSilenceMode = onToggleSilenceMode,
-                                onToggleRemoteFisik = onToggleRemoteFisik,
-                                onToggleValetMode = onToggleValetMode
+                                onExecuteCarAction = onExecuteCarAction
                             )
                         }
                     }
@@ -964,125 +947,88 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 )
-                                if (isCar) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    SettingsSwitchRow(
-                                        title = "Sensor Getar Mobil",
-                                        subtitle = when {
-                                            !uiState.isModuleConnected ->
-                                                "Sambungkan ke perangkat $vehicleLower untuk mengubah setelan ini."
-                                            settings.vibrationSensorEnabled ->
-                                                "Aktif di Mode Aman — matikan sementara saat parkir di tempat ramai"
-                                            else ->
-                                                "Sensor getar dimatikan — alarm Mode Aman hanya aktif jika kunci dipaksa ON"
-                                        },
-                                        icon = Icons.Filled.Vibration,
-                                        iconTint = when {
-                                            !uiState.isModuleConnected -> MaterialTheme.colorScheme.onSurfaceVariant
-                                            settings.vibrationSensorEnabled -> securityTint
-                                            else -> warningTint
-                                        },
-                                        checked = settings.vibrationSensorEnabled,
-                                        hardwareLocked = !uiState.isModuleConnected,
-                                        testTag = "switch_vibration_sensor",
-                                        onCheckedChange = { enabled ->
-                                            if (!enabled && settings.vibrationSensorEnabled) {
-                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR)
-                                            } else {
-                                                onToggleVibrationSensor(enabled)
-                                            }
-                                        }
-                                    )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                val vibLevelName = when (uiState.vibrationSensitivityLevel) {
+                                    1 -> "Rendah"
+                                    3 -> "Tinggi"
+                                    else -> "Normal"
                                 }
-                                if (!isCar || settings.vibrationSensorEnabled) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    val vibLevelName = when (uiState.vibrationSensitivityLevel) {
-                                        1 -> "Rendah"
-                                        3 -> "Tinggi"
-                                        else -> "Normal"
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .minimumInteractiveComponentSize()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable {
-                                                    if (vibSensitivityExpanded) {
-                                                        vibSensitivityExpanded = false
-                                                    } else {
-                                                        requestProtectedAccess(ProtectedSettingsAction.OPEN_VIB_SENSITIVITY)
-                                                    }
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                if (vibSensitivityExpanded) {
+                                                    vibSensitivityExpanded = false
+                                                } else {
+                                                    requestProtectedAccess(ProtectedSettingsAction.OPEN_VIB_SENSITIVITY)
                                                 }
-                                                .padding(vertical = 4.dp)
-                                                .testTag("vib_sensitivity_toggle"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Sensitivitas Sensor Getar",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = if (!isCar) {
-                                                        val sensorStateLabel = if (settings.vibrationSensorEnabled) "Aktif" else "Nonaktif"
-                                                        "Saat ini: $vibLevelName • Sensor $sensorStateLabel (ubah di Kokpit → Keamanan & Sistem)"
-                                                    } else {
-                                                        "Saat ini: $vibLevelName • Dilindungi verifikasi"
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
                                             }
-                                            Icon(
-                                                imageVector = if (vibSensitivityExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                                contentDescription = if (vibSensitivityExpanded) "Tutup pilihan sensitivitas $vibLevelName" else "Buka pilihan sensitivitas $vibLevelName",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(22.dp)
+                                            .padding(vertical = 4.dp)
+                                            .testTag("vib_sensitivity_toggle"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Sensitivitas Sensor Getar",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Saat ini: $vibLevelName • Sensor ${if (settings.vibrationSensorEnabled) "Aktif" else "Nonaktif"} (ubah di Kokpit → Keamanan & Sistem)",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
-                                        AnimatedVisibility(visible = vibSensitivityExpanded) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    text = when (uiState.vibrationSensitivityLevel) {
-                                                        1 -> "Rendah (Parkir Ramai) — tahan getaran lalu lintas & knalpot"
-                                                        3 -> "Tinggi (Parkir Sepi/Malam) — sangat peka terhadap sentuhan halus"
-                                                        else -> "Normal (Standar Pabrik) — seimbang untuk parkir harian"
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                val vibOptions = listOf(1 to "Rendah", 2 to "Normal", 3 to "Tinggi")
-                                                SingleChoiceSegmentedButtonRow(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .testTag("vib_sensitivity_selector")
-                                                ) {
-                                                    vibOptions.forEachIndexed { idx, (lv, label) ->
-                                                        SegmentedButton(
-                                                            selected = uiState.vibrationSensitivityLevel == lv,
-                                                            enabled = uiState.isModuleConnected,
-                                                            onClick = { onSelectVibrationLevel(lv) },
-                                                            modifier = Modifier.testTag("vib_sensitivity_opt_$lv"),
-                                                            shape = SegmentedButtonDefaults.itemShape(
-                                                                index = idx,
-                                                                count = vibOptions.size
-                                                            ),
-                                                            label = {
-                                                                Text(
-                                                                    text = label,
-                                                                    style = MaterialTheme.typography.labelMedium,
-                                                                    maxLines = 1
-                                                                )
-                                                            }
-                                                        )
-                                                    }
+                                        Icon(
+                                            imageVector = if (vibSensitivityExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                            contentDescription = if (vibSensitivityExpanded) "Tutup pilihan sensitivitas $vibLevelName" else "Buka pilihan sensitivitas $vibLevelName",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    AnimatedVisibility(visible = vibSensitivityExpanded) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = when (uiState.vibrationSensitivityLevel) {
+                                                    1 -> "Rendah (Parkir Ramai) — tahan getaran lalu lintas & knalpot"
+                                                    3 -> "Tinggi (Parkir Sepi/Malam) — sangat peka terhadap sentuhan halus"
+                                                    else -> "Normal (Standar Pabrik) — seimbang untuk parkir harian"
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            val vibOptions = listOf(1 to "Rendah", 2 to "Normal", 3 to "Tinggi")
+                                            SingleChoiceSegmentedButtonRow(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("vib_sensitivity_selector")
+                                            ) {
+                                                vibOptions.forEachIndexed { idx, (lv, label) ->
+                                                    SegmentedButton(
+                                                        selected = uiState.vibrationSensitivityLevel == lv,
+                                                        enabled = uiState.isModuleConnected,
+                                                        onClick = { onSelectVibrationLevel(lv) },
+                                                        modifier = Modifier.testTag("vib_sensitivity_opt_$lv"),
+                                                        shape = SegmentedButtonDefaults.itemShape(
+                                                            index = idx,
+                                                            count = vibOptions.size
+                                                        ),
+                                                        label = {
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.labelMedium,
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    )
                                                 }
                                             }
                                         }
@@ -1220,7 +1166,7 @@ fun SettingsHubScreen(
                                     val offlineHint = "Sambungkan ke modul mobil untuk mengubah pengaturan ini."
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     SettingsSwitchRow(
-                                        title = "Anti-Begal (Anti-Hijack)",
+                                        title = "Anti-Begal",
                                         subtitle = if (isCarLive) {
                                             "Aktif bila pintu dibuka saat mesin hidup, lalu HP Anda hilang"
                                         } else offlineHint,
@@ -1567,35 +1513,6 @@ fun SettingsHubScreen(
 
             item { Spacer(modifier = Modifier.height(12.dp)) }
         }
-    }
-
-    pendingAuthAction?.let { action ->
-        val resolvedFeatureName = if (action == ProtectedSettingsAction.EMERGENCY_PIN_CONFIG) {
-            if (uiState.isCarMode) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter"
-        } else {
-            action.featureName
-        }
-        OwnerSecurityAuthGateDialog(
-            featureName = resolvedFeatureName,
-            actionButtonLabel = action.actionButtonLabel,
-            expectedPin = settings.appPin,
-            expectedPattern = settings.appPattern,
-            biometricLockEnabled = settings.fingerprintUnlockEnabled,
-            preferredLockMethod = settings.effectivePrimaryLockMethod,
-            failedAttempts = uiState.lockFailedAttempts,
-            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
-            onVerifyPin = onVerifyOwnerPin,
-            onVerifyPattern = onVerifyOwnerPattern,
-            onVerified = {
-                pendingAuthAction = null
-                openProtectedAction(action)
-            },
-            onOpenPinSettings = onOpenPasswordScreen,
-            onDismiss = {
-                pendingAuthAction = null
-                pendingAutoLockDelay = null
-            }
-        )
     }
 
     if (showRfPairingDialog) {

@@ -104,8 +104,6 @@ data class AppSettings(
     val accentTheme: AccentTheme = AccentTheme.DYNAMIC,
     val motorTheme: id.sarama.autora.ui.theme.MotorCockpitTheme = id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN,
     val carTheme: id.sarama.autora.ui.theme.CarCockpitTheme = id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
-    val aux1Config: AuxChannelConfig = AuxChannelConfig.defaultAux1(),
-    val aux2Config: AuxChannelConfig = AuxChannelConfig.defaultAux2(),
     val valetModeEnabled: Boolean = false,
     val keepScreenOn: Boolean = false,
     val autoReconnectEnabled: Boolean = true,
@@ -240,8 +238,6 @@ class SettingsDataStore(private val context: Context) {
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
         val MOTOR_THEME = stringPreferencesKey("motor_cockpit_theme")
         val CAR_THEME = stringPreferencesKey("car_cockpit_theme")
-        val AUX1_CONFIG_CSV = stringPreferencesKey("aux1_config_csv")
-        val AUX2_CONFIG_CSV = stringPreferencesKey("aux2_config_csv")
         val VALET_MODE_ENABLED = booleanPreferencesKey("valet_mode_enabled")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val AUTO_RECONNECT_ENABLED = booleanPreferencesKey("auto_reconnect_enabled")
@@ -360,8 +356,6 @@ class SettingsDataStore(private val context: Context) {
                 ?: id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN,
             carTheme = prefs[Keys.CAR_THEME]?.let { id.sarama.autora.ui.theme.CarCockpitTheme.fromStored(it) }
                 ?: id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
-            aux1Config = AuxChannelConfig.fromStored(prefs[Keys.AUX1_CONFIG_CSV], AuxChannelConfig.defaultAux1()),
-            aux2Config = AuxChannelConfig.fromStored(prefs[Keys.AUX2_CONFIG_CSV], AuxChannelConfig.defaultAux2()),
             valetModeEnabled = prefs[Keys.VALET_MODE_ENABLED] ?: false,
             keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
             autoReconnectEnabled = prefs[Keys.AUTO_RECONNECT_ENABLED] ?: true,
@@ -490,20 +484,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateRequireAppPin(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.REQUIRE_APP_PIN] = enabled
-        }
-    }
-
-    suspend fun updateBiometricUnlock(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.BIOMETRIC_UNLOCK] = enabled
-            prefs[Keys.FINGERPRINT_UNLOCK] = enabled
-            if (!enabled) {
-                val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
-                val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")
-                if (!hasPin && !hasPattern) {
-                    prefs[Keys.REQUIRE_APP_PIN] = false
-                }
-            }
         }
     }
 
@@ -761,13 +741,6 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.LOCK_FAILED_ATTEMPTS] = failedAttempts.coerceAtLeast(0)
             prefs[Keys.LOCKOUT_UNTIL_WALL_MS] = lockoutUntilWallMs.coerceAtLeast(0L)
             prefs[Keys.LOCKOUT_UNTIL_ELAPSED_MS] = lockoutUntilElapsedMs.coerceAtLeast(0L)
-        }
-    }
-
-    suspend fun updateCarAuxConfig(aux1: AuxChannelConfig, aux2: AuxChannelConfig) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.AUX1_CONFIG_CSV] = aux1.toStored()
-            prefs[Keys.AUX2_CONFIG_CSV] = aux2.toStored()
         }
     }
 

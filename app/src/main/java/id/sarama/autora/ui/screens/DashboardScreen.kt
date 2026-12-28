@@ -92,6 +92,9 @@ fun DashboardScreen(
     onUpdateVehicleMode: (id.sarama.autora.data.VehicleMode) -> Unit = {},
     onCycleThemeStyle: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
+    onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onOpenPasswordScreen: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
     onDismissAppUpdateBanner: () -> Unit = {},
     onOpenFirmwareUpdate: () -> Unit = {},
@@ -154,6 +157,28 @@ fun DashboardScreen(
                 }
             }
         )
+    }
+
+    val requestOwnerVerification = rememberOwnerVerification(
+        uiState = uiState,
+        onVerifyPin = onVerifyOwnerPin,
+        onVerifyPattern = onVerifyOwnerPattern,
+        onOpenPinSettings = onOpenPasswordScreen
+    )
+    // Mematikan pengaman butuh verifikasi pemilik; menyalakannya tidak
+    val guardedToggleVibrationSensor: () -> Unit = {
+        if (isLiveConnected && !uiState.isVehicleModeHardwareMismatch && uiState.settings.vibrationSensorEnabled) {
+            requestOwnerVerification(
+                OwnerVerificationRequest(
+                    featureName = "Nonaktifkan Sensor Getar",
+                    subtitle = "Konfirmasi pemilik sebelum mematikan sensor getar kendaraan",
+                    actionButtonLabel = "Verifikasi & Matikan",
+                    onVerified = onToggleVibrationSensor
+                )
+            )
+        } else {
+            onToggleVibrationSensor()
+        }
     }
 
     val guardedExecuteAction: (MotorAction) -> Unit = { action ->
@@ -333,7 +358,7 @@ fun DashboardScreen(
                             }
                         },
                         onToggleSilence = onToggleSilence,
-                        onToggleVibrationSensor = onToggleVibrationSensor,
+                        onToggleVibrationSensor = guardedToggleVibrationSensor,
                         onToggleGloveMode = {
                             if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
                             onToggleGloveMode()

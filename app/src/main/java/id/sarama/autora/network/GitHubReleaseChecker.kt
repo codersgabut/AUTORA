@@ -556,20 +556,30 @@ object GitHubReleaseChecker {
         return FirmwareVersionsManifest(versions = versions, integrity = integrity)
     }
 
-    private fun extractJsonObject(json: String, key: String): String? {
+    /** Posisi nilai pertama milik [key] setelah [from], atau -1 bila tidak ada. */
+    private fun indexOfJsonValue(json: String, key: String, from: Int): Int {
         val needle = "\"$key\""
-        var searchFrom = 0
+        var searchFrom = from
         while (searchFrom < json.length) {
             val keyIdx = json.indexOf(needle, searchFrom)
-            if (keyIdx < 0) return null
+            if (keyIdx < 0) return -1
             var idx = keyIdx + needle.length
             while (idx < json.length && json[idx].isWhitespace()) idx++
-            if (idx >= json.length || json[idx] != ':') {
-                searchFrom = keyIdx + needle.length
-                continue
+            if (idx < json.length && json[idx] == ':') {
+                idx++
+                while (idx < json.length && json[idx].isWhitespace()) idx++
+                return idx
             }
-            idx++
-            while (idx < json.length && json[idx].isWhitespace()) idx++
+            searchFrom = keyIdx + needle.length
+        }
+        return -1
+    }
+
+    private fun extractJsonObject(json: String, key: String): String? {
+        var searchFrom = 0
+        while (searchFrom < json.length) {
+            var idx = indexOfJsonValue(json, key, searchFrom)
+            if (idx < 0) return null
             if (idx >= json.length || json[idx] != '{') {
                 searchFrom = idx
                 continue
@@ -601,19 +611,10 @@ object GitHubReleaseChecker {
     }
 
     private fun extractTopLevelInt(json: String, key: String): Int? {
-        val needle = "\"$key\""
         var searchFrom = 0
         while (searchFrom < json.length) {
-            val keyIdx = json.indexOf(needle, searchFrom)
-            if (keyIdx < 0) return null
-            var idx = keyIdx + needle.length
-            while (idx < json.length && json[idx].isWhitespace()) idx++
-            if (idx >= json.length || json[idx] != ':') {
-                searchFrom = keyIdx + needle.length
-                continue
-            }
-            idx++
-            while (idx < json.length && json[idx].isWhitespace()) idx++
+            var idx = indexOfJsonValue(json, key, searchFrom)
+            if (idx < 0) return null
             val numStart = idx
             while (idx < json.length && json[idx].isDigit()) idx++
             if (idx > numStart) {
@@ -629,19 +630,10 @@ object GitHubReleaseChecker {
             .mapNotNull { part -> part.takeWhile { it.isDigit() }.toIntOrNull() }
 
     private fun extractTopLevelString(json: String, key: String): String? {
-        val needle = "\"$key\""
         var searchFrom = 0
         while (searchFrom < json.length) {
-            val keyIdx = json.indexOf(needle, searchFrom)
-            if (keyIdx < 0) return null
-            var idx = keyIdx + needle.length
-            while (idx < json.length && json[idx].isWhitespace()) idx++
-            if (idx >= json.length || json[idx] != ':') {
-                searchFrom = keyIdx + needle.length
-                continue
-            }
-            idx++
-            while (idx < json.length && json[idx].isWhitespace()) idx++
+            var idx = indexOfJsonValue(json, key, searchFrom)
+            if (idx < 0) return null
             if (idx >= json.length || json[idx] != '"') {
                 searchFrom = idx
                 continue

@@ -1028,6 +1028,9 @@ internal fun WifiMotorAppRoot(
                                 onAutoScanAndSave = onAutoScanDefault,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onToggleValetMode = viewModel::toggleValetMode,
+                                onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
+                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
+                                onOpenPasswordScreen = openPasswordRoute,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner,
                                 onOpenFirmwareUpdate = {
@@ -1089,7 +1092,8 @@ internal fun WifiMotorAppRoot(
                                 onDeleteMotor = viewModel::deleteMotor,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync
+                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
+                                onOpenPasswordScreen = openPasswordRoute
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_NETWORK) {
@@ -1124,7 +1128,6 @@ internal fun WifiMotorAppRoot(
                                 onToggleAutoReconnect = viewModel::toggleAutoReconnect,
                                 onRequestAddQuickTile = onRequestAddQuickTileStable,
                                 onToggleRequirePin = viewModel::toggleRequireAppPin,
-                                onToggleBiometricUnlock = viewModel::toggleBiometricUnlock,
                                 onToggleFingerprintUnlock = viewModel::toggleFingerprintUnlock,
                                 onToggleFingerprintMotorControl = viewModel::toggleFingerprintMotorControl,
                                 onSelectAutoLockDelay = viewModel::setAutoLockDelay,
@@ -1133,7 +1136,6 @@ internal fun WifiMotorAppRoot(
                                 onToggleSafeHoldButtons = viewModel::toggleSafeHoldButtons,
                                 onToggleAlarmNotification = onToggleAlarmNotifStable,
                                 onToggleWalkAwayAlert = onToggleWalkAwayStable,
-                                onToggleVibrationSensor = viewModel::setVibrationSensorEnabled,
                                 onSelectVibrationLevel = viewModel::setVibrationSensitivityLevel,
                                 onSelectAntiBegalKeySec = viewModel::setAntiBegalKeySec,
                                 onSelectRfAllowNoPhone = viewModel::setRfAllowNoPhone,
@@ -1169,10 +1171,7 @@ internal fun WifiMotorAppRoot(
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
-                                onExecuteCarAction = viewModel::executeAction,
-                                onToggleSilenceMode = viewModel::toggleSilenceMode,
-                                onToggleRemoteFisik = viewModel::toggleRemoteFisik,
-                                onToggleValetMode = viewModel::toggleValetMode
+                                onExecuteCarAction = viewModel::executeAction
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {
@@ -1192,7 +1191,8 @@ internal fun WifiMotorAppRoot(
                                 onBack = popBack,
                                 onSaveSerial = viewModel::saveDeviceSerial,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync
+                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
+                                onOpenPasswordScreen = openPasswordRoute
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_GUIDE_ABOUT) {

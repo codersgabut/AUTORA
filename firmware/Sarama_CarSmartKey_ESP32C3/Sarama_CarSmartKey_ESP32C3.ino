@@ -26,6 +26,7 @@
 #include "ble_protocol.h"
 #include "ws_protocol.h"
 #include "inputs_rf_serial.h"
+#include "http_auth.h"
 #include "web_ota_routes.h"
 #include "trip_restore.h"
 

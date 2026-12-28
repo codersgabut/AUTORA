@@ -71,14 +71,10 @@ check_eq "Motor ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$MOTOR
 check_eq "Car ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$CAR_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 
 # 4. Paritas ring-buffer nonce HTTP, antrean BLE, & Warn-Away antar-firmware (cegah drift)
-ESP8266_OTA="${ROOT_DIR}/firmware/Sarama_SmartKey/web_ota_routes.h"
-MOTOR_OTA="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h"
 CAR_OTA="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/web_ota_routes.h"
 MOTOR_BLE="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h"
 CAR_STATE="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h"
-check_eq "Motor ESP8266 HTTP_NONCE_SLOTS" "$(extract_const_num "$ESP8266_OTA" "HTTP_NONCE_SLOTS")" "8"
-check_eq "Motor ESP32-C3 HTTP_NONCE_SLOTS" "$(extract_const_num "$MOTOR_OTA" "HTTP_NONCE_SLOTS")" "8"
-check_eq "Car ESP32-C3 CAR_HTTP_NONCE_SLOTS" "$(extract_const_num "$CAR_OTA" "CAR_HTTP_NONCE_SLOTS")" "8"
+check_eq "HTTP_NONCE_SLOTS (http_auth.h bersama)" "$(extract_const_num "${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/http_auth.h" "HTTP_NONCE_SLOTS")" "8"
 check_eq "Motor ESP32-C3 BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$MOTOR_BLE" "BLE_CMD_QUEUE_SIZE")" "8"
 check_eq "Car ESP32-C3 CAR_BLE_CMD_QUEUE_SIZE" "$(extract_const_num "$CAR_STATE" "CAR_BLE_CMD_QUEUE_SIZE")" "8"
 check_eq "Motor VIBRATION_WARNAWAY_WINDOW_MS (ESP8266 == C3)" \
@@ -168,16 +164,15 @@ check_contains "Motor C3 protoVer:2 (ws_protocol.h)" "firmware/Sarama_SmartKey_E
 check_contains "Car C3 protoVer:2 (car_actions.h)" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" 'protoVer\\":2'
 check_contains "ESP8266 stateSeq (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'stateSeq\\":'
 check_contains "Motor C3 stateSeq (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'stateSeq\\":'
-check_contains "Motor C3 stateSeq (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'stateSeq\\":'
+check_contains "Motor C3 status BLE memakai penyusun yang sama dengan WebSocket" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "formatWsStatusJson("
 check_contains "Car C3 stateSeq (car_actions.h)" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" 'stateSeq\\":'
 check_contains "ESP8266 warmupRemSec (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'warmupRemSec\\":'
 check_contains "Motor C3 warmupRemSec (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'warmupRemSec\\":'
-check_contains "Motor C3 warmupRemSec (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'warmupRemSec\\":'
 check_contains "ESP8266 lastAlarm (ws_protocol.h)" "firmware/Sarama_SmartKey/ws_protocol.h" 'lastAlarm\\":'
 check_contains "Motor C3 RF_LOCK_PANIC_WINDOW_MS (config.h)" "$MOTOR_CFG" "RF_LOCK_PANIC_WINDOW_MS"
 check_contains "Motor C3 RF_LOCK_PANIC_WINDOW_MS (inputs_rf_serial.h)" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "RF_LOCK_PANIC_WINDOW_MS"
-check_contains "Motor C3 BLE physicalKeyOn (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'physicalKeyOn\\":'
-check_contains "Motor C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" 'ackId\\":'
+check_contains "Motor C3 physicalKeyOn (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'physicalKeyOn\\":'
+check_contains "Motor C3 ackId (ws_protocol.h)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" 'ackId\\":'
 check_contains "Car C3 BLE ackId (ble_protocol.h)" "firmware/Sarama_CarSmartKey_ESP32C3/ble_protocol.h" "bleAckBuf"
 check_contains "Motor C3 BATTERY_ENGINE_DELTA_V (config.h)" "$MOTOR_CFG" "BATTERY_ENGINE_DELTA_V"
 
@@ -201,19 +196,24 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} HP hilang -> kunci saat kontak OFF" "firmware/${FW_DIR}/inputs_rf_serial.h" "onOwnerLost(now);"
 done
 check_contains "Mobil start jarak jauh wajib rem tangan" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (tolakStartJarakJauh()) return;"
-for H in rolling_remote.h access_pass.h; do
+for H in rolling_remote.h access_pass.h shared_utils.h auth_lockout.h http_auth.h; do
   for FW_DIR in Sarama_SmartKey Sarama_CarSmartKey_ESP32C3; do
     if cmp -s "firmware/Sarama_SmartKey_ESP32C3/${H}" "firmware/${FW_DIR}/${H}"; then
       echo "OK: ${H} di ${FW_DIR} identik dengan Motor C3"
     else
       echo "FAIL: ${H} di ${FW_DIR} berbeda dari Motor C3"
-      exit 1
+      FAIL=1
     fi
   done
 done
+if cmp -s "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "firmware/Sarama_SmartKey/motor_commands.h"; then
+  echo "OK: motor_commands.h identik di kedua firmware motor"
+else
+  echo "FAIL: motor_commands.h berbeda antara ESP8266 dan Motor C3"
+  FAIL=1
+fi
 check_eq "Motor ESP8266 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$ESP8266_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 check_eq "RF_STATIC_SAMA_ROLLING (ESP8266 == Motor C3)" "$(extract_define "$ESP8266_CFG" "RF_STATIC_SAMA_ROLLING")" "$(extract_define "$MOTOR_CFG" "RF_STATIC_SAMA_ROLLING")"
-check_contains "ESP8266 mode dipinjamkan" "firmware/Sarama_SmartKey/ws_protocol.h" "fitur/pinjam/"
 check_contains "ESP8266 tombol 4 rolling bisa mematikan mesin" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "if (rfTombol4BolehMatikan()) {"
 check_contains "ESP8266 remote wajib dengan HP" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear()"
 check_contains "ESP8266 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "!rfLockedOut() &&"
@@ -234,8 +234,13 @@ check_contains "Mobil tombol 4 hanya saat diam" "firmware/Sarama_CarSmartKey_ESP
 check_contains "Mobil anti-begal memutus bahan bakar saat waktu habis" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "hijackStage           = HIJACK_CUT;"
 check_contains "Motor C3 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h" "cutEngineForTheft(now);"
 check_contains "ESP8266 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey/theft_guard.h" "cutEngineForTheft(now);"
-check_contains "Motor C3 mode dipinjamkan (WS/BLE)" "firmware/Sarama_SmartKey_ESP32C3/ws_protocol.h" "fitur/pinjam/"
-check_contains "Motor C3 mode dipinjamkan (HTTP)" "firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h" "fitur/pinjam/"
+check_contains "Motor mode dipinjamkan (WS/BLE/HTTP)" "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "fitur/pinjam/"
+for J in ws_protocol.h web_ota_routes.h; do
+  for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
+    check_contains "${FW_DIR} ${J} memakai daftar perintah bersama" "firmware/${FW_DIR}/${J}" "jalankanPerintahMotor("
+  done
+done
+check_contains "Motor C3 ble_protocol.h memakai daftar perintah bersama" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "jalankanPerintahMotor("
 check_contains "Mobil mode dipinjamkan" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/pinjam/"
 check_contains "Motor C3 pemutusan mesin bawaan mati" "firmware/Sarama_SmartKey_ESP32C3/state_globals.h" "cutoffBegalSec    = 0;"
 check_contains "Mobil pemutusan mesin bawaan mati" "firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h" "cutoffBegalSec             = 0;"
@@ -250,9 +255,7 @@ check_contains "ESP8266 RSSI tidak mematikan mesin" "firmware/Sarama_SmartKey/wi
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
   check_contains "${FW_DIR} upload OTA bertanda tangan" "firmware/${FW_DIR}/web_ota_routes.h" '"/cmd/ota", HTTP_POST'
 done
-check_contains "ESP8266 serial min len >= 8" "firmware/Sarama_SmartKey/relay_storage.h" "len < 8 || len > 20"
-check_contains "Motor C3 serial min len >= 8" "firmware/Sarama_SmartKey_ESP32C3/relay_storage.h" "len < 8 || len > 20"
-check_contains "Car C3 serial min len >= 8" "firmware/Sarama_CarSmartKey_ESP32C3/crypto_auth.h" "len < 8 || len > 20"
+check_contains "Kode Perangkat minimal 8 karakter (shared_utils.h bersama)" "firmware/Sarama_SmartKey_ESP32C3/shared_utils.h" "len < 8 || len > 20"
 check_contains "Motor C3 serial change marks emergencyPinDirty" "firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h" "emergencyPinDirty = true;"
 
 if [ "$FAIL" -ne 0 ]; then

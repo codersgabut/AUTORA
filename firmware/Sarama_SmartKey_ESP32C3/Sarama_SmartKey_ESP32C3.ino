@@ -29,8 +29,10 @@
 
 // Urutan include modul internal (jangan diubah)
 #include "config.h"
+#include "shared_utils.h"
 #include "state_globals.h"
 #include "crypto_auth.h"
+#include "auth_lockout.h"
 #include "relay_storage.h"
 #define ROLL_PIN   PIN_RF_RECEIVER
 #define ROLL_RC    rfSwitch
@@ -43,8 +45,10 @@
 #include "access_pass.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
+#include "motor_commands.h"
 #include "ws_protocol.h"
 #include "ble_protocol.h"
+#include "http_auth.h"
 #include "web_portal_html.h"
 #include "web_ota_routes.h"
 #include "wifi_manager.h"
@@ -109,7 +113,7 @@ void setup() {
   SARAMA_LOG(F("=== Autora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
   if (cfg.modeAman) {
     char maskedSn[16];
-    formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
+    formatMaskedSerialHint(activeSerialPrefix(), maskedSn, sizeof(maskedSn));
     SARAMA_LOG(maskedSn);
   } else {
     SARAMA_LOG(activeSerialPrefix());

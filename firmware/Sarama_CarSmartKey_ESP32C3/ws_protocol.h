@@ -22,19 +22,19 @@ static inline void enforceWsUnauthTimeout(unsigned long now) {
   }
 }
 
-static inline bool verifyCarHmacChallenge(const char* secretKey, char nonceBuf[33], const String& tokenHex, unsigned long now) {
+static inline bool verifyCarHmacChallenge(const char* secretKey, char nonceBuf[33], const String& tokenHex, uint32_t peerIp, unsigned long now) {
   if (nonceBuf[0] == '\0' || tokenHex.length() != 64) {
-    recordAuthFailure(now);
+    recordAuthFailure(peerIp, now);
     return false;
   }
   char expectedHex[65];
-  computeHmacSha256Hex(secretKey, nonceBuf, expectedHex);
-  bool ok = constantTimeEqualsHex(tokenHex.c_str(), expectedHex, 64);
+  computeHmacSha256HexUpperKey(secretKey, nonceBuf, expectedHex);
+  bool ok = constantTimeEqualsIgnoreCaseHex(tokenHex.c_str(), expectedHex, 64);
   nonceBuf[0] = '\0';
   if (ok) {
-    resetAuthFailures();
+    resetAuthFailures(peerIp);
   } else {
-    recordAuthFailure(now);
+    recordAuthFailure(peerIp, now);
   }
   return ok;
 }
@@ -62,7 +62,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     String msg((const char*)payload, length);
     msg.trim();
     unsigned long now = millis();
-    if (isAuthLocked(now)) {
+    const uint32_t peerIp = (uint32_t)webSocket.remoteIP(num);
+    if (!wsClientAuthed[num] && isAuthLocked(peerIp, now)) {
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
       wsClientAuthed[num] = false;
       wsClientConnectedMs[num] = 0;
@@ -73,7 +74,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (startsWithIgnoreCase(msg, "auth:")) {
       String token = msg.substring(5);
       token.trim();
-      if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, now)) {
+      if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, peerIp, now)) {
         wsClientAuthed[num] = true;
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
@@ -87,18 +88,12 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     }
 
     if (!wsClientAuthed[num]) {
-      recordAuthFailure(now);
+      recordAuthFailure(peerIp, now);
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi diperlukan.\"}");
       return;
     }
 
-    String ackId = "";
-    int sepIdx = msg.indexOf('|');
-    if (sepIdx >= 0) {
-      ackId = sanitizeAckIdToken(msg.substring(sepIdx + 1));
-      msg = msg.substring(0, sepIdx);
-      msg.trim();
-    }
+    const String ackId = pisahkanAckId(msg);
 
     if (msg.length() == 0 || msg.equalsIgnoreCase("sistem/status")) {
       String st = buildStatusJson(ackId.length() > 0 ? ackId.c_str() : nullptr);
@@ -115,20 +110,12 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     wsActiveReplyClient = (int8_t)num;
     wsActiveReplyAckId  = (ackId.length() > 0) ? ackId.c_str() : nullptr;
     wsAckReplySent      = false;
-    CarCmdStatus cmdRes = eksekusiPerintah(msg);
+    CarCmdStatus cmdRes = eksekusiPerintah(msg, "ws");
     wsActiveReplyClient = -1;
     wsActiveReplyAckId  = nullptr;
-    if (cmdRes == CAR_CMD_STARTER_BUSY) {
-      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
-      return;
-    }
-    if (cmdRes == CAR_CMD_REJECTED) {
-      String rej = buildCarStartRejectedJson();
-      webSocket.sendTXT(num, rej);
-      return;
-    }
-    if (cmdRes == CAR_CMD_UNKNOWN) {
-      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
+    if (cmdRes != CAR_CMD_OK) {
+      String err = buildCarCmdErrorJson(cmdRes);
+      webSocket.sendTXT(num, err);
       return;
     }
     if (ackId.length() > 0 && !wsAckReplySent) {

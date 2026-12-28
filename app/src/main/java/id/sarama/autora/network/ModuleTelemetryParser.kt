@@ -166,7 +166,7 @@ internal object ModuleTelemetryParser {
         "vibration" -> "Getaran berulang"
         "tamper_ig1" -> "Jumper paksa +12V IG1"
         "tamper_key" -> "Paksa kunci fisik"
-        "anti_hijack" -> "Anti-Hijack Remote Start"
+        "anti_hijack" -> "Anti-Begal saat mesin dihidupkan jarak jauh"
         "anti_begal" -> "Anti-Begal aktif"
         "panic" -> "Tombol Panic Anti-Begal"
         "low_batt_cutoff" -> "Aki kritis (Wi-Fi dihemat)"

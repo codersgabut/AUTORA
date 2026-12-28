@@ -4,14 +4,6 @@
 // DRIVER RELAY, EEPROM, BUZZER & MODE HEMAT AKI (SLEEP)
 // ============================================================================
 
-inline unsigned long elapsedSince(unsigned long now, unsigned long startMs) {
-  unsigned long futureSkew = (unsigned long)(startMs - now);
-  if (futureSkew > 0UL && futureSkew <= 60000UL) {
-    return 0UL;
-  }
-  return (unsigned long)(now - startMs);
-}
-
 inline void setRelay(uint8_t pin, bool on) {
   if (pin == PIN_RELAY_BEEP) {
     digitalWrite(pin, on ? LOW : HIGH); // D4 Active-LOW: HIGH=Diam, LOW=Bunyi
@@ -152,28 +144,6 @@ inline const char* activeSerialPrefix() {
   return cfg.deviceSerial;
 }
 
-void copySafeCString(char* dst, size_t dstSize, const char* src) {
-  if (dstSize == 0) return;
-  if (src == nullptr) {
-    dst[0] = '\0';
-    return;
-  }
-  strncpy(dst, src, dstSize - 1);
-  dst[dstSize - 1] = '\0';
-}
-
-bool isValidSerialString(const char* s) {
-  if (s == nullptr) return false;
-  size_t len = strlen(s);
-  if (len < 8 || len > 20) return false;
-  for (size_t i = 0; i < len; i++) {
-    char c = s[i];
-    bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-    if (!ok) return false;
-  }
-  return true;
-}
-
 void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
   if (outSize < 20) {
     if (outSize > 0) outBuf[0] = '\0';
@@ -211,20 +181,6 @@ void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
     digest[6],
     digest[7]
   );
-}
-
-void formatMaskedSerialHint(char* outBuf, size_t outSize) {
-  const char* sn = activeSerialPrefix();
-  size_t len = strlen(sn);
-  if (len == 0 || outSize < 2) {
-    if (outSize > 0) outBuf[0] = '\0';
-    return;
-  }
-  if (len <= 3) {
-    snprintf(outBuf, outSize, "%c***", sn[0]);
-    return;
-  }
-  snprintf(outBuf, outSize, "%c%c***%c", sn[0], sn[1], sn[len - 1]);
 }
 
 String buildSetupApSsid() {
@@ -652,7 +608,6 @@ void updateBeepTimer(unsigned long now) {
 
 inline void resetWsClientSlot(uint8_t idx) {
   if (idx >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
-  wsClientVerified[idx] = false;
   wsClientSessionAuthed[idx] = false;
   wsClientNonce[idx][0] = '\0';
   wsClientConnectedMs[idx] = 0;
