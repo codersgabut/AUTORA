@@ -426,7 +426,7 @@ void updateWifiStation(unsigned long now) {
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
-      bool shouldAutoRearmOnReturn = cfg.autoStartOn && !cfg.modeAman;
+      bool shouldAutoRearmOnReturn = cfg.autoStartOn && (!cfg.modeAman || autoStartRelocked || autoStartLockedAway);
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
@@ -434,7 +434,7 @@ void updateWifiStation(unsigned long now) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn);
-      autoStartLockedAway = shouldAutoRearmOnReturn;
+      if (shouldAutoRearmOnReturn) markAutoStartAway(now);
     }
   }
 
@@ -664,7 +664,7 @@ void updateWifiStation(unsigned long now) {
 
 void updateAutoStartRssi(unsigned long now) {
   if (!cfg.autoStartOn || sleepModeActive || bengkelModeActive) return;
-  if (cfg.modeAman && !autoStartLockedAway) return;
+  if (cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) return;
   if (elapsedSince(now, lastAutoCheckMs) < AUTO_START_CHECK_MS) return;
   lastAutoCheckMs = now;
 
@@ -691,7 +691,8 @@ void updateAutoStartRssi(unsigned long now) {
     if (smoothRssi >= cfg.rssiThreshold) {
       awayCount = 0;
       autoDeadbandTicks = 0;
-      if (!kontakOn && !alarmTriggered && dsPhase == DS_IDLE && autoStartReady && hasAuthenticatedWsClient()) {
+      if (!kontakOn && !alarmTriggered && dsPhase == DS_IDLE && autoStartReady &&
+          (!cfg.modeAman || (autoStartLockedAway && !autoStartTampered)) && hasAuthenticatedWsClient()) {
         nearCount++;
         if (nearCount >= 2) {
           nearCount = 0;
@@ -719,6 +720,7 @@ void updateAutoStartRssi(unsigned long now) {
           autoStartReady = true;
         } else if (!kontakOn) {
           autoStartReady = true;
+          if (autoStartRelocked) markAutoStartAway(now);
         }
       }
     } else {

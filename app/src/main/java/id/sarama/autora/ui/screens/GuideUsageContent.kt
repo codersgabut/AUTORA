@@ -66,7 +66,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Auto-Start, Panaskan & Buka Jok",
-                detail = "Auto-Start menyalakan motor saat HP mendekat. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
+                detail = "Auto-Start menyalakan motor saat Anda pergi lalu kembali membawa HP. Jangan tekan Kunci sebelum pergi, karena motor terkunci sendiri; bila dikunci manual, mesin tidak menyala sendiri. Jangan dipakai di garasi tertutup. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",

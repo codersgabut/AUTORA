@@ -318,6 +318,15 @@ uint8_t       nearCount           = 0;
 uint8_t       autoDeadbandTicks   = 0;
 bool          autoStartReady      = false;
 bool          autoStartLockedAway = false;
+bool          autoStartRelocked   = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
+bool          autoStartTampered   = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
+unsigned long autoStartAwayMs     = 0;     // Saat HP pemilik dipastikan pergi
+static inline void markAutoStartAway(unsigned long now) {
+  autoStartLockedAway = cfg.autoStartOn;
+  autoStartRelocked   = false;
+  autoStartTampered   = false;
+  autoStartAwayMs     = (now == 0) ? 1 : now;
+}
 float         autoRssiFiltered    = 0.0f;
 bool          autoRssiInit        = false;
 uint32_t      autoEventSeq        = 0;

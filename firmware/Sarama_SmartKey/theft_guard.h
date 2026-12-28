@@ -196,6 +196,7 @@ static void updateTheftGuard(unsigned long now) {
     } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
       unattendedSinceMs = 0;
       applyModeAman(true);
+      markAutoStartAway(now);
       flushConfigNow();
     }
   } else {

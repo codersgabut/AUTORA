@@ -473,6 +473,7 @@ void updateTimersAndSafety(unsigned long now) {
         forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
       } else {
         applyModeAman(true);
+        autoStartRelocked = cfg.autoStartOn; // Bukan kunci manual: Auto-Start tetap berlaku setelah HP pergi lalu kembali
       }
     }
   }
@@ -679,6 +680,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           beepIsHigh = false;
           setStateSource("key");
           setLastAlarmReason("tamper_key");
+          autoStartTampered = true;
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;

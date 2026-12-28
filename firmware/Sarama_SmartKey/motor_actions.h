@@ -55,6 +55,7 @@ void actionKontakOn() {
   }
   rfAuthorizedStart = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -164,6 +165,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   rfAuthorizedStart = fromRf;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   starterOn = false;
@@ -195,6 +197,7 @@ void applyModeAman(bool withBeep, bool deferFlush) {
   setTheftPending(false);
   guestTrip = false;
   stopFinderSequenceCompletely();
+  autoStartRelocked = false;
   autoStartReady = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
@@ -259,6 +262,7 @@ void applyModeAman(bool withBeep, bool deferFlush) {
 
 void actionModeAman(bool deferFlush = false) {
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   applyModeAman(true, deferFlush);
 }
 
@@ -272,6 +276,7 @@ void actionModeNormal() {
   cfg.modeAman = false;
   smartKeyStarterActive = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   clearActiveAlarmIfAny();
   // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
   // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
@@ -305,6 +310,7 @@ void actionKontakOnFromSmartStarter() {
   }
   smartKeyStarterActive = true;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -335,6 +341,7 @@ void wakeFromPowerSaveSleep() {
   // Membangunkan WiFi lewat remote hanya sekaligus membuka kunci bila remote memang berhak (Tanpa HP, PIN, atau rolling saat dipinjam)
   if (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh())) cfg.modeAman = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   if (!cfg.modeAman && !kontakOn && !bengkelModeActive) {
     // OEM Re-Arm: jika 45 detik setelah bangun WiFi kontak tidak dinyalakan, kunci kembali ke Mode Aman (otomatis batal bila kontak ON)
     autoRelockArmed = true;
@@ -420,6 +427,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     saveConfig();
   }
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
 
@@ -454,6 +462,7 @@ void actionAutoStartOn() {
   }
   cfg.autoStartOn = true;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -472,6 +481,7 @@ void actionAutoStartOff() {
   }
   cfg.autoStartOn = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -736,6 +746,7 @@ void actionModeBengkelOn() {
   clearActiveAlarmIfAny();
   autoStartReady = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   if (cfg.modeAman) {

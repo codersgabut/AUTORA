@@ -471,7 +471,7 @@ void updateBleService(unsigned long now) {
 
   if (discArmed) {
     const bool allowBleAutoLock = cfg.autoStartOn || (antiBegalKeySec > 0);
-    if (bleAuthedNow || !allowBleAutoLock || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleAuthedNow || !allowBleAutoLock || (cfg.modeAman && !autoStartRelocked) || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -479,9 +479,11 @@ void updateBleService(unsigned long now) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
-      applyModeAman(true);
-      flushConfigNow();
-      autoStartLockedAway = cfg.autoStartOn;
+      if (!cfg.modeAman) {
+        applyModeAman(true);
+        flushConfigNow();
+      }
+      markAutoStartAway(now);
       SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
     }
   }
@@ -504,7 +506,7 @@ void updateBleService(unsigned long now) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
-      if (cfg.modeAman) autoStartLockedAway = cfg.autoStartOn;
+      if (cfg.modeAman) markAutoStartAway(now);
       SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine, lalu mesin diputus otomatis."));
     } else if (lostMs >= bleKeylessWarnMs) {
       if (!bleAntiBegalWarnActive) {
@@ -588,18 +590,31 @@ void updateBleService(unsigned long now) {
           bleAwayTicks = 0;
           if (++bleNearTicks >= 2) {
             bleNearTicks = 0;
+            const bool bolehHidup = !alarmTriggered && !autoStartTampered && !robberyLock && !theftLockPending &&
+                                    !physicalKeyStable && !readPhysicalKontakOn() && autoStartAwayMs != 0 &&
+                                    elapsedSince(now, autoStartAwayMs) >= AUTO_START_MIN_AWAY_MS;
             autoStartLockedAway = false;
+            if (sleepModeActive) { // Mode Hemat setelah 12 jam: Bluetooth cukup, radio Wi-Fi tetap mati
+              sleepModeActive = false;
+              if (WiFi.getMode() == WIFI_OFF) wifiRadioParkedOff = true;
+            }
             actionModeNormal();
+            if (bolehHidup && dsPhase == DS_IDLE) { // Sama dengan jalur Hotspot: sekali menyala untuk setiap kedatangan
+              autoStartReady = false;
+              lastAutoEvent = "auto_on";
+              autoEventSeq++;
+              actionLangsungHidup();
+            }
             SARAMA_LOG(F("[BLE PROX] HP dekat (RSSI="));
             SARAMA_LOG((int)rssi);
             SARAMA_LOGLN(F(" dBm) -> Auto-Unlock Mode Normal!"));
           }
-        } else if (!cfg.modeAman && rssi <= bleLockRssi) {
+        } else if ((!cfg.modeAman || autoStartRelocked) && rssi <= bleLockRssi) {
           bleNearTicks = 0;
           if (++bleAwayTicks >= 3) {
             bleAwayTicks = 0;
-            applyModeAman(true);
-            autoStartLockedAway = true;
+            if (!cfg.modeAman) applyModeAman(true);
+            markAutoStartAway(now);
             SARAMA_LOG(F("[BLE PROX] HP menjauh (RSSI="));
             SARAMA_LOG((int)rssi);
             SARAMA_LOGLN(F(" dBm) -> Auto-Lock Mode Aman!"));
