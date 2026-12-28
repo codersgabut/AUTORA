@@ -151,18 +151,8 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Jangan aktifkan Auto-Start bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
 - **Keamanan Jarak:** Jika motor terkunci otomatis karena Anda pergi jauh, **Mode Aman tetap terkunci** walau sinyal WiFi sudah tertangkap di jarak 15–20 meter — kunci baru terbuka saat HP benar-benar mendekat ke jarak yang diatur (dan tidak pernah menimpa kunci manual atau alarm yang sedang berbunyi).
 
-### C. Perintah Suara Offline (100% Tanpa Internet)
-- Dapat dipicu lewat tombol **Mikrofon** di kokpit atau **tekan cepat 2x tombol Volume** (saat aplikasi terbuka).
-- Contoh kalimat yang dipahami:
-  - *"Hidupkan motor"*, *"Nyalakan kontak"*, *"Matikan mesin"* *(dengan konfirmasi suara pengaman)*
-  - *"Kunci mode aman"*, *"Buka mode normal"*, *"Buka jok"*, *"Cari motor"*
-  - *"Aktifkan / matikan sensor getar"*, *"Aktifkan / matikan mode senyap"*, *"Aktifkan / matikan auto start"*
-  - *"Cek status motor"*, *"Panaskan motor 3 menit"*, *"Simpan lokasi parkir"*
-- Suara balasan (TTS) hanya mengucapkan berhasil **setelah motor benar-benar mengeksekusi perintah**.
-
-### D. Fitur Kenyamanan Lainnya
+### C. Fitur Kenyamanan Lainnya
 - **Mode Stang (Glove Mode):** Tampilan tombol ekstra besar untuk berkendara memakai sarung tangan; layar otomatis tetap menyala.
-- **Goyang HP (Double-Shake):** Aktifkan di *Setelan → Koneksi* jika diinginkan; membutuhkan 2x goyangan cepat berirama agar kebal guncangan jalan berlubang, dan otomatis nonaktif di Mode Stang.
 - **Timer Pemanas Mesin (Warm-Up):** Pilih durasi pemanasan (mis. 2–5 menit); mesin otomatis dimatikan saat timer habis lengkap dengan notifikasi.
 - **Lokasi Parkir GPS:** Simpan lokasi motor saat parkir dengan 1 ketukan, lalu buka navigasi Google Maps saat mencari motor di parkiran luas (tetap menyimpan estimasi terbaik ≤ 40 m di area parkir tertutup/basement).
 - **Kalibrasi Starter (*Setelan → Kalibrasi Starter*):**
@@ -215,7 +205,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 ## 10. Peringatan Keselamatan Penting
 
 - **Jangan** menjalankan **Update Firmware OTA** atau melepas aki saat proses penulisan firmware berlangsung.
-- **Jangan** mengaktifkan fitur **Goyang HP** saat meletakkan HP di holder stang (gunakan **Mode Stang / Glove Mode**).
+- Gunakan **Mode Stang (Glove Mode)** saat HP dipasang di holder stang.
 - Selalu pastikan standar tengah/samping dalam posisi aman dan posisi tuas gas bebas sebelum menghidupkan mesin dari jarak jauh atau menggunakan **Auto-Start**.
 - Simpan **Kode Perangkat (Serial Number)** dan **Remote Fisik** Anda di tempat yang aman sebagai cadangan darurat.
 

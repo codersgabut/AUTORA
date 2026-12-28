@@ -44,9 +44,9 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
 - **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Buka Jok & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
-- **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start, perintah suara, dan kontrol goyang (Shake).
+- **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start.
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
-- **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, Widget Layar Utama, Kontrol Goyang (Shake), dan Perintah Suara Offline Bahasa Indonesia.
+- **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, dan Widget Layar Utama.
 - **Keamanan Berlapis:**
   - PIN 4-digit & Pola 3×3 disimpan dalam bentuk **salted PBKDF2-HMAC-SHA256** (`LocalCryptoHelper`).
   - `deviceSerial` dienkripsi menggunakan **Android Keystore AES-256-GCM**.
@@ -67,7 +67,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **Anti-Replay RF 433MHz (`RF_STATIC_ALLOW_UNLOCK_START = false`):** Remote RF statis hanya diizinkan untuk LOCK/Mode Aman kecuali BLE terautentikasi berada dekat.
 
 ### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.1.4`, Maintenance)
-- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket `protoVer:2`, dan fitur keamanan yang sama dengan Motor ESP32-C3 (`v3.1.4`).
+- Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket `protoVer:2`, dan fitur keamanan yang sama dengan Motor ESP32-C3.
 - **Fitur setara ESP32-C3:** remote rolling code HCS301, Wajib dengan HP / Tanpa HP, Sedang Dipinjamkan, PIN Tamu, PIN + remote untuk satu perjalanan, dan tombol 4 untuk menghidupkan serta mematikan. Yang tidak ada: Bluetooth, sensor aki, dan sensor suhu.
 - **Remote biasa = rolling code (`RF_STATIC_SAMA_ROLLING = true`, ESP8266 dan Motor ESP32-C3):** semua haknya sama. Sinyal remote biasa bisa direkam dan diputar ulang, termasuk tombol 4 untuk mematikan mesin. Ubah ke `false` untuk membatasi remote biasa.
 - **Penyimpanan tahan putus daya (`vault.h`):** setelan ditulis bergilir di 8 sektor flash dan yang lama baru dihapus setelah yang baru utuh. Tidak ada penulisan saat starter berputar. Data dari versi lama dipindahkan otomatis.
