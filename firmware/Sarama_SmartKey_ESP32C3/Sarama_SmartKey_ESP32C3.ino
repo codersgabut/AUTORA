@@ -393,5 +393,6 @@ void loop() {
   now = millis();
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
+  updateStatusGuard(now);
   updateEepromDebounce(now);
 }

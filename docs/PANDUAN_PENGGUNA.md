@@ -81,6 +81,7 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
   3. Tunggu ±1 detik hingga pompa injeksi siap, lalu **tahan tombol starter** sebentar untuk menghidupkan mesin.
   4. Saat mesin sudah hidup, ketukan singkat 1x/2x/3x **tidak akan memutar dinamo starter** (aman untuk gigi starter; tahan lama ≥ 1 detik hanya untuk starter ulang darurat bila mesin mati mendadak).
   5. Untuk mematikan motor & langsung mengunci kembali ke Mode Aman, cukup tekan tombol starter stang **3x cepat** (**1x beep panjang**).
+  6. Aturan 4 dan 5 juga berlaku bila motor dinyalakan dari **aplikasi atau remote** (tombol starter: **tahan** untuk memutar, bukan ketuk). Hanya bila dinyalakan dengan **kunci kontak asli**, tombol starter bekerja seperti pabrik dan motor dimatikan lewat kunci.
   > Jika kontak dinyalakan lewat 3x klik tetapi dalam **60 detik** tidak distarter, modul otomatis mematikan kontak & mengunci kembali agar aki tidak tekor.
 
 ### C. Mode Hemat Daya / Hemat Aki (Sleep) — *3x Beep Pendek*

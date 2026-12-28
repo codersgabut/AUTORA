@@ -763,7 +763,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         }
         // --- MODE NORMAL (MURNI STANDAR PABRIK) ---
         // Jika sedang di Mode Normal dan bukan sesi SmartKey: tombol starter murni untuk memutar dinamo starter 1x
-        else if (!cfg.modeAman && !smartKeyStarterActive && !pinTanpaKunci) {
+        else if (!cfg.modeAman && !sesiStarterModul() && !pinTanpaKunci) {
           if (kontakOn && !theftLockPending && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
             starterPreDelayActive = false;
@@ -814,7 +814,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             }
           }
           // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
-          else if (smartKeyStarterActive) {
+          else if (sesiStarterModul()) {
             // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
             // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
             if (starterClickCount >= 3) {
@@ -935,7 +935,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     //   hanya tahan panjang darurat >= 950ms jika mesin benar-benar mati mendadak
     if (physicalStarterStable &&
         kontakOn &&
-        smartKeyStarterActive &&
+        sesiStarterModul() &&
         starterClickCount == 1 &&
         !theftLockPending &&
         !starterOn &&

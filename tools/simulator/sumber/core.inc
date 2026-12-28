@@ -23,7 +23,10 @@ NimBLECharacteristic*NimBLEService::createCharacteristic(const char*,int){return
 static void phoneWrite(const std::string&s){if(!gLink||!gCmd.cb)return;gCmd.v=s;gCmd.cb->onWrite(&gCmd,gCi);}
 void NimBLEServer::disconnect(uint16_t){if(gLink){gLink=false;if(cb)cb->onDisconnect(this,gCi,0);}}
 static std::string gAuthReply;
-void NimBLECharacteristic::notify(){size_t p=v.find("\"nonce\":\"");if(p==std::string::npos)return;gAuthReply=v.substr(p+9,32);}
+static std::string gTelBuf,gTel; // status terakhir yang utuh diterima HP
+static int gHilang=0,gHilangN=0; // uji: potongan status ke-n hilang di udara
+bool NimBLECharacteristic::notify(){if(gHilang&&++gHilangN%gHilang==0){gTelBuf.clear();return true;}if(v.rfind("{\"type\":\"status\"",0)==0)gTelBuf=v;else if(!gTelBuf.empty())gTelBuf+=v;if(!gTelBuf.empty()&&gTelBuf.back()=='}'){gTel=gTelBuf;gTelBuf.clear();}
+ size_t p=v.find("\"nonce\":\"");if(p==std::string::npos)return true;gAuthReply=v.substr(p+9,32);return true;}
 
 // ---- Remote HCS301 tiruan: enkripsi KeeLoq + pulsa asli yang masuk lewat interrupt firmware ----
 static uint32_t klB(uint32_t x,int n){return x>>n&1;}

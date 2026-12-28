@@ -1,7 +1,7 @@
 # Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
 **Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
-**Firmware:** `Sarama_SmartKey v3.1.2` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.37` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.29` *(Mobil Box X3)*  
+**Firmware:** `Sarama_SmartKey v3.1.3` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.38` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.30` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155 & sepeda motor injeksi/karburator 12V umum
 
 ---
@@ -80,6 +80,7 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
    - Putar paksa kunci kontak asli → mesin **wajib tetap mati** dan sirine berbunyi 10 detik + notifikasi masuk ke HP.
    - Guncang motor setelah 3 detik → sirine sensor getar berbunyi 10 detik + notifikasi masuk ke HP.
    - Uji **3x klik starter stang** saat HP dekat (±1–2 m) → kontak ON (2x beep), tahan starter → mesin hidup, 3x klik lagi → mesin mati & terkunci aman.
+   - Uji **saling menggantikan**: nyalakan dari aplikasi lalu matikan dari remote, dan sebaliknya; lalu matikan dengan 3x klik stang. Setiap kali, tombol di aplikasi harus ikut berubah dalam ±1 detik.
 5. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
 6. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke HP pembeli.
 

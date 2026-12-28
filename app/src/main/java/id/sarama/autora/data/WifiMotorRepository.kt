@@ -173,8 +173,8 @@ class WifiMotorRepository(
                 if (event is WsModuleEvent.StatusPush && event.parsedStatus != null) {
                     val parsed = event.parsedStatus
                     val prev = _liveSnapshot.value
-                    val nextIgnition = if (parsed.triggerAlertVibration && parsed.vehicleType != "car") false else parsed.ignitionOn
-                    val nextLockAman = if (parsed.triggerAlertVibration && parsed.vehicleType != "car") true else parsed.lockModeAman
+                    val nextIgnition = if (parsed.alarmHidesState) false else parsed.ignitionOn
+                    val nextLockAman = if (parsed.alarmHidesState) true else parsed.lockModeAman
                     val nextEngine = when {
                         parsed.vehicleType == "car" -> parsed.engineRunning
                         !nextIgnition -> false

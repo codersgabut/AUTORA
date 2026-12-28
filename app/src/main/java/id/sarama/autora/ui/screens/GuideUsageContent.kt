@@ -119,7 +119,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Starter Fisik 3× Klik (Darurat)",
-                detail = "Saat HP pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tekan 1× lagi untuk starter. Tekan 3× cepat lagi untuk mematikan."
+                detail = "Saat HP pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tekan 1× lagi untuk starter. Tekan 3× cepat lagi untuk mematikan, juga bila motor dinyalakan dari aplikasi atau remote."
             )
         )
     ),

@@ -22,7 +22,7 @@ void sendBleRawText(const char* text, size_t len) {
     size_t chunkLen = len - offset;
     if (chunkLen > chunkMax) chunkLen = chunkMax;
     carBleStatusChar->setValue(reinterpret_cast<const uint8_t*>(text + offset), chunkLen);
-    carBleStatusChar->notify();
+    for (uint8_t tries = 0; !carBleStatusChar->notify() && tries < 4; tries++) delay(5); // Antrean radio penuh: jangan biarkan potongan status hilang
     offset += chunkLen;
     if (offset < len) {
       delay(5);

@@ -69,4 +69,32 @@ class MotorBleClientTest {
         assertEquals(1, collected.size)
         assertEquals(fullJson, collected.first())
     }
+
+    @Test
+    fun bleJsonFrameBuffer_lostChunkDoesNotHoldBackNextStatus() {
+        val buffer = MotorBleClient.Companion.BleJsonFrameBuffer()
+        val status = """{"type":"status","stateSeq":7,"kontak":true,"engineOn":true,"lastAlarm":"none"}"""
+        // Potongan akhir status pertama hilang di udara
+        assertTrue(buffer.appendAndDrain(status.take(40)).isEmpty())
+        val next = status.replace(":7,", ":8,")
+        val got = buffer.appendAndDrain(next.take(40)) + buffer.appendAndDrain(next.drop(40))
+        assertEquals(listOf(next), got)
+    }
+
+    @Test
+    fun alarmWhileEngineRuns_keepsRealButtonState() {
+        val json = """{"type":"status","code":"2","alert":true,"kontak":true,"engineOn":true,"modeAman":false,"remot":true,"autoStart":true}"""
+        val bits = MotorHttpClient.parseModuleResponse(json)!!
+        assertTrue(bits.triggerAlertVibration)
+        assertTrue("Status lengkap: kontak, mesin, dan kunci dipakai apa adanya", !bits.alarmHidesState)
+        assertTrue(bits.ignitionOn && bits.engineRunning && bits.hasEngineField && !bits.lockModeAman)
+        val legacy = MotorHttpClient.parseModuleResponse("2")!!
+        assertTrue("Kode singkat lama tidak membawa kondisi", legacy.alarmHidesState)
+        val snap = id.sarama.autora.data.computeUpdatedLiveSnapshot(
+            id.sarama.autora.data.LiveMotorButtonSnapshot(),
+            id.sarama.autora.data.MotorAction.STATUS,
+            MotorCommandResult.Success(statusCode = 200, body = json, parsedStatus = bits, latencyMs = 5L, url = "")
+        )
+        assertTrue(snap.ignitionOn && snap.engineStartedInCycle && !snap.lockModeAman && snap.remoteFisikOn)
+    }
 }

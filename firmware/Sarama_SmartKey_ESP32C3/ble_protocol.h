@@ -148,7 +148,7 @@ void sendBleRawText(const char* text, size_t len) {
     size_t chunkLen = len - offset;
     if (chunkLen > chunkMax) chunkLen = chunkMax;
     bikoraBleStatusChar->setValue(reinterpret_cast<const uint8_t*>(text + offset), chunkLen);
-    bikoraBleStatusChar->notify();
+    for (uint8_t tries = 0; !bikoraBleStatusChar->notify() && tries < 4; tries++) delay(5); // Antrean radio penuh: jangan biarkan potongan status hilang
     offset += chunkLen;
     if (offset < len) {
       delay(5);
@@ -179,6 +179,8 @@ void sendBleChallenge() {
   }
 }
 
+static unsigned long bleStatusSentMs = 0;
+
 void notifyBleStatus(const char* ackId) {
   bool ok = false;
   portENTER_CRITICAL(&bleMux);
@@ -198,7 +200,7 @@ void notifyBleStatus(const char* ackId) {
   int written = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     codeBuf,
@@ -240,6 +242,10 @@ void notifyBleStatus(const char* ackId) {
     batteryLowActive ? "true" : "false",
     batteryOverchargeActive ? "true" : "false",
     (unsigned int)getStarterCooldownRemainingSec(nowMs),
+    lastAutoEvent,
+    (unsigned long)autoEventSeq,
+    (int)starterClickCount,
+    (starterClickCount > 0) ? "true" : "false",
     lastResetReasonCode,
     (unsigned long)deviceBootCount
   );
@@ -254,6 +260,7 @@ void notifyBleStatus(const char* ackId) {
       len = (total >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : total;
     }
   }
+  bleStatusSentMs = nowMs;
   sendBleRawText(bleStatusBuf, len);
 }
 
@@ -439,6 +446,12 @@ void updateBleService(unsigned long now) {
     portEXIT_CRITICAL(&bleMux);
     if (incomingBuf[0] == '\0') break;
     processBleCommand(String(incomingBuf), now);
+  }
+
+  // Kiriman Bluetooth bisa hilang di udara: status diulang berkala agar tombol di HP tidak pernah tertinggal dari kondisi motor
+  const unsigned long bleRefreshMs = (kontakOn || starterOn || alarmTriggered) ? BLE_STATUS_REFRESH_ACTIVE_MS : BLE_STATUS_REFRESH_IDLE_MS;
+  if (elapsedSince(millis(), bleStatusSentMs) >= bleRefreshMs) {
+    notifyBleStatus();
   }
 
   // Auto-Lock bila BLE terputus total >= 5 detik saat parkir (jalan cepat/tembok tebal/BT mati)

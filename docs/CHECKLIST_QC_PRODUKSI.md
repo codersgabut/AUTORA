@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.37` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.29` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.2` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.38` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.30` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.3` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -114,6 +114,8 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 - [ ] **Rekaman remote:** rekam satu tekan dengan alat perekam 433 MHz, lalu putar ulang. Remote rolling code harus **ditolak**.
 
 > Kunci otomatis dan syarat HP baru aktif setelah unit pernah tersambung ke aplikasi. Jadi setelah QC, unit sudah mewajibkan HP: teknisi harus menyambungkan HP pembeli **sebelum** mencoba menyalakan kendaraan. **Jangan menghapus flash setelah stiker dicetak**, karena Kode Perangkat akan berubah dan stiker menjadi salah.
+
+- [ ] **Saling menggantikan:** nyala dari aplikasi → mati dari remote; nyala dari remote → mati dari aplikasi; nyala dari aplikasi/remote → mati dengan 3x klik stang (motor) atau tombol start (mobil). Tombol di aplikasi ikut berubah dalam ±1 detik setiap kali.
 
 ---
 

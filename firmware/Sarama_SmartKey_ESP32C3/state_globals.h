@@ -213,6 +213,10 @@ static inline void setStateSource(const char* src) {
   lastStateSource[sizeof(lastStateSource) - 1] = '\0';
 }
 
+// "Remote ditolak" / "tanpa pemilik" adalah kejadian sekali: status berkala sesudahnya tidak boleh mengulang peringatannya di HP
+static inline void sumberStatusBerkala() {
+  if (strcmp(lastStateSource, "rf_blocked") == 0 || strcmp(lastStateSource, "no_owner") == 0) setStateSource("auto");
+}
 static inline void bumpStateSeq(const char* src = nullptr) {
   if (src != nullptr) setStateSource(src);
   stateSeq++;
@@ -291,6 +295,9 @@ unsigned long starterLastPressMs       = 0;
 unsigned long starterLastReleaseMs     = 0;
 unsigned long kontakTurnedOnAtMs       = 0;
 bool          smartKeyStarterActive    = false;
+// Kontak dinyalakan modul (aplikasi, remote, atau 3x klik), bukan kunci asli: tombol starter stang memakai aturan yang sama.
+// Ketukan tidak memutar dinamo saat mesin hidup, tahan = starter, 3x klik = matikan & kunci.
+static inline bool sesiStarterModul();
 
 // --- Diagnostik Live Sensor Getar D0 (GPIO16) ---
 bool          vibDiagCanMonitor        = false;

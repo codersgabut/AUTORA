@@ -100,6 +100,8 @@ class MotorBleClient(private val context: Context) {
             return (recent[recent.size - MAX_SCANS_PER_WINDOW] + SCAN_WINDOW_MS - nowMs).coerceAtLeast(0L)
         }
 
+        private val FRAME_STARTS = listOf("{\"type\":", "{\"signal\":")
+
         internal class BleJsonFrameBuffer {
             private val buffer = StringBuilder()
 
@@ -109,6 +111,9 @@ class MotorBleClient(private val context: Context) {
 
             fun appendAndDrain(chunk: String): List<String> {
                 if (chunk.isEmpty()) return emptyList()
+                // Satu potongan hilang di udara membuat JSON lama tak pernah tertutup dan menahan status berikutnya.
+                // Kiriman modul selalu diawali salah satu dari ini, jadi awal baru berarti sisa lama dibuang.
+                if (buffer.isNotEmpty() && FRAME_STARTS.any { chunk.startsWith(it) }) buffer.setLength(0)
                 buffer.append(chunk)
                 if (buffer.length > 4096) {
                     val lastOpen = buffer.lastIndexOf("{")
