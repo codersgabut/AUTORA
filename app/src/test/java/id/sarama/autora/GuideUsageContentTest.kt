@@ -37,7 +37,7 @@ class GuideUsageContentTest {
 
     @Test
     fun guideContent_coversV279FeaturesAndAutoraBranding() {
-        val motorText = motorGuideCategories.flatMap { it.topics }.joinToString(" ") { "${it.title} ${it.detail}" }
+        val motorText = motorGuideCategories.joinToString(" ") { "${it.summary} " + it.topics.joinToString(" ") { t -> "${t.title} ${t.detail}" } }
         val carText = carGuideCategories.flatMap { it.topics }.joinToString(" ") { "${it.title} ${it.detail}" }
 
         assertTrue(motorText.contains("Autora_Setup_XXXX"))
@@ -45,7 +45,6 @@ class GuideUsageContentTest {
         assertTrue(motorText.contains("Buka Jok"))
         assertTrue(motorText.contains("2 menit"))
         assertTrue(motorText.contains("Anti-Replay"))
-        assertTrue(motorText.contains("11,6 V"))
         assertTrue(motorText.contains("11,6 V"))
 
         assertTrue(carText.contains("Autora_XXXX"))
