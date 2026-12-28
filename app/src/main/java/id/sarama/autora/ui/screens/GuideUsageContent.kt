@@ -102,7 +102,7 @@ internal val motorGuideCategories = listOf(
                 detail = "Tambah atau atur ulang 4 tombol remote tanpa kabel lewat Setelan → Daftarkan 4 Tombol Remote."
             ),
             GuideTopic(
-                title = "Remote: Wajib dengan HP atau Tanpa HP",
+                title = "Remote: Wajib dengan HP atau Tanpa HP (Anti-Replay)",
                 detail = "Bawaannya Wajib dengan HP: Buka dan Start dari remote hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Pilihan Tanpa HP (6 jam, 1 hari, atau 3 hari) ada di Setelan → Akses Remote Fisik."
             ),
             GuideTopic(

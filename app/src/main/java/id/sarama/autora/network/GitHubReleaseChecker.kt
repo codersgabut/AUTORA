@@ -51,12 +51,12 @@ sealed interface ReleaseCheckResult {
 }
 
 object GitHubReleaseChecker {
-    const val RELEASES_PAGE_URL = "https://github.com/codersgabut/AUTORA/releases/latest"
-    private const val RELEASES_BASE_URL = "https://github.com/codersgabut/AUTORA/releases"
+    const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases/latest"
+    private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases"
+    // Repositori rilis publik lebih dulu. Repositori sumber boleh privat: hasilnya "tidak ditemukan" dan dilewati.
     private val RELEASE_REPOS = listOf(
-        "codersgabut/AUTORA",
         "codersgabut-smartkey/Autora-Releases",
-        "codersgabut-smartkey/autora"
+        "codersgabut/AUTORA"
     )
 
     private fun isAllowedGitHubHost(host: String): Boolean {
@@ -87,18 +87,10 @@ object GitHubReleaseChecker {
             val foundReleases = mutableListOf<GitHubReleaseInfo>()
             var lastError: ReleaseCheckResult.Error? = null
 
-            for ((index, ownerRepo) in RELEASE_REPOS.withIndex()) {
+            for (ownerRepo in RELEASE_REPOS) {
                 when (val outcome = fetchLatestFromRepo(ownerRepo, currentVersionName)) {
-                    is ApiFetchOutcome.Found -> {
-                        foundReleases += outcome.release
-                        // Short-circuit bila mirror publik utama sudah mengembalikan rilis lengkap (APK + manifest firmware)
-                        if (index == 0 &&
-                            !outcome.release.apkDownloadUrl.isNullOrBlank() &&
-                            outcome.release.firmwareVersions.isNotEmpty()
-                        ) {
-                            break
-                        }
-                    }
+                    // Semua repositori diperiksa: salah satunya bisa tertinggal versi, dan yang terbaru yang dipakai
+                    is ApiFetchOutcome.Found -> foundReleases += outcome.release
                     is ApiFetchOutcome.Failed -> if (lastError == null) lastError = outcome.error
                 }
             }
