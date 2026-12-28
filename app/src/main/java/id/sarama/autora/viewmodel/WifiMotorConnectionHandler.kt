@@ -51,7 +51,7 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
         }
     }
     val parsed = result.parsedStatus
-    if (parsed != null && !parsed.triggerAlertVibration) {
+    if (parsed != null && !parsed.alarmHidesState) {
         if (!parsed.ignitionOn && inFlightIgnitionSeq == 0L) {
             engineStartedInCycle = false
             if (!warmUpAutoShutdownInFlight) {
@@ -67,7 +67,7 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
             current.copy(
                 isModuleConnected = true,
                 walkAwayAlertMessage = null,
-                alarmVibrationAlert = null,
+                alarmVibrationAlert = if (parsed.triggerAlertVibration) current.alarmVibrationAlert else null,
                 lastCommandLatencyMs = result.latencyMs,
                 ignitionOn = nextIgn,
                 engineStartedInCycle = nextEng,
@@ -214,7 +214,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val motor = repository.getSelectedMotorOnce()
             val motorName = motor?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
 
-            if (parsed != null && !parsed.triggerAlertVibration) {
+            if (parsed != null && !parsed.alarmHidesState) {
                 if (!parsed.ignitionOn) {
                     engineStartedInCycle = false
                 }
@@ -254,14 +254,14 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val shouldStopWarmUp = prevStateBeforePush.warmUpTimer.isRunning &&
                 inFlightIgnitionSeq == 0L &&
                 !warmUpAutoShutdownInFlight &&
-                ((parsed != null && (parsed.triggerAlertVibration || !parsed.ignitionOn)) || firmwareCancelledWarmUp)
+                ((parsed != null && (parsed.alarmHidesState || !parsed.ignitionOn)) || firmwareCancelledWarmUp)
             if (shouldStopWarmUp) {
                 warmUpEndElapsedMs = 0L
                 warmUpJob?.cancel()
                 warmUpJob = null
                 id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
             }
-            if (parsed != null && parsed.triggerAlertVibration) {
+            if (parsed != null && parsed.alarmHidesState) {
                 engineStartedInCycle = false
             }
 
@@ -409,17 +409,19 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 )
                 val withStatus = when {
                     parsed != null && parsed.triggerAlertVibration -> base.copy(
-                        ignitionOn = if (parsed.vehicleType == "car") parsed.ignitionOn else false,
-                        lockModeAman = if (parsed.vehicleType == "car") parsed.lockModeAman else true,
-                        engineStartedInCycle = if (parsed.vehicleType == "car") parsed.engineRunning else false,
-                        warmUpTimer = WarmUpTimerState(),
+                        // Alarm bisa berbunyi saat mesin hidup (anti-begal, panik): tombol tetap mengikuti kondisi asli kendaraan
+                        ignitionOn = !parsed.alarmHidesState && parsed.ignitionOn,
+                        lockModeAman = parsed.alarmHidesState || parsed.lockModeAman,
+                        engineStartedInCycle = !parsed.alarmHidesState && parsed.ignitionOn && parsed.engineRunning,
+                        warmUpTimer = if (!parsed.alarmHidesState && parsed.ignitionOn && event.firmwareWarmupOn != false) base.warmUpTimer else WarmUpTimerState(),
+                        remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) parsed.remoteOn else base.remoteFisikOn,
                         alarmVibrationAlert = if (parsed.vehicleType == "car") {
                             "Peringatan Alarm Mobil: Terdeteksi pintu dibuka paksa, getaran, atau pedal rem diinjak!"
                         } else {
-                            "Peringatan Mode Aman: Terdeteksi getaran atau upaya paksa kunci kontak saat Mode Aman aktif!"
+                            motorAlarmMessage(parsed)
                         },
                         connectionState = ConnectionBannerState.Online(
-                            message = "PERINGATAN MODE AMAN",
+                            message = alarmBannerTitle(parsed),
                             latencyMs = stableLatency
                         )
                     )
@@ -432,6 +434,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 if (inFlightIgnitionSeq == 0L) parsed.engineRunning else base.engineStartedInCycle
                             } else if (!nextIgn) {
                                 false
+                            } else if (parsed.hasEngineField && inFlightIgnitionSeq == 0L) {
+                                parsed.engineRunning
                             } else {
                                 syncedEngineOnOverride ?: base.engineStartedInCycle
                             },

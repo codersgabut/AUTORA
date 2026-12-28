@@ -13,6 +13,10 @@ static const unsigned long THEFT_RESTORE_MS   = 20000UL;  // Sisa waktu bila mod
 static const unsigned long UNATTENDED_LOCK_MS = 60000UL;
 
 static inline bool clearActiveAlarmIfAny();
+static inline bool sesiStarterModul() {
+  return smartKeyStarterActive || (kontakOn && !physicalKeyOwnsKontak && !bengkelModeActive);
+}
+
 void applyModeAman(bool withBeep);
 
 // Kunci fisik dianggap "mungkin dikendarai" karena mesin bisa dihidupkan dengan kick starter.
@@ -199,6 +203,7 @@ static void updateTheftGuard(unsigned long now) {
     } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
       unattendedSinceMs = 0;
       applyModeAman(true);
+      markAutoStartAway(now);
       flushConfigNow();
     }
   } else {

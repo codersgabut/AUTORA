@@ -263,8 +263,26 @@ String buildCarHandshakeJson() {
   return json;
 }
 
+// Penjaga tombol di HP: sidik kondisi yang tampil di aplikasi. Bila berubah tanpa ada kiriman status (mis. alarm berhenti sendiri),
+// status dikirim saat itu juga, siapa pun atau apa pun yang mengubahnya.
+static uint32_t lastSentStateMark = 0;
+static uint32_t stateMark() {
+  const uint8_t v[] = {
+    kontakHidup, acHidup, (uint8_t)(mesinHidup || engineDetectedByVolt), pintuTerkunci, hazardAktif, cfg.modeAman, cfg.modeSilent, cfg.modeProximity,
+    cfg.autoLockRem, cfg.remoteRFAktif, rfAllowNoPhone, emergencyPinEnabled, alarmPintuAktif, alarmRemAktif, alarmRemBunyi, bengkelModeActive,
+    antiBegalAktif, (uint8_t)hijackStage, remoteStartActive, handbrakeStable, remoteStartAllowed, immoCutActive, ignSenseStable, originalKeyActive,
+    ignTamperActive, vibSensitivityLevel, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
+    (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
+    rollCount(), rollLearnStep, rollBattLow
+  };
+  uint32_t h = 2166136261UL;
+  for (uint8_t i = 0; i < sizeof(v); i++) h = (h ^ v[i]) * 16777619UL;
+  return h;
+}
+
 void broadcastStatusAll() {
   bumpStateSeq();
+  lastSentStateMark = stateMark();
   String payload = buildStatusJson();
   String ackPayload;
   bool hasAckTarget = (wsActiveReplyClient >= 0 && wsActiveReplyAckId != nullptr && wsActiveReplyAckId[0] != '\0');

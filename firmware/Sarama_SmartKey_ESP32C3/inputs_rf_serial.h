@@ -515,6 +515,7 @@ void updateTimersAndSafety(unsigned long now) {
         forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
       } else {
         applyModeAman(true);
+        autoStartRelocked = cfg.autoStartOn; // Bukan kunci manual: Auto-Start tetap berlaku setelah HP pergi lalu kembali
       }
     }
   }
@@ -719,6 +720,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           beepIsHigh = false;
           setStateSource("key");
           setMotorLastAlarmReason("tamper_key");
+          autoStartTampered = true;
           alarmTriggered = true;
           alarmTriggeredMs = now;
           alarmLastBlinkMs = now;
@@ -791,7 +793,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         }
         // --- MODE NORMAL (MURNI STANDAR PABRIK) ---
         // Jika sedang di Mode Normal dan bukan sesi SmartKey: tombol starter murni untuk memutar dinamo starter 1x
-        else if (!cfg.modeAman && !smartKeyStarterActive) {
+        else if (!cfg.modeAman && !sesiStarterModul()) {
           if (kontakOn && !theftLockPending && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
             engineStartedInCycle = true;
@@ -843,7 +845,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             }
           }
           // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
-          else if (smartKeyStarterActive) {
+          else if (sesiStarterModul()) {
             // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
             // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
             if (starterClickCount >= 3) {
@@ -964,7 +966,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     //   hanya tahan panjang darurat >= 950ms jika mesin benar-benar mati mendadak
     if (physicalStarterStable &&
         kontakOn &&
-        smartKeyStarterActive &&
+        sesiStarterModul() &&
         starterClickCount == 1 &&
         !theftLockPending &&
         !starterOn &&

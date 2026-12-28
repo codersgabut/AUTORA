@@ -166,7 +166,7 @@ internal fun computeUpdatedLiveSnapshot(
 ): LiveMotorButtonSnapshot {
     val parsed = result.parsedStatus
     val nextIgnition = when {
-        parsed != null && parsed.triggerAlertVibration && parsed.vehicleType != "car" -> false
+        parsed != null && parsed.alarmHidesState -> false
         parsed != null -> parsed.ignitionOn
         action == MotorAction.IGNITION_ON || action == MotorAction.CAR_KONTAK_ON ||
             action.isEngineStartAction -> true
@@ -176,7 +176,7 @@ internal fun computeUpdatedLiveSnapshot(
         else -> prev.ignitionOn
     }
     val nextLock = when {
-        parsed != null && parsed.triggerAlertVibration && parsed.vehicleType != "car" -> true
+        parsed != null && parsed.alarmHidesState -> true
         parsed != null -> parsed.lockModeAman
         action == MotorAction.MODE_AMAN || action == MotorAction.CAR_MODE_AMAN -> true
         action == MotorAction.MODE_NORMAL || action == MotorAction.CAR_MODE_NORMAL ||
@@ -185,7 +185,7 @@ internal fun computeUpdatedLiveSnapshot(
         else -> prev.lockModeAman
     }
     val nextRemote = when {
-        parsed != null && !parsed.triggerAlertVibration && parsed.hasExtendedRemote -> parsed.remoteOn
+        parsed != null && parsed.hasExtendedRemote -> parsed.remoteOn
         action == MotorAction.REMOTE_ON -> true
         action == MotorAction.REMOTE_OFF -> false
         else -> prev.remoteFisikOn
@@ -193,7 +193,7 @@ internal fun computeUpdatedLiveSnapshot(
     val nextEngineStarted = when {
         parsed != null && parsed.vehicleType == "car" -> parsed.engineRunning
         !nextIgnition -> false
-        parsed != null && parsed.triggerAlertVibration -> false
+        parsed != null && parsed.hasEngineField -> parsed.engineRunning
         action.isEngineStartAction || action == MotorAction.STARTER_PRESS -> true
         else -> prev.engineStartedInCycle
     }

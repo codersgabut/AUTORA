@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.36` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.29` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.1` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.38` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.30` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.3` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -58,6 +58,7 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] Kontak ON dari aplikasi tanpa starter: mati sendiri setelah 2 menit.
 - [ ] **Bangun dari Mode Hemat (ESP8266):** aktifkan Hemat dari aplikasi, tunggu 1 menit, lalu putar kunci kontak ON. HP tersambung lagi dan unit **tetap terkunci**.
 - [ ] **Data tahan putus daya (ESP8266):** daftarkan Hotspot dan remote, lalu cabut-pasang aki 10 kali, sebagian tepat saat menekan Kunci di aplikasi. Hotspot, remote, dan Kode Perangkat harus tetap ada.
+- [ ] **Auto-Start (motor di standar tengah, gigi netral, di tempat terbuka):** aktifkan, jangan tekan Kunci, bawa HP pergi 5 menit, lalu kembali. Mesin hidup sendiri. Ulangi dengan menekan Kunci sebelum pergi: mesin harus tetap mati.
 - [ ] Remote biasa maupun rolling code, mesin hidup: tombol 1 ditekan singkat **tidak** mematikan mesin. Tombol 4 ditekan singkat juga tidak, dan ditahan 3 detik **mematikan**.
 
 ## 5. QC tambahan mobil
@@ -113,6 +114,8 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 - [ ] **Rekaman remote:** rekam satu tekan dengan alat perekam 433 MHz, lalu putar ulang. Remote rolling code harus **ditolak**.
 
 > Kunci otomatis dan syarat HP baru aktif setelah unit pernah tersambung ke aplikasi. Jadi setelah QC, unit sudah mewajibkan HP: teknisi harus menyambungkan HP pembeli **sebelum** mencoba menyalakan kendaraan. **Jangan menghapus flash setelah stiker dicetak**, karena Kode Perangkat akan berubah dan stiker menjadi salah.
+
+- [ ] **Saling menggantikan:** nyala dari aplikasi → mati dari remote; nyala dari remote → mati dari aplikasi; nyala dari aplikasi/remote → mati dengan 3x klik stang (motor) atau tombol start (mobil). Tombol di aplikasi ikut berubah dalam ±1 detik setiap kali.
 
 ---
 

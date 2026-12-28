@@ -92,8 +92,8 @@ class MotorQuickTileService : TileService() {
                     is MotorCommandResult.Success -> {
                         val parsed = result.parsedStatus
                         val isAlarmTriggered = parsed?.triggerAlertVibration == true
-                        val isIgnitionOn = !isAlarmTriggered && parsed?.ignitionOn == true
-                        val isLockedAman = isAlarmTriggered || parsed?.lockModeAman == true
+                        val isIgnitionOn = parsed?.alarmHidesState != true && parsed?.ignitionOn == true
+                        val isLockedAman = parsed?.alarmHidesState == true || parsed?.lockModeAman == true
                         tile.state = if (isIgnitionOn) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
                         tile.label = when {
                             isAlarmTriggered -> "Alarm Aktif"

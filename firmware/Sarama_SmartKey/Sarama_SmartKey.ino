@@ -274,5 +274,6 @@ void loop() {
   updateRf433Receiver(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
+  if (!sleepModeActive) updateStatusGuard(now);
   updateEepromDebounce(now);
 }

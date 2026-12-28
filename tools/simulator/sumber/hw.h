@@ -121,7 +121,7 @@ namespace NIMBLE_PROPERTY{enum{READ=1,READ_ENC=2,WRITE=4,WRITE_ENC=8,NOTIFY=16,W
 struct NimBLEConnInfo{uint16_t h=1;uint16_t getConnHandle(){return h;}};struct NimBLEServer;struct NimBLECharacteristic;
 struct NimBLEServerCallbacks{virtual ~NimBLEServerCallbacks(){}virtual void onConnect(NimBLEServer*,NimBLEConnInfo&){}virtual void onDisconnect(NimBLEServer*,NimBLEConnInfo&,int){}};
 struct NimBLECharacteristicCallbacks{virtual ~NimBLECharacteristicCallbacks(){}virtual void onWrite(NimBLECharacteristic*,NimBLEConnInfo&){}};
-struct NimBLECharacteristic{std::string v;NimBLECharacteristicCallbacks*cb=nullptr;void setCallbacks(NimBLECharacteristicCallbacks*c){cb=c;}std::string getValue(){return v;}void setValue(const uint8_t*p,size_t n){v.assign((const char*)p,n);}void setValue(const char*p){v=p;}void notify();};
+struct NimBLECharacteristic{std::string v;NimBLECharacteristicCallbacks*cb=nullptr;void setCallbacks(NimBLECharacteristicCallbacks*c){cb=c;}std::string getValue(){return v;}void setValue(const uint8_t*p,size_t n){v.assign((const char*)p,n);}void setValue(const char*p){v=p;}bool notify();};
 struct NimBLEService{NimBLECharacteristic*createCharacteristic(const char*,int);void start(){}};
 struct NimBLEServer{NimBLEServerCallbacks*cb=nullptr;void setCallbacks(NimBLEServerCallbacks*c){cb=c;}NimBLEService*createService(const char*){static NimBLEService s;return &s;}void disconnect(uint16_t);};
 struct NimBLEAdvertising{void addServiceUUID(const char*){}void setName(const char*){}bool isAdvertising(){return true;}void setMinInterval(int){}void setMaxInterval(int){}void start(){}void stop(){}};
