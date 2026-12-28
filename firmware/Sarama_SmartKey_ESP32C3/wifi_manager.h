@@ -57,7 +57,7 @@ void startSetupApService() {
   SARAMA_LOG(F(" | Sandi: "));
   if (usesSerialPass) {
     char maskedPass[16];
-    formatMaskedSerialHint(maskedPass, sizeof(maskedPass));
+    formatMaskedSerialHint(activeSerialPrefix(), maskedPass, sizeof(maskedPass));
     SARAMA_LOG(maskedPass);
     SARAMA_LOG(F(" (Serial Unit — lihat stiker)"));
   } else {
@@ -386,7 +386,6 @@ void updateWifiStation(unsigned long now) {
     }
     stopUdpDiscoveryService();
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-      wsClientVerified[i] = false;
       wsClientSessionAuthed[i] = false;
       wsClientNonce[i][0] = '\0';
       wsClientConnectedMs[i] = 0;

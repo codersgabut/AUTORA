@@ -578,14 +578,6 @@ class WifiMotorRepository(
         settingsStore.updateRequireAppPin(enabled)
     }
 
-    suspend fun updateBiometricUnlock(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(
-            biometricUnlockEnabled = enabled,
-            fingerprintUnlockEnabled = enabled
-        )
-        settingsStore.updateBiometricUnlock(enabled)
-    }
-
     suspend fun updateFingerprintUnlock(enabled: Boolean) {
         cachedSettings = cachedSettings?.copy(
             fingerprintUnlockEnabled = enabled,
@@ -735,11 +727,6 @@ class WifiMotorRepository(
     suspend fun updateCarTheme(theme: id.sarama.autora.ui.theme.CarCockpitTheme) {
         cachedSettings = cachedSettings?.copy(carTheme = theme, accentTheme = AccentTheme.DYNAMIC)
         settingsStore.updateCarTheme(theme)
-    }
-
-    suspend fun updateCarAuxConfig(aux1: AuxChannelConfig, aux2: AuxChannelConfig) {
-        cachedSettings = cachedSettings?.copy(aux1Config = aux1, aux2Config = aux2)
-        settingsStore.updateCarAuxConfig(aux1, aux2)
     }
 
     suspend fun updateDismissedAppUpdateTag(tag: String) {

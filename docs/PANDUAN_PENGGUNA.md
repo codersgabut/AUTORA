@@ -73,7 +73,7 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
   - Aktif otomatis saat parkir di Mode Aman (termasuk saat Mode Hemat Daya!).
   - Memiliki jeda aktivasi 2,5 detik setelah dikunci agar Anda sempat turun dari motor tanpa memicu alarm.
   - Dilengkapi filter anti-angin dan anti-senggolan halus (butuh getaran nyata/benturan berulang baru membunyikan sirine 10 detik + notifikasi HP).
-  - Sensor getar dapat dinyalakan/dimatikan sementara lewat tombol **Sensor Getar** di aplikasi (misal saat motor diparkir di lokasi ramai/parkir berdesakan).
+  - Sensor getar dapat dinyalakan/dimatikan sementara lewat *Kokpit → Keamanan & Sistem → Sensor Getar* (misal saat motor diparkir di lokasi ramai/parkir berdesakan). Mematikannya perlu verifikasi pemilik.
 - **Fitur SmartKey 3x Klik Starter Stang (Khusus Mode Aman):**
   Ingin menyalakan motor tanpa mengeluarkan HP dari saku?
   1. Pastikan Hotspot HP aktif dan HP berada **dekat motor (±1–4 meter)**.
@@ -138,7 +138,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Remote: Tanpa HP:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan HP. Siapa pun yang memegang remote bisa membawa kendaraan.
 - **PIN Darurat belum dibuat:** remote (di mobil: hanya rolling code) belum dibatasi, supaya Anda tidak terkunci saat HP mati. Buat PIN secepatnya.
 - **Lupa PIN:** pasang Autora di HP lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
-- **Motor diservis:** aktifkan **Mode Bengkel**.
+- **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
 ### B. Auto-Start (Otomatis Hidup Saat Mendekat)

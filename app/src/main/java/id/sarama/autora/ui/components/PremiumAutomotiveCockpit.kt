@@ -327,6 +327,7 @@ fun PremiumAutomotiveCockpit(
                             keylessAutoStartOn = uiState.settings.autoStartEnabled,
                             remoteRfOn = uiState.remoteFisikOn,
                             valetModeOn = uiState.settings.valetModeEnabled,
+                            vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
                             isStarterPressed = uiState.isStarterPressed
                         ),
                         palette = id.sarama.autora.feature.car.CarCockpitPalette(
@@ -364,14 +365,9 @@ fun PremiumAutomotiveCockpit(
                             onToggleModeAman = {
                                 onExecuteAction(if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN)
                             },
-                            onToggleAntiBegal = {
-                                onExecuteAction(if (uiState.carAntiBegalOn) MotorAction.CAR_ANTI_BEGAL_OFF else MotorAction.CAR_ANTI_BEGAL_ON)
-                            },
                             onOpenWarmUp = onOpenWarmUpSheet,
                             onToggleSilence = onToggleSilence,
-                            onToggleAlarmBrake = {
-                                onExecuteAction(if (uiState.carAlarmBrake) MotorAction.CAR_ALARM_REM_OFF else MotorAction.CAR_ALARM_REM_ON)
-                            },
+                            onToggleVibration = onToggleVibrationSensor,
                             onToggleKeyless = onToggleAutoStart,
                             onToggleRemoteRf = onToggleRemoteFisik,
                             onToggleValetMode = onToggleValetMode,

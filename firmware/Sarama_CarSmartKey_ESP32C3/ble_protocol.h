@@ -217,7 +217,7 @@ void updateBleService(unsigned long now) {
 
     String cmd(incoming);
     cmd.trim();
-    if (isBleAuthLocked(now)) {
+    if (isAuthLocked(AUTH_PEER_BLE, now)) {
       const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
       sendBleRawText(err, strlen(err));
     } else if (cmd.equalsIgnoreCase("challenge") || cmd.equalsIgnoreCase("hello")) {
@@ -233,9 +233,9 @@ void updateBleService(unsigned long now) {
       portEXIT_CRITICAL(&bleMux);
 
       char expectedHex[65];
-      computeHmacSha256Hex(cfg.deviceSerial, nonceSnap, expectedHex);
-      if (stillConnected && nonceSnap[0] != '\0' && token.length() == 64 && constantTimeEqualsHex(token.c_str(), expectedHex, 64)) {
-        resetBleAuthFailures();
+      computeHmacSha256HexUpperKey(cfg.deviceSerial, nonceSnap, expectedHex);
+      if (stillConnected && nonceSnap[0] != '\0' && token.length() == 64 && constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
+        resetAuthFailures(AUTH_PEER_BLE);
         portENTER_CRITICAL(&bleMux);
         if (bleClientConnected) {
           bleClientAuthed = true;
@@ -246,7 +246,7 @@ void updateBleService(unsigned long now) {
         portEXIT_CRITICAL(&bleMux);
         needNotify = true;
       } else {
-        recordBleAuthFailure(now);
+        recordAuthFailure(AUTH_PEER_BLE, now);
         uint16_t failHandle = 0xFFFF;
         portENTER_CRITICAL(&bleMux);
         bleClientAuthed = false;
@@ -266,42 +266,21 @@ void updateBleService(unsigned long now) {
       portEXIT_CRITICAL(&bleMux);
       if (isAuthedNow) {
         String baseCmd = cmd;
-        char bleAckBuf[28] = {0};
-        int sepIdx = baseCmd.indexOf('|');
-        if (sepIdx >= 0) {
-          String rawAck = baseCmd.substring(sepIdx + 1);
-          rawAck.trim();
-          size_t ai = 0;
-          for (size_t k = 0; k < rawAck.length() && ai < (sizeof(bleAckBuf) - 1); k++) {
-            char ch = rawAck[k];
-            bool okCh = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') ||
-                        (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '-';
-            if (okCh) bleAckBuf[ai++] = ch;
-          }
-          bleAckBuf[ai] = '\0';
-          baseCmd = baseCmd.substring(0, sepIdx);
-          baseCmd.trim();
-        }
+        const String ackId = pisahkanAckId(baseCmd);
+        const char* bleAckBuf = ackId.length() > 0 ? ackId.c_str() : nullptr;
         if (baseCmd.equalsIgnoreCase("sistem/info")) {
           String hs = buildCarHandshakeJson();
           sendBleRawText(hs.c_str(), hs.length());
         } else if (baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status")) {
-          String st = buildStatusJson(bleAckBuf[0] != '\0' ? bleAckBuf : nullptr);
+          String st = buildStatusJson(bleAckBuf);
           sendBleRawText(st.c_str(), st.length());
           needNotify = false;
         } else {
-          setStateSource("ble");
-          CarCmdStatus cmdRes = eksekusiPerintah(baseCmd);
-          if (cmdRes == CAR_CMD_STARTER_BUSY) {
-            const char* err = "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}";
-            sendBleRawText(err, strlen(err));
-          } else if (cmdRes == CAR_CMD_REJECTED) {
-            String rej = buildCarStartRejectedJson();
-            sendBleRawText(rej.c_str(), rej.length());
-          } else if (cmdRes == CAR_CMD_UNKNOWN) {
-            const char* err = "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}";
-            sendBleRawText(err, strlen(err));
-          } else if (bleAckBuf[0] != '\0') {
+          CarCmdStatus cmdRes = eksekusiPerintah(baseCmd, "ble");
+          if (cmdRes != CAR_CMD_OK) {
+            String err = buildCarCmdErrorJson(cmdRes);
+            sendBleRawText(err.c_str(), err.length());
+          } else if (bleAckBuf != nullptr) {
             String st = buildStatusJson(bleAckBuf);
             sendBleRawText(st.c_str(), st.length());
             needNotify = false;
@@ -311,7 +290,7 @@ void updateBleService(unsigned long now) {
           }
         }
       } else {
-        recordBleAuthFailure(now);
+        recordAuthFailure(AUTH_PEER_BLE, now);
         const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
         sendBleRawText(err, strlen(err));
       }

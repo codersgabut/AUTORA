@@ -1047,6 +1047,16 @@ String buildCarStartRejectedJson() {
   return j;
 }
 
+// Balasan penolakan yang sama untuk WebSocket, Bluetooth, dan HTTP
+String buildCarCmdErrorJson(CarCmdStatus status) {
+  switch (status) {
+    case CAR_CMD_REJECTED:     return buildCarStartRejectedJson();
+    case CAR_CMD_STARTER_BUSY: return F("{\"type\":\"error\",\"ok\":false,\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
+    case CAR_CMD_INVALID:      return F("{\"type\":\"error\",\"ok\":false,\"code\":\"INVALID_VALUE\",\"message\":\"Isian tidak sesuai, atau mobil belum dalam Mode Normal dengan kontak OFF.\"}");
+    default:                   return F("{\"type\":\"error\",\"ok\":false,\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
+  }
+}
+
 static CarCmdStatus matikanDariAplikasi() {
   return jalankanStarterDenganAlasan([]() {
     if (bolehMatikanDariLuar()) { aksiMatikanMesin(false); return; }
@@ -1056,7 +1066,8 @@ static CarCmdStatus matikanDariAplikasi() {
   });
 }
 
-CarCmdStatus eksekusiPerintah(String cmd) {
+CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
+  setStateSource(source); // Asal perintah tampil di aplikasi, jadi harus selalu diperbarui
   cmd.trim();
   if (cmd.equalsIgnoreCase("sistem/status")) {
     broadcastStatusAll();
@@ -1080,14 +1091,13 @@ CarCmdStatus eksekusiPerintah(String cmd) {
       return CAR_CMD_OK;
     }
     if (startState != START_IDLE) {
-      if (startsWithIgnoreCase(cmd, "startercal ")) {
+      if (startsWithIgnoreCase(cmd, "startercal")) {
         return CAR_CMD_STARTER_BUSY;
       }
       broadcastStatusAll(); // Transisi starter sedang aktif (senyap tanpa beep error)
       return CAR_CMD_OK;
     }
-    strncpy(lastCarCmd, cmd.c_str(), sizeof(lastCarCmd) - 1);
-    lastCarCmd[sizeof(lastCarCmd) - 1] = '\0';
+    copySafeCString(lastCarCmd, sizeof(lastCarCmd), cmd.c_str());
     lastCarCmdMs = now;
   }
 
@@ -1140,7 +1150,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("fitur/anti_begal/off"))    { antiBegalAktif = false; resetAntiBegalState(true); saveConfig(); bip(1); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "fitur/cutoff_begal/")) {
     const long sec = cmd.substring(19).toInt();
-    if (cmd.length() <= 19 || !isDigit(cmd.charAt(19)) || !validCutoffSec(sec)) return CAR_CMD_UNKNOWN;
+    if (cmd.length() <= 19 || !isDigit(cmd.charAt(19)) || !validCutoffSec(sec)) return CAR_CMD_INVALID;
     cutoffBegalSec = (uint8_t)sec;
     persistGuardState();
     bip(sec == 0 ? 1 : 2);
@@ -1162,7 +1172,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
       bip((uint8_t)lv);
       broadcastStatusAll();
     } else {
-      return CAR_CMD_UNKNOWN;
+      return CAR_CMD_INVALID;
     }
   }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/on"))      { cfg.remoteRFAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }
@@ -1171,7 +1181,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))   { setRfNoPhoneHours(0); rfAllowNoPhone = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
     const long hours = cmd.substring(21).toInt();
-    if (!validPassHours(hours)) return CAR_CMD_UNKNOWN;
+    if (!validPassHours(hours)) return CAR_CMD_INVALID;
     setRfNoPhoneHours((uint16_t)hours);
     rfAllowNoPhone = true;
     saveConfig();
@@ -1180,18 +1190,18 @@ CarCmdStatus eksekusiPerintah(String cmd) {
     broadcastStatusAll();
   }
   else if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
-    if (!setLoanHours(cmd.substring(13).c_str())) return CAR_CMD_UNKNOWN;
+    if (!setLoanHours(cmd.substring(13).c_str())) return CAR_CMD_INVALID;
     bip(loanMin > 0 ? 2 : 1);
     broadcastStatusAll();
   }
   else if (startsWithIgnoreCase(cmd, "fitur/pin_tamu/set/")) {
-    if (!setGuestPin(cmd.substring(19).c_str())) return CAR_CMD_UNKNOWN;
+    if (!setGuestPin(cmd.substring(19).c_str())) return CAR_CMD_INVALID;
     bip(2, 90, 90, true);
     broadcastStatusAll();
   }
   else if (cmd.equalsIgnoreCase("fitur/pin_tamu/off"))      { clearGuestPin(); bip(1); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "rolling/daftar/")) {
-    if (cfg.modeAman || kontakHidup || !rollStartLearn(cmd.substring(15).c_str(), now)) return CAR_CMD_UNKNOWN;
+    if (cfg.modeAman || kontakHidup || !rollStartLearn(cmd.substring(15).c_str(), now)) return CAR_CMD_INVALID;
     bip(1, 120, 0, true);
     broadcastStatusAll();
   }
@@ -1200,11 +1210,11 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {
     String digits = cmd.substring(22);
     digits.trim();
-    if (digits.length() != 4) return CAR_CMD_UNKNOWN;
+    if (digits.length() != 4) return CAR_CMD_INVALID;
     uint8_t parsed[4] = {0, 0, 0, 0};
     for (uint8_t i = 0; i < 4; i++) {
       char c = digits[i];
-      if (c < '1' || c > '5') return CAR_CMD_UNKNOWN;
+      if (c < '1' || c > '5') return CAR_CMD_INVALID;
       parsed[i] = (uint8_t)(c - '0');
     }
     memcpy(emergencyPin, parsed, 4);
@@ -1239,15 +1249,16 @@ CarCmdStatus eksekusiPerintah(String cmd) {
   else if (cmd.equalsIgnoreCase("remote_rf/rekam/buka"))    { startCarRfLearnSlot(RF_LEARN_BUKA); }
   else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { startCarRfLearnSlot(RF_LEARN_MESIN); }
   else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { startCarRfLearnSlot(RF_LEARN_AMAN); }
-  else if (startsWithIgnoreCase(cmd, "startercal ")) {
+  else if (startsWithIgnoreCase(cmd, "startercal/") || startsWithIgnoreCase(cmd, "startercal ")) {
     if (startState != START_IDLE) {
       return CAR_CMD_STARTER_BUSY;
     }
     String args = cmd.substring(11);
     args.trim();
-    int sep = args.indexOf(' ');
+    int sep = args.indexOf('/');
+    if (sep < 0) sep = args.indexOf(' ');
     if (sep < 0) sep = args.indexOf(',');
-    if (sep > 0) {
+    if (sep > 0 && isDigit(args.charAt(0)) && isDigit(args.charAt(sep + 1))) {
       int crankVal = args.substring(0, sep).toInt();
       int pumpVal  = args.substring(sep + 1).toInt();
       cfg.durasiCrankMs = (uint16_t)constrain(crankVal, 400, 2500);
@@ -1258,7 +1269,7 @@ CarCmdStatus eksekusiPerintah(String cmd) {
       broadcastStatusAll();
       return CAR_CMD_OK;
     }
-    return CAR_CMD_UNKNOWN;
+    return CAR_CMD_INVALID;
   } else {
     return CAR_CMD_UNKNOWN;
   }

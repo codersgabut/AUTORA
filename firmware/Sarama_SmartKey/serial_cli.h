@@ -98,7 +98,7 @@ void handleSerialLine(String cmd) {
     Serial.print(F("Serial : "));
     if (cfg.modeAman) {
       char maskedSn[16];
-      formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
+      formatMaskedSerialHint(activeSerialPrefix(), maskedSn, sizeof(maskedSn));
       Serial.print(maskedSn);
       Serial.println(F(" (Mode Aman — buka Mode Normal untuk lihat penuh)"));
     } else {

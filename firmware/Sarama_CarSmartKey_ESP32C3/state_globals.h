@@ -7,6 +7,7 @@
 #include <RCSwitch.h>
 #include <NimBLEDevice.h>
 #include "config.h"
+#include "shared_utils.h"
 
 // ============================================================================
 // STRUKTUR EEPROM + CRC16-CCITT
@@ -82,10 +83,6 @@ char     bleClientNonce[33]    = {0};
 bool     wsClientAuthed[WEBSOCKETS_SERVER_CLIENT_MAX]      = {false};
 char     wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]   = {{0}};
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX] = {0};
-uint8_t  authFailCount         = 0;
-unsigned long authLockedUntilMs = 0;
-uint8_t  bleAuthFailCount      = 0;
-unsigned long bleAuthLockedUntilMs = 0;
 
 // Status Kendaraan Mobil
 bool     inSetupApMode           = false;
@@ -301,11 +298,11 @@ void aksiKontakOn();
 void aksiAcOn();
 void aksiAcOff();
 void aksiCrankSaja();
-enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2, CAR_CMD_REJECTED = 3 };
+enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2, CAR_CMD_REJECTED = 3, CAR_CMD_INVALID = 4 };
 static const char* carStartRejectReason = nullptr; // Alasan penolakan starter terakhir (nullptr = diterima)
 bool startCarRfLearnSlot(RfLearnSlot slot);
 void enterCarSetupApMode(bool fromRuntime = true);
-CarCmdStatus eksekusiPerintah(String cmd);
+CarCmdStatus eksekusiPerintah(String cmd, const char* source);
 
 // --- Penjaga Anti-Begal & Anti-Maling ---
 bool          ownerPaired      = false; // HP pemilik pernah terverifikasi; unit pabrik belum mewajibkan HP untuk start

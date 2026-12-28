@@ -107,7 +107,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
-                detail = "Aktifkan/nonaktifkan Sensor Getar di Kokpit → Keamanan & Sistem, dan atur sensitivitasnya di Setelan. Jika kontak tidak dinyalakan selama 45 detik setelah Mode Normal, sistem otomatis mengunci kembali ke Mode Aman."
+                detail = "Nyalakan atau matikan Sensor Getar di Kokpit → Keamanan & Sistem (mematikannya perlu verifikasi pemilik), dan atur sensitivitasnya di Setelan. Jika kontak tidak dinyalakan selama 45 detik setelah Mode Normal, sistem otomatis mengunci kembali ke Mode Aman."
             ),
             GuideTopic(
                 title = "Anti-Begal & Peringatan Anti-Lupa",
@@ -202,7 +202,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Akses Mode Senyap, Alarm Rem, Remote Fisik, dan Mode Bengkel langsung di kokpit, serta Keyless / Proximity, Kunci Otomatis Rem 2×, Mode Senyap, Remote Fisik, Mode Bengkel, dan Lampu Hazard manual di Setelan → Perangkat → Fitur Kendaraan Mobil (Anti-Begal & Alarm Rem di tab Keamanan). Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
@@ -219,7 +219,7 @@ internal val carGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "True Immobilizer & Anti-Begal",
-                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat tombol Anti-Begal diaktifkan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila HP pemilik di dekat mobil atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol atau aplikasi harus dimatikan dengan cara yang sama. Mobil yang ditinggal tanpa HP terkunci sendiri setelah 2 menit."
+                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat Anti-Begal menyala di Setelan → Keamanan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila HP pemilik di dekat mobil atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol atau aplikasi harus dimatikan dengan cara yang sama. Mobil yang ditinggal tanpa HP terkunci sendiri setelah 2 menit."
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
@@ -227,7 +227,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",
-                detail = "Alarm otomatis berbunyi jika pintu dibuka paksa, rem diinjak, atau bodi bergetar saat Mode Aman aktif."
+                detail = "Alarm otomatis berbunyi jika pintu dibuka paksa, rem diinjak, atau bodi bergetar saat Mode Aman aktif. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
             ),
             GuideTopic(
                 title = "PIN Darurat Push Start",
@@ -247,8 +247,8 @@ internal val carGuideCategories = listOf(
         icon = Icons.Filled.BatterySaver,
         topics = listOf(
             GuideTopic(
-                title = "Mode Hemat Daya",
-                detail = "Menjaga konsumsi arus aki 12V tetap minimal saat mobil diparkir dalam waktu lama."
+                title = "Hemat Aki Otomatis",
+                detail = "Modul mobil menurunkan daya Wi-Fi dan Bluetooth sendiri saat mobil diparkir. Tidak ada tombol yang perlu ditekan."
             ),
             GuideTopic(
                 title = "Setelan Starter & Proteksi Alternator",

@@ -1,23 +1,16 @@
 package id.sarama.autora.ui.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,11 +49,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -141,21 +130,6 @@ internal fun rememberGlowingCockpitPalette(): GlowingCockpitPalette {
                 neonGold = Color(0xFFCA8A04)
             )
         }
-    }
-}
-
-internal fun DrawScope.drawDiagonalCarbonWeave(isDark: Boolean) {
-    val step = 10.dp.toPx()
-    val stripe = if (isDark) Color.White.copy(alpha = 0.032f) else Color(0xFF0F172A).copy(alpha = 0.035f)
-    var x = -size.height
-    while (x < size.width + size.height) {
-        drawLine(
-            color = stripe,
-            start = Offset(x, 0f),
-            end = Offset(x + size.height * 0.6f, size.height),
-            strokeWidth = 3.dp.toPx()
-        )
-        x += step
     }
 }
 
@@ -1202,204 +1176,6 @@ internal fun CockpitHeroStageCard(
                                 )
                             )
                         )
-                )
-            }
-        }
-    }
-}
-
-/**
- * Flagship Automotive Hardware Utility Tile (NO Switch toggle — 100% full-width text legibility):
- * - INACTIVE: matte carbon / frosted pearl neutral surface, dimmed left rail, muted slate icon.
- * - ACTIVE: glowing 3dp left Ambient LED Bar, radial sheen, top-highlight gradient border,
- *   luminous icon badge, and 6dp LED status dot at top-right.
- */
-@Composable
-internal fun CockpitCompactUtilityCard(
-    title: String,
-    subtitle: String,
-    @DrawableRes iconRes: Int,
-    accent: Color,
-    isActive: Boolean,
-    palette: GlowingCockpitPalette,
-    onClick: () -> Unit,
-    isGlassMode: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val haptic = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessHigh
-        ),
-        label = "utility_card_press"
-    )
-
-    val cardBgColor by animateColorAsState(
-        targetValue = when {
-            isActive && palette.isDark -> accent.copy(alpha = if (isGlassMode) 0.28f else 0.18f)
-            isActive -> accent.copy(alpha = if (isGlassMode) 0.22f else 0.12f)
-            isGlassMode && palette.isDark -> Color(0x7A0B121C)
-            isGlassMode -> Color(0x9EFFFFFF)
-            palette.isDark -> Color(0xFF101822)
-            else -> Color(0xFFF8FAFC)
-        },
-        animationSpec = tween(220),
-        label = "utility_card_bg"
-    )
-    val railColor by animateColorAsState(
-        targetValue = when {
-            isActive -> accent
-            palette.isDark -> Color(0xFF253244)
-            else -> Color(0xFFCBD5E1)
-        },
-        animationSpec = tween(220),
-        label = "utility_rail"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = when {
-            isActive -> accent
-            palette.isDark -> Color(0xFF7B8FA6)
-            else -> Color(0xFF64748B)
-        },
-        animationSpec = tween(220),
-        label = "utility_icon_tint"
-    )
-    val iconBoxBg by animateColorAsState(
-        targetValue = when {
-            isActive && palette.isDark -> accent.copy(alpha = 0.22f)
-            isActive -> accent.copy(alpha = 0.16f)
-            palette.isDark -> Color(0xFF182433)
-            else -> Color(0xFFE2E8F0)
-        },
-        animationSpec = tween(220),
-        label = "utility_icon_bg"
-    )
-
-    val shape = RoundedCornerShape(14.dp)
-    val borderBrush = if (isActive) {
-        Brush.verticalGradient(
-            colors = listOf(
-                accent.copy(alpha = 0.92f),
-                accent.copy(alpha = 0.42f)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.70f),
-                palette.cardBorder.copy(alpha = if (palette.isDark) 0.65f else 0.90f)
-            )
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .height(42.dp)
-            .clip(shape)
-            .then(
-                if (isGlassMode) {
-                    Modifier
-                } else {
-                    Modifier.background(if (palette.isDark) Color(0xFF0E151E) else Color.White)
-                }
-            )
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        cardBgColor,
-                        if (isActive) cardBgColor.copy(alpha = if (isGlassMode) 0.55f else 0.45f) else cardBgColor
-                    )
-                )
-            )
-            .border(
-                width = if (isActive) 1.4.dp else 0.9.dp,
-                brush = borderBrush,
-                shape = shape
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
-                }
-            )
-    ) {
-        // 3dp Flagship Left Ambient LED Bar
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(vertical = 6.dp)
-                .width(3.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp))
-                .background(railColor)
-        )
-
-        // Tiny 5dp glowing LED status dot at top-right when Active
-        if (isActive) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 5.dp, end = 6.dp)
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(accent)
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 9.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(iconBoxBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isActive) {
-                        if (palette.isDark) Color.White else palette.inkPrimary
-                    } else {
-                        if (palette.isDark) Color(0xFFD1DCE8) else Color(0xFF334155)
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 9.5.sp,
-                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isActive) accent else palette.inkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

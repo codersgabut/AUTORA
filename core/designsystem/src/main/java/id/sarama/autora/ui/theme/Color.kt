@@ -24,7 +24,6 @@ val StatusWarningContainerDark = Color(0xFF2D1B04)
 val StatusWarningContainerLight = Color(0xFFFEF3C7)
 val StatusWarningOnLight = Color(0xFF78350F)
 val StatusDanger = Color(0xFFF43F5E)
-val StatusDangerSoft = Color(0xFFFDA4AF)
 val StatusDangerLight = Color(0xFFDC2626)
 
 // ============================================================================
@@ -46,7 +45,7 @@ enum class MotorCockpitTheme(
     ),
     BIKORA_RACING_AMBER(
         title = "Turbine Wing",
-        subtitle = "Konsol sayap metalik 3-pod + jembatan carbon, panel shield 2×2 & tombol Sensor Getar merah",
+        subtitle = "Konsol sayap metalik 3-pod + jembatan carbon, 6 tombol utama & kartu Auto-Start",
         previewHex = 0xFFFF9800,
         secondaryHex = 0xFF00E5FF,
         defaultDensity = CockpitDensity.STANDARD

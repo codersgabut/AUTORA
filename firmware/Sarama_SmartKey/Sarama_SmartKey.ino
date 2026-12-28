@@ -44,8 +44,10 @@
 
 // Urutan include modul internal (jangan diubah)
 #include "config.h"
+#include "shared_utils.h"
 #include "state_globals.h"
 #include "crypto_auth.h"
+#include "auth_lockout.h"
 #include "vault.h"
 #include "relay_storage.h"
 #define ROLL_PIN   PIN_RF_RECEIVER
@@ -59,7 +61,9 @@
 #include "access_pass.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
+#include "motor_commands.h"
 #include "ws_protocol.h"
+#include "http_auth.h"
 #include "web_portal_html.h"
 #include "web_ota_routes.h"
 #include "wifi_manager.h"
@@ -136,7 +140,7 @@ void setup() {
   Serial.print(F("=== Autora / Sarama_SmartKey | SN: "));
   if (cfg.modeAman) {
     char maskedSn[16];
-    formatMaskedSerialHint(maskedSn, sizeof(maskedSn));
+    formatMaskedSerialHint(activeSerialPrefix(), maskedSn, sizeof(maskedSn));
     Serial.print(maskedSn);
   } else {
     Serial.print(activeSerialPrefix());

@@ -2,15 +2,11 @@ package id.sarama.autora
 
 import androidx.compose.ui.graphics.luminance
 import id.sarama.autora.ui.theme.CarCockpitTheme
-import id.sarama.autora.ui.theme.CockpitControlId
-import id.sarama.autora.ui.theme.CockpitDensity
 import id.sarama.autora.ui.theme.MotorCockpitTheme
 import id.sarama.autora.ui.theme.buildCockpitDesignTokens
 import id.sarama.autora.ui.theme.carPaletteFor
 import id.sarama.autora.ui.theme.motorPaletteFor
-import id.sarama.autora.ui.theme.resolveCockpitControls
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,46 +28,6 @@ class MultiVehicleThemeSystemTest {
             assertTrue("Car ${theme.name} dark bg must be dark", p.dark.background.luminance() < 0.20f)
             assertTrue("Car ${theme.name} light bg must be light", p.light.background.luminance() > 0.75f)
         }
-    }
-
-    @Test
-    fun motorAndCarControlsEnforceStrictFeatureSeparationAndAdaptiveCounts() {
-        val motorEssential = resolveCockpitControls(isCarMode = false, density = CockpitDensity.ESSENTIAL)
-        val motorStandard = resolveCockpitControls(isCarMode = false, density = CockpitDensity.STANDARD)
-        val motorFull = resolveCockpitControls(isCarMode = false, density = CockpitDensity.FULL_TACTICAL)
-        assertEquals(4, motorEssential.size)
-        assertEquals(8, motorStandard.size)
-        assertEquals(12, motorFull.size)
-
-        val motorIds = motorFull.map { it.id }.toSet()
-        assertTrue(CockpitControlId.MOTOR_SEAT_OPEN in motorIds)
-        assertTrue(CockpitControlId.MOTOR_GLOVE_MODE in motorIds)
-        assertTrue(CockpitControlId.MOTOR_SHAKE_CONTROL in motorIds)
-        assertFalse(CockpitControlId.CAR_CENTRAL_LOCK in motorIds)
-        assertFalse(CockpitControlId.CAR_CLIMATE_AC in motorIds)
-        assertFalse(CockpitControlId.CAR_TRUNK_OPEN in motorIds)
-
-        val carEssential = resolveCockpitControls(isCarMode = true, density = CockpitDensity.ESSENTIAL)
-        val carStandard = resolveCockpitControls(isCarMode = true, density = CockpitDensity.STANDARD)
-        val carFull = resolveCockpitControls(isCarMode = true, density = CockpitDensity.FULL_TACTICAL)
-        assertEquals(4, carEssential.size)
-        assertEquals(8, carStandard.size)
-        assertEquals(12, carFull.size)
-
-        val carIds = carFull.map { it.id }.toSet()
-        assertTrue(CockpitControlId.CAR_CENTRAL_LOCK in carIds)
-        assertTrue(CockpitControlId.CAR_CLIMATE_AC in carIds)
-        assertTrue(CockpitControlId.CAR_TRUNK_OPEN in carIds)
-        assertFalse(CockpitControlId.MOTOR_SEAT_OPEN in carIds)
-        assertFalse(CockpitControlId.MOTOR_GLOVE_MODE in carIds)
-        assertFalse(CockpitControlId.MOTOR_SHAKE_CONTROL in carIds)
-
-        assertEquals(motorFull.size, motorFull.map { it.label }.toSet().size)
-        assertEquals(carFull.size, carFull.map { it.label }.toSet().size)
-        assertEquals(
-            "Buka Bagasi",
-            carFull.first { it.id == CockpitControlId.CAR_TRUNK_OPEN }.label
-        )
     }
 
     @Test

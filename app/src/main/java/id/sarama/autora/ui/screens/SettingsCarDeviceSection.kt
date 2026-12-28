@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
@@ -55,10 +54,7 @@ internal fun CarVehicleFeaturesSettingsCard(
     uiState: WifiMotorUiState,
     securityTint: Color,
     warningTint: Color,
-    onExecuteCarAction: (MotorAction) -> Unit,
-    onToggleSilenceMode: () -> Unit,
-    onToggleRemoteFisik: () -> Unit,
-    onToggleValetMode: () -> Unit
+    onExecuteCarAction: (MotorAction) -> Unit
 ) {
     val settings = uiState.settings
     val isCarLive = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -105,51 +101,6 @@ internal fun CarVehicleFeaturesSettingsCard(
                         if (enabled) MotorAction.CAR_AUTOLOCK_ON
                         else MotorAction.CAR_AUTOLOCK_OFF
                     )
-                }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            SettingsSwitchRow(
-                title = "Mode Senyap",
-                subtitle = if (isCarLive) {
-                    "Bisukan suara beep konfirmasi saat kunci/buka pintu"
-                } else offlineHint,
-                icon = Icons.Filled.Tune,
-                iconTint = if (isCarLive && settings.silenceMode) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                checked = settings.silenceMode,
-                hardwareLocked = !isCarLive,
-                testTag = "switch_car_silence",
-                onCheckedChange = { enabled ->
-                    if (enabled != settings.silenceMode) onToggleSilenceMode()
-                }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            SettingsSwitchRow(
-                title = "Remote Fisik 433 MHz",
-                subtitle = if (isCarLive) {
-                    "Izinkan atau matikan sementara penerimaan sinyal remote fisik"
-                } else offlineHint,
-                icon = Icons.Filled.SettingsRemote,
-                iconTint = if (isCarLive && uiState.remoteFisikOn) securityTint else warningTint,
-                checked = uiState.remoteFisikOn,
-                hardwareLocked = !isCarLive,
-                testTag = "switch_car_remote_rf",
-                onCheckedChange = { enabled ->
-                    if (enabled != uiState.remoteFisikOn) onToggleRemoteFisik()
-                }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            SettingsSwitchRow(
-                title = "Mode Bengkel (Valet)",
-                subtitle = if (isCarLive) {
-                    "Nonaktifkan sementara alarm & immobilizer saat mobil diservis (auto-off 4 jam)"
-                } else offlineHint,
-                icon = Icons.Filled.WarningAmber,
-                iconTint = if (isCarLive && settings.valetModeEnabled) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                checked = settings.valetModeEnabled,
-                hardwareLocked = !isCarLive,
-                testTag = "switch_car_valet",
-                onCheckedChange = { enabled ->
-                    if (enabled != settings.valetModeEnabled) onToggleValetMode()
                 }
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

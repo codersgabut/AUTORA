@@ -5,6 +5,9 @@
 #include "config.h"
 #include "crypto_auth.h"
 #include "state_globals.h"
+#include "auth_lockout.h"
+
+inline const char* activeSerialPrefix() { return cfg.deviceSerial; }
 
 static const int EEPROM_ANTIBEGAL_OFFSET = 256;
 static const uint8_t EEPROM_ANTIBEGAL_MAGIC = 0xAB;
@@ -33,7 +36,7 @@ static inline uint8_t emergPinMaskByte(uint8_t idx) {
 static void writeCarAllToNvs() {
   if (!carNvsReady) return;
   cfg.magic = EEPROM_MAGIC;
-  cfg.crc16 = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
+  cfg.crc16 = computeCrc16Ccitt((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
   carPrefs.putBytes("cfg", &cfg, sizeof(MobilConfig));
   carPrefs.putUChar("ab", antiBegalAktif ? 1 : 0);
   carPrefs.putUChar("vib", vibSensitivityLevel);
@@ -64,7 +67,7 @@ void flushConfigNow() {
     return;
   }
   cfg.magic = EEPROM_MAGIC;
-  cfg.crc16 = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
+  cfg.crc16 = computeCrc16Ccitt((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
   EEPROM.put(0, cfg);
   EEPROM.write(EEPROM_ANTIBEGAL_OFFSET, EEPROM_ANTIBEGAL_MAGIC);
   EEPROM.write(EEPROM_ANTIBEGAL_OFFSET + 1, antiBegalAktif ? 1 : 0);
@@ -100,7 +103,7 @@ void loadConfig() {
       carPrefs.getUChar("v", 0) == 1 &&
       carPrefs.getBytesLength("cfg") == sizeof(MobilConfig) &&
       carPrefs.getBytes("cfg", &cfg, sizeof(MobilConfig)) == sizeof(MobilConfig)) {
-    uint16_t expectedCrc = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
+    uint16_t expectedCrc = computeCrc16Ccitt((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
     if (cfg.magic == EEPROM_MAGIC && cfg.crc16 == expectedCrc) {
       loadedFromNvs = true;
       usedBefore = true;
@@ -134,7 +137,7 @@ void loadConfig() {
   if (!loadedFromNvs) {
     EEPROM.begin(512);
     EEPROM.get(0, cfg);
-    uint16_t expectedCrc = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
+    uint16_t expectedCrc = computeCrc16Ccitt((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
     bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC);
     usedBefore = hadExistingMagic;
     if (cfg.magic != EEPROM_MAGIC || cfg.crc16 != expectedCrc) {
@@ -246,50 +249,6 @@ void loadConfig() {
     siapBukaProximity  = true;
     siapKunciProximity = false;
   }
-}
-
-bool isAuthLocked(unsigned long now) {
-  if (authLockedUntilMs == 0) return false;
-  if ((long)(now - authLockedUntilMs) >= 0) {
-    authLockedUntilMs = 0;
-    authFailCount = 0;
-    return false;
-  }
-  return true;
-}
-
-void recordAuthFailure(unsigned long now) {
-  if (++authFailCount >= AUTH_MAX_FAILS) {
-    authLockedUntilMs = now + AUTH_LOCKOUT_MS;
-    authFailCount = 0;
-  }
-}
-
-void resetAuthFailures() {
-  authFailCount = 0;
-  authLockedUntilMs = 0;
-}
-
-bool isBleAuthLocked(unsigned long now) {
-  if (bleAuthLockedUntilMs == 0) return false;
-  if ((long)(now - bleAuthLockedUntilMs) >= 0) {
-    bleAuthLockedUntilMs = 0;
-    bleAuthFailCount = 0;
-    return false;
-  }
-  return true;
-}
-
-void recordBleAuthFailure(unsigned long now) {
-  if (++bleAuthFailCount >= AUTH_MAX_FAILS) {
-    bleAuthLockedUntilMs = now + AUTH_LOCKOUT_MS;
-    bleAuthFailCount = 0;
-  }
-}
-
-void resetBleAuthFailures() {
-  bleAuthFailCount = 0;
-  bleAuthLockedUntilMs = 0;
 }
 
 float readBatteryVoltageV() {

@@ -70,7 +70,7 @@ void startSetupApService() {
   Serial.print(F(" | Sandi: "));
   if (usesSerialPass) {
     char maskedPass[16];
-    formatMaskedSerialHint(maskedPass, sizeof(maskedPass));
+    formatMaskedSerialHint(activeSerialPrefix(), maskedPass, sizeof(maskedPass));
     Serial.print(maskedPass);
     Serial.print(F(" (Serial Unit — lihat stiker)"));
   } else {

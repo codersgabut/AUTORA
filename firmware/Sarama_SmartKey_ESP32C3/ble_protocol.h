@@ -187,80 +187,10 @@ void notifyBleStatus(const char* ackId) {
   ok = bleClientConnected && bleClientAuthed;
   portEXIT_CRITICAL(&bleMux);
   if (!ok) return;
-  char codeBuf[6];
-  if (alarmTriggered) {
-    codeBuf[0] = '2';
-    codeBuf[1] = '\0';
-  } else {
-    formatStatusCode5Bit(codeBuf);
-  }
-  unsigned long nowMs = millis();
-  const bool hasAck = (ackId != nullptr && ackId[0] != '\0');
   static char bleStatusBuf[1280];
-  int written = snprintf_P(
-    bleStatusBuf,
-    sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
-    (unsigned long)stateSeq,
-    lastStateSource,
-    codeBuf,
-    alarmTriggered ? "true" : "false",
-    kontakOn ? "true" : "false",
-    (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt)) ? "true" : "false",
-    cfg.modeAman ? "true" : "false",
-    cfg.remoteFisikOn ? "true" : "false",
-    cfg.autoStartOn ? "true" : "false",
-    cfg.silentMode ? "true" : "false",
-    hazardActive ? "true" : "false",
-    cfg.vibrationSensorOn ? "true" : "false",
-    (unsigned int)vibSensitivityLevel,
-    (unsigned int)antiBegalKeySec,
-    (unsigned int)cutoffBegalSec,
-    (unsigned int)loanMin,
-    rfAllowNoPhone ? "true" : "false",
-    emergencyPinEnabled ? "true" : "false",
-    (unsigned int)accessPass.guestMin,
-    (unsigned int)accessPass.rfMin,
-    (unsigned int)rollCount(),
-    (unsigned int)rollLearnStep,
-    rollBattLow ? "true" : "false",
-    RF_STATIC_SAMA_ROLLING ? "true" : "false",
-    physicalKeyStable ? "true" : "false",
-    bengkelModeActive ? "true" : "false",
-    warmupActive ? "true" : "false",
-    (unsigned int)getWarmupRemainingSec(nowMs),
-    (int)bleLastRssi,
-    (int)cfg.rssiThreshold,
-    (unsigned int)cfg.starterCrankMs,
-    (unsigned int)cfg.fuelPumpDelayMs,
-    cachedBatteryVolts,
-    (int)batOffsetMv,
-    lastCrankMinVolts,
-    cachedTempC,
-    moduleTempHighActive ? "true" : "false",
-    lastAlarmReason,
-    batteryLowActive ? "true" : "false",
-    batteryOverchargeActive ? "true" : "false",
-    (unsigned int)getStarterCooldownRemainingSec(nowMs),
-    lastAutoEvent,
-    (unsigned long)autoEventSeq,
-    (int)starterClickCount,
-    (starterClickCount > 0) ? "true" : "false",
-    lastResetReasonCode,
-    (unsigned long)deviceBootCount
-  );
-  if (written <= 0) return;
-  size_t len = ((size_t)written >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : (size_t)written;
-  if (len < sizeof(bleStatusBuf) - 1) {
-    int tail = hasAck
-      ? snprintf_P(bleStatusBuf + len, sizeof(bleStatusBuf) - len, PSTR(",\"ackId\":\"%s\"}"), ackId)
-      : snprintf_P(bleStatusBuf + len, sizeof(bleStatusBuf) - len, PSTR("}"));
-    if (tail > 0) {
-      size_t total = len + (size_t)tail;
-      len = (total >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : total;
-    }
-  }
-  bleStatusSentMs = nowMs;
+  const size_t len = formatWsStatusJson(bleStatusBuf, sizeof(bleStatusBuf), ackId, (int)bleLastRssi);
+  if (len == 0) return;
+  bleStatusSentMs = millis();
   sendBleRawText(bleStatusBuf, len);
 }
 
@@ -301,7 +231,7 @@ void startBleService() {
 }
 
 void processBleCommand(String cmd, unsigned long now) {
-  if (isBleAuthLocked(now)) {
+  if (isAuthLocked(AUTH_PEER_BLE, now)) {
     const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
     sendBleRawText(err, strlen(err));
     return;
@@ -318,7 +248,7 @@ void processBleCommand(String cmd, unsigned long now) {
     String token = cmd.substring(5);
     token.trim();
     if (!REQUIRE_SERIAL_LOCK || strlen(serialActive) == 0) {
-      resetBleAuthFailures();
+      resetAuthFailures(AUTH_PEER_BLE);
       portENTER_CRITICAL(&bleMux);
       if (bleClientConnected) bleClientAuthed = true;
       portEXIT_CRITICAL(&bleMux);
@@ -338,7 +268,7 @@ void processBleCommand(String cmd, unsigned long now) {
         nonceSnap[0] != '\0' &&
         token.length() == 64 &&
         constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
-      resetBleAuthFailures();
+      resetAuthFailures(AUTH_PEER_BLE);
       portENTER_CRITICAL(&bleMux);
       if (bleClientConnected) {
         bleClientAuthed = true;
@@ -352,7 +282,7 @@ void processBleCommand(String cmd, unsigned long now) {
       notifyBleStatus();
       return;
     }
-    recordBleAuthFailure(now);
+    recordAuthFailure(AUTH_PEER_BLE, now);
     uint16_t failHandle = 0xFFFF;
     portENTER_CRITICAL(&bleMux);
     bleClientAuthed = false;
@@ -372,7 +302,7 @@ void processBleCommand(String cmd, unsigned long now) {
   isAuthedNow = bleClientConnected && bleClientAuthed;
   portEXIT_CRITICAL(&bleMux);
   if (!isAuthedNow) {
-    recordBleAuthFailure(now);
+    recordAuthFailure(AUTH_PEER_BLE, now);
     const char* err = "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi BLE diperlukan.\"}";
     sendBleRawText(err, strlen(err));
     return;
@@ -380,30 +310,31 @@ void processBleCommand(String cmd, unsigned long now) {
 
   // Sesi BLE sudah terautentikasi HMAC -> perbarui aktivitas terakhir & eksekusi perintah
   lastConnectedActivityMs = now;
-  String baseCmd = cmd;
-  String bleAckId = "";
-  int bleAckSep = baseCmd.indexOf('|');
-  if (bleAckSep >= 0) {
-    bleAckId = sanitizeAckIdToken(baseCmd.substring(bleAckSep + 1));
-    baseCmd = baseCmd.substring(0, bleAckSep);
-    baseCmd.trim();
-  }
-  if (baseCmd.equalsIgnoreCase("sistem/info")) {
+  const String ackId = pisahkanAckId(cmd);
+  const char* ackCStr = ackId.length() > 0 ? ackId.c_str() : nullptr;
+  if (cmd.equalsIgnoreCase("sistem/info")) {
     String infoJson = buildHandshakeJson();
     sendBleRawText(infoJson.c_str(), infoJson.length());
     return;
   }
-  bool isStatusQuery = baseCmd.equalsIgnoreCase("status") || baseCmd.equalsIgnoreCase("sistem/status");
-  if (sleepModeActive && !isStatusQuery && !baseCmd.equalsIgnoreCase("daya/hemat") && !baseCmd.equalsIgnoreCase("wifi/off")) {
+  if (cmd.equalsIgnoreCase("status")) cmd = "sistem/status";
+  if (sleepModeActive && cmd.length() > 0 && !cmd.equalsIgnoreCase("sistem/status") &&
+      !cmd.equalsIgnoreCase("daya/hemat") && !cmd.equalsIgnoreCase("wifi/off")) {
     sleepModeActive = false;
-    if (!baseCmd.equalsIgnoreCase("wifi/on") && WiFi.getMode() == WIFI_OFF) {
+    if (!cmd.equalsIgnoreCase("wifi/on") && WiFi.getMode() == WIFI_OFF) {
       wifiRadioParkedOff = true; // Tetap di mode BLE-utama sampai wifi/on memanggil startWifiServices()
     }
   }
-  setStateSource("ble");
-  bool ok = executeModuleCommandToken(cmd, 255, false, true);
-  if (ok && (isStatusQuery || baseCmd.equalsIgnoreCase("wifi/on") || baseCmd.equalsIgnoreCase("wifi/off"))) {
-    notifyBleStatus(bleAckId.length() > 0 ? bleAckId.c_str() : nullptr);
+  // Status yang disiarkan selama perintah berjalan langsung membawa ackId, jadi tidak perlu dikirim dua kali
+  bleActiveReplyAckId = ackCStr;
+  bleAckReplySent = false;
+  const MotorCmdStatus hasil = jalankanPerintahMotor(cmd, "ble", -1);
+  bleActiveReplyAckId = nullptr;
+  if (hasil == MOTOR_CMD_STATUS || (hasil == MOTOR_CMD_OK && ackCStr != nullptr && !bleAckReplySent)) {
+    notifyBleStatus(ackCStr);
+  } else if (hasil != MOTOR_CMD_OK) {
+    const char* err = motorCmdErrorJson(hasil);
+    sendBleRawText(err, strlen(err));
   }
 }
 

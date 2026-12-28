@@ -779,20 +779,19 @@ fun SerialScreen(
     onBack: () -> Unit,
     onSaveSerial: (String) -> Boolean,
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
-    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null
+    onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
+    onOpenPasswordScreen: () -> Unit = {}
 ) {
     SecureScreenEffect(enabled = true)
     val context = LocalContext.current
     val effectiveActiveSerial = uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
         ?: uiState.settings.deviceSerial
     val hasSavedSerial = effectiveActiveSerial.trim().length >= 6
-    val appPin = uiState.settings.appPin
     var serialInput by remember(effectiveActiveSerial) {
         mutableStateOf("")
     }
     var showSerial by remember { mutableStateOf(false) }
     var showSerialConfirmDialog by remember { mutableStateOf(false) }
-    var showSerialAuthGate by remember { mutableStateOf(false) }
     val handshake = uiState.espHandshakeConfig
 
     fun commitSerialUpdate() {
@@ -801,37 +800,12 @@ fun SerialScreen(
         }
     }
 
-    fun requestSerialReplaceAuth() {
-        val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
-        val canUseDeviceBiometric = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-        val allowFingerprint = uiState.settings.fingerprintUnlockEnabled && canUseDeviceBiometric
-        when {
-            hasPinOrPattern && allowFingerprint -> {
-                BiometricAuthHelper.authenticate(
-                    context = context,
-                    title = "Verifikasi Ganti Kode Perangkat",
-                    subtitle = "Konfirmasi sidik jari sebelum mengganti Kode Perangkat kendaraan.",
-                    negativeButtonText = "Pakai Kunci Aplikasi",
-                    onNegativeButton = { showSerialAuthGate = true },
-                    onSuccess = { commitSerialUpdate() },
-                    onError = { showSerialAuthGate = true }
-                )
-            }
-            hasPinOrPattern -> showSerialAuthGate = true
-            canUseDeviceBiometric -> {
-                BiometricAuthHelper.authenticateWithDeviceCredential(
-                    context = context,
-                    title = "Verifikasi Ganti Kode Perangkat",
-                    subtitle = "Konfirmasi kunci layar HP sebelum mengganti Kode Perangkat kendaraan.",
-                    onSuccess = { commitSerialUpdate() },
-                    onError = { msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-            else -> showSerialAuthGate = true
-        }
-    }
+    val requestOwnerVerification = rememberOwnerVerification(
+        uiState = uiState,
+        onVerifyPin = onVerifyOwnerPin,
+        onVerifyPattern = onVerifyOwnerPattern,
+        onOpenPinSettings = onOpenPasswordScreen
+    )
 
     val isCar = uiState.isCarMode
     val vehicleLower = if (isCar) "mobil" else "motor"
@@ -1084,7 +1058,7 @@ fun SerialScreen(
                 Button(
                     onClick = {
                         showSerialConfirmDialog = false
-                        requestSerialReplaceAuth()
+                        requestOwnerVerification(serialChangeVerification(onVerified = { commitSerialUpdate() }))
                     },
                     modifier = Modifier.testTag("btn_confirm_replace_serial")
                 ) {
@@ -1096,27 +1070,6 @@ fun SerialScreen(
                     Text("Batal")
                 }
             }
-        )
-    }
-
-    if (showSerialAuthGate) {
-        OwnerSecurityAuthGateDialog(
-            featureName = "Penggantian Kode Perangkat",
-            actionButtonLabel = "Verifikasi & Simpan",
-            expectedPin = appPin,
-            expectedPattern = uiState.settings.appPattern,
-            biometricLockEnabled = uiState.settings.fingerprintUnlockEnabled,
-            preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
-            failedAttempts = uiState.lockFailedAttempts,
-            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
-            onVerifyPin = onVerifyOwnerPin,
-            onVerifyPattern = onVerifyOwnerPattern,
-            onVerified = {
-                showSerialAuthGate = false
-                commitSerialUpdate()
-            },
-            onOpenPinSettings = { showSerialAuthGate = false },
-            onDismiss = { showSerialAuthGate = false }
         )
     }
 }

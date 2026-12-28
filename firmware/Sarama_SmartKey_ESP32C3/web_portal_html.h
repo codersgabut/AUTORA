@@ -1,89 +1,9 @@
 #pragma once
 
 // ============================================================================
-// TEMPLATE HTML PORTAL WEB (PROGMEM) — PAIRING REMOTE RF & SETUP HOTSPOT WIFI
+// TEMPLATE HTML PORTAL WEB (PROGMEM) — SETUP HOTSPOT WIFI
 // Dipisahkan dari web_ota_routes.h agar logika endpoint HTTP/OTA lebih ringkas.
 // ============================================================================
-
-// --- Halaman Web Pendaftaran 4 Tombol Remote Fisik ---
-const char RF_PAIR_HTML[] PROGMEM = R"rawliteral(
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daftar Remote Fisik — Autora Pro</title>
-<style>
-  body{font-family:system-ui,-apple-system,sans-serif;background:#0b1220;color:#f1f5f9;margin:0;padding:16px}
-  .card{background:#151f32;border:1px solid #283750;border-radius:14px;padding:14px;margin-bottom:12px;max-width:460px;margin-inline:auto}
-  h1{font-size:18px;margin:0 0 6px;color:#38bdf8}
-  .sub{font-size:12px;color:#94a3b8;margin:0}
-  .banner{padding:11px;border-radius:11px;font-weight:700;font-size:13px;text-align:center;margin:10px 0}
-  .idle{background:#1e293b;color:#cbd5e1;border:1px solid #334155}
-  .wait{background:#451a03;color:#fde68a;border:1px solid #f59e0b}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #24324a}
-  .row:last-child{border-bottom:none}
-  .name{font-size:14px;font-weight:700}
-  .code{font-family:monospace;font-size:12px;color:#38bdf8;margin-top:2px}
-  button{background:#0284c7;color:#fff;border:none;border-radius:10px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer}
-  button.warn{background:#b45309}
-  button.err{background:#be123c}
-  .foot{display:flex;gap:8px;margin-top:10px}
-</style>
-</head>
-<body>
-  <div class="card">
-    <h1>Daftar 4 Tombol Remote Fisik</h1>
-    <p class="sub">Pendaftaran remote secara nirkabel. Ketuk <b>Rekam</b>, lalu tekan tombol pada remote fisik Anda.</p>
-    <div id="bn" class="banner idle">Memuat data remote...</div>
-    <div style="font-size:12px;color:#94a3b8">Kode remote terakhir terbaca: <b id="lastCode" style="color:#34d399;font-family:monospace">-</b></div>
-  </div>
-  <div class="card">
-    <div class="row"><div><div class="name">1. Kunci / Mode Aman (Tekan = Kunci &bull; Tahan 2-3 dtk = Hemat Daya)</div><div id="c1" class="code">-</div></div><button onclick="learn(1)">Rekam</button></div>
-    <div class="row"><div><div class="name">2. Buka / Mode Normal (Tekan = Buka &bull; Tahan 2-3 dtk = Bangunkan Koneksi HP)</div><div id="c2" class="code">-</div></div><button onclick="learn(2)">Rekam</button></div>
-    <div class="row"><div><div class="name">3. Cari Motor (Bunyi Penanda)</div><div id="c3" class="code">-</div></div><button onclick="learn(3)">Rekam</button></div>
-    <div class="row"><div><div class="name">4. Hidup / Mati Mesin (Tahan 2-3 dtk) &bull; Ganti HP (Tekan 3x Cepat + Tahan Tekanan ke-4)</div><div id="c4" class="code">-</div></div><button onclick="learn(4)">Rekam</button></div>
-    <div class="foot">
-      <button class="warn" style="flex:1" onclick="callApi('rfcancel')">Batal Rekam</button>
-      <button class="err" style="flex:1" onclick="if(confirm('Hapus semua tombol remote tersimpan?'))callApi('rfclear')">Hapus Semua</button>
-    </div>
-  </div>
-<script>
-const base = location.pathname.replace(/rf$/i, '');
-async function callApi(p){ try{ await fetch(base + p, {cache:'no-store'}); refresh(); }catch(e){} }
-function learn(slot){ callApi('rflearn?slot=' + slot); }
-async function refresh(){
-  try{
-    const r = await fetch(base + 'rfstate', {cache:'no-store'});
-    const d = await r.json();
-    document.getElementById('c1').textContent = d.aman ? ('Kode: ' + d.aman) : 'Belum disimpan';
-    document.getElementById('c2').textContent = d.normal ? ('Kode: ' + d.normal) : 'Belum disimpan';
-    document.getElementById('c3').textContent = d.beep ? ('Kode: ' + d.beep) : 'Belum disimpan';
-    document.getElementById('c4').textContent = d.startStop ? ('Kode: ' + d.startStop) : 'Belum disimpan';
-    document.getElementById('lastCode').textContent = d.lastSeen || '-';
-    const bn = document.getElementById('bn');
-    if(d.learning > 0){
-      const labels = ['','Kunci / Mode Aman','Buka / Mode Normal','Cari Motor','Hidup / Mati Mesin'];
-      bn.className = 'banner wait';
-      const sec = (typeof d.learnLeftSec === 'number' && d.learnLeftSec > 0) ? (' (' + d.learnLeftSec + ' dtk)') : '';
-      bn.textContent = 'MENUNGGU' + sec + ': Tekan tombol "' + labels[d.learning] + '" di remote fisik...';
-    } else if(d.modeAman){
-      bn.className = 'banner wait';
-      bn.textContent = 'TERKUNCI: Nonaktifkan Mode Aman terlebih dahulu untuk mendaftarkan remote.';
-    } else if(d.kontakOn){
-      bn.className = 'banner wait';
-      bn.textContent = 'KONTAK AKTIF: Matikan kontak & mesin motor terlebih dahulu untuk mendaftarkan remote.';
-    } else {
-      bn.className = 'banner idle';
-      bn.textContent = 'Siap Merekam (Mode Normal) • Remote Fisik: ' + (d.remoteOn ? 'AKTIF' : 'NONAKTIF');
-    }
-  }catch(e){}
-}
-refresh();
-setInterval(refresh, 750);
-</script>
-</body>
-</html>
-)rawliteral";
 
 // --- Halaman Web Pengaturan Hotspot HP (Tanpa Kabel) ---
 const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(

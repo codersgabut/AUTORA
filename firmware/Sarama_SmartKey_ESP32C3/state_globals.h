@@ -224,14 +224,9 @@ static inline void bumpStateSeq(const char* src = nullptr) {
 }
 
 // --- Autentikasi WebSocket (Challenge-Response HMAC-SHA256) & Rate Limit ---
-bool          wsClientVerified[WEBSOCKETS_SERVER_CLIENT_MAX]      = { false };
 bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
-uint8_t       authFailCount                                       = 0;
-unsigned long authLockedUntilMs                                   = 0;
-uint8_t       bleAuthFailCount                                    = 0;
-unsigned long bleAuthLockedUntilMs                                = 0;
 const char*   bleActiveReplyAckId                                 = nullptr;
 bool          bleAckReplySent                                     = false;
 

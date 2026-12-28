@@ -26,7 +26,6 @@ val InterFamily: FontFamily = FontFamily(
 
 // Backward-compatible aliases used across cockpit rings, pills, badges, and UI surfaces
 val ChakraPetchFamily: FontFamily = DmSansFamily
-val PlusJakartaSansFamily: FontFamily = InterFamily
 
 val JetBrainsMonoFamily: FontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Normal),
@@ -131,4 +130,3 @@ fun buildCockpitTypography(
     )
 }
 
-val WifiMotorTypography: Typography = buildCockpitTypography(isCarMode = false, highVisBoost = false)

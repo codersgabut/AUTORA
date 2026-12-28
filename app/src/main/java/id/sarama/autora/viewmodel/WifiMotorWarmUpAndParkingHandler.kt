@@ -115,37 +115,7 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                                 current.copy(engineStartedInCycle = true)
                             }
                         }
-                        warmUpEndElapsedMs = SystemClock.elapsedRealtime() + totalSeconds * 1000L
-                        transientState.update {
-                            it.copy(
-                                warmUpTimer = WarmUpTimerState(
-                                    isRunning = true,
-                                    totalSeconds = totalSeconds,
-                                    remainingSeconds = totalSeconds,
-                                    motorName = motorName
-                                ),
-                                pendingTtsAnnouncement = "Pemanasan mesin dimulai selama $safeMinutes menit."
-                            )
-                        }
-                        val started = id.sarama.autora.service.WarmUpTimerService.start(
-                            context = repository.appContext,
-                            durationSeconds = totalSeconds,
-                            motorName = motorName,
-                            isCarMode = isCarMode
-                        )
-                        if (!started) {
-                            warmUpEndElapsedMs = 0L
-                            transientState.update {
-                                it.copy(
-                                    warmUpTimer = WarmUpTimerState(),
-                                    pendingTtsAnnouncement = null
-                                )
-                            }
-                            emitCommandFeedback(
-                                message = "Gagal menjalankan timer pemanasan di latar belakang.",
-                                isError = true
-                            )
-                        }
+                        startWarmUpCountdown(totalSeconds, motorName, isCarMode, "Pemanasan mesin dimulai selama $safeMinutes menit.")
                     }
                 }
             } finally {
@@ -155,39 +125,40 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
         } else {
             // Mesin sudah menyala: sinkronkan juga countdown pemanasan native ke modul agar aman bila HP padam
             repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
-            warmUpEndElapsedMs = SystemClock.elapsedRealtime() + totalSeconds * 1000L
-            transientState.update {
-                it.copy(
-                    warmUpTimer = WarmUpTimerState(
-                        isRunning = true,
-                        totalSeconds = totalSeconds,
-                        remainingSeconds = totalSeconds,
-                        motorName = motorName
-                    ),
-                    pendingTtsAnnouncement = "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan."
-                )
-            }
-            val started = id.sarama.autora.service.WarmUpTimerService.start(
-                context = repository.appContext,
-                durationSeconds = totalSeconds,
-                motorName = motorName,
-                isCarMode = isCarMode
-            )
-            if (!started) {
-                warmUpEndElapsedMs = 0L
-                transientState.update {
-                    it.copy(
-                        warmUpTimer = WarmUpTimerState(),
-                        pendingTtsAnnouncement = null
-                    )
-                }
-                emitCommandFeedback(
-                    message = "Gagal menjalankan timer pemanasan di latar belakang.",
-                    isError = true
-                )
-            }
+            startWarmUpCountdown(totalSeconds, motorName, isCarMode, "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan.")
             warmUpJob = null
         }
+    }
+}
+
+private fun WifiMotorViewModel.startWarmUpCountdown(
+    totalSeconds: Int,
+    motorName: String,
+    isCarMode: Boolean,
+    announcement: String
+) {
+    warmUpEndElapsedMs = SystemClock.elapsedRealtime() + totalSeconds * 1000L
+    transientState.update {
+        it.copy(
+            warmUpTimer = WarmUpTimerState(
+                isRunning = true,
+                totalSeconds = totalSeconds,
+                remainingSeconds = totalSeconds,
+                motorName = motorName
+            ),
+            pendingTtsAnnouncement = announcement
+        )
+    }
+    val started = id.sarama.autora.service.WarmUpTimerService.start(
+        context = repository.appContext,
+        durationSeconds = totalSeconds,
+        motorName = motorName,
+        isCarMode = isCarMode
+    )
+    if (!started) {
+        warmUpEndElapsedMs = 0L
+        transientState.update { it.copy(warmUpTimer = WarmUpTimerState(), pendingTtsAnnouncement = null) }
+        emitCommandFeedback(message = "Gagal menjalankan timer pemanasan di latar belakang.", isError = true)
     }
 }
 
