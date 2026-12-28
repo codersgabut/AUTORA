@@ -1,0 +1,72 @@
+package id.sarama.autora
+
+import id.sarama.autora.network.ModuleSafety
+import id.sarama.autora.network.ModuleTelemetryParser
+import id.sarama.autora.network.MotorBleClient
+import id.sarama.autora.network.SimpleJsonParser
+import id.sarama.autora.service.MotorDiscoveryService
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BluetoothKeeperTest {
+
+    @Test
+    fun `scan limiter never starts a fifth scan inside thirty seconds`() {
+        assertEquals(0L, MotorBleClient.scanWaitMs(emptyList(), 100_000L))
+        assertEquals(0L, MotorBleClient.scanWaitMs(listOf(80_000L, 85_000L, 90_000L), 100_000L))
+        assertEquals(10_000L, MotorBleClient.scanWaitMs(listOf(80_000L, 85_000L, 90_000L, 95_000L), 100_000L))
+        assertEquals(0L, MotorBleClient.scanWaitMs(listOf(60_000L, 85_000L, 90_000L, 95_000L), 100_000L))
+    }
+
+    @Test
+    fun `reconnect is tight while engine may be running and relaxed when parked`() {
+        assertEquals(1_500L, MotorDiscoveryService.computeBleRetryDelayMs(40, urgent = true))
+        assertEquals(5_000L, MotorDiscoveryService.computeBleRetryDelayMs(1, urgent = false))
+        assertEquals(60_000L, MotorDiscoveryService.computeBleRetryDelayMs(40, urgent = false))
+    }
+
+    private fun push(raw: String) = ModuleTelemetryParser.parseStatusPush(
+        jsonObj = SimpleJsonParser.parse(raw) as Map<*, *>, rawPayload = raw, ip = "BLE", wsPort = 0
+    ).statusPush
+
+    private fun motor(cut: Int, loan: Int, anti: Int = 15) =
+        """{"type":"status","vehicleType":"motor","code":"ON","kontak":true,"engineOn":true,"modeAman":false,"antiBegalKeySec":$anti,"cutSec":$cut,"loanMin":$loan,"rollCount":1}"""
+
+    @Test
+    fun `lost link warning says when the engine will stop`() {
+        val armed = ModuleSafety.from(push(motor(cut = 60, loan = 0)))
+        assertTrue(armed.willCutEngine)
+        assertTrue(armed.connectionLostReason("Vario", ignitionOn = true).contains("70 detik"))
+    }
+
+    @Test
+    fun `no engine stop warning when lent out disabled or anti begal off`() {
+        assertFalse(ModuleSafety.from(push(motor(cut = 60, loan = 300))).willCutEngine)
+        assertFalse(ModuleSafety.from(push(motor(cut = 0, loan = 0))).willCutEngine)
+        assertFalse(ModuleSafety.from(push(motor(cut = 60, loan = 0, anti = 0))).willCutEngine)
+    }
+
+    @Test
+    fun `loan status is unknown on older firmware`() {
+        val old = push("""{"type":"status","vehicleType":"motor","code":"ON","kontak":true,"cutSec":60}""")
+        assertNull(old.lending?.loanMin)
+        assertEquals(300, push(motor(cut = 60, loan = 300)).lending?.loanMin)
+    }
+
+    private fun rf(pin: Boolean, allow: Boolean, car: Boolean = false) = ModuleSafety.from(
+        push("""{"type":"status","vehicleType":"${if (car) "car" else "motor"}","code":"OFF","kontak":false,"emergPinSet":$pin,"rfAllowNoPhone":$allow}""")
+    ).lowBatteryAdvice(10, ignitionOn = false)
+
+    @Test
+    fun `low phone battery explains how to open without phone`() {
+        assertTrue(rf(pin = true, allow = false).contains("tahan tombol starter 4 detik"))
+        assertTrue(rf(pin = true, allow = false, car = true).contains("injak rem"))
+        assertTrue(rf(pin = false, allow = false).contains("belum dibuat"))
+        assertTrue(rf(pin = true, allow = true).contains("tanpa HP"))
+        assertFalse(rf(pin = true, allow = false).contains("Remote"))
+        assertFalse(ModuleSafety().lowBatteryAdvice(10, ignitionOn = false).contains("belum dibuat"))
+    }
+}

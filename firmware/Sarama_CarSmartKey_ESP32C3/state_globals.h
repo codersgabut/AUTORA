@@ -97,6 +97,9 @@ bool     acHidup                 = false;
 bool     mesinHidup              = false;
 bool     hazardAktif             = false;
 bool     engineDetectedByVolt    = false;
+bool     engineCrankedThisCycle  = false; // Starter pernah berputar sejak kontak ON: mesin MUNGKIN hidup walau voltase tidak membuktikannya
+unsigned long lastCrankEndMs     = 0;     // Saat starter terakhir berhenti berputar
+float    preCrankRestVolts       = 0.0f;  // Voltase istirahat sebelum crank (dipakai deteksi pengisian pasca-crank)
 bool     batteryLowActive        = false;
 bool     batteryOverchargeActive = false;
 float    cachedBatteryVolts      = 0.0f;
@@ -139,15 +142,19 @@ unsigned long emergPinLastReleaseMs  = 0;
 unsigned long emergPinLockedUntilMs  = 0;
 bool     moduleTempHighActive    = false;
 char     lastAlarmReason[20]     = "none";
-enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3 };
+enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3, HIJACK_CUT = 4 };
 HijackStage   hijackStage                = HIJACK_IDLE;
 bool          hijackDoorOpenedDuringDrive = false;
 bool          hijackDismissedThisTrip    = false;
+bool          ownerSeenThisTrip          = false; // HP pemilik pernah terhubung sejak mesin hidup (syarat anti-begal: pemilik MENGHILANG)
 unsigned long hijackStartedMs            = 0;
 unsigned long hijackLastWarnBeepMs       = 0;
 uint8_t       hijackOverrideClicks       = 0;
 unsigned long hijackOverrideFirstMs      = 0;
 unsigned long hijackStopHoldStartMs      = 0;
+unsigned long hijackDoorClosedMs         = 0; // Pintu ditutup lagi selagi HP pemilik masih terjangkau
+unsigned long hijackCutMs                = 0; // Saat bahan bakar/ECU diputus
+uint8_t       cutoffBegalSec             = 0;  // Bawaan mati; 0/30/60/120/180 detik setelah sirine
 bool     remoteStartActive       = false;
 unsigned long remoteStartEndAtMs = 0;
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
@@ -258,7 +265,12 @@ inline void flushRelayShiftRegister() {
   portEXIT_CRITICAL(&srMux);
 }
 
+// Kunci kontak asli sedang ON dan menyuplai IG1/ACC/IG2 sendiri. Selama itu relay K1/K2/K8 modul sengaja dibiarkan lepas:
+// bila K1 ikut menarik, IGN_SENSE akan selalu terbaca ON dan modul tidak pernah tahu kapan kunci diputar OFF.
+bool originalKeyActive = false;
+
 inline void setRelayPin(uint8_t pinOrBit, bool on) {
+  if (originalKeyActive && (pinOrBit == PIN_KONTAK || pinOrBit == PIN_AC || pinOrBit == PIN_IG2)) on = false;
   if (pinOrBit < 8) {
     portENTER_CRITICAL(&srMux);
     if (on) relayShiftState |= (uint8_t)(1U << pinOrBit);
@@ -277,7 +289,7 @@ void broadcastStatusAll();
 void saveConfig();
 void flushConfigNow();
 void setModeAman(bool aktif);
-void aksiKunciPintu();
+void aksiKunciPintu(bool olehMenjauh = false);
 void aksiBukaPintu();
 void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS, bool disarmModeAman = false);
 void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
@@ -285,7 +297,23 @@ void aksiKontakOn();
 void aksiAcOn();
 void aksiAcOff();
 void aksiCrankSaja();
-enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2 };
+enum CarCmdStatus : uint8_t { CAR_CMD_OK = 0, CAR_CMD_UNKNOWN = 1, CAR_CMD_STARTER_BUSY = 2, CAR_CMD_REJECTED = 3 };
+static const char* carStartRejectReason = nullptr; // Alasan penolakan starter terakhir (nullptr = diterima)
 bool startCarRfLearnSlot(RfLearnSlot slot);
 void enterCarSetupApMode(bool fromRuntime = true);
 CarCmdStatus eksekusiPerintah(String cmd);
+
+// --- Penjaga Anti-Begal & Anti-Maling ---
+bool          ownerPaired      = false; // HP pemilik pernah terverifikasi; unit pabrik belum mewajibkan HP untuk start
+bool          remoteStartAllowed = true; // Izin start jarak jauh (aplikasi / RF). Matikan untuk mobil manual tanpa switch Netral
+bool          hijackPersisted  = false; // Anti-begal sedang berjalan (tersimpan: cabut aki -> tetap terkunci)
+bool          driveAuthorized  = false; // Perjalanan ini dimulai dengan izin sah -> boleh starter ulang bila mesin mogok
+unsigned long lastOwnerNearMs  = 0;
+unsigned long startGrantUntilMs = 0;    // Izin start sementara (buka kunci dari aplikasi / RF tanpa HP / mesin baru dimatikan)
+uint8_t       pinFailTotal     = 0;     // Tersimpan permanen agar cabut aki tidak mereset masa kunci PIN
+float         bleRssiAvg       = -127.0f;
+uint8_t       bleRssiSamples   = 0;
+void          persistGuardState();
+// Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
+static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
+bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah

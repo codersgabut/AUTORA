@@ -1,0 +1,26 @@
+#define CARSIM
+#include "hw.h"
+#include "core.inc"
+#include "Sarama_CarSmartKey_ESP32C3.ino"
+#define HMACFN computeHmacSha256Hex
+#define STATE snprintf(gOut,sizeof gOut,"{\"t\":%lu,\"rel\":%d,\"immo\":%d,\"aman\":%d,\"kontakFw\":%d,\"mesinFw\":%d,\"alarm\":%d,\"alasan\":\"%s\",\"begal\":%d,\"paired\":%d,\"link\":%d,\"authed\":%d,\"pin\":%d,\"pinEntry\":%d,\"pinIdx\":%d,\"pinFail\":%d,\"pinLock\":%ld,\"bengkel\":%d,\"terkunci\":%d,\"remote\":%d,\"start\":%d,\"ble\":%d,\"src\":\"%s\",\"ab\":%d,\"rs\":%d,\"tamu\":%d,\"rfMin\":%d,\"pinjam\":%d,\"tamuJalan\":%d,\"rfnp\":%d,\"roll\":%d,\"rollStep\":%d,\"asli\":%d,\"acc\":%d,\"hazard\":%d,\"senyap\":%d,\"rfOn\":%d,\"dekat\":%d,\"remOn\":%d,\"tamper\":%d,\"panas\":%ld,\"potong\":%d,\"potongSisa\":%ld,\"tolak\":\"%s\",\"ver\":\"%s\"}",gNow,gLatch,gPin[PIN_IMMO_CUT],cfg.modeAman,kontakHidup,mesinHidup||engineDetectedByVolt,alarmPintuAktif,lastAlarmReason,(int)hijackStage,ownerPaired,gLink,bleClientAuthed,emergencyPinEnabled,emergPinEntryActive,emergPinDigitIdx,pinFailTotal,emergPinLockedUntilMs?(long)(emergPinLockedUntilMs-gNow):0L,bengkelModeActive,pintuTerkunci,remoteStartActive,(int)startState,(int)bleRssiAvg,lastStateSource,antiBegalAktif,remoteStartAllowed,accessPass.guestMin,accessPass.rfMin,loanMin,guestTrip,rfAllowNoPhone,rollCount(),rollLearnStep,originalKeyActive,acHidup,hazardAktif,cfg.modeSilent,cfg.remoteRFAktif,cfg.modeProximity,alarmRemAktif,ignTamperActive,remoteStartActive&&remoteStartEndAtMs?(long)(remoteStartEndAtMs-gNow):0L,cutoffBegalSec,cutoffBegalSec&&(hijackStage>=HIJACK_WARN&&hijackStage<=HIJACK_WAIT_BRAKE)?(long)(hijackStartedMs+HIJACK_WARN_MS+cutoffBegalSec*1000UL-gNow):0L,carStartRejectReason?carStartRejectReason:"",FIRMWARE_VERSION);
+
+#define EXP(n) __attribute__((export_name(#n))) extern "C"
+static char gOut[2048],gIn[256];
+EXP(inbuf) char*inbuf(){return gIn;}
+EXP(logbuf) char*logbuf(){return gLog;}
+EXP(logclear) void logclear(){gLogN=0;gLog[0]=0;}
+EXP(nvs) void*nvs(){return gNvs;} EXP(nvssize) int nvssize(){return sizeof gNvs;}
+EXP(rtc) void*rtc(){return &tripRtc;} EXP(rtcsize) int rtcsize(){return sizeof tripRtc;}
+EXP(boot) void boot(int reason,int latch){gReset=reason;gLatch=latch;setup();}
+EXP(pin) void pin(int p,int v){gPin[p]=v;} EXP(adc) void adc(int p,int v){gAdc[p]=v;} EXP(volt) void volt(float v){gVolt=v;} EXP(rf) void rf(int c){gRf=c;}
+EXP(fob) void fob(uint32_t hi,uint32_t lo,uint32_t serial,int cnt,int btn,int te,int low){fobSend((uint64_t)hi<<32|lo,serial,cnt,btn,te,low);}
+EXP(kl) uint32_t kl(uint32_t d,uint32_t hi,uint32_t lo,int dec){uint64_t k=(uint64_t)hi<<32|lo;return dec?keeloqDecrypt(d,k):keeloqEncrypt(d,k);}
+EXP(restart) int restart(){return gRestart;}
+EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!gLink&&gSrv.cb){gLink=true;gAuthReply.clear();gSrv.cb->onConnect(&gSrv,gCi);}else if(!on&&gLink)gSrv.disconnect(1);}
+EXP(cmd) void cmd(){phoneWrite(gIn);}
+EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
+EXP(state) char*state(){STATE return gOut;}
+EXP(outs) int outs(){return gLatch|(gPin[PIN_IMMO_CUT]?256:0);}
+
+EXP(seed) void seed(){cfg.wifiProvisioned=true;strcpy(cfg.ssid,"HP-SIMULASI");strcpy(cfg.pass,"simulasi123");cfg.remoteRFAktif=true;cfg.rfKunci=1111;cfg.rfBuka=2222;cfg.rfMesin=4444;cfg.rfModeAman=3333;saveConfig();flushConfigNow();}

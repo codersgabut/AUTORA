@@ -269,10 +269,8 @@ void updateWifiStation(unsigned long now) {
       delay(40);
       if (cfg.wifiProvisioned && strlen(activeWifiSsid()) > 0) {
         startWifiServices();
-      } else if (cfg.rfNormal != 0) {
-        enterPowerSaveSleep();
       } else {
-        // Modul belum diprovisioning & belum ada remote RF: matikan radio sepenuhnya dan kunci STA loop agar aki tidak terkuras
+        // Modul belum diprovisioning: radio dimatikan. Kunci kontak ON atau tombol starter membuka Setup AP lagi.
         setupApIdleClosed = true;
         WiFi.mode(WIFI_OFF);
         WiFi.forceSleepBegin();
@@ -308,6 +306,7 @@ void updateWifiStation(unsigned long now) {
     lastConnectedActivityMs    = now;
     disconnectStartedMs        = 0;
     failSafeTriggered          = false;
+    sleepAgainWhenIdle         = false;
     wifiDisconnectBeepDone     = false;
     if (hotspotCountdownWarnActive) {
       hotspotCountdownWarnActive = false;
@@ -372,17 +371,24 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  unsigned long lostMs = (disconnectStartedMs > 0) ? elapsedSince(now, disconnectStartedMs) : 0UL;
+  // Titik mulai bisa sedikit di depan setelah modul restart di jalan (TRIP_RECONNECT_GRACE_MS)
+  const long lostSigned = (disconnectStartedMs > 0) ? (long)(now - disconnectStartedMs) : 0L;
+  const unsigned long lostMs = (lostSigned > 0) ? (unsigned long)lostSigned : 0UL;
+  // Selama kontak ON batasnya mengikuti setelan anti-begal pemilik (10/15/20 dtk), sama dengan jalur kunci fisik
+  unsigned long lossTimeoutMs = HOTSPOT_LOSS_TIMEOUT_MS;
+  if (kontakOn && (unsigned long)antiBegalKeySec * 1000UL > lossTimeoutMs) lossTimeoutMs = (unsigned long)antiBegalKeySec * 1000UL;
+  const unsigned long lossWarnStartMs = lossTimeoutMs - (HOTSPOT_LOSS_TIMEOUT_MS - HOTSPOT_LOSS_WARN_START_MS);
 
-  // Peringatan buzzer cepat pada 4 detik terakhir (detik 6..10) jika kontak masih ON dari kontrol WiFi App
+  // Peringatan buzzer cepat pada 4 detik terakhir jika kontak masih ON dari kontrol WiFi App
   // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote Fisik RF, atau Mode Bengkel)
-  bool wifiOwnedIgnition = kontakOn && !rfAuthorizedStart && !physicalKeyOwnsKontak && !bengkelModeActive;
+  bool wifiOwnedIgnition = kontakOn && !rfTripExempt() && !emergencyPinTripActive && !physicalKeyOwnsKontak && !bengkelModeActive &&
+                           (antiBegalJalan() || !motorMungkinDikendarai());
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       wifiOwnedIgnition &&
-      lostMs >= HOTSPOT_LOSS_WARN_START_MS &&
-      lostMs < HOTSPOT_LOSS_TIMEOUT_MS) {
+      lostMs >= lossWarnStartMs &&
+      lostMs < lossTimeoutMs) {
     if (!hotspotCountdownWarnActive) {
       hotspotCountdownWarnActive = true;
       hotspotWarnLastBlinkMs = now;
@@ -404,14 +410,20 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  // Failsafe 10 detik putus hotspot -> matikan motor & aktifkan Mode Aman
+  // Failsafe putus hotspot -> matikan motor & aktifkan Mode Aman
   // (Diabaikan bila dihidupkan lewat Remote RF / Kunci Fisik / Mode Bengkel aktif)
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
-      lostMs >= HOTSPOT_LOSS_TIMEOUT_MS) {
-    if (rfAuthorizedStart || physicalKeyOwnsKontak || bengkelModeActive) {
+      lostMs >= lossTimeoutMs) {
+    if (rfTripExempt() || (kontakOn && emergencyPinTripActive) || physicalKeyOwnsKontak || bengkelModeActive ||
+        (motorMungkinDikendarai() && !antiBegalJalan())) {
       failSafeTriggered = true;
+    } else if (motorMungkinDikendarai()) {
+      failSafeTriggered = true;
+      hotspotCountdownWarnActive = false;
+      hotspotWarnPulse = false;
+      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
       bool shouldAutoRearmOnReturn = cfg.autoStartOn && !cfg.modeAman;
@@ -426,14 +438,21 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  // 12 jam idle tanpa perangkat (saat Kontak OFF & Tombol 2 UNLOCK RF sudah dipairing untuk membangunkan WiFi) -> otomatis kunci Mode Aman & masuk Mode Hemat Aki
-  if (!engineBusy &&
-      !alarmTriggered &&
-      !bengkelModeActive &&
-      cfg.rfNormal != 0 &&
-      (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
-    enterPowerSaveSleep();
+  const unsigned long idleTanpaHpMs = elapsedSince(now, lastConnectedActivityMs);
+
+  // Tadi sedang Mode Hemat lalu dibangunkan kunci/tombol starter, tetapi HP pemilik tidak datang -> hemat lagi tanpa bunyi
+  if (sleepAgainWhenIdle && !engineBusy && !alarmTriggered && !bengkelModeActive && cfg.modeAman &&
+      idleTanpaHpMs >= WAKE_RESLEEP_MS) {
+    enterPowerSaveSleep(true);
     return;
+  }
+
+  // 12 jam tanpa HP: pastikan terkunci. Radio TIDAK dimatikan total: tetap mengintip hotspot tiap 1 menit (di bawah),
+  // sehingga HP pemilik selalu bisa tersambung sendiri tanpa remote.
+  const bool idleLama = idleTanpaHpMs >= IDLE_SLEEP_TIMEOUT_MS;
+  if (idleLama && !engineBusy && !alarmTriggered && !bengkelModeActive && !cfg.modeAman) {
+    applyModeAman(false);
+    flushConfigNow();
   }
 
   // Ultra-Smart Power Save (Smart Short-Probe non-blocking):
@@ -469,8 +488,8 @@ void updateWifiStation(unsigned long now) {
       wifiRadioPendingForceReconnect = false;
       psCycleMs = now;
       if (startProbe) {
-        if (psProbeCyclesSinceFull >= 5) {
-          // Fallback berkala (tiap siklus ke-6) agar Hotspot dengan SSID tersembunyi tetap bisa tersambung
+        if (psProbeCyclesSinceFull >= (idleLama ? 29 : 5)) {
+          // Fallback berkala (tiap siklus ke-6; tiap 30 menit setelah 12 jam) agar Hotspot dengan SSID tersembunyi tetap bisa tersambung
           psProbeCyclesSinceFull = 0;
           psScanInProgress = false;
           forceReconnectNow = true;
@@ -517,7 +536,7 @@ void updateWifiStation(unsigned long now) {
       psProbeCyclesSinceFull = 0;
       psCycleMs = now;
     } else if (!forceReconnectNow) {
-      unsigned long sleepMs = (idleMs >= WIFI_PS_LONG_AFTER_MS)
+      unsigned long sleepMs = idleLama ? WIFI_PS_DEEP_SLEEP_MS : (idleMs >= WIFI_PS_LONG_AFTER_MS)
         ? 18000UL
         : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL);
       if (psRadioAsleep) {
@@ -690,7 +709,10 @@ void updateAutoStartRssi(unsigned long now) {
       awayCount++;
       if (awayCount >= 3) {
         awayCount = 0;
-        if (kontakOn && !physicalKeyOwnsKontak && !rfAuthorizedStart) {
+        // Keselamatan: sinyal HP lemah (HP di tas/jok) tidak membuktikan motor ditinggal. Begitu starter pernah berputar,
+        // RSSI tidak boleh mematikan mesin karena motor mungkin sedang dikendarai.
+        const bool mungkinDikendarai = engineStartedInCycle;
+        if (kontakOn && !mungkinDikendarai && !physicalKeyOwnsKontak && !rfAuthorizedStart) {
           lastAutoEvent = "auto_off";
           autoEventSeq++;
           actionKontakOff();

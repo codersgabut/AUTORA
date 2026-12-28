@@ -48,9 +48,22 @@ void prosesInputFisikMobil(unsigned long now) {
     ignSenseLastRaw = rawIgnSense;
     ignSenseChangedMs = now;
   }
-  if (elapsedSince(now, ignSenseChangedMs) >= DEBOUNCE_INPUT_MS && rawIgnSense != ignSenseStable) {
+  const unsigned long ignDebounceMs = (originalKeyActive && !rawIgnSense) ? ORIGINAL_KEY_OFF_MS : DEBOUNCE_INPUT_MS;
+  if (elapsedSince(now, ignSenseChangedMs) >= ignDebounceMs && rawIgnSense != ignSenseStable) {
     ignSenseStable = rawIgnSense;
-    if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
+    const bool luarModul = !kontakHidup && !mesinHidup && startState == START_IDLE; // IG1 hidup bukan dari relay modul
+    if (originalKeyActive && !ignSenseStable) {
+      SARAMA_LOGLN(F("[KUNCI ASLI] Kunci diputar OFF -> mesin mati."));
+      setStateSource("key");
+      aksiMatikanMesin(false);
+    } else if (ignSenseStable && luarModul && !cfg.modeAman && carStartAuthorized(now)) {
+      acceptOriginalKey(now);
+    } else if (ignSenseStable && luarModul && !cfg.modeAman) {
+      originalKeyPendingMs = (now == 0) ? 1 : now;
+      bip(2, 60, 60, true);
+      SARAMA_LOGLN(F("[KUNCI ASLI] HP pemilik belum terdeteksi -> menunggu 10 dtk sebelum alarm."));
+      broadcastStatusAll();
+    } else if (ignSenseStable && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
       // Deteksi Jumper Paksa (+12V masuk ke jalur IG1 padahal modul tidak menyalakan kontak!)
       ignTamperActive = true;
       SARAMA_LOGLN(F("[TAMPER] Jumper paksa +12V terdeteksi pada IG1! Alarm aktif & Immobilizer terkunci!"));
@@ -65,21 +78,46 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
+  if (originalKeyPendingMs != 0) {
+    if (!ignSenseStable || cfg.modeAman || kontakHidup || startState != START_IDLE) {
+      originalKeyPendingMs = 0;
+    } else if (carStartAuthorized(now)) {
+      acceptOriginalKey(now);
+    } else if (elapsedSince(now, originalKeyPendingMs) >= ORIGINAL_KEY_GRACE_MS) {
+      originalKeyPendingMs = 0;
+      ignTamperActive = true;
+      SARAMA_LOGLN(F("[TAMPER] Kunci/jumper ON tanpa HP pemilik -> alarm & immobilizer terkunci!"));
+      setModeAman(true);
+      flushConfigNow();
+      triggerAlarmPintu(now, false, "tamper_ig1");
+    }
+  }
+
+  // Mode Aman baru dibuka sementara kunci asli masih ON: wajib diputar OFF lalu ON lagi
+  static bool amanSebelumnya = false;
+  if (amanSebelumnya && !cfg.modeAman && ignSenseStable && !kontakHidup && !bengkelModeActive) {
+    bip(3, 70, 70, true);
+    SARAMA_LOGLN(F("[KUNCI ASLI] Kunci masih ON saat dibuka -> putar OFF lalu ON kembali."));
+  }
+  amanSebelumnya = cfg.modeAman;
+
   if (rawRem != remLastRaw) {
     remLastRaw = rawRem;
     remChangedMs = now;
   }
   if (elapsedSince(now, remChangedMs) >= DEBOUNCE_INPUT_MS && rawRem != remStable) {
     remStable = rawRem;
+    kontakOnSinceMs = kontakHidup ? now : 0; // Pedal rem bergerak = ada pengemudi -> mulai ulang hitungan auto-OFF kontak
     if (remStable) {
       // OEM Keyless Takeover / Anti-Hijack saat mesin menyala dari Remote Start
-      if (remoteStartActive && (mesinHidup || startState != START_IDLE)) {
+      if (remoteStartActive && (kontakHidup || startState != START_IDLE)) {
         const bool ownerPresent = (bleClientConnected && bleClientAuthed) ||
                                   hasAuthenticatedWsClient() ||
                                   bengkelModeActive;
         if (ownerPresent) {
           remoteStartActive  = false;
           remoteStartEndAtMs = 0;
+          driveAuthorized    = true;
           bip(1, 90, 0);
           SARAMA_LOGLN(F("[TAKEOVER] Rem diinjak dengan HP terautentikasi -> berpindah mulus ke mode berkendara!"));
           broadcastStatusAll();
@@ -129,27 +167,27 @@ void prosesInputFisikMobil(unsigned long now) {
         tombolHoldStartMs        = now;
         tombolEmergencyStopFired = false;
         if (remStable) {
-          // Emergency Override Pemilik saat HP habis baterai di jalan:
-          // Wajib menepi & tarik rem tangan + injak rem kaki + tekan tombol Push Start 5x dalam 5 dtk di tahap aktif mana pun sebelum mesin dimatikan
-          if ((hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) && handbrakeStable) {
-            if (hijackOverrideClicks == 0 || elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
-              hijackOverrideClicks  = 1;
-              hijackOverrideFirstMs = now;
+          if (hijackStage != HIJACK_IDLE) {
+            // Tidak ada tombol pembatalan: hanya HP pemilik yang membatalkan. Pemilik dengan HP mati cukup menepi, matikan mesin,
+            // lalu masukkan PIN Darurat.
+            if (handbrakeStable) {
+              tombolEmergencyStopFired = true;
+              aksiMatikanMesin(true);
             } else {
-              hijackOverrideClicks++;
+              SARAMA_LOGLN(F("[ANTI-BEGAL] Klik diabaikan: menepi & tarik rem tangan untuk mematikan mesin."));
             }
-            if (hijackOverrideClicks >= 5) {
-              hijackDismissedThisTrip = true;
-              resetAntiBegalState(true);
-              bip(2, 80, 80, true);
-              SARAMA_LOGLN(F("[ANTI-BEGAL] Dibatalkan via Emergency Override (Rem Tangan + Rem Kaki + 5x Push Start)."));
+          } else if (!mesinHidup && startState == START_IDLE &&
+                     (!engineCrankedThisCycle || handbrakeStable ||
+                      elapsedSince(now, lastCrankEndMs) <= CRANK_RETRY_WINDOW_MS)) {
+            if (carStartAuthorized(now)) {
+              driveAuthorized = true;
+              aksiStartMesin(false);
+            } else {
+              SARAMA_LOGLN(F("[START] Ditolak: HP pemilik tidak terdeteksi di dekat mobil."));
+              setStateSource("no_owner");
+              bip(3, 60, 60, true);
               broadcastStatusAll();
             }
-          } else if (hijackStage == HIJACK_WARN || hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) {
-            // Abaikan klik override saat mobil belum berhenti / rem tangan belum ditarik
-            SARAMA_LOGLN(F("[ANTI-BEGAL] Override ditolak: wajib menepi & aktifkan rem tangan sebelum mesin dimatikan."));
-          } else if (!mesinHidup && startState == START_IDLE) {
-            aksiStartMesin(false);
           } else if (handbrakeStable) {
             tombolEmergencyStopFired = true;
             aksiMatikanMesin(true);
@@ -157,12 +195,21 @@ void prosesInputFisikMobil(unsigned long now) {
             SARAMA_LOGLN(F("[SAFETY] Klik 1x diabaikan saat rem tangan turun -> tahan tombol 2 dtk untuk Emergency Stop."));
           }
         } else {
-          if (!mesinHidup && startState == START_IDLE) {
+          // Setelah starter pernah berputar mesin mungkin hidup: tanpa rem, 1x klik hanya berlaku bila rem tangan aktif
+          if (!mesinHidup && startState == START_IDLE && (!engineCrankedThisCycle || handbrakeStable)) {
             countPushNonRem++;
             if (countPushNonRem == 1 && !acHidup) {
               aksiAcOn();
             } else if (countPushNonRem == 2 && !kontakHidup) {
-              aksiKontakOn();
+              if (carStartAuthorized(now)) {
+                driveAuthorized = true;
+                aksiKontakOn();
+              } else {
+                countPushNonRem = 1;
+                setStateSource("no_owner");
+                bip(3, 60, 60, true);
+                broadcastStatusAll();
+              }
             } else if (countPushNonRem >= 3) {
               aksiMatikanMesin(false);
             }
@@ -174,7 +221,7 @@ void prosesInputFisikMobil(unsigned long now) {
       }
     }
     // Emergency Engine Stop saat melaju (rem tangan turun): tahan tombol Push Start >= 2 detik
-    if (tombolStable && !tombolEmergencyStopFired && (mesinHidup || startState != START_IDLE) &&
+    if (tombolStable && !tombolEmergencyStopFired && (mesinMungkinHidup() || startState != START_IDLE) &&
         tombolHoldStartMs != 0 && elapsedSince(now, tombolHoldStartMs) >= PUSH_EMERGENCY_STOP_HOLD_MS) {
       tombolEmergencyStopFired = true;
       SARAMA_LOGLN(F("[SAFETY] Tombol Push Start ditahan 2 dtk -> Emergency Engine Stop!"));
@@ -186,7 +233,7 @@ void prosesInputFisikMobil(unsigned long now) {
     // PIN Darurat Hybrid Mobil saat Mode Aman:
     // - Masuk mode PIN: injak rem + tahan Push Start 3 dtk
     // - Ketuk 4 digit (1..5): kaki boleh lepas rem, cukup ketuk tombol Push Start (jeda 1.4 dtk antar digit)
-    if (emergencyPinEnabled && !kontakHidup && !mesinHidup && startState == START_IDLE) {
+    if (pinEntryEnabled() && !kontakHidup && !mesinHidup && startState == START_IDLE) {
       int adcTombol = analogRead(PIN_TOMBOL);
       bool rawTombol = tombolLastRaw ? (adcTombol < 2400) : (adcTombol < 1400);
       if (rawTombol != tombolLastRaw) {
@@ -226,25 +273,12 @@ void prosesInputFisikMobil(unsigned long now) {
           tombolHoldStartMs = 0;
           if (emergPinLockedUntilMs != 0 && (long)(now - emergPinLockedUntilMs) < 0) {
             bip(3, 120, 80, true);
-            SARAMA_LOGLN(F("[PIN DARURAT] Terkunci sementara 60 dtk karena 3x salah."));
+            SARAMA_LOGLN(F("[PIN DARURAT] Masih terkunci karena terlalu banyak percobaan salah."));
           } else {
             if (emergPinLockedUntilMs != 0) {
               emergPinLockedUntilMs = 0;
-              emergPinFailCount = 0;
             }
-            // Diamkan sirine & hazard sesaat agar konfirmasi beep digit terdengar jelas
-            disarmCarBuzCutoff();
-            alarmPintuAktif = false;
-            alarmPintuStartedMs = 0;
-            sirineManualAktif = false;
-            buzSisaBip = 0;
-            buzSedangNyala = false;
-            setRelayPin(PIN_BUZZER, false);
-            if (!hazardAktif) {
-              seinSisaKedip = 0;
-              seinSedangNyala = false;
-              setRelayPin(PIN_SEIN, false);
-            }
+            // Sirine sengaja tetap berbunyi sampai PIN benar, agar mode PIN tidak dipakai maling untuk membungkam alarm
             emergPinEntryActive = true;
             emergPinWaitEnterRelease = true;
             emergPinDigitIdx = 0;
@@ -269,26 +303,22 @@ void prosesInputFisikMobil(unsigned long now) {
             emergPinEntryActive = false;
             emergPinWaitEnterRelease = false;
             emergPinDigitIdx = 0;
-            uint8_t diff = 0;
-            for (uint8_t i = 0; i < 4; i++) {
-              diff |= (uint8_t)(emergPinEntered[i] ^ emergencyPin[i]);
-            }
+            const uint8_t pinOwner = matchEnteredPin(emergPinEntered);
             memset(emergPinEntered, 0, sizeof(emergPinEntered));
-            if (diff == 0) {
-              emergPinFailCount = 0;
-              emergPinLockedUntilMs = 0;
+            if (pinOwner != 0) {
+              guestTrip = (pinOwner == 2);
+              setRobberyLock(false);
+              if (guestTrip) setStateSource("guest_pin");
+              clearPinFailures();
               emergencyPinTripActive = true;
               setModeAman(false);
               aksiBukaPintu();
               bip(2, 120, 90, true);
               SARAMA_LOGLN(F("[PIN DARURAT] PIN cocok! Mode Aman terbuka untuk 1x perjalanan pulang."));
             } else {
-              emergPinFailCount++;
-              if (emergPinFailCount >= EMERG_PIN_MAX_FAILS) {
-                emergPinLockedUntilMs = now + EMERG_PIN_LOCKOUT_MS;
-                emergPinFailCount = 0;
+              if (recordPinFailure(now)) {
                 bip(4, 150, 90, true);
-                SARAMA_LOGLN(F("[PIN DARURAT] 3x salah -> input dikunci 60 dtk."));
+                SARAMA_LOGLN(F("[PIN DARURAT] 3x salah -> terkunci (5 mnt, 15 mnt, lalu 1 jam)."));
               } else {
                 bip(3, 120, 80, true);
                 SARAMA_LOGLN(F("[PIN DARURAT] PIN salah!"));
@@ -300,6 +330,7 @@ void prosesInputFisikMobil(unsigned long now) {
           emergPinWaitEnterRelease = false;
           emergPinDigitIdx = 0;
           emergPinCurrentClicks = 0;
+          recordPinFailure(now); // Percobaan yang ditinggalkan tetap dihitung gagal
           bip(2, 140, 80, true);
           SARAMA_LOGLN(F("[PIN DARURAT] Timeout 25 dtk -> dibatalkan."));
         }
@@ -324,7 +355,7 @@ void prosesInputFisikMobil(unsigned long now) {
   // OEM Auto-Relock 45 detik: batal segera jika pintu dibuka, kontak/mesin/AC/starter/SetupAP/RF/OTA/Bengkel aktif
   if (carAutoRelockArmed) {
     if (pintuTerkunci || pintuBuka || kontakHidup || mesinHidup || acHidup || startState != START_IDLE ||
-        bengkelModeActive || inSetupApMode || rfLearnSlot != RF_LEARN_NONE || otaUpdateAuth || otaUploadSeen) {
+        bengkelModeActive || inSetupApMode || rollLearnStep != 0 || rfLearnSlot != RF_LEARN_NONE || otaUpdateAuth || otaUploadSeen) {
       carAutoRelockArmed     = false;
       carAutoRelockStartedMs = 0;
     } else if (elapsedSince(now, carAutoRelockStartedMs) >= CAR_AUTO_RELOCK_IDLE_MS) {
@@ -374,11 +405,55 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
+  const uint8_t passExpired = updateAccessPass(now, !kontakHidup);
+  if (passExpired != 0) {
+    if (passExpired & 2U) {
+      rfAllowNoPhone = false;
+      saveConfig();
+      flushConfigNow();
+    }
+    SARAMA_LOGLN(F("[AKSES] Izin sementara (PIN tamu / remote tanpa HP / masa pinjam) sudah habis."));
+    broadcastStatusAll();
+  }
+
+  // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri
+  static unsigned long unattendedSinceMs = 0;
+  const bool ownerConnected = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
+  const bool ownerNear = carOwnerNear();
+  if (ownerNear) setRobberyLock(false); // Sesudah perampasan, HP harus benar-benar di dekat mobil
+  if (ownerNear) lastOwnerNearMs = (now == 0) ? 1 : now;
+  if (ownerConnected && !ownerPaired) {
+    ownerPaired = true;
+    persistGuardState();
+  }
+  if (ownerPaired && !ownerNear && !cfg.modeAman && !kontakHidup && !mesinHidup && !acHidup && startState == START_IDLE &&
+      !pintuBuka && !bengkelModeActive && !inSetupApMode && !emergPinRearmAfterExit && rfLearnSlot == RF_LEARN_NONE && !otaUpdateAuth) {
+    if (unattendedSinceMs == 0) {
+      unattendedSinceMs = (now == 0) ? 1 : now;
+    } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
+      unattendedSinceMs = 0;
+      setModeAman(true);
+      aksiKunciPintu(true);
+      SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal tanpa HP pemilik -> terkunci otomatis."));
+    }
+  } else {
+    unattendedSinceMs = 0;
+  }
+
   // 4. Anti-Begal (Anti-Carjacking) Bertahap OEM:
   //    Hanya terpicu jika: mesin hidup + pintu dibuka-tutup + BLE/WS pemilik menghilang (bukan Mode Bengkel)
-  if (antiBegalAktif && mesinHidup && !remoteStartActive && !bengkelModeActive && !cfg.modeAman && !hijackDismissedThisTrip) {
+  static bool kontakSebelumnya = false;
+  if (kontakSebelumnya && !kontakHidup) guestTrip = false; // PIN tamu berlaku satu perjalanan
+  kontakSebelumnya = kontakHidup;
+  static unsigned long ownerGoneSinceMs = 0;
+  if (antiBegalAktif && !loanActive() && (mesinMungkinHidup() || hijackStage == HIJACK_CUT) && !remoteStartActive && !bengkelModeActive && !cfg.modeAman && !hijackDismissedThisTrip) {
     const bool ownerPresent = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
-    if (pintuBuka) {
+    if (ownerPresent) ownerGoneSinceMs = 0;
+    else if (ownerGoneSinceMs == 0) ownerGoneSinceMs = (now == 0) ? 1 : now;
+    // HP yang sudah lama hilang tanpa kejadian pintu berarti HP mati atau mobil dibawa peminjam, bukan perampasan:
+    // penumpang yang turun setelah itu tidak boleh memicu anti-begal.
+    const bool pintuMencurigakan = ownerPresent || hijackStage != HIJACK_IDLE || elapsedSince(now, ownerGoneSinceMs) < HIJACK_DOOR_MEMORY_MS;
+    if (pintuBuka && pintuMencurigakan) {
       if (driveDoorStartMs == 0) driveDoorStartMs = now;
       else if (elapsedSince(now, driveDoorStartMs) >= DEBOUNCE_INPUT_MS) {
         hijackDoorOpenedDuringDrive = true;
@@ -387,17 +462,37 @@ void prosesInputFisikMobil(unsigned long now) {
       driveDoorStartMs = 0;
     }
 
-    if (ownerPresent) {
+    // Setelah bahan bakar diputus, HP harus benar-benar di dekat mobil (bukan sekadar tersambung sesaat dari jauh)
+    if (ownerPresent && (hijackStage != HIJACK_CUT || ownerNear)) {
+      ownerSeenThisTrip = true;
+      if (pintuBuka) hijackDoorClosedMs = 0;
+      else if (hijackDoorOpenedDuringDrive && hijackDoorClosedMs == 0) hijackDoorClosedMs = (now == 0) ? 1 : now;
       if (hijackStage != HIJACK_IDLE) {
+        const unsigned long pintuDitutupMs = hijackDoorClosedMs;
         SARAMA_LOGLN(F("[ANTI-BEGAL] HP pemilik terdeteksi kembali -> Anti-Begal dibatalkan."));
         resetAntiBegalState(true);
+        hijackDoorOpenedDuringDrive = true; // Sinyal bisa hilang-timbul saat mobil dibawa menjauh
+        hijackDoorClosedMs          = pintuDitutupMs;
         broadcastStatusAll();
-      } else if (!pintuBuka && hijackDoorOpenedDuringDrive) {
-        hijackDoorOpenedDuringDrive = false;
       }
-    } else if (hijackDoorOpenedDuringDrive) {
-      if (hijackStage == HIJACK_IDLE && !pintuBuka) {
+      // Pelaku bisa menutup pintu selagi HP korban masih terjangkau, jadi kejadian pintu diingat selama 2 menit
+      if (hijackStage == HIJACK_IDLE && hijackDoorClosedMs != 0 && elapsedSince(now, hijackDoorClosedMs) >= HIJACK_DOOR_MEMORY_MS) {
+        hijackDoorOpenedDuringDrive = false;
+        hijackDoorClosedMs          = 0;
+      }
+    } else if (hijackDoorOpenedDuringDrive && ownerSeenThisTrip) {
+      if (cutoffBegalSec > 0 && (hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) &&
+          elapsedSince(now, hijackStartedMs) >= HIJACK_WARN_MS + (unsigned long)cutoffBegalSec * 1000UL) {
+        hijackStage           = HIJACK_CUT;
+        hijackCutMs           = now;
+        hijackStopHoldStartMs = 0;
+        syncHiddenImmoCutoff();
+        setCarLastAlarmReason("anti_begal");
+        SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 4: waktu habis -> bahan bakar/ECU diputus. Kontak tetap ON agar setir & rem masih dibantu."));
+        broadcastStatusAll();
+      } else if (hijackStage == HIJACK_IDLE && !pintuBuka) {
         hijackStage          = HIJACK_WARN;
+        setHijackPersisted(true);
         hijackStartedMs      = now;
         hijackLastWarnBeepMs = now;
         bip(2, 100, 100, true);
@@ -419,17 +514,19 @@ void prosesInputFisikMobil(unsigned long now) {
         if (elapsedSince(now, hijackStartedMs) >= HIJACK_SIREN_MS) {
           hijackStage = HIJACK_WAIT_BRAKE;
           hijackStopHoldStartMs = 0;
-          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu mobil berhenti (rem ditahan >= 3 dtk atau rem tangan ditarik) tanpa cut-off paksa saat melaju."));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Kunci permanen bila rem tangan aktif 3 dtk, atau bahan bakar diputus saat batas waktu habis."));
           broadcastStatusAll();
         }
-      } else if (hijackStage == HIJACK_WAIT_BRAKE) {
-        if (hijackOverrideClicks > 0 && elapsedSince(now, hijackOverrideFirstMs) > HIJACK_OVERRIDE_WINDOW_MS) {
-          hijackOverrideClicks  = 0;
-          hijackOverrideFirstMs = 0;
-        }
-        const bool overrideInProgress = (hijackOverrideClicks > 0);
-        const bool stopSignal = (remStable || handbrakeStable);
-        if (stopSignal && !overrideInProgress) {
+      } else if (hijackStage == HIJACK_CUT && elapsedSince(now, hijackCutMs) >= HIJACK_COAST_MS) {
+        SARAMA_LOGLN(F("[ANTI-BEGAL] Mobil sudah berhenti -> kontak OFF & immobilizer terkunci."));
+        aksiMatikanMesin(false); // Sekaligus mengunci Mode Aman karena anti-begal sedang berjalan
+        flushConfigNow();
+        triggerAlarmPintu(now, false, "anti_begal");
+        return;
+      } else if (hijackStage == HIJACK_WAIT_BRAKE || hijackStage == HIJACK_CUT) {
+        // Rem kaki yang ditahan (turunan, macet) BUKAN bukti mobil berhenti -> hanya rem tangan/Netral yang boleh memutus mesin
+        const bool stopSignal = handbrakeStable;
+        if (stopSignal) {
           if (hijackStopHoldStartMs == 0) {
             hijackStopHoldStartMs = now;
           } else if (elapsedSince(now, hijackStopHoldStartMs) >= HIJACK_STOP_HOLD_MS) {
@@ -447,6 +544,7 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   } else {
     driveDoorStartMs = 0;
+    ownerGoneSinceMs = 0;
     if (hijackStage != HIJACK_IDLE) {
       resetAntiBegalState(true);
     }
@@ -470,7 +568,9 @@ void prosesInputFisikMobil(unsigned long now) {
     SARAMA_LOGLN(F("[ALARM] 30 menit tenang -> hitungan siklus sensor getar direset."));
   }
 
-  if ((pintuTerkunci || cfg.modeAman) && !mesinHidup && !alarmPintuAktif && !bengkelModeActive && !emergPinEntryActive) {
+  // Keselamatan: selama kontak ON mobil mungkin sedang melaju. Alarm di sini mengaktifkan Mode Aman (memutus IMMO_CUT),
+  // jadi tidak boleh pernah terpicu saat kontak/starter aktif. Pembukaan paksa saat Remote Start ditangani blok Anti-Hijack di atas.
+  if ((pintuTerkunci || cfg.modeAman) && !kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif && !bengkelModeActive) {
     if (pintuBuka) {
       // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa warn-away / tanpa quiet period)
       vibStartMs = 0;
@@ -479,7 +579,7 @@ void prosesInputFisikMobil(unsigned long now) {
         doorStartMs = 0;
         triggerAlarmPintu(now, false, "door");
       }
-    } else if (getarAktif && !inAudioQuiet && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
+    } else if (getarAktif && !inAudioQuiet && !emergPinEntryActive && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
       doorStartMs = 0;
       const unsigned long vibHoldMs = (vibSensitivityLevel == 1) ? 160UL : ((vibSensitivityLevel == 3) ? 25UL : 60UL);
       if (vibStartMs == 0) vibStartMs = now;
@@ -530,12 +630,35 @@ void prosesRemoteRF(unsigned long now) {
     rfLearnSlot = RF_LEARN_NONE;
   }
 
-  if (!mySwitch.available()) return;
-  unsigned long val = mySwitch.getReceivedValue();
-  mySwitch.resetAvailable();
-  if (val == 0) return;
+  rfPacketRolling = false;
+  unsigned long val = 0;
+  const RollResult roll = rollPoll(now);
+  if (roll >= ROLL_BTN1 && roll <= ROLL_BTN4) {
+    rfPacketRolling = true;
+    val = rollCode((uint8_t)(roll - ROLL_BTN1 + 1));
+  } else {
+    if (roll == ROLL_LEARN_OK) {
+      bip(1, 120, 0, true);
+      broadcastStatusAll();
+    } else if (roll == ROLL_LEARN_DONE) {
+      bip(3, 120, 120, true);
+      SARAMA_LOGLN(F("[ROLLING] Remote rolling code terdaftar."));
+      broadcastStatusAll();
+    } else if (roll == ROLL_LEARN_FAIL) {
+      bip(1, 450, 0, true);
+      SARAMA_LOGLN(F("[ROLLING] Pendaftaran gagal: waktu habis atau kunci tidak cocok."));
+      broadcastStatusAll();
+    } else if (roll == ROLL_REPLAY) {
+      SARAMA_LOGLN(F("[ROLLING] Kode lama ditolak (rekaman diputar ulang)."));
+    }
+    if (rollLearnStep != 0 && (cfg.modeAman || kontakHidup)) rollLearnStep = 0;
+    if (!mySwitch.available()) return;
+    val = mySwitch.getReceivedValue();
+    mySwitch.resetAvailable();
+    if (val == 0 || isRollCode((uint32_t)val)) return;
+  }
 
-  if (rfLearnSlot != RF_LEARN_NONE) {
+  if (rfLearnSlot != RF_LEARN_NONE && !rfPacketRolling) {
     if (val == lastRfCode && elapsedSince(now, lastRfMs) < 400UL) return;
     lastRfCode = val;
     lastRfMs   = now;
@@ -559,12 +682,11 @@ void prosesRemoteRF(unsigned long now) {
 
   if (!cfg.remoteRFAktif) return;
 
-  // Anti-replay: RF 433MHz static code hanya boleh unlock/start jika BLE terautentikasi
-  // terhubung dekat, ATAU opsi runtime rfAllowNoPhone diaktifkan pemilik di aplikasi,
+  // Wajib dengan HP: remote apa pun hanya boleh unlock/start bila HP pemilik dekat, ATAU rfTanpaHpBoleh() mengizinkan,
   // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
-  const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
+  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear());
 
-  if (cfg.rfMesin != 0 && val == cfg.rfMesin) {
+  if (val == (rfPacketRolling ? rollCode(4) : cfg.rfMesin)) {
     if (rfMesinLastPkt == 0) {
       if (rfMesinSeqCount > 0 && rfMesinLastSeqMs != 0 && elapsedSince(now, rfMesinLastSeqMs) > RF_WIFI_RESET_SEQ_GAP_MS) {
         rfMesinSeqCount = 0;
@@ -595,11 +717,20 @@ void prosesRemoteRF(unsigned long now) {
         }
       } else if (completedSeq == 1) {
         if (mesinHidup || kontakHidup) {
-          aksiMatikanMesin(false);
+          // Hanya saat mobil terbukti diam. Berlaku sama untuk remote biasa dan rolling code.
+          if (bolehMatikanDariLuar()) {
+            aksiMatikanMesin(false);
+          } else {
+            SARAMA_LOGLN(F("[RF] Matikan mesin ditolak: rem tangan belum aktif."));
+            bip(2, 60, 60, true);
+          }
         } else if (rfSensitiveAllowed) {
           aksiStartMesin(true, REMOTE_START_CUTOFF_MS, true);
         } else {
-          SARAMA_LOGLN(F("[RF] Remote Start ditolak (anti-replay: hubungkan BLE terautentikasi)."));
+          SARAMA_LOGLN(F("[RF] Remote Start ditolak: wajib HP pemilik di dekat mobil atau PIN."));
+          bip(2, 60, 60, true);
+          setStateSource("rf_blocked");
+          broadcastStatusAll();
         }
       }
     }
@@ -612,7 +743,11 @@ void prosesRemoteRF(unsigned long now) {
   lastRfCode = val;
   lastRfMs   = now;
 
-  if (cfg.rfKunci != 0 && val == cfg.rfKunci) {
+  // Tombol 3 = Cari mobil. Kode statisnya disimpan di cfg.rfModeAman (nama lama, dipertahankan agar data tersimpan tetap terbaca).
+  if (rfPacketRolling ? val == rollCode(3) : (cfg.rfModeAman != 0 && val == cfg.rfModeAman)) {
+    bip(3, 120, 180, true);
+    kedipSein(4);
+  } else if (val == (rfPacketRolling ? rollCode(1) : cfg.rfKunci)) {
     // Keselamatan: saat mesin/kontak hidup, hanya kunci pintu tanpa memutus IMMO_CUT di jalan!
     if (!kontakHidup && !mesinHidup && startState == START_IDLE) {
       setModeAman(true);
@@ -620,31 +755,16 @@ void prosesRemoteRF(unsigned long now) {
       SARAMA_LOGLN(F("[RF] Kunci pintu saat mesin hidup -> Mode Aman/IMMO_CUT ditahan demi keselamatan."));
     }
     aksiKunciPintu();
-  } else if (cfg.rfBuka != 0 && val == cfg.rfBuka) {
+  } else if (val == (rfPacketRolling ? rollCode(2) : cfg.rfBuka)) {
     if (rfSensitiveAllowed) {
       setModeAman(false);
       aksiBukaPintu();
+      grantCarStart(START_GRANT_MS);
     } else {
-      SARAMA_LOGLN(F("[RF] Unlock ditolak (anti-replay: hubungkan BLE terautentikasi)."));
-    }
-  } else if (cfg.rfModeAman != 0 && val == cfg.rfModeAman) {
-    if (!cfg.modeAman) {
-      if (kontakHidup || mesinHidup || startState != START_IDLE) {
-        bip(2, 60, 60, true);
-        SARAMA_LOGLN(F("[RF] Mode Aman ditolak saat kontak/mesin hidup agar IMMO_CUT tidak memutus mesin di jalan."));
-      } else {
-        setModeAman(true);
-        bip(3, 120, 120);
-        kedipSein(3);
-        broadcastStatusAll();
-      }
-    } else if (rfSensitiveAllowed) {
-      setModeAman(false);
-      bip(2, 120, 120);
-      kedipSein(2);
+      SARAMA_LOGLN(F("[RF] Unlock ditolak: wajib HP pemilik di dekat mobil atau PIN."));
+      bip(2, 60, 60, true);
+      setStateSource("rf_blocked");
       broadcastStatusAll();
-    } else {
-      SARAMA_LOGLN(F("[RF] Nonaktifkan Mode Aman ditolak (anti-replay: butuh BLE terautentikasi)."));
     }
   }
 }
@@ -668,7 +788,7 @@ void prosesProximityWiFi() {
     wifiAwayTicks = 0;
     return;
   }
-  if (siapBukaProximity && rssi >= cfg.rssiBuka && hasAuthenticatedWsClient()) {
+  if (siapBukaProximity && autoLockedByAway && rssi >= cfg.rssiBuka && hasAuthenticatedWsClient()) {
     wifiAwayTicks = 0;
     if (++wifiNearTicks >= 2) {
       wifiNearTicks = 0;
@@ -680,7 +800,7 @@ void prosesProximityWiFi() {
     if (++wifiAwayTicks >= 3) {
       wifiAwayTicks = 0;
       setModeAman(true);
-      aksiKunciPintu();
+      aksiKunciPintu(true);
     }
   } else {
     wifiNearTicks = 0;

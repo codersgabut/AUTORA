@@ -22,7 +22,6 @@ Arsitektur **2-sisi hemat aki & hemat biaya**: seluruh **47 komponen SMD** (term
 | `U3` | 1 | **`ULN2003ADR`** | `SOIC-16` | **`C7512`** *(Basic)* | Driver 6 relay + dioda *flyback* internal |
 | `U4`, `U5` | 2 | **`PC817SC`** | `SMDIP-4` | **`C20612450`** | Optocoupler `OK-IN` (`D2`) & `OK-BEEP` (`D4`) |
 | `Q1` | 1 | **`MMBT3904`** NPN | `SOT-23` | **`C20526`** *(Basic)* | Driver *boot-safe* `JOK` (`D3`/GPIO0) |
-| `SW1` | 1 | **Omron `B3U-3000P`** | Side SMD | **`C963349`** | Tombol `RESET` tekan samping di tepi kanan bawah |
 | `C3A,C3B,C3C` | 3 | **`22 µF / 25 V` X5R MLCC** | `0805` | **`C45783`** *(Basic)* | Filter output `+5V_BUCK` (2×) & `+5V` (1×) anti kering panas mesin |
 | `C2` | 1 | **`10 µF / 50 V` X7R/X5R MLCC** | **`1206`** | **`C13585`** | Kapasitor keramik input 50V `TPS54302` (aman clamping `SMBJ15A` ~24,4V) |
 | `C7` | 1 | **`4,7 µF / 25 V` X5R MLCC** | `0805` | **`C1779`** *(Basic)* | Kapasitor tunda RC *boot-safe* `JOK` |
@@ -51,6 +50,6 @@ Arsitektur **2-sisi hemat aki & hemat biaya**: seluruh **47 komponen SMD** (term
 | `U1` | 1 | **WeMos D1 Mini (ESP8266)** + 2× Female Header `1×8` | `C718237` / Marketplace | Total tinggi `~15 mm` (kolong sekarang 100% kosong!) |
 | `C1` | 1 | **Elko `330 µF / 35 V` 105°C** Radial **`Ø 8 × 11,5 mm`** | `C3022296` / Toko lokal | **Wajib tinggi ≤ 12 mm & Ø 8 mm** (pitch kaki `3,5 mm`) |
 | `SW2` | 1 | **Kapsul Sensor Getar `SW-420`** (silinder biru NC) | Marketplace (~Rp 1.500) | Berdiri `Ø 4,5 × 12 mm` (< `13,9 mm` relay; boleh cabut dari modul HW-072!) |
-| `JP1` | 1 | **Pin Header `1×3` 2,54 mm** + **Receiver RF `SRX882`** | `C2337` / Marketplace | **`SRX882`** disarankan (`~2,5 mA` vs `RXB6` `~4,5 mA`) + antena kawat 17,3 cm |
+| `JP1` | 1 | **Pin Header `1×4` 2,54 mm** + **Receiver RF `RX500`** | `C2337` / Marketplace | Urutan pin `1=GND, 2=DO, 3=DO, 4=+5V` + antena kawat 17,3 cm |
 | — | 1 | **Box Plastik Hitam X1** (`75 × 50 × 25 mm` luar) | Marketplace (~Rp 4.000) | Ikat kencang ke rangka/bodi kaku motor agar sensor getar bekerja optimal |
 | — | 1 | **Rumah Sekring Kabel + Sekring Blade 15A** | Toko otomotif | Wajib dipasang di kabel **Merah (`B+`)** sedekat kutub `+` aki |

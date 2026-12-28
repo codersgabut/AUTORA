@@ -57,6 +57,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -174,8 +175,33 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum mematikan perlindungan Anti-Begal mobil",
         actionButtonLabel = "Verifikasi & Matikan"
     ),
+    CHANGE_CUTOFF(
+        featureName = "Matikan Mesin Saat Dirampas",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengubah pemutusan mesin otomatis",
+        actionButtonLabel = "Verifikasi & Ubah"
+    ),
+    ENABLE_CAR_REMOTE_START(
+        featureName = "Izinkan Start Jarak Jauh",
+        promptSubtitle = "Pastikan mobil matic, atau mobil manual dengan switch Netral terpasang pada kabel HBK",
+        actionButtonLabel = "Verifikasi & Izinkan"
+    ),
+    START_LOAN(
+        featureName = "Sedang Dipinjamkan",
+        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan anti-begal untuk peminjam",
+        actionButtonLabel = "Verifikasi & Pinjamkan"
+    ),
+    GUEST_PIN_CONFIG(
+        featureName = "PIN Tamu",
+        promptSubtitle = "Konfirmasi pemilik sebelum membuat PIN untuk peminjam",
+        actionButtonLabel = "Verifikasi & Buat"
+    ),
+    ROLLING_REGISTER(
+        featureName = "Remote Rolling Code",
+        promptSubtitle = "Konfirmasi pemilik sebelum mendaftarkan remote baru",
+        actionButtonLabel = "Verifikasi & Daftarkan"
+    ),
     ALLOW_RF_WITHOUT_PHONE(
-        featureName = "Izinkan Remote Tanpa HP",
+        featureName = "Remote Tanpa HP",
         promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote fisik membuka & menyalakan kendaraan tanpa HP terhubung",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
@@ -221,6 +247,7 @@ fun SettingsHubScreen(
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
     onSelectRfAllowNoPhone: (Boolean) -> Unit = {},
+    onSendLendingCommand: (String, String) -> Unit = { _, _ -> },
     onSetBatteryOffsetMv: (Int) -> Unit = {},
     onSetEmergencyPin: (String) -> Unit = {},
     onDisableEmergencyPin: () -> Unit = {},
@@ -270,6 +297,12 @@ fun SettingsHubScreen(
     var showRfPairingDialog by remember { mutableStateOf(false) }
     var showStarterCalDialog by remember { mutableStateOf(false) }
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
+    var showGuestPinDialog by remember { mutableStateOf(false) }
+    var showRollingDialog by remember { mutableStateOf(false) }
+    var pendingRfHours by remember { mutableStateOf(24) }
+    var pendingCutoffSec by remember { mutableStateOf(60) }
+    var requirePhoneAfterPin by remember { mutableStateOf(false) }
+    var pendingLoanHours by remember { mutableStateOf(6) }
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
     var rfAllowNoPhoneExpanded by remember { mutableStateOf(false) }
@@ -319,6 +352,13 @@ fun SettingsHubScreen(
         }
     }
 
+    LaunchedEffect(uiState.emergencyPinSet) {
+        if (uiState.emergencyPinSet && requirePhoneAfterPin) {
+            requirePhoneAfterPin = false
+            onSelectRfAllowNoPhone(false)
+        }
+    }
+
     fun openProtectedAction(action: ProtectedSettingsAction) {
         when (action) {
             ProtectedSettingsAction.RF_PAIRING -> showRfPairingDialog = true
@@ -359,8 +399,37 @@ fun SettingsHubScreen(
             ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL -> {
                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_OFF)
             }
+            ProtectedSettingsAction.CHANGE_CUTOFF -> {
+                onSendLendingCommand(
+                    "fitur/cutoff_begal/$pendingCutoffSec",
+                    if (pendingCutoffSec == 0) "Matikan mesin otomatis: Mati."
+                    else "Mesin mati otomatis $pendingCutoffSec detik setelah sirine anti-begal."
+                )
+            }
+            ProtectedSettingsAction.ENABLE_CAR_REMOTE_START -> {
+                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_ON)
+            }
+            ProtectedSettingsAction.START_LOAN -> {
+                onSendLendingCommand(
+                    "fitur/pinjam/$pendingLoanHours",
+                    "Dipinjamkan selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingLoanHours }.second}. Anti-begal berhenti sementara."
+                )
+            }
+            ProtectedSettingsAction.GUEST_PIN_CONFIG -> {
+                showGuestPinDialog = true
+            }
+            ProtectedSettingsAction.ROLLING_REGISTER -> {
+                showRollingDialog = true
+            }
             ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE -> {
-                onSelectRfAllowNoPhone(true)
+                if (uiState.lending?.supportsPasses == true) {
+                    onSendLendingCommand(
+                        "fitur/rf_tanpa_hp/on/$pendingRfHours",
+                        "Remote bisa dipakai tanpa HP selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingRfHours }.second}, lalu kembali ke Wajib dengan HP."
+                    )
+                } else {
+                    onSelectRfAllowNoPhone(true)
+                }
             }
             ProtectedSettingsAction.DISABLE_SAFE_HOLD -> {
                 onToggleSafeHoldButtons(false)
@@ -1079,9 +1148,9 @@ fun SettingsHubScreen(
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Text(
                                                     text = when (uiState.antiBegalKeySec) {
-                                                        10 -> "10 Detik (Cepat — Disarankan): mesin otomatis mati, terkunci & bunyi alarm sebelum begal jauh (±50–100m). Peringatan bunyi mulai detik ke-6. Kunci tertinggal juga terkunci otomatis."
-                                                        15 -> "15 Detik (Ideal): seimbang antara cepat hentikan begal & toleransi kedip sinyal, peringatan mulai detik ke-10. Kunci tertinggal juga terkunci otomatis."
-                                                        20 -> "20 Detik (Toleran): beri waktu lebih lega untuk menepi jika baterai HP habis tiba-tiba, peringatan mulai detik ke-15. Kunci tertinggal juga terkunci otomatis."
+                                                        10 -> "10 Detik (Cepat): sirine menyala bila HP Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
+                                                        15 -> "15 Detik (Disarankan): lebih tahan sinyal putus sesaat. Sirine menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis."
+                                                        20 -> "20 Detik (Toleran): untuk HP yang Bluetooth-nya sering putus. Sirine menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
                                                         else -> "Nonaktif: kunci fisik tetap menyala walau sinyal HP putus (standar pabrik, cocok saat motor dipinjam keluarga)."
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
@@ -1120,9 +1189,20 @@ fun SettingsHubScreen(
                                                         )
                                                     }
                                                 }
+                                                uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
+                                                    CutoffSettingsSection(
+                                                        isCar = false,
+                                                        isModuleConnected = uiState.isModuleConnected,
+                                                        cutoffSec = cutoffSec,
+                                                        onSelect = { sec ->
+                                                            pendingCutoffSec = sec
+                                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
+                                                        }
+                                                    )
+                                                }
                                                 if (uiState.antiBegalKeySec > 0) {
                                                     Text(
-                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis atau dipinjam keluarga agar mesin tidak mati.",
+                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, dan Sedang Dipinjamkan saat dibawa orang lain, agar sirine tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila HP mati.",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
@@ -1149,7 +1229,7 @@ fun SettingsHubScreen(
                                     SettingsSwitchRow(
                                         title = "Anti-Begal (Anti-Hijack)",
                                         subtitle = if (isCarLive) {
-                                            "Deteksi rampas bertahap T1→T3 bila pintu terbuka saat mesin hidup"
+                                            "Aktif bila pintu dibuka saat mesin hidup, lalu HP Anda hilang"
                                         } else offlineHint,
                                         icon = Icons.Filled.Shield,
                                         iconTint = if (isCarLive && uiState.carAntiBegalOn) securityTint else warningTint,
@@ -1161,6 +1241,39 @@ fun SettingsHubScreen(
                                                 requestProtectedAccess(ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL)
                                             } else {
                                                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_ON)
+                                            }
+                                        }
+                                    )
+                                    uiState.lending?.cutoffSec?.takeIf { uiState.carAntiBegalOn }?.let { cutoffSec ->
+                                        CutoffSettingsSection(
+                                            isCar = true,
+                                            isModuleConnected = isCarLive,
+                                            cutoffSec = cutoffSec,
+                                            onSelect = { sec ->
+                                                pendingCutoffSec = sec
+                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
+                                            }
+                                        )
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Start Jarak Jauh",
+                                        subtitle = when {
+                                            !isCarLive -> offlineHint
+                                            uiState.selectedMotor?.isManualTransmission == true ->
+                                                "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
+                                            else -> "Nyalakan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
+                                        },
+                                        icon = Icons.Filled.Shield,
+                                        iconTint = if (isCarLive && uiState.carRemoteStartAllowed) securityTint else warningTint,
+                                        checked = uiState.carRemoteStartAllowed,
+                                        hardwareLocked = !isCarLive,
+                                        testTag = "switch_car_remote_start",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled) {
+                                                requestProtectedAccess(ProtectedSettingsAction.ENABLE_CAR_REMOTE_START)
+                                            } else {
+                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_OFF)
                                             }
                                         }
                                     )
@@ -1183,6 +1296,35 @@ fun SettingsHubScreen(
                                         }
                                     )
                                 }
+                                uiState.lending?.takeIf { it.supportsPasses }?.let { lending ->
+                                    LendingSettingsSection(
+                                        isCar = isCar,
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        lending = lending,
+                                        onStartLoan = { hours ->
+                                            pendingLoanHours = hours
+                                            requestProtectedAccess(ProtectedSettingsAction.START_LOAN)
+                                        },
+                                        onEndLoan = {
+                                            onSendLendingCommand("fitur/pinjam/0", "Peminjaman selesai. Anti-begal aktif lagi.")
+                                        },
+                                        onConfigureGuestPin = {
+                                            requestProtectedAccess(ProtectedSettingsAction.GUEST_PIN_CONFIG)
+                                        },
+                                        onRevokeGuestPin = {
+                                            onSendLendingCommand("fitur/pin_tamu/off", "PIN Tamu dicabut.")
+                                        },
+                                        onRegisterRolling = {
+                                            requestProtectedAccess(ProtectedSettingsAction.ROLLING_REGISTER)
+                                        },
+                                        onCancelRolling = {
+                                            onSendLendingCommand("rolling/batal", "Pendaftaran remote dibatalkan.")
+                                        },
+                                        onEraseRolling = {
+                                            onSendLendingCommand("rolling/hapus", "Semua remote rolling code dihapus.")
+                                        }
+                                    )
+                                }
                                 if (capabilities.hasRfNoPhone) {
                                     RfNoPhoneSettingsSection(
                                         isCar = isCar,
@@ -1190,11 +1332,25 @@ fun SettingsHubScreen(
                                         rfAllowNoPhone = uiState.rfAllowNoPhone,
                                         expanded = rfAllowNoPhoneExpanded,
                                         onToggleExpanded = { rfAllowNoPhoneExpanded = !rfAllowNoPhoneExpanded },
+                                        remainingMinutes = uiState.lending?.takeIf { it.supportsPasses }?.rfNoPhoneMin,
+                                        basicRemoteEqual = uiState.lending?.basicRemoteEqual == true,
+                                        selectedHours = pendingRfHours,
+                                        onSelectHours = { pendingRfHours = it },
                                         onRequestAllowNoPhone = {
                                             requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
                                         },
                                         onDisallowNoPhone = {
-                                            onSelectRfAllowNoPhone(false)
+                                            if (uiState.emergencyPinSet) {
+                                                onSelectRfAllowNoPhone(false)
+                                            } else {
+                                                // Tanpa PIN, pemilik terkunci di luar saat HP mati: buat PIN dulu, lalu pindah sendiri
+                                                requirePhoneAfterPin = true
+                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                            }
+                                        },
+                                        emergencyPinSet = uiState.emergencyPinSet,
+                                        onCreatePin = {
+                                            requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
                                         }
                                     )
                                 }
@@ -1498,6 +1654,28 @@ fun SettingsHubScreen(
         )
     }
 
+    if (showGuestPinDialog) {
+        GuestPinDialog(
+            isModuleConnected = uiState.isModuleConnected,
+            onConfirm = { pin, hours ->
+                showGuestPinDialog = false
+                onSendLendingCommand("fitur/pin_tamu/set/$pin/$hours", "PIN Tamu aktif dan akan hangus sendiri.")
+            },
+            onDismiss = { showGuestPinDialog = false }
+        )
+    }
+
+    if (showRollingDialog) {
+        RollingRemoteDialog(
+            isModuleConnected = uiState.isModuleConnected,
+            onConfirm = { key ->
+                showRollingDialog = false
+                onSendLendingCommand("rolling/daftar/$key", "Tekan tombol KUNCI, BUKA, CARI, lalu START pada remote.")
+            },
+            onDismiss = { showRollingDialog = false }
+        )
+    }
+
     if (showEmergencyPinDialog) {
         EmergencyPinDialog(
             isAlreadySet = uiState.emergencyPinSet,
@@ -1507,7 +1685,10 @@ fun SettingsHubScreen(
                 showEmergencyPinDialog = false
                 onSetEmergencyPin(pin4)
             },
-            onDismiss = { showEmergencyPinDialog = false }
+            onDismiss = {
+                showEmergencyPinDialog = false
+                requirePhoneAfterPin = false
+            }
         )
     }
 }

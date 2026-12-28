@@ -52,6 +52,23 @@ internal object ModuleTelemetryParser {
             ?.takeIf { it == 0 || it == 10 || it == 15 || it == 20 }
         val rfAllowNoPhone = (jsonObj["rfAllowNoPhone"] as? Boolean) ?: (jsonObj["rf_tanpa_hp"] as? Boolean)
         val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
+        val rollCount = (jsonObj["rollCount"] as? Number)?.toInt()
+        val cutoffSec = (jsonObj["cutSec"] as? Number)?.toInt()
+        val lending = if (rollCount == null && cutoffSec == null) {
+            null
+        } else {
+            LendingStatus(
+                supportsPasses = rollCount != null,
+                cutoffSec = cutoffSec,
+                loanMin = (jsonObj["loanMin"] as? Number)?.toInt(),
+                guestPinMin = (jsonObj["guestPinMin"] as? Number)?.toInt() ?: 0,
+                rfNoPhoneMin = (jsonObj["rfNoPhoneMin"] as? Number)?.toInt() ?: 0,
+                rollCount = rollCount ?: 0,
+                rollLearn = (jsonObj["rollLearn"] as? Number)?.toInt() ?: 0,
+                rollBattLow = jsonObj["rollBattLow"] as? Boolean ?: false,
+                basicRemoteEqual = jsonObj["rfSetara"] as? Boolean ?: false
+            )
+        }
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
         val moduleTempHigh = jsonObj["tempHigh"] as? Boolean
         val lastAlarmReason = (jsonObj["lastAlarm"] as? String)
@@ -102,6 +119,7 @@ internal object ModuleTelemetryParser {
                 antiBegalKeySec = antiBegalKeySec,
                 rfAllowNoPhone = rfAllowNoPhone,
                 emergencyPinSet = emergencyPinSet,
+                lending = lending,
                 physicalKeyOn = physicalKeyOn,
                 moduleTempHigh = moduleTempHigh,
                 lastAlarmReason = lastAlarmReason,
@@ -156,3 +174,22 @@ internal object ModuleTelemetryParser {
         else -> null
     }
 }
+
+/**
+ * Status akses sementara dari firmware (PIN tamu, remote tanpa HP, remote rolling code). Menit = sisa waktu.
+ * [supportsPasses] false = firmware hanya melaporkan [cutoffSec] (motor ESP8266 sebelum 3.1.0).
+ * [basicRemoteEqual] true = remote biasa berhak sama dengan rolling code (motor ESP8266 mulai 3.1.1, ESP32-C3 mulai 3.0.36).
+ * [cutoffSec] = detik sejak sirine anti-begal sampai mesin dimatikan otomatis. 0 = mati, null = firmware lama.
+ * [loanMin] = sisa menit "Sedang dipinjamkan" (anti-begal tidak memutus mesin). 0 = tidak dipinjamkan, null = tidak didukung.
+ */
+data class LendingStatus(
+    val supportsPasses: Boolean = true,
+    val cutoffSec: Int? = null,
+    val loanMin: Int? = null,
+    val guestPinMin: Int = 0,
+    val rfNoPhoneMin: Int = 0,
+    val rollCount: Int = 0,
+    val rollLearn: Int = 0,
+    val rollBattLow: Boolean = false,
+    val basicRemoteEqual: Boolean = false
+)

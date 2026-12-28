@@ -1,81 +1,140 @@
 # SOP Flashing & Checklist QC Produksi — Autora SmartKey
 
-Dokumen ini menjadi standar kerja produksi **firmware resmi Autora** (`Sarama_SmartKey` ESP8266 `v3.0.22`, `Sarama_SmartKey_ESP32C3` Motor `v3.0.26`, `Sarama_CarSmartKey_ESP32C3` Mobil `v3.0.19`) agar setiap modul yang dikirim ke pembeli lulus pengujian kelistrikan, keamanan, dan koneksi.
+Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `config.h` sebelum produksi.
+
+| Produk | Sketch | Versi | Hotspot Setup |
+| :--- | :--- | :---: | :--- |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.36` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.29` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.1` | `Autora_Setup_XXXX` |
 
 ---
 
-## 1. Pengaturan Kompilasi & Flashing (Arduino IDE / `arduino-cli`)
+## 1. Flashing
 
-### Library Wajib
-1. `WebSockets` oleh Markus Sattler (`Links2004`)
-2. `rc-switch` oleh `sui77`
+1. Jalankan `bash firmware/verify_protocol_sync.sh`. Hasilnya wajib `ALL CHECKS PASSED`.
+2. Pastikan `COMMERCIAL_LOCKED_SETUP_AP`, `REQUIRE_SERIAL_LOCK`, dan `HTTP_HMAC_REQUIRED` bernilai `true`.
+3. Hapus seluruh flash untuk unit baru, lalu kompilasi dengan pustaka: `WebSockets` 2.7.2, `rc-switch` 2.6.4, dan `NimBLE-Arduino` 2.2.3 (hanya ESP32-C3).
 
-### Pengaturan Board yang Disarankan
-- **Board:** `LOLIN(WEMOS) D1 R2 & mini`
-- **MMU:** **`16KB cache + 48KB IRAM`** (`mmu=4816`) — ruang IRAM jauh lebih lega (**69%** dibanding 94% pada default) dan sangat disarankan untuk produksi & OTA jangka panjang.
-- **Erase Flash (untuk unit baru / reset total):** `All Flash Contents` agar sisa EEPROM lama benar-benar bersih sebelum Serial unik dibuat otomatis.
-
-Perintah cepat via `arduino-cli`:
 ```bash
-# Kompilasi & ekspor .bin produksi (disarankan MMU 4816)
-arduino-cli compile --fqbn esp8266:esp8266:d1_mini:mmu=4816 --export-binaries firmware/Sarama_SmartKey
+# Motor / Mobil ESP32-C3. CDCOnBoot=cdc WAJIB karena GPIO20/21 dipakai relay & immobilizer
+arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware/Sarama_SmartKey_ESP32C3
+arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware/Sarama_CarSmartKey_ESP32C3
 
-# Upload langsung ke Wemos D1 Mini via USB
-arduino-cli upload -p /dev/ttyUSB0 --fqbn esp8266:esp8266:d1_mini:mmu=4816 firmware/Sarama_SmartKey
+# Motor ESP8266
+arduino-cli compile --fqbn esp8266:esp8266:d1_mini:mmu=4816,xtal=160 firmware/Sarama_SmartKey
 ```
 
+## 2. Kode Perangkat & stiker
+
+1. Buka Serial Monitor (`115200`) lalu restart unit. Kode tampil utuh di baris `SN:` selama Mode Normal.
+   - Motor: `SRM` + 16 karakter (contoh `SRM7A9C4E12B05D31F8`, total 19).
+   - Mobil: `CAR` + 16 karakter. Hanya tampil utuh **sebelum** Hotspot disimpan.
+2. Cetak ke stiker unit dan kartu boks. Kode ini juga menjadi sandi Hotspot Setup.
+3. Ketik ulang dari stiker untuk uji sambung, bukan dari layar komputer, supaya salah cetak ketahuan.
+4. Jangan simpan foto stiker atau daftar Kode di tempat umum. Siapa pun yang memegang Kode dapat mengendalikan kendaraan.
+
 ---
 
-## 2. Saklar Mode Produksi di `config.h`
+## 3. QC semua produk
 
-Di [`firmware/Sarama_SmartKey/config.h`](../firmware/Sarama_SmartKey/config.h) cukup atur **1 baris makro** (default produksi saat ini: **`true`**):
+Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 
-```cpp
-#define COMMERCIAL_LOCKED_SETUP_AP true
-```
+- [ ] **Nyala bersih:** beri 12 V. Tidak ada relay berkedip atau sirine berbunyi. Ulangi 5 kali.
+- [ ] **Arus parkir:** ukur setelah unit diam 15 menit dan bandingkan dengan batas yang ditetapkan. Batas: ______ mA.
+- [ ] **Tegangan aki (ESP32-C3):** nilai di aplikasi selisih maksimal 0,2 V dari multimeter.
+- [ ] **Setup:** sambung ke Hotspot Setup memakai Kode dari stiker, simpan Hotspot, dan aplikasi terhubung lewat Wi-Fi.
+- [ ] **Bluetooth (ESP32-C3):** matikan Hotspot. Nyalakan minimal 2 unit bersamaan, dan pastikan aplikasi tersambung ke unit yang benar.
+- [ ] **OTA:** perbarui sekali lewat aplikasi, tunggu 1 menit, lalu cek versinya. Jangan cabut daya selama 20 detik pertama, karena ESP32-C3 akan kembali ke versi lama.
+- [ ] **Remote RF (bila ada):** daftarkan 4 tombol dan uji semuanya. Dengan PIN Darurat sudah dibuat dan tanpa HP di dekatnya, buka kunci dan start harus **ditolak** untuk remote biasa maupun rolling code. Masukkan PIN Darurat: keduanya harus **bisa** sampai unit dikunci lagi. Pilih Tanpa HP di aplikasi: keduanya harus **bisa** tanpa PIN.
+- [ ] **Alarm getar:** kunci unit, tunggu 5 detik, ketuk 2 kali dalam 10 detik, dan sirine berbunyi.
 
-| Nilai Saklar | Kondisi Penggunaan | Perilaku Unit |
+## 4. QC tambahan motor
+
+- [ ] Semua relay bekerja: Kontak, Starter + Rem, Standar, Sein (ESP32-C3) atau Jok (ESP8266), dan Beep.
+- [ ] Mode Normal, kunci fisik ON: Kontak ON dan relay Standar tetap OFF.
+- [ ] Mode Aman, kunci fisik ON: Kontak tetap OFF dan alarm berbunyi 10 detik.
+- [ ] Mode Aman, HP dekat, ketuk starter 3 kali: Kontak ON. Ketuk 3 kali lagi: Kontak OFF dan terkunci.
+- [ ] Kontak ON dari aplikasi tanpa starter: mati sendiri setelah 2 menit.
+- [ ] **Bangun dari Mode Hemat (ESP8266):** aktifkan Hemat dari aplikasi, tunggu 1 menit, lalu putar kunci kontak ON. HP tersambung lagi dan unit **tetap terkunci**.
+- [ ] **Data tahan putus daya (ESP8266):** daftarkan Hotspot dan remote, lalu cabut-pasang aki 10 kali, sebagian tepat saat menekan Kunci di aplikasi. Hotspot, remote, dan Kode Perangkat harus tetap ada.
+- [ ] Remote biasa maupun rolling code, mesin hidup: tombol 1 ditekan singkat **tidak** mematikan mesin. Tombol 4 ditekan singkat juga tidak, dan ditahan 3 detik **mematikan**.
+
+## 5. QC tambahan mobil
+
+- [ ] Delapan relay bekerja: ON/IG1, ACC, IG2, START, UNLOCK, LOCK, Sirine, dan Sein.
+- [ ] IG2/ACC mati selama starter berputar, lalu menyala lagi.
+- [ ] Input rem kaki, pintu, dan rem tangan terbaca benar.
+- [ ] Remote start **ditolak dengan alasan** saat rem tangan turun, dan saat pintu terbuka.
+- [ ] Kontak ON, rem tangan turun: tombol starter di aplikasi **ditolak**.
+- [ ] Mesin hidup, **rem tangan aktif**: tombol 4 remote dan aplikasi bisa mematikan mesin.
+- [ ] Mesin hidup, **rem tangan turun**: tombol 4 remote, Kontak OFF, dan Mode Aman di aplikasi **ditolak**. Tombol start ditahan 2 detik tetap mematikan mesin.
+- [ ] Start Jarak Jauh dimatikan di Setelan: start dari aplikasi dan remote RF **ditolak**, tombol start di mobil tetap bekerja.
+- [ ] **Kunci asli, HP pemilik dekat:** ON lalu START, mesin hidup tanpa alarm. Kunci OFF, mesin mati.
+- [ ] **Kunci asli ON + tombol start:** mesin hidup, tombol stop mematikan mesin, dan tombol start menghidupkannya lagi.
+- [ ] **Kunci asli tanpa HP pemilik:** mesin **tidak hidup**, dan alarm berbunyi setelah 10 detik. Saat Mode Aman, alarm langsung berbunyi.
+- [ ] `IMMO_CUT` aktif hanya saat kontak ON dan Mode Aman mati.
+- [ ] Mode Aman, beri +12 V ke `IGN_SENSE`: alarm berbunyi.
+- [ ] Remote start aktif, buka pintu dalam kondisi terkunci: mesin mati dan alarm berbunyi.
+- [ ] Kontak ON, ketuk sensor getar berulang: alarm **tidak** berbunyi dan `IMMO_CUT` tetap aktif.
+
+---
+
+## 6. Uji per batch (keselamatan)
+
+Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal berarti batch ditahan.
+
+- [ ] **Restart saat jalan:** nyalakan lewat aplikasi dengan suplai 13,9 V, lalu turunkan tegangan sesaat dengan catu daya sampai modul restart. Kontak harus kembali ON dan terdengar 3 beep.
+- [ ] **Lama jeda:** ukur waktu kontak dan `IMMO_CUT` terputus dengan osiloskop. Hasil: kontak ______ ms, `IMMO_CUT` ______ ms. Tentukan batasnya dari uji kendaraan.
+- [ ] **Starter tidak ikut pulih:** relay starter tidak pernah aktif setelah restart.
+- [ ] **Daya dilepas 1 menit saat kontak ON:** setelah dipasang lagi, kontak harus tetap **OFF**.
+- [ ] **Remote start / pemanasan lalu restart:** kontak harus tetap **OFF**.
+- [ ] **Aki drop:** turunkan suplai ke 6 V selama 2 detik (meniru starter). Unit tidak boleh menggantung.
+- [ ] **Panas:** nyala 4 jam di dalam boks tertutup pada suhu 60 °C, lalu ulangi QC singkat.
+
+### Uji anti-begal & anti-maling (per batch)
+
+- [ ] **Remote biasa saat mesin hidup:** tekan LOCK dan tahan START/STOP. Mesin **tidak boleh mati**.
+- [ ] **HP hilang saat mesin hidup:** matikan Bluetooth & Hotspot HP. Sirine menyala dan starter ditolak. Matikan kontak: unit terkunci.
+- [ ] **Setelan bawaan:** *Matikan Mesin Saat Dirampas* harus **Mati** pada unit baru.
+- [ ] **Aplikasi ditutup, tanpa Hotspot:** geser Autora dari daftar aplikasi dan matikan layar 10 menit dengan mesin hidup. Sambungan harus tetap ada. Lalu matikan-nyalakan Bluetooth HP tanpa membuka aplikasi: harus tersambung lagi dalam 1 menit.
+- [ ] **Mesin mati otomatis (uji di tempat, standar tengah / rem tangan):** setel ke 1 menit, biarkan mesin hidup. Motor harus mati sekitar 75 detik setelah HP dimatikan, lalu terkunci. Mobil: buka-tutup pintu, bawa HP menjauh, dan mesin mati sekitar 90 detik kemudian dengan kontak tetap ON 1 menit.
+- [ ] **Batal:** matikan Bluetooth HP 40 detik, lalu nyalakan lagi. Mesin **tidak boleh mati**.
+- [ ] **HP mati di jalan (motor):** saat sirine berbunyi, matikan kontak dan masukkan PIN Darurat. Mesin hidup lagi dan tidak diputus ulang
+- [ ] **Remote rampasan:** setelah unit terkunci oleh anti-begal, tekan BUKA pada remote rolling code. Harus ditolak (PIN Darurat sudah dibuat).
+- [ ] **Sedang Dipinjamkan:** nyalakan di aplikasi, hidupkan mesin, lalu jauhkan HP 3 menit. Sirine tidak berbunyi dan mesin tetap hidup.
+- [ ] **Cabut aki saat sirine anti-begal berbunyi:** setelah dipasang lagi, unit harus terkunci.
+- [ ] **Jarak HP (motor):** ketuk starter 3x dengan HP di 1 m (diterima) dan di 15 m (ditolak). Catat jarak batasnya: ______ m.
+- [ ] **Mobil tanpa HP:** Mode Normal, bawa HP menjauh lebih dari 30 detik, rem + tombol start. Harus **ditolak**. Setelah 2 menit mobil terkunci sendiri.
+- [ ] **Sirine saat PIN (mobil):** buka pintu paksa, lalu masuk mode PIN. Sirine harus **tetap berbunyi** sampai PIN benar.
+
+- [ ] **PIN tamu:** buat 6 jam, buka kendaraan tanpa HP, lalu cabut dari aplikasi. PIN yang sama harus **ditolak**.
+- [ ] **Remote rolling code (bila ada):** daftarkan, uji 4 tombol tanpa HP dari 1, 10, dan 30 meter. Catat jarak terjauh: ______ m.
+- [ ] **Rekaman remote:** rekam satu tekan dengan alat perekam 433 MHz, lalu putar ulang. Remote rolling code harus **ditolak**.
+
+> Kunci otomatis dan syarat HP baru aktif setelah unit pernah tersambung ke aplikasi. Jadi setelah QC, unit sudah mewajibkan HP: teknisi harus menyambungkan HP pembeli **sebelum** mencoba menyalakan kendaraan. **Jangan menghapus flash setelah stiker dicetak**, karena Kode Perangkat akan berubah dan stiker menjadi salah.
+
+---
+
+## 7. Sebelum masuk boks
+
+- [ ] Hapus kode remote RF milik penguji, lalu **Reset Wi-Fi** lewat aplikasi.
+- [ ] Unit kembali memancarkan Hotspot Setup.
+- [ ] Kode di stiker unit, kartu boks, dan catatan produksi sama.
+- [ ] Isi boks: modul, kabel, remote (bila ada), kartu panduan, dan kartu garansi.
+
+---
+
+## 8. Perintah Serial Monitor (motor saja, `115200`)
+
+| Perintah | Fungsi | Batasan |
 | :--- | :--- | :--- |
-| **`false`** *(khusus lab / bench non-stiker)* | Pemasangan mandiri tanpa stiker Serial per boks | Sandi Setup AP = `srmkey1234`, aplikasi Autora otomatis mengisi Serial saat ketuk *Cek Perangkat*, pengguna tetap bisa mengganti Serial (8–20 karakter). |
-| **`true`** *(default produksi massal berstiker)* | Setiap boks/unit ditempel stiker/kartu Serial unik | Sandi Setup AP = **Serial unik unit itu sendiri** (13 karakter `SRM...`), endpoint `/setup/info` **tidak** mengirim plaintext Serial, dan submit `/setup/wifi` wajib memakai prefix Serial yang valid. |
+| `help` / `status` | Daftar perintah / kondisi pin dan kalibrasi | Selalu aktif |
+| `wifi` | Mode WiFi, Kode, SSID, dan IP | Disamarkan saat Mode Aman |
+| `serial set <SN>` | Ganti Kode (8–20 huruf/angka) lalu restart | Ditolak saat Mode Aman / Kontak ON |
+| `wifi set <SSID>\|<PASS>` | Simpan Hotspot | Ditolak saat Mode Aman / Kontak ON |
+| `rf list` / `rf learn 1..4` / `rf clear` | Lihat, rekam, atau hapus kode remote | Ditolak saat Mode Aman |
+| `getar on` / `getar off` | Sensor getar | `getar off` ditolak saat Mode Aman |
+| `starter set <crank> <pump>` | Kalibrasi starter `400..2500` ms dan pompa `0..4000` ms | Ditolak saat Mode Aman / starter aktif |
 
-### Alur Cetak Stiker (Saat Beralih ke `COMMERCIAL_LOCKED_SETUP_AP = true`)
-1. Flash unit baru dengan `COMMERCIAL_LOCKED_SETUP_AP true` & `Erase Flash: All Flash Contents`.
-2. Buka Serial Monitor (`115200 baud`) — unit otomatis membuat Serial unik (contoh: `SRM7A9C4E12B0`) dan menampilkannya saat boot (dalam Mode Normal).
-3. Catat/cetak Serial tersebut ke stiker unit & kartu boks (`docs/KARTU_PANDUAN_CEPAT.html`).
-
----
-
-## 3. Daftar Perintah Serial Monitor Produksi (`115200 baud`)
-
-| Perintah | Fungsi | Catatan Keamanan |
-| :--- | :--- | :--- |
-| `help` | Tampilkan daftar perintah | Selalu aktif |
-| `status` | Cek 5-bit status, D2, D0, kalibrasi starter, & baseline A0 | Selalu aktif |
-| `wifi` | Cek mode WiFi, Serial, SSID, & IP | Serial & SSID disamarkan saat `Mode Aman` |
-| `serial set <SN>` | Atur Serial manual (6–20 huruf/angka) lalu reboot | Ditolak saat `Mode Aman` / Kontak ON |
-| `wifi set <SSID>\|<PASS>` | Simpan kredensial Hotspot langsung via USB | Ditolak saat `Mode Aman` / Kontak ON |
-| `rf list` | Lihat 4 kode Remote RF tersimpan | Tersembunyi saat `Mode Aman` |
-| `rf learn 1..4` | Rekam tombol 1 (LOCK), 2 (UNLOCK), 3 (FINDER), 4 (START) | Ditolak saat `Mode Aman` / Kontak ON |
-| `rf clear` | Hapus seluruh kode remote RF | Ditolak saat `Mode Aman` / Kontak ON |
-| `getar on` / `getar off` | Aktifkan / nonaktifkan Sensor Getar D0 | `getar off` ditolak saat `Mode Aman` |
-| `starter set <crank> <pump>` | Kalibrasi crank (`400..2500`) & pompa (`0..4000`) ms | Ditolak saat `Mode Aman` / starter aktif |
-
----
-
-## 4. Checklist QC Per Unit (Sebelum Masuk Boks)
-
-Centang setiap poin di bawah ini untuk setiap modul yang selesai dirakit:
-
-- [ ] **1. Uji Power-On Bersih:** Nyalakan daya 12V → pastikan tidak ada relay berkedip (`D3`, `D5`, `D6`, `D7` OFF; `D4` diam).
-- [ ] **2. Uji Serial & A0 Baseline:** Buka Serial Monitor (`115200`) → ketik `status` → pastikan `A0 Base > 900`, `D2 Kontak: OFF`, `D0 Getar: LOW (ON)`.
-- [ ] **3. Uji Setup AP & Provisioning:** Sambungkan HP QC ke `Bikora_Setup_XXXX` (ESP32-C3 Motor), `Moto_Setup_XXXX` (ESP8266 Motor), atau `Car_Setup_XXXX` (ESP32-C3 Mobil) → ketuk *Cek Perangkat* di aplikasi Autora → simpan Hotspot HP QC → dengar **2× beep pendek** → aplikasi terhubung via WebSocket (indikator hijau + RSSI tampil).
-- [ ] **4. Uji 5 Relay Output:** Dari aplikasi, uji bertahap: **Kontak ON/OFF** (`D6` + `D7`), **Starter** (`D5`), **Buka Jok** (`D3` pulsa 1 dtk), **Cari Motor** (`D4` 3×3 beep).
-- [ ] **5. Uji Mode Normal vs Mode Aman (D2):**
-  - Mode Normal: beri sinyal HIGH ke `D2` → `D6` ON dan `D7` tetap OFF.
-  - Mode Aman: beri sinyal HIGH ke `D2` → `D6` tetap OFF, sirine berbunyi 10 detik, dan notifikasi alarm muncul di HP QC.
-- [ ] **6. Uji Sensor Getar HW-072 (D0):** Masuk Mode Aman, tunggu 4 detik (pastikan saat diam kedua LED HW-072 menyala stabil & `/diag` menunjukkan `"d0Raw":0, "vibArmed":true`), ketuk sensor HW-072 → pastikan LED kedua (`开关`) berkedip padam & sirine 10 detik menyala.
-- [ ] **7. Uji Pairing Remote RF 4 Tombol *(jika paket dengan remote)*:** Daftarkan Tombol 1–4 lewat aplikasi → uji LOCK, UNLOCK, FINDER, tahan Tombol 4 (Start/Stop), tahan Tombol 1 (masuk Mode Hemat / WiFi OFF), dan tahan Tombol 2 (bangunkan WiFi).
-- [ ] **8. Uji 3x Klik Starter Stang (A0):** Di Mode Aman dengan HP QC dekat, tekan tombol A0 3x cepat → kontak ON (2x beep); 3x cepat lagi → kontak OFF & Mode Aman (1x panjang).
-- [ ] **9. Reset Wi-Fi Sebelum Kemas:** Pastikan Mode Normal & Kontak OFF → jalankan **Reset Wi-Fi** (Tombol 4 RF: 3× cepat + tahan ke-4 hingga **4× beep pendek**) agar Hotspot HP QC terhapus dan unit kembali bersih ke Mode Setup AP (`Bikora_Setup_XXXX` / `Moto_Setup_XXXX` / `Car_Setup_XXXX`).
-- [ ] **10. Kelengkapan Boks:** Modul + harness kabel + (opsional Remote RF & sensor HW-072) + cetakan **[Kartu Panduan Cepat](KARTU_PANDUAN_CEPAT.html)** sudah masuk boks.
+Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log dan Kode Perangkat.

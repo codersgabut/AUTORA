@@ -56,16 +56,37 @@ void updateRf433Receiver(unsigned long now) {
     }
   }
 
-  if (!rfSwitch.available()) return;
-
-  unsigned long code = rfSwitch.getReceivedValue();
-  rfSwitch.resetAvailable();
-  if (code == 0) return;
-
-  lastSeenRfCode = code;
+  rfPacketRolling = false;
+  unsigned long code = 0;
+  const RollResult roll = rollPoll(now);
+  if (roll >= ROLL_BTN1 && roll <= ROLL_BTN4) {
+    rfPacketRolling = true;
+    code = rollCode((uint8_t)(roll - ROLL_BTN1 + 1));
+  } else {
+    if (roll == ROLL_LEARN_OK) {
+      forceBeepCount(1);
+      broadcastWsStatus();
+    } else if (roll == ROLL_LEARN_DONE) {
+      forceBeepCount(3);
+      SARAMA_LOGLN(F("[ROLLING] Remote rolling code terdaftar."));
+      broadcastWsStatus();
+    } else if (roll == ROLL_LEARN_FAIL) {
+      forceLongBeepCount(1);
+      SARAMA_LOGLN(F("[ROLLING] Pendaftaran gagal: waktu habis atau kunci tidak cocok."));
+      broadcastWsStatus();
+    } else if (roll == ROLL_REPLAY) {
+      SARAMA_LOGLN(F("[ROLLING] Kode lama ditolak (rekaman diputar ulang)."));
+    }
+    if (rollLearnStep != 0 && (cfg.modeAman || kontakOn)) rollLearnStep = 0;
+    if (!rfSwitch.available()) return;
+    code = rfSwitch.getReceivedValue();
+    rfSwitch.resetAvailable();
+    if (code == 0 || isRollCode((uint32_t)code)) return;
+    lastSeenRfCode = code;
+  }
 
   // Mode Rekam / Pairing Kode Remote RF (cukup tekan singkat untuk semua slot 1..4)
-  if (rfLearnTarget != RF_LEARN_NONE) {
+  if (rfLearnTarget != RF_LEARN_NONE && !rfPacketRolling) {
     if (code == lastRfCode && elapsedSince(now, lastRfMs) < 350UL) return;
     lastRfCode = code;
     lastRfMs   = now;
@@ -107,7 +128,7 @@ void updateRf433Receiver(unsigned long now) {
   // Tombol 4:
   // - 1x Tahan Panjang (~2,4 detik): Start / Stop Mesin (WiFi tetap sesuai status saat ini)
   // - Kombinasi 3x Pencet Cepat (tanpa bunyi) + Pencet ke-4 Tahan Panjang (~2,4 detik): Reset WiFi ke Mode Setup AP (Ganti HP)
-  if (cfg.rfStartStop != 0 && code == cfg.rfStartStop) {
+  if (code == (rfPacketRolling ? rollCode(4) : cfg.rfStartStop) && code != 0) {
     rfLockHoldStartMs       = 0;
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
@@ -159,15 +180,21 @@ void updateRf433Receiver(unsigned long now) {
         } else if (completedSeq == 1) {
           SARAMA_LOGLN(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
-            setStateSource("rf");
-            actionKontakOff();
+            if (rfTombol4BolehMatikan()) {
+              setStateSource("rf");
+              actionKontakOff();
+            } else {
+              forceFastBeepCount(2, 60UL, 60UL);
+              setStateSource("rf_blocked");
+              broadcastWsStatus();
+            }
           } else {
-            const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
+            const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
             if (rfSensitiveAllowed) {
               setStateSource("rf");
               actionLangsungHidupFromRf();
             } else {
-              SARAMA_LOGLN(F("[RF] Anti-replay: START via RF statis ditolak tanpa BLE terautentikasi dekat."));
+              SARAMA_LOGLN(F("[RF] Anti-replay: START via remote ditolak: wajib HP pemilik di dekat motor atau PIN."));
               forceFastBeepCount(2, 60UL, 60UL);
               setStateSource("rf_blocked");
               broadcastWsStatus();
@@ -189,7 +216,7 @@ void updateRf433Receiver(unsigned long now) {
   // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Tegas 240 ms)
   // - Tekan 2x cepat (hanya dari posisi mesin sedang ON): Panic Anti-Begal -> Mati + Mode Aman + Sirine Alarm 10 detik
   // - Tahan ~2,4 detik (saat Kontak OFF): Kunci Mode Aman + Masuk Mode Hemat Daya (3x Beep Pendek, WiFi OFF)
-  if (cfg.rfAman != 0 && code == cfg.rfAman) {
+  if (code == (rfPacketRolling ? rollCode(1) : cfg.rfAman) && code != 0) {
     rfUnlockHoldStartMs   = 0;
     rfUnlockLastPacketMs  = 0;
     rfUnlockHoldWakeFired = false;
@@ -210,7 +237,7 @@ void updateRf433Receiver(unsigned long now) {
       SARAMA_LOGLN(F("[RF] Tombol 1 (LOCK) 2x cepat dari mesin ON -> PANIC ANTI-BEGAL (Sirine 10 dtk)!"));
       setStateSource("rf");
       if (!cfg.modeAman || kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
-        applyModeAman(false);
+        if (rfBolehMatikanMesin()) applyModeAman(false);
       }
       cancelFinderSequence();
       disarmBeepHardwareCutoff();
@@ -243,8 +270,15 @@ void updateRf433Receiver(unsigned long now) {
       rfLockPanicArmedMs      = rfLockHoldStartedKontak ? now : 0UL;
       SARAMA_LOG(F("[RF] Tombol 1 (LOCK) diterima: "));
       SARAMA_LOGLN(code);
-      setStateSource("rf");
-      actionModeAman();
+      if (rfBolehMatikanMesin()) {
+        setStateSource("rf");
+        actionModeAman();
+      } else {
+        SARAMA_LOGLN(F("[RF] LOCK ditolak: mesin mungkin sedang melaju. Tekan 2x cepat untuk sirine."));
+        forceFastBeepCount(2, 60UL, 60UL);
+        setStateSource("rf_blocked");
+        broadcastWsStatus();
+      }
     } else {
       rfLockLastPacketMs      = now;
       lastRfCode              = code;
@@ -278,7 +312,7 @@ void updateRf433Receiver(unsigned long now) {
   // Tombol 2: UNLOCK
   // - Tekan 1x singkat: Buka Mode Normal (terproteksi anti-replay bila RF_STATIC_ALLOW_UNLOCK_START=false)
   // - Tahan ~2,4 detik: Bangunkan WiFi dari Mode Hemat Daya (tetap diizinkan agar modul bisa dibangunkan)
-  if (cfg.rfNormal != 0 && code == cfg.rfNormal) {
+  if (code == (rfPacketRolling ? rollCode(2) : cfg.rfNormal) && code != 0) {
     bool isNewUnlockPress = (rfUnlockLastPacketMs == 0) || (elapsedSince(now, rfUnlockLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
     if (isNewUnlockPress) {
       if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
@@ -290,20 +324,20 @@ void updateRf433Receiver(unsigned long now) {
       rfUnlockHoldWakeFired   = false;
       SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK) diterima: "));
       SARAMA_LOGLN(code);
-      const bool rfSensitiveAllowed = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
+      const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
       if (rfSensitiveAllowed) {
         setStateSource("rf");
         actionModeNormal();
         if (WiFi.status() != WL_CONNECTED) {
           // Cegah timer failsafe 10 detik putus hotspot mengunci ulang secara otomatis setelah pengguna membuka kunci via Tombol 2
           failSafeTriggered = true;
-          if (rfAllowNoPhone) {
-            // Mode Boleh Tanpa HP: tandai perjalanan sah via remote fisik agar Anti-Begal Kunci Fisik tidak mematikan mesin
+          if (rfTanpaHpBoleh(rfHakPenuh()) || rfPacketRolling) {
+            // Remote sah tanpa HP: tandai perjalanan sah via remote fisik agar Anti-Begal Kunci Fisik tidak mematikan mesin
             rfUnlockedThisTrip = true;
           }
         }
       } else {
-        SARAMA_LOGLN(F("[RF] Anti-replay: UNLOCK via RF statis ditolak tanpa BLE terautentikasi dekat."));
+        SARAMA_LOGLN(F("[RF] Anti-replay: UNLOCK via remote ditolak: wajib HP pemilik di dekat motor atau PIN."));
         forceFastBeepCount(2, 60UL, 60UL);
         setStateSource("rf_blocked");
         broadcastWsStatus();
@@ -353,7 +387,7 @@ void updateRf433Receiver(unsigned long now) {
   lastConnectedActivityMs = now;
 
   // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
-  if (cfg.rfBeep != 0 && code == cfg.rfBeep) {
+  if (code == (rfPacketRolling ? rollCode(3) : cfg.rfBeep) && code != 0) {
     SARAMA_LOGLN(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
     setStateSource("rf");
     actionCariMotor();
@@ -368,6 +402,7 @@ void updateTimersAndSafety(unsigned long now) {
       recordStarterCrankAttempt(now);
       starterOn = true;
       starterStartMs = now;
+      crankAttemptedInCycle = true;
       setRelay(PIN_RELAY_STARTER, true);
       broadcastWsStatus();
     } else {
@@ -395,6 +430,7 @@ void updateTimersAndSafety(unsigned long now) {
       smartCrankRiseSinceMs = 0;
       starterOn = true;
       starterStartMs = now;
+      crankAttemptedInCycle = true;
       setRelay(PIN_RELAY_STARTER, true);
       dsPhase = DS_CRANKING;
       dsTimerMs = now;
@@ -465,7 +501,7 @@ void updateTimersAndSafety(unsigned long now) {
   // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock
   if (autoRelockArmed) {
     if (kontakOn || cfg.modeAman || bengkelModeActive ||
-        inSetupApMode || rfLearnTarget != RF_LEARN_NONE || otaUpdateAuthorized || otaUploadSeen) {
+        inSetupApMode || rollLearnStep != 0 || rfLearnTarget != RF_LEARN_NONE || otaUpdateAuthorized || otaUploadSeen) {
       autoRelockArmed = false;
       autoRelockStartedMs = 0;
     } else if (elapsedSince(now, autoRelockStartedMs) >= AUTO_RELOCK_IDLE_MS) {
@@ -496,9 +532,11 @@ void updateTimersAndSafety(unsigned long now) {
 
     const bool keyProtectionActive =
       (antiBegalKeySec > 0) &&
+      !theftLockPending &&
       kontakOn &&
       physicalKeyOwnsKontak &&
-      !rfAuthorizedStart &&
+      !loanActive() &&
+      !rfTripExempt() &&
       !rfUnlockedThisTrip &&
       !emergencyPinTripActive &&
       !bengkelModeActive &&
@@ -521,18 +559,10 @@ void updateTimersAndSafety(unsigned long now) {
         keyAntiBegalWarnPulse = false;
         keyOffAutoLockArmed = false;
         failSafeTriggered = true;
-        applyModeAman(false);
-        flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak mereset immobilizer
-        // Aktifkan sirine/klakson alarm 10 dtk saat mesin diputus paksa (anti-begal)
-        setMotorLastAlarmReason("anti_begal");
-        alarmTriggered = true;
-        alarmTriggeredMs = now;
-        alarmLastBlinkMs = now;
-        alarmHornPulse = true;
-        setRelay(PIN_RELAY_BEEP, true);
+        onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
         SARAMA_LOG(F("[ANTI-BEGAL KUNCI] Sinyal HP terputus "));
         SARAMA_LOG((unsigned int)antiBegalKeySec);
-        SARAMA_LOGLN(F(" dtk saat kunci fisik ON -> matikan mesin, kunci Mode Aman & bunyikan alarm!"));
+        SARAMA_LOGLN(F(" dtk saat kunci fisik ON -> sirine, lalu mesin diputus otomatis."));
         if (!sleepModeActive) {
           broadcastWsStatus();
         }
@@ -600,6 +630,18 @@ void updateTimersAndSafety(unsigned long now) {
     }
   }
 
+  updateTheftGuard(now);
+  const uint8_t passExpired = updateAccessPass(now, !kontakOn);
+  if (passExpired != 0) {
+    if (passExpired & 2U) {
+      rfAllowNoPhone = false;
+      rfAllowNoPhoneDirty = true;
+      saveConfig();
+      flushConfigNow();
+    }
+    SARAMA_LOGLN(F("[AKSES] Izin sementara (PIN tamu / remote tanpa HP / masa pinjam) sudah habis."));
+    broadcastWsStatus();
+  }
   updateBeepTimer(now);
   updateSeinTimer(now);
 }
@@ -713,7 +755,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
 
   // Izinkan polling A0 saat Kontak ON, Mode Aman, atau PIN Darurat aktif (di Mode Normal, jangan blokir starter fisik oleh paket RF)
   bool needPollA0 = ((!rfHoldInProgress || physicalStarterOwnsCrank || (!cfg.modeAman && kontakOn)) &&
-                    (kontakOn || ((!sleepModeActive || emergencyPinEnabled) && (cfg.modeAman || smartKeyStarterActive))));
+                    (kontakOn || ((!sleepModeActive || pinEntryEnabled()) && (cfg.modeAman || smartKeyStarterActive))));
 
   unsigned long starterPollIntervalMs = (sleepModeActive && !kontakOn && !emergPinEntryActive) ? 120UL : PHYSICAL_STARTER_POLL_MS;
   if (!needPollA0) {
@@ -750,12 +792,13 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         // --- MODE NORMAL (MURNI STANDAR PABRIK) ---
         // Jika sedang di Mode Normal dan bukan sesi SmartKey: tombol starter murni untuk memutar dinamo starter 1x
         else if (!cfg.modeAman && !smartKeyStarterActive) {
-          if (kontakOn && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
+          if (kontakOn && !theftLockPending && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
             engineStartedInCycle = true;
             starterPreDelayActive = false;
             starterOn = true;
             starterStartMs = now;
+            crankAttemptedInCycle = true;
             setRelay(PIN_RELAY_STARTER, true);
             if (!sleepModeActive) {
               broadcastWsStatus();
@@ -786,7 +829,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
                                  hasAuthenticatedWsClient() &&
                                  (currentRssi < 0) &&
                                  (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
-              bool isAuthorized = phoneNearby || (bleClientConnected && bleClientAuthed) || rfAuthorizedStart;
+              bool isAuthorized = phoneNearby || ownerPhoneNear() || rfAuthorizedStart;
 
               if (isAuthorized) {
                 SARAMA_LOGLN(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
@@ -839,7 +882,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     }
 
     // --- PIN DARURAT TOMBOL STARTER: Tahan 4 detik saat Mode Aman & Kontak OFF ---
-    if (emergencyPinEnabled && cfg.modeAman && !kontakOn && !emergPinEntryActive &&
+    if (pinEntryEnabled() && cfg.modeAman && !kontakOn && !emergPinEntryActive &&
         physicalStarterStable && starterLastPressMs > 0 &&
         elapsedSince(now, starterLastPressMs) >= 4000UL) {
       starterClickCount = 0;
@@ -850,7 +893,6 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       } else {
         if (emergPinLockedUntilMs != 0) {
           emergPinLockedUntilMs = 0;
-          emergPinFailCount = 0;
         }
         emergPinEntryActive = true;
         emergPinWaitEnterRelease = true;
@@ -865,7 +907,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
 
     // Evaluasi jeda antar-digit PIN (1,4 dtk setelah klik dilepas) & timeout sesi (25 dtk)
     if (emergPinEntryActive) {
-      if (!cfg.modeAman || kontakOn || !emergencyPinEnabled) {
+      if (!cfg.modeAman || kontakOn || !pinEntryEnabled()) {
         emergPinEntryActive = false;
         emergPinWaitEnterRelease = false;
         emergPinDigitIdx = 0;
@@ -885,24 +927,21 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           emergPinEntryActive = false;
           emergPinWaitEnterRelease = false;
           emergPinDigitIdx = 0;
-          uint8_t diff = 0;
-          for (uint8_t i = 0; i < 4; i++) {
-            diff |= (uint8_t)(emergPinEntered[i] ^ emergencyPin[i]);
-          }
-          if (diff == 0) {
-            emergPinFailCount = 0;
-            emergPinLockedUntilMs = 0;
+          const uint8_t pinOwner = matchEnteredPin(emergPinEntered);
+          if (pinOwner != 0) {
+            guestTrip = (pinOwner == 2);
+            setRobberyLock(false);
+            if (guestTrip) setStateSource("guest_pin");
+            clearPinFailures();
             emergencyPinTripActive = true;
             failSafeTriggered = true;
             actionModeNormal();
             forceBeepCount(2); // 2x beep konfirmasi PIN benar (termasuk saat Mode Senyap)
             SARAMA_LOGLN(F("[PIN_DARURAT] PIN BENAR -> Mode Normal darurat aktif untuk 1 perjalanan!"));
           } else {
-            emergPinFailCount++;
-            if (emergPinFailCount >= 3) {
-              emergPinLockedUntilMs = now + 300000UL; // Lockout 5 menit
+            if (recordPinFailure(now)) {
               forceFastBeepCount(5, 60UL, 60UL);
-              SARAMA_LOGLN(F("[PIN_DARURAT] Salah 3x -> terkunci sementara 5 menit!"));
+              SARAMA_LOGLN(F("[PIN_DARURAT] Salah 3x -> terkunci (5 mnt, 15 mnt, lalu 1 jam)!"));
             } else {
               forceFastBeepCount(3, 60UL, 60UL);
               SARAMA_LOGLN(F("[PIN_DARURAT] PIN salah!"));
@@ -927,6 +966,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         kontakOn &&
         smartKeyStarterActive &&
         starterClickCount == 1 &&
+        !theftLockPending &&
         !starterOn &&
         !starterPreDelayActive &&
         dsPhase == DS_IDLE) {
@@ -960,6 +1000,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           starterOn = true;
           starterStartMs = now;
           setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
+          crankAttemptedInCycle = true;
           setRelay(PIN_RELAY_STARTER, true);
           if (!sleepModeActive) {
             broadcastWsStatus();
@@ -982,6 +1023,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   if (smartKeyStarterActive &&
       kontakOn &&
       !engineStartedInCycle &&
+      !crankAttemptedInCycle &&
       !starterOn &&
       !starterPreDelayActive &&
       dsPhase == DS_IDLE &&
@@ -995,6 +1037,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   if (!smartKeyStarterActive &&
       kontakOn &&
       !engineStartedInCycle &&
+      !crankAttemptedInCycle &&
       !engineRunningDetectedByVolt &&
       !physicalKeyOwnsKontak &&
       !bengkelModeActive &&
@@ -1008,10 +1051,27 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     actionKontakOff();
   }
 
+  // 2d. Starter pernah berputar tetapi pengisian aki tidak terdeteksi: mesin mungkin hidup dan motor sedang dikendarai
+  //     (kiprok lemah), jadi kontak TIDAK boleh diputus otomatis. Cukup ingatkan dengan beep berkala agar aki tidak tekor.
+  static unsigned long crankUnprovenSinceMs = 0;
+  if (kontakOn && crankAttemptedInCycle && !engineRunningDetectedByVolt && !physicalKeyOwnsKontak &&
+      !bengkelModeActive && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE &&
+      cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ENGINE_STALL_V) {
+    if (crankUnprovenSinceMs == 0) {
+      crankUnprovenSinceMs = now;
+    } else if (elapsedSince(now, crankUnprovenSinceMs) >= CRANK_UNPROVEN_REMIND_MS) {
+      crankUnprovenSinceMs = now;
+      forceBeepCount(2);
+      SARAMA_LOGLN(F("[AKI] Kontak ON tanpa pengisian aki -> 2x beep pengingat (kontak tidak diputus demi keselamatan)."));
+    }
+  } else {
+    crankUnprovenSinceMs = 0;
+  }
+
   // 3. Peringatan Mode Aman 10 detik saat kontak fisik D2 dipaksa (Sirine SFM-27: 180ms ON / 140ms OFF)
   if (alarmTriggered) {
     unsigned long alarmInterval = alarmHornPulse ? ALARM_ON_MS : ALARM_OFF_MS;
-    if (elapsedSince(now, alarmTriggeredMs) >= MODE_AMAN_ALARM_MS) {
+    if (elapsedSince(now, alarmTriggeredMs) >= ((theftLockPending || theftCutSiren) ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
       alarmTriggered = false;
       alarmHornPulse = false;
       if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {

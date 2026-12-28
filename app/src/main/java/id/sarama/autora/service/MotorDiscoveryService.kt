@@ -18,6 +18,8 @@ import android.net.NetworkRequest
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import androidx.compose.runtime.Immutable
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -73,6 +75,9 @@ data class DiscoveryServiceState(
  *  2. ARP / Neighbor table scanning (`/proc/net/arp` + `ip neigh show`, prioritizing Espressif MACs)
  *  3. Throttled local `/24` subnet sweep fallback when ARP is restricted by SELinux on Android 11+
  *
+ * It also owns the Bluetooth link: while the phone is near the vehicle it keeps reconnecting even when the app UI is closed,
+ * because the module treats a missing owner phone as a possible robbery.
+ *
  * Whenever a live module is verified, its IP is automatically persisted to DataStore & Room
  * and the WebSocket link is opened for zero-touch connection.
  */
@@ -83,6 +88,12 @@ class MotorDiscoveryService : Service() {
     private var discoveryLoopJob: Job? = null
     private var wsSafetyMonitorJob: Job? = null
     private var autoReconnectSyncJob: Job? = null
+    private var bleKeeperJob: Job? = null
+    private val bleWakeSignal = Channel<Unit>(capacity = Channel.CONFLATED)
+
+    /** Pengguna menekan Hentikan saat mesin hidup lewat Bluetooth: layanan baru berhenti setelah kontak dimatikan. */
+    @Volatile
+    private var stopWhenIgnitionOff: Boolean = false
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var hotspotStateReceiver: BroadcastReceiver? = null
     private var batteryStateReceiver: BroadcastReceiver? = null
@@ -138,10 +149,20 @@ class MotorDiscoveryService : Service() {
                     // Satisfy Android 12+ foreground contract if a stop arrived right after startForegroundService()
                     ensureForegroundStarted()
                 }
+                if (engineHeldByBle()) {
+                    stopWhenIgnitionOff = true
+                    updateState(
+                        isRunning = true,
+                        phase = _state.value.phase,
+                        statusText = "Mesin masih hidup. Layanan berhenti setelah kontak dimatikan."
+                    )
+                    return START_STICKY
+                }
                 persistDisabledAndStop()
                 return START_NOT_STICKY
             }
             ACTION_SCAN_NOW -> {
+                stopWhenIgnitionOff = false
                 isStartPendingOrRunning.set(true)
                 if (!ensureForegroundStarted()) {
                     isStartPendingOrRunning.set(false)
@@ -154,6 +175,7 @@ class MotorDiscoveryService : Service() {
             }
         }
 
+        stopWhenIgnitionOff = false
         isStartPendingOrRunning.set(true)
         if (!ensureForegroundStarted()) {
             isStartPendingOrRunning.set(false)
@@ -163,6 +185,77 @@ class MotorDiscoveryService : Service() {
         startEnginesIfNeeded()
         signalWake(forceFullScan = false)
         return START_STICKY
+    }
+
+    private fun engineHeldByBle(): Boolean =
+        lastKnownIgnitionOn && repository.isBleConnectedAndAuthed() && !repository.isWebSocketConnectedNow()
+
+    /**
+     * Menjaga sambungan Bluetooth selama layanan hidup, tidak bergantung pada layar aplikasi. Saat mesin hidup, percobaan
+     * dibuat rapat dan CPU dijaga tetap bangun; saat parkir, jeda diperpanjang supaya baterai hemat.
+     */
+    private suspend fun runBleKeeper() {
+        var misses = 0
+        var lostWithEngineOnAtMs = 0L
+        while (serviceScope.isActive) {
+            bleWakeSignal.tryReceive()
+            val settings = runCatching { repository.getSettingsOnce() }.getOrNull()
+            val motor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
+            val serial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings?.deviceSerial.orEmpty()).trim()
+            val linked = repository.isBleConnectedAndAuthed() || repository.isWebSocketConnectedNow()
+            val possible = settings?.autoReconnectEnabled == true &&
+                serial.length >= 6 &&
+                motor?.lastHandshakeJson?.contains("ESP8266", ignoreCase = true) != true &&
+                !repository.isOtaInProgress &&
+                repository.canAttemptBleConnect()
+
+            if (linked || !possible) {
+                if (linked) {
+                    misses = 0
+                    lostWithEngineOnAtMs = 0L
+                    releaseBleWakeLock()
+                }
+                waitBle(if (linked) BLE_LINKED_CHECK_MS else BLE_NOT_POSSIBLE_WAIT_MS)
+                continue
+            }
+
+            if (lastKnownIgnitionOn && lostWithEngineOnAtMs == 0L) {
+                lostWithEngineOnAtMs = SystemClock.elapsedRealtime()
+                acquireBleWakeLock()
+            }
+            val urgent = lostWithEngineOnAtMs != 0L &&
+                SystemClock.elapsedRealtime() - lostWithEngineOnAtMs < BLE_URGENT_WINDOW_MS
+            val connected = runCatching { repository.connectBleAuto(serial, timeoutMs = 8500L, scanMs = if (urgent) BLE_URGENT_SCAN_MS else null) }.getOrDefault(false)
+            if (connected) {
+                misses = 0
+                signalWake(forceFullScan = false)
+                continue
+            }
+            if (stopWhenIgnitionOff && !urgent) {
+                persistDisabledAndStop()
+                return
+            }
+            misses = (misses + 1).coerceAtMost(100)
+            waitBle(computeBleRetryDelayMs(misses, urgent))
+        }
+    }
+
+    private suspend fun waitBle(delayMs: Long) {
+        withTimeoutOrNull(delayMs) { bleWakeSignal.receive() }
+    }
+
+    private var bleWakeLock: PowerManager.WakeLock? = null
+
+    private fun acquireBleWakeLock() {
+        val lock = bleWakeLock ?: (getSystemService(Context.POWER_SERVICE) as? PowerManager)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "autora:ble-reconnect")
+            ?.apply { setReferenceCounted(false) }
+            ?.also { bleWakeLock = it }
+        runCatching { lock?.acquire(BLE_URGENT_WINDOW_MS) }
+    }
+
+    private fun releaseBleWakeLock() {
+        runCatching { bleWakeLock?.takeIf { it.isHeld }?.release() }
     }
 
     private fun ensureForegroundStarted(): Boolean {
@@ -234,6 +327,12 @@ class MotorDiscoveryService : Service() {
             }
         }
 
+        if (bleKeeperJob?.isActive != true) {
+            bleKeeperJob = serviceScope.launch {
+                runBleKeeper()
+            }
+        }
+
         if (autoReconnectSyncJob?.isActive != true) {
             autoReconnectSyncJob = serviceScope.launch {
                 runAutoReconnectSync()
@@ -255,12 +354,19 @@ class MotorDiscoveryService : Service() {
                 is id.sarama.autora.network.WsModuleEvent.StatusPush -> {
                     wsDisconnectDebounceJob?.cancel()
                     wsDisconnectDebounceJob = null
+                    if (!hasObservedConnectedStatus) {
+                        id.sarama.autora.network.MotorAlertNotifier.cancelWalkAwayAlert(applicationContext)
+                    }
                     val parsed = event.parsedStatus ?: return@collect
                     val wasAlarm = lastKnownAlarmTriggered
                     hasObservedConnectedStatus = true
                     lastKnownIgnitionOn = parsed.ignitionOn
                     lastKnownLockModeAman = parsed.lockModeAman
                     lastKnownAlarmTriggered = parsed.triggerAlertVibration
+                    if (stopWhenIgnitionOff && !parsed.ignitionOn) {
+                        persistDisabledAndStop()
+                        return@collect
+                    }
 
                     if (parsed.triggerAlertVibration && !wasAlarm) {
                         val settings = repository.getSettingsOnce()
@@ -283,10 +389,11 @@ class MotorDiscoveryService : Service() {
                     val wasLocked = lastKnownLockModeAman
                     // Wake discovery loop promptly when WebSocket drops instead of waiting for 60s health interval
                     signalWake(forceFullScan = false)
+                    bleWakeSignal.trySend(Unit)
 
                     wsDisconnectDebounceJob?.cancel()
                     wsDisconnectDebounceJob = serviceScope.launch {
-                        delay(1200L)
+                        delay(LINK_LOST_NOTICE_DELAY_MS) // Putus sesaat biasanya tersambung lagi sebelum ini
                         if (repository.isBleConnectedAndAuthed() ||
                             repository.isWebSocketConnectedNow() ||
                             repository.isOtaInProgress
@@ -314,13 +421,11 @@ class MotorDiscoveryService : Service() {
 
                         hasObservedConnectedStatus = false
                         isModuleReachable = false
-                        if (wasConnected && (wasIgnitionOn || !wasLocked) && settings.walkAwayAlertEnabled) {
+                        val safety = repository.lastModuleSafety
+                        val engineAtRisk = wasIgnitionOn && safety.willCutEngine // Tetap diberi tahu walau Anti-Lupa dimatikan
+                        if (wasConnected && (wasIgnitionOn || !wasLocked) && (settings.walkAwayAlertEnabled || engineAtRisk)) {
                             val motorName = selectedMotor?.name ?: "Autora"
-                            val reason = if (wasIgnitionOn) {
-                                "Koneksi ke $motorName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
-                            } else {
-                                "Sinyal $motorName terputus — Mode Aman belum dikunci!"
-                            }
+                            val reason = safety.connectionLostReason(motorName, wasIgnitionOn)
                             repository.notifyWalkAwayAlert(motorName = motorName, reason = reason)
                         }
                     }
@@ -481,7 +586,7 @@ class MotorDiscoveryService : Service() {
             wakeSignal.tryReceive()
 
             val settings = runCatching { repository.getSettingsOnce() }.getOrNull()
-            if (settings != null && !settings.backgroundDiscoveryEnabled) {
+            if (settings != null && !settings.backgroundDiscoveryEnabled && !(stopWhenIgnitionOff && lastKnownIgnitionOn)) {
                 stopMdnsCollector()
                 stopSelf()
                 return
@@ -514,10 +619,16 @@ class MotorDiscoveryService : Service() {
                 isModuleReachable = false
                 lastObservedPrefix = null
                 offlineMissCount = 0
+                val bleLinked = repository.isBleConnectedAndAuthed()
                 updateState(
                     isRunning = true,
-                    phase = DiscoveryPhase.WAITING_NETWORK,
-                    statusText = "Menunggu Hotspot HP aktif..."
+                    phase = if (bleLinked) DiscoveryPhase.CONNECTED else DiscoveryPhase.WAITING_NETWORK,
+                    statusText = when {
+                        bleLinked && stopWhenIgnitionOff -> "Mesin masih hidup. Layanan berhenti setelah kontak dimatikan."
+                        bleLinked -> "Terhubung lewat Bluetooth"
+                        repository.canAttemptBleConnect() -> "Menunggu kendaraan di dekat HP..."
+                        else -> "Nyalakan Bluetooth atau Hotspot HP"
+                    }
                 )
                 waitUntilNextCycle(OFFLINE_WAIT_MS)
                 continue
@@ -952,6 +1063,9 @@ class MotorDiscoveryService : Service() {
         discoveryLoopJob?.cancel()
         mdnsCandidates.close()
         wakeSignal.close()
+        bleKeeperJob?.cancel()
+        bleWakeSignal.close()
+        releaseBleWakeLock()
         serviceScope.cancel()
         _state.update {
             it.copy(
@@ -978,6 +1092,21 @@ class MotorDiscoveryService : Service() {
         private const val OFFLINE_WAIT_MS = 180_000L
         private const val SERIAL_UNCONFIGURED_WAIT_MS = 300_000L
         private const val SUBNET_SWEEP_COOLDOWN_MS = 300_000L
+
+        private const val BLE_LINKED_CHECK_MS = 30_000L
+        private const val BLE_NOT_POSSIBLE_WAIT_MS = 60_000L
+        private const val BLE_URGENT_WINDOW_MS = 180_000L
+        private const val BLE_URGENT_SCAN_MS = 8_000L // Pindai panjang supaya batas 5 pindaian per 30 detik tidak membuat jeda
+        private const val LINK_LOST_NOTICE_DELAY_MS = 4_000L
+
+        /** [urgent] = sambungan putus saat mesin hidup, modul mungkin sedang menghitung mundur. */
+        internal fun computeBleRetryDelayMs(consecutiveMisses: Int, urgent: Boolean): Long = when {
+            urgent -> 1_500L
+            consecutiveMisses <= 2 -> 5_000L
+            consecutiveMisses <= 5 -> 15_000L
+            consecutiveMisses <= 15 -> 30_000L
+            else -> 60_000L
+        }
 
         internal fun computeOfflineBackoffMs(consecutiveMisses: Int): Long = when {
             consecutiveMisses <= 1 -> 6_000L

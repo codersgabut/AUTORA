@@ -96,6 +96,7 @@ void actionKontakOff(bool skipBeep = false) {
   starterClickCount = 0;
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
+  crankAttemptedInCycle = false;
   engineRunningDetectedByVolt = false;
   engineStallLowVoltTicks = 0;
   setRelay(PIN_RELAY_KONTAK, false);
@@ -142,7 +143,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     broadcastWsStatus();
     return;
   }
-  if (inSetupApMode) {
+  if (inSetupApMode || theftLockPending) {
     broadcastWsStatus();
     return;
   }
@@ -200,6 +201,8 @@ void actionLangsungHidupFromRf() {
 }
 
 void applyModeAman(bool withBeep) {
+  setTheftPending(false);
+  guestTrip = false;
   stopFinderSequenceCompletely();
   autoStartReady = false;
   rfAuthorizedStart = false;
@@ -240,6 +243,7 @@ void applyModeAman(bool withBeep) {
   starterClickCount = 0;
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
+  crankAttemptedInCycle = false;
   engineRunningDetectedByVolt = false;
   engineStallLowVoltTicks = 0;
   setRelay(PIN_RELAY_STARTER, false);
@@ -314,6 +318,7 @@ void actionKontakOnFromSmartStarter() {
   autoRelockStartedMs = 0;
   kontakOn = true;
   engineStartedInCycle = false;
+  crankAttemptedInCycle = false;
   kontakTurnedOnAtMs = millis();
   setRelay(PIN_RELAY_KONTAK, true);
   setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
@@ -335,7 +340,7 @@ void wakeFromPowerSaveSleep() {
     return;
   }
   stopFinderSequenceCompletely();
-  bool canDisarmModeAman = RF_STATIC_ALLOW_UNLOCK_START || rfAllowNoPhone || (bleClientConnected && bleClientAuthed);
+  bool canDisarmModeAman = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
   sleepModeActive = false;
   if (canDisarmModeAman) {
     cfg.modeAman = false;
@@ -414,8 +419,8 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     broadcastWsStatus();
     return;
   }
-  if (!kontakOn) {
-    // Kontak belum ON — tolak starter
+  if (!kontakOn || theftLockPending) {
+    // Kontak belum ON / motor sedang dibegal — tolak starter
     broadcastWsStatus();
     return;
   }
@@ -603,6 +608,13 @@ uint8_t sanitizeAntiBegalKeySec(int sec) {
   return 20;
 }
 
+void actionSetCutoffBegalSec(uint8_t sec) {
+  cutoffBegalSec = sec;
+  persistGuardState();
+  queueBeep(sec == 0 ? 1 : 2);
+  broadcastWsStatus();
+}
+
 void actionSetAntiBegalKeySec(uint8_t sec) {
   uint8_t normalized = sanitizeAntiBegalKeySec((int)sec);
   keyAntiBegalStartedMs = 0;
@@ -621,7 +633,8 @@ void actionSetAntiBegalKeySec(uint8_t sec) {
   broadcastWsStatus();
 }
 
-void actionSetRfAllowNoPhone(bool allow) {
+void actionSetRfAllowNoPhone(bool allow, uint16_t hours) {
+  setRfNoPhoneHours(allow ? hours : 0);
   if (rfAllowNoPhone == allow) {
     broadcastWsStatus();
     return;
@@ -660,6 +673,7 @@ bool actionSetEmergencyPin(const char* digits4) {
     parsed[i] = (uint8_t)(digits4[i] - '0');
   }
   memcpy(emergencyPin, parsed, 4);
+  if (memcmp(accessPass.pin, parsed, 4) == 0) clearGuestPin();
   emergencyPinEnabled = true;
   emergencyPinDirty = true;
   emergPinEntryActive = false;
@@ -667,7 +681,7 @@ bool actionSetEmergencyPin(const char* digits4) {
   emergPinDigitIdx = 0;
   emergPinCurrentClicks = 0;
   emergPinFailCount = 0;
-  emergPinLockedUntilMs = 0;
+  clearPinFailures();
   saveConfig();
   flushConfigNow();
   queueBeep(2);
@@ -686,7 +700,7 @@ void actionDisableEmergencyPin() {
   emergPinDigitIdx = 0;
   emergPinCurrentClicks = 0;
   emergPinFailCount = 0;
-  emergPinLockedUntilMs = 0;
+  clearPinFailures();
   saveConfig();
   flushConfigNow();
   queueBeep(1);

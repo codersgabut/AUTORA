@@ -276,6 +276,15 @@ class SaramaSecurityProtocolTest {
     }
 
     @Test
+    fun `ESP8266 motor shows phone requirement only when firmware reports temporary access`() {
+        val lama = id.sarama.autora.viewmodel.WifiMotorUiState(isModuleConnected = true)
+        assertFalse(lama.firmwareCapabilities.hasRfNoPhone)
+        val baru = lama.copy(lending = id.sarama.autora.network.LendingStatus(supportsPasses = true))
+        assertTrue(baru.firmwareCapabilities.hasRfNoPhone)
+        assertFalse(baru.firmwareCapabilities.hasBle)
+    }
+
+    @Test
     fun `DeviceCapabilities resolves explicit targets, fallbacks, and caches per device`() {
         id.sarama.autora.data.DeviceCapabilityCache.clear()
 

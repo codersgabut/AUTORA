@@ -12,9 +12,14 @@ from design import (  # noqa: E402
     CORNER_NOTCH,
     NETCLASSES,
     PARTS,
+    POWER_WIRES,
+    POWER_ZONES,
+    WIDEN,
     REVISION,
     SCH_TITLE,
 )
+
+from power_copper import add_extra_wires, add_power_wires, add_power_zones, stitch_power_zones, widen_tracks  # noqa: E402
 
 PRJ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 NAME = "Autora_MOBIL_ESP32C3_X3_V4.3"
@@ -368,9 +373,9 @@ def build_placed_board():
     tb.SetTitle(f"{SCH_TITLE} {REVISION}")
     tb.SetRevision(REVISION)
     tb.SetCompany("codersgabut / Autora")
-    tb.SetDate("2026-12-18")
+    tb.SetDate("2026-12-28")
     tb.SetComment(0, "Box Hitam X3 (94.0x68.5mm) | ESP32-C3 SuperMini BLE 5.0 + LMR14020SDDA (Iq 40uA) + 8x CMA51H + IMMO_CUT + IGN_SENSE")
-    tb.SetComment(1, "HighCurrent Top+Bottom 2x2.0mm/1.4mm (Closed Mask) | Firmware: Sarama_CarSmartKey_ESP32C3")
+    tb.SetComment(1, "Arus besar: bidang tembaga lebar sisi Top | Firmware: Sarama_CarSmartKey_ESP32C3")
 
     ds = board.GetDesignSettings()
     ds.SetCopperLayerCount(2)
@@ -444,9 +449,9 @@ def build_placed_board():
         if p.get("side") == "bot":
             fp.Flip(pt(x, y), False)
             fp.SetOrientationDegrees(rot)
-            if ref in ("U3A", "U3B", "U4", "U5", "U7", "U8", "U9", "L1", "Q1", "Q2"):
+            if ref in ("U3A", "U3B", "U4", "U5", "U7", "U8", "L1"):
                 fp.Reference().SetPosition(pt(x, y))
-            elif ref in ("F1", "D2", "D1", "D7", "D9"):
+            elif ref in ("F1", "D2", "D1", "D7", "D9", "Q1", "U9"):
                 fp.Reference().SetVisible(False)
 
     # BLE/Wi-Fi antenna copper keepout at ESP32-C3 SuperMini top-right antenna edge (U1 at 80.5, 20.5)
@@ -454,16 +459,16 @@ def build_placed_board():
 
     # Silkscreen 8 Relay Mobil (HKE CMA51H-S-DC12V-C) — 2 baris x 4 relay
     for ref, lbl, x, y in [
-        ("K2", "ACC",    19.5, 14.0),
-        ("K1", "ON/IG1", 32.7, 14.0),
-        ("K8", "IG2/AC", 45.9, 14.0),
-        ("K3", "START",  59.1, 14.0),
-        ("K4", "UNLOCK", 19.5, 32.0),
-        ("K5", "LOCK",   32.7, 32.0),
-        ("K6", "SIRINE", 45.9, 32.0),
-        ("K7", "SEIN",   59.1, 32.0),
+        ("K2", "ACC",    19.5, 7.2),
+        ("K1", "ON/IG1", 32.7, 7.2),
+        ("K8", "IG2/AC", 45.9, 7.2),
+        ("K3", "START",  59.1, 7.2),
+        ("K4", "UNLOCK", 19.5, 25.2),
+        ("K5", "LOCK",   32.7, 25.2),
+        ("K6", "SIRINE", 45.9, 25.2),
+        ("K7", "SEIN",   59.1, 25.2),
     ]:
-        add_silk(board, lbl, x, y, size=0.72, thick=0.14)
+        add_silk(board, lbl, x, y, size=0.80, thick=0.15)
     add_silk(board, "AUTORA CAR PRO\nV4.3 X3 FLAGSHIP", 40.0, 44.5, size=0.85, thick=0.15)
 
     # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 di tepi kiri
@@ -479,34 +484,30 @@ def build_placed_board():
         seg.SetEnd(pt(x2, y2))
         board.Add(seg)
 
-    # Label 4 Soket Siku 90° OEM PnP di tepi bawah (Top & Bottom SilkS untuk mode SMD-Up!)
-    for lyr, y_off in [(pcbnew.F_SilkS, 0.0), (pcbnew.B_SilkS, 0.0)]:
-        add_silk(board, "J_PWR (VH 7P): 1.B+(MRH) 2.GND(HTM) 3.ACC(BRU) 4.IG1(PTH) 5.IG2(HJ) 6.STR(KNG) 7.SEIN(CKL)", 23.0, 49.6, size=0.40, thick=0.10, layer=lyr)
-        for i, lbl in enumerate(["B+", "GND", "ACC", "IG1", "IG2", "STR", "SEIN"]):
-            add_silk(board, lbl, 10.3 + i * 3.96, 51.0, size=0.46, thick=0.11, layer=lyr)
+    # Label 4 soket siku di tepi bawah. Tinggi huruf 0,8 mm / tebal 0,15 mm = batas cetak JLCPCB.
+    for lyr, y_pwr, y_xh in [(pcbnew.F_SilkS, 51.6, 55.2), (pcbnew.B_SilkS, 57.0, 61.0)]:
+        for x0, pitch, y, names in [
+            (10.3, 3.96, y_pwr, ["B+", "GND", "ACC", "IG1", "IG2", "STR", "SEIN"]),
+            (40.0, 2.50, y_xh, ["UNC", "UC", "UNO", "LNC", "LC", "LNO"]),
+            (59.2, 2.50, y_xh, ["REM", "PNT", "HBK", "+BZ", "IMM", "IGN"]),
+            (78.3, 2.50, y_xh, ["BTN", "5V", "GND"]),
+        ]:
+            for i, lbl in enumerate(names):
+                add_silk(board, lbl, x0 + i * pitch, y, size=0.80, thick=0.15, rot=90 if pitch < 3 else 0, layer=lyr)
+    for lbl, x in [("CENTRAL LOCK", 46.2), ("SENSOR", 65.4), ("TOMBOL", 80.8)]:
+        add_silk(board, lbl, x, 53.0, size=0.80, thick=0.15)
 
-        add_silk(board, "J_CL (XH 6P CENTRAL LOCK)", 46.2, 53.6, size=0.48, thick=0.11, layer=lyr)
-        for i, lbl in enumerate(["UNC", "UC", "UNO", "LNC", "LC", "LNO"]):
-            add_silk(board, lbl, 40.0 + i * 2.50, 55.1, size=0.40, thick=0.10, layer=lyr)
+    # Label sisi Top (relay/modul)
+    add_silk(board, "SW-420", 78.5, 42.5, size=0.80, thick=0.15)
+    add_silk(board, "RX500", 5.3, 36.0, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "ESP32-C3\nBLE 5.0", 80.5, 20.5, size=0.80, thick=0.15)
 
-        add_silk(board, "J_SENS (XH 6P + IMMO/IGN)", 65.4, 53.6, size=0.48, thick=0.11, layer=lyr)
-        for i, lbl in enumerate(["REM", "PNT", "HBK", "+BZ", "IMM", "IGN"]):
-            add_silk(board, lbl, 59.2 + i * 2.50, 55.1, size=0.40, thick=0.10, layer=lyr)
+    # Label sisi Bottom (SMD, terlihat saat tutup box dibuka)
+    add_silk(board, "AUTORA CAR PRO V4.3 - BOX X3 - REV 2026-12-28", 47.0, 1.7, size=0.80, thick=0.15, layer=pcbnew.B_SilkS)
+    add_silk(board, "RESET 5s", 80.5, 41.6, size=0.80, thick=0.15, layer=pcbnew.B_SilkS)
+    add_silk(board, "PWR", 69.5, 39.2, size=0.80, thick=0.15, layer=pcbnew.B_SilkS)
 
-        add_silk(board, "J_BTN (3P)", 80.8, 53.6, size=0.48, thick=0.11, layer=lyr)
-        for i, lbl in enumerate(["BTN", "5V", "GND"]):
-            add_silk(board, lbl, 78.3 + i * 2.50, 55.1, size=0.42, thick=0.10, layer=lyr)
-
-    # Label Top Side (Relay / Module Side)
-    add_silk(board, "SW-420", 78.5, 42.5, size=0.55, thick=0.11)
-    add_silk(board, "RX500", 5.3, 36.0, size=0.65, thick=0.13, rot=90)
-    add_silk(board, "ESP32-C3\nBLE 5.0", 80.5, 20.5, size=0.72, thick=0.14)
-
-    # Label Bottom Side (SMD-Up — Visible immediately when opening Box X3 lid!)
-    add_silk(board, "AUTORA CAR PRO V4.3 OEM PnP (BOX X3 94x68.5mm) - 8-RELAY + IMMO/IGN + VBAT", 47.0, 2.5, size=0.65, thick=0.14, layer=pcbnew.B_SilkS)
-    add_silk(board, "RESET\n(5s)", 80.5, 40.8, size=0.55, thick=0.12, layer=pcbnew.B_SilkS)
-    add_silk(board, "PWR", 69.5, 39.2, size=0.45, thick=0.10, layer=pcbnew.B_SilkS)
-    add_silk(board, "VBAT", 80.5, 32.5, size=0.50, thick=0.11, layer=pcbnew.B_SilkS)
+    add_power_wires(board, POWER_WIRES)
 
     overlaps = check_overlaps(board)
     board.Save(PCB_PATH)
@@ -528,6 +529,12 @@ def _parse_sexp(text):
         else:
             stack[-1].append(tok[1:-1] if tok.startswith('"') else tok)
     return stack[0][0]
+
+
+def _keep_in(x, y, width):
+    """Geser jalur yang menempel tepi agar tembaga >= 0,275 mm dari garis papan."""
+    m = 0.275 + width / 2.0
+    return max(m, min(BOARD_W - m, x)), max(m, min(BOARD_H - m, y))
 
 
 def import_ses_direct(board, ses_path):
@@ -562,8 +569,8 @@ def import_ses_direct(board, ses_path):
                 width_mm = float(path[2]) * scale_mm
                 coords = [float(v) * scale_mm for v in path[3:]]
                 for i in range(0, len(coords) - 2, 2):
-                    x1, y1 = coords[i], -coords[i + 1]
-                    x2, y2 = coords[i + 2], -coords[i + 3]
+                    x1, y1 = _keep_in(coords[i], -coords[i + 1], width_mm)
+                    x2, y2 = _keep_in(coords[i + 2], -coords[i + 3], width_mm)
                     if abs(x1 - x2) < 1e-4 and abs(y1 - y2) < 1e-4:
                         continue
                     add_track(board, x1, y1, x2, y2, width_mm, layer, net, locked=False)
@@ -638,256 +645,23 @@ def add_u2_thermal_vias(board, gnd_net):
     print(f"Placed {placed} U2 PowerPAD thermal vias (clearance-checked)")
 
 
-def reinforce_high_current_dual_layer(
-    board,
-    net_names=("B_PLUS", "KONTAK_OUT", "ACC_OUT", "IG2_OUT", "STARTER_OUT", "SEIN_OUT"),
-    min_width_mm=1.20,
-    min_clr=0.22,
-):
-    """Duplicate POWER_HIGH & POWER_SEIN tracks onto the opposite copper layer with
-    0.80/0.40 mm stitching vias while keeping solder mask 100% closed for a clean finish.
-    Only commits segments whose opposite-layer mirror is DRC-clear and anchored at both ends."""
-    def _pt_seg_dist(px, py, x1, y1, x2, y2):
-        dx, dy = x2 - x1, y2 - y1
-        l2 = dx * dx + dy * dy
-        if l2 < 1e-12:
-            return math.hypot(px - x1, py - y1)
-        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
-        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
-
-    def _orient(ax, ay, bx, by, cx, cy):
-        return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-
-    def _segs_intersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2):
-        o1 = _orient(ax1, ay1, ax2, ay2, bx1, by1)
-        o2 = _orient(ax1, ay1, ax2, ay2, bx2, by2)
-        o3 = _orient(bx1, by1, bx2, by2, ax1, ay1)
-        o4 = _orient(bx1, by1, bx2, by2, ax2, ay2)
-        return (o1 * o2 < 0) and (o3 * o4 < 0)
-
-    def _seg_seg_dist(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2):
-        if _segs_intersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2):
-            return 0.0
-        return min(
-            _pt_seg_dist(ax1, ay1, bx1, by1, bx2, by2),
-            _pt_seg_dist(ax2, ay2, bx1, by1, bx2, by2),
-            _pt_seg_dist(bx1, by1, ax1, ay1, ax2, ay2),
-            _pt_seg_dist(bx2, by2, ax1, ay1, ax2, ay2),
-        )
-
-    def _seg_rect_dist(x1, y1, x2, y2, rx1, ry1, rx2, ry2):
-        if (rx1 <= x1 <= rx2 and ry1 <= y1 <= ry2) or (rx1 <= x2 <= rx2 and ry1 <= y2 <= ry2):
-            return 0.0
-        edges = [
-            (rx1, ry1, rx2, ry1), (rx2, ry1, rx2, ry2),
-            (rx2, ry2, rx1, ry2), (rx1, ry2, rx1, ry1),
-        ]
-        return min(_seg_seg_dist(x1, y1, x2, y2, ex1, ey1, ex2, ey2) for ex1, ey1, ex2, ey2 in edges)
-
-    def _in_keepout_or_edge(x1, y1, x2, y2, half_w):
-        margin = half_w + 0.35
-        if min(x1, x2) < margin or max(x1, x2) > BOARD_W - margin:
-            return True
-        if min(y1, y2) < margin or max(y1, y2) > BOARD_H - margin:
-            return True
-        # 4 concave corner cutouts (R = CORNER_NOTCH = 7.5 mm)
-        for cx, cy in ((0.0, 0.0), (BOARD_W, 0.0), (BOARD_W, BOARD_H), (0.0, BOARD_H)):
-            if _pt_seg_dist(cx, cy, x1, y1, x2, y2) < CORNER_NOTCH + half_w + 0.35:
-                return True
-        # BLE/Wi-Fi 2.4 GHz ceramic antenna keepout (75.5..85.5, 1.5..5.5)
-        if _seg_rect_dist(x1, y1, x2, y2, 75.5, 1.5, 85.5, 5.5) < half_w + 0.25:
-            return True
-        return False
-
-    def _track_clear(x1, y1, x2, y2, width_mm, target_layer, net_code):
-        half_w = width_mm / 2.0
-        if _in_keepout_or_edge(x1, y1, x2, y2, half_w):
-            return False
-        for tr in board.GetTracks():
-            if tr.GetNetCode() == net_code:
-                if not isinstance(tr, pcbnew.PCB_VIA) and tr.GetLayer() == target_layer:
-                    s, e = tr.GetStart(), tr.GetEnd()
-                    sx, sy, ex, ey = s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6
-                    mid_x, mid_y = (x1 + x2) / 2.0, (y1 + y2) / 2.0
-                    if _pt_seg_dist(mid_x, mid_y, sx, sy, ex, ey) < 0.25:
-                        return False
-                continue
-            if isinstance(tr, pcbnew.PCB_VIA):
-                c = tr.GetPosition()
-                d = _pt_seg_dist(c.x / 1e6, c.y / 1e6, x1, y1, x2, y2) - tr.GetWidth() / 2e6 - half_w
-                if d < min_clr:
-                    return False
-            elif tr.GetLayer() == target_layer:
-                s, e = tr.GetStart(), tr.GetEnd()
-                d = _seg_seg_dist(x1, y1, x2, y2, s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6) - tr.GetWidth() / 2e6 - half_w
-                if d < min_clr:
-                    return False
-        for fp in board.GetFootprints():
-            for pad in fp.Pads():
-                if pad.GetNetCode() == net_code:
-                    continue
-                is_pth = pad.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
-                if not is_pth and not pad.IsOnLayer(target_layer):
-                    continue
-                bb = pad.GetBoundingBox()
-                d = _seg_rect_dist(
-                    x1, y1, x2, y2,
-                    bb.GetLeft() / 1e6, bb.GetTop() / 1e6,
-                    bb.GetRight() / 1e6, bb.GetBottom() / 1e6,
-                ) - half_w
-                if d < min_clr:
-                    return False
-        return True
-
-    def _via_clear(vx, vy, net_code, via_r=0.40):
-        if _in_keepout_or_edge(vx, vy, vx, vy, via_r):
-            return False
-        for tr in board.GetTracks():
-            if tr.GetNetCode() == net_code:
-                if isinstance(tr, pcbnew.PCB_VIA):
-                    c = tr.GetPosition()
-                    if math.hypot(vx - c.x / 1e6, vy - c.y / 1e6) < 0.95:
-                        return False
-                continue
-            if isinstance(tr, pcbnew.PCB_VIA):
-                c = tr.GetPosition()
-                d = math.hypot(vx - c.x / 1e6, vy - c.y / 1e6) - tr.GetWidth() / 2e6 - via_r
-            else:
-                s, e = tr.GetStart(), tr.GetEnd()
-                d = _pt_seg_dist(vx, vy, s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6) - tr.GetWidth() / 2e6 - via_r
-            if d < min_clr:
-                return False
-        for fp in board.GetFootprints():
-            for pad in fp.Pads():
-                bb = pad.GetBoundingBox()
-                cx = max(bb.GetLeft() / 1e6, min(vx, bb.GetRight() / 1e6))
-                cy = max(bb.GetTop() / 1e6, min(vy, bb.GetBottom() / 1e6))
-                dist = math.hypot(vx - cx, vy - cy)
-                if pad.GetNetCode() == net_code:
-                    if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and dist < via_r + 0.35:
-                        return False
-                    continue
-                if dist < via_r + min_clr:
-                    return False
-        return True
-
-    def _has_same_net_anchor(px, py, net_code, tol=0.55):
-        for fp in board.GetFootprints():
-            for pad in fp.Pads():
-                if pad.GetNetCode() == net_code and pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
-                    c = pad.GetPosition()
-                    if math.hypot(px - c.x / 1e6, py - c.y / 1e6) <= tol:
-                        return True
-        for tr in board.GetTracks():
-            if isinstance(tr, pcbnew.PCB_VIA) and tr.GetNetCode() == net_code:
-                c = tr.GetPosition()
-                if math.hypot(px - c.x / 1e6, py - c.y / 1e6) <= tol:
-                    return True
-        return False
-
-    def _qpt(x, y):
-        return (round(x, 2), round(y, 2))
-
-    total_segs = 0
-    total_vias = 0
-    for net_name in net_names:
-        net = board.FindNet(net_name)
-        if net is None:
-            continue
-        net_code = net.GetNetCode()
-        orig_segs = []
-        for tr in list(board.GetTracks()):
-            if isinstance(tr, pcbnew.PCB_VIA) or tr.GetNetCode() != net_code:
-                continue
-            w = tr.GetWidth() / 1e6
-            if w < min_width_mm:
-                continue
-            lay = tr.GetLayer()
-            if lay not in (pcbnew.F_Cu, pcbnew.B_Cu):
-                continue
-            s, e = tr.GetStart(), tr.GetEnd()
-            x1, y1, x2, y2 = s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6
-            if math.hypot(x2 - x1, y2 - y1) < 0.25:
-                continue
-            opp = pcbnew.F_Cu if lay == pcbnew.B_Cu else pcbnew.B_Cu
-            if _track_clear(x1, y1, x2, y2, w, opp, net_code):
-                orig_segs.append((x1, y1, x2, y2, w, opp))
-
-        # Prune dangling leaf segments whose loose endpoint cannot be anchored
-        active = list(orig_segs)
-        changed = True
-        while changed and active:
-            changed = False
-            deg = {}
-            for x1, y1, x2, y2, _w, opp in active:
-                k1, k2 = (_qpt(x1, y1), opp), (_qpt(x2, y2), opp)
-                deg[k1] = deg.get(k1, 0) + 1
-                deg[k2] = deg.get(k2, 0) + 1
-            kept = []
-            for seg in active:
-                x1, y1, x2, y2, _w, opp = seg
-                ok = True
-                for px, py in ((x1, y1), (x2, y2)):
-                    if deg[(_qpt(px, py), opp)] == 1:
-                        if not (_has_same_net_anchor(px, py, net_code) or _via_clear(px, py, net_code)):
-                            ok = False
-                            break
-                if ok:
-                    kept.append(seg)
-                else:
-                    changed = True
-            active = kept
-
-        if not active:
-            continue
-
-        via_candidates = []
-        seen_pts = set()
-        for x1, y1, x2, y2, w, opp in active:
-            add_track(board, x1, y1, x2, y2, w, opp, net, locked=False)
-            total_segs += 1
-            for px, py in ((x1, y1), (x2, y2)):
-                k = _qpt(px, py)
-                if k not in seen_pts:
-                    seen_pts.add(k)
-                    via_candidates.append((px, py))
-            seg_len = math.hypot(x2 - x1, y2 - y1)
-            if seg_len >= 4.0:
-                n_mid = max(1, int(seg_len // 3.0))
-                for m in range(1, n_mid + 1):
-                    frac = m / (n_mid + 1.0)
-                    via_candidates.append((x1 + frac * (x2 - x1), y1 + frac * (y2 - y1)))
-
-        for vx, vy in via_candidates:
-            if _has_same_net_anchor(vx, vy, net_code):
-                continue
-            if _via_clear(vx, vy, net_code, via_r=0.40):
-                via = pcbnew.PCB_VIA(board)
-                via.SetPosition(pt(vx, vy))
-                via.SetViaType(pcbnew.VIATYPE_THROUGH)
-                via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
-                via.SetWidth(mm(0.80))
-                via.SetDrill(mm(0.40))
-                via.SetNet(net)
-                board.Add(via)
-                total_vias += 1
-
-    print(f"Dual-layer HighCurrent reinforcement (closed solder mask): "
-          f"+{total_segs} mirrored segments + {total_vias} stitching vias (0.80/0.40mm)")
-
-
 def finish_board(ses_path):
     board = pcbnew.LoadBoard(PCB_PATH)
     import_ses_direct(board, ses_path)
 
-    reinforce_high_current_dual_layer(board)
+    add_extra_wires(board, os.path.join(PRJ, "tools", "extra_wires.json"))
+    widen_tracks(board, WIDEN)
 
     gnd = board.FindNet("GND")
     add_u2_thermal_vias(board, gnd)
     add_gnd_zone(board, gnd, pcbnew.B_Cu, clearance=0.25)
     add_gnd_zone(board, gnd, pcbnew.F_Cu, clearance=0.25)
 
+    add_power_zones(board, POWER_ZONES)
+
     filler = pcbnew.ZONE_FILLER(board)
+    filler.Fill(board.Zones())
+    stitch_power_zones(board, POWER_ZONES)
     filler.Fill(board.Zones())
 
     board.Save(PCB_PATH)

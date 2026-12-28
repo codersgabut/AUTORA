@@ -30,6 +30,7 @@ __pycache__/
 *.fp-info-cache
 *.dsn
 *.ses
+!hardware/*/tools/*.ses
 *.rules
 build_firmware*/
 release-assets/

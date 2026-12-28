@@ -1137,6 +1137,7 @@ internal fun WifiMotorAppRoot(
                                 onSelectVibrationLevel = viewModel::setVibrationSensitivityLevel,
                                 onSelectAntiBegalKeySec = viewModel::setAntiBegalKeySec,
                                 onSelectRfAllowNoPhone = viewModel::setRfAllowNoPhone,
+                                onSendLendingCommand = viewModel::sendLendingCommand,
                                 onSetBatteryOffsetMv = viewModel::setBatteryOffsetMv,
                                 onSetEmergencyPin = viewModel::setEmergencyPin,
                                 onDisableEmergencyPin = viewModel::disableEmergencyPin,
@@ -1302,6 +1303,30 @@ internal fun WifiMotorAppRoot(
             onOpenWifiProvisioning = {
                 viewModel.requestOpenWifiProvisioning()
                 openNetworkRoute()
+            }
+        )
+    }
+
+    var showBatteryExemption by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.isModuleConnected, uiState.settings.firstRunSetupCompleted) {
+        // Ditanyakan sekali, setelah kendaraan benar-benar pernah tersambung
+        if (uiState.isModuleConnected && uiState.settings.firstRunSetupCompleted &&
+            id.sarama.autora.ui.screens.BatteryExemption.shouldAsk(context)
+        ) {
+            showBatteryExemption = true
+        }
+    }
+    if (showBatteryExemption) {
+        id.sarama.autora.ui.screens.BatteryExemptionDialog(
+            onAllow = {
+                showBatteryExemption = false
+                id.sarama.autora.ui.screens.BatteryExemption.markAsked(context)
+                viewModel.suppressNextBackgroundLock()
+                id.sarama.autora.ui.screens.BatteryExemption.request(context)
+            },
+            onDismiss = {
+                showBatteryExemption = false
+                id.sarama.autora.ui.screens.BatteryExemption.markAsked(context)
             }
         )
     }

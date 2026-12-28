@@ -42,7 +42,8 @@ data class WarmUpCompletionEvent(
     val shutdownSucceeded: Boolean,
     val parsedStatus: ModuleStatusBits? = null,
     val latencyMs: Long = 0L,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val takenOverByDriver: Boolean = false
 )
 
 /**
@@ -233,13 +234,55 @@ class WarmUpTimerService : Service() {
             endElapsedMs = 0L
             _state.value = WarmUpTimerState()
             try {
-                executeAutoShutdown(finishedName, finishedCarMode, notifyFinished = true)
+                val takenOver = checkTakenOverByDriver()
+                if (takenOver == null) {
+                    // Kondisi kendaraan tidak diketahui: jangan mengirim perintah mati secara buta. Modul punya timer sendiri.
+                    repository.notifyWarmUpFinished(motorName = finishedName, shutdownSucceeded = false)
+                    _completionEvents.tryEmit(
+                        WarmUpCompletionEvent(
+                            motorName = finishedName,
+                            shutdownSucceeded = false,
+                            errorMessage = "Perangkat tidak terjangkau saat timer pemanasan habis."
+                        )
+                    )
+                } else if (takenOver) {
+                    repository.notifyWarmUpFinished(
+                        motorName = finishedName,
+                        shutdownSucceeded = false,
+                        takenOverByDriver = true
+                    )
+                    _completionEvents.tryEmit(
+                        WarmUpCompletionEvent(
+                            motorName = finishedName,
+                            shutdownSucceeded = false,
+                            takenOverByDriver = true
+                        )
+                    )
+                } else {
+                    executeAutoShutdown(finishedName, finishedCarMode, notifyFinished = true)
+                }
             } finally {
                 if (serviceGeneration == myGen) {
                     stopForegroundAndSelf()
                 }
             }
         }
+    }
+
+    /**
+     * Timer habis tidak berarti kendaraan masih parkir: pengemudi bisa sudah mengambil alih (injak rem / kunci fisik)
+     * sementara layar aplikasi tertutup. Modul lalu melaporkan pemanasan nonaktif dengan kontak tetap ON,
+     * dan pada kondisi itu perintah mati TIDAK boleh dikirim. Pemutusan saat parkir juga dilakukan modul sendiri.
+     */
+    private suspend fun checkTakenOverByDriver(): Boolean? {
+        repeat(2) { attempt ->
+            val status = repository.executeAction(action = MotorAction.STATUS, triggerHaptic = false)
+            if (status is MotorCommandResult.Success) {
+                return isWarmUpTakenOver(status.rawBody, status.parsedStatus?.ignitionOn == true)
+            }
+            if (attempt == 0) delay(700L)
+        }
+        return null
     }
 
     private suspend fun executeAutoShutdown(
@@ -416,6 +459,15 @@ class WarmUpTimerService : Service() {
         private const val EXTRA_MOTOR_NAME = "extra_motor_name"
         private const val EXTRA_IS_CAR_MODE = "extra_is_car_mode"
         private const val EXTRA_CANCEL_FIRMWARE = "extra_cancel_firmware"
+
+        internal fun isWarmUpTakenOver(rawStatusBody: String, ignitionOn: Boolean): Boolean {
+            if (!ignitionOn) return false
+            val json = runCatching {
+                id.sarama.autora.network.SimpleJsonParser.parse(rawStatusBody.trim()) as? Map<*, *>
+            }.getOrNull() ?: return false
+            val nativeWarmUp = (json["warmup"] as? Boolean) ?: (json["remote_start"] as? Boolean)
+            return nativeWarmUp == false
+        }
 
         private val _state = MutableStateFlow(WarmUpTimerState())
         val state: StateFlow<WarmUpTimerState> = _state.asStateFlow()

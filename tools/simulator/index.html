@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulator Autora SmartKey</title>
+<meta name="claude:search" content="Simulator interaktif Autora SmartKey untuk motor dan mobil: layar HP yang meniru aplikasi aslinya, kunci kontak putar, tombol start, panel dasbor, papan relay modul, dan remote. Firmware asli berjalan di halaman. Ada 36 skenario begal, maling, HP mati, dan modul restart yang bisa dijalankan otomatis dengan hasil lulus atau gagal. Tampilan gelap bergaya kokpit.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--gnd:#071722;--pan:#0d2230;--pan2:#133042;--tepi:#24465a;--ink:#eaf4fa;--redup:#9db8c8;--ak:#00d2ff;--akt:#04202b;--merah:#ff5a52;--hijau:#10e88a;--kuning:#ffb020}
+body.mobil{--gnd:#0b0f15;--pan:#17181b;--pan2:#24231f;--tepi:#443b2b;--ink:#f6f1e7;--redup:#bcb09b;--ak:#e5c07b;--akt:#221a0b}
+*{box-sizing:border-box;min-width:0}html{background:var(--gnd)}body{margin:0;background:var(--gnd);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Sans",Inter,sans-serif;font-weight:700;line-height:1.1;margin:0}h1{font-size:clamp(24px,3.4vw,32px)}h2{font-size:22px}h3{font-size:17px}p{margin:0}
+.isi{max-width:1320px;margin:auto;padding-inline:max(16px,2.4vw)}
+button,input{font:inherit;color:inherit}button{min-height:44px;border-radius:10px;border:1px solid var(--tepi);background:var(--pan2);padding:6px 12px;cursor:pointer;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button:active,button.tekan{filter:brightness(1.35)}button[aria-pressed=true]{background:var(--ak);color:var(--akt);border-color:var(--ak)}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--ak);outline-offset:2px}
+.baris{display:flex;flex-wrap:wrap;gap:8px}.redup{color:var(--redup);font-size:14px}svg{display:block}.ik{width:1.4em;height:1.4em;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="motor">
+
+<style>
+header .isi{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-block:14px 10px}
+#utama{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) 334px;align-items:start;padding-bottom:30px}
+#kiri{grid-column:1;grid-row:1}#telepon{grid-column:2;grid-row:1}#kanan{grid-column:1/-1;display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+@media(min-width:1120px){#utama{grid-template-columns:minmax(0,1fr) 350px 310px}#kanan{grid-column:3;grid-template-columns:minmax(0,1fr)}}
+@media(max-width:659px){#utama{grid-template-columns:minmax(0,1fr)}#kiri{display:contents}#telepon{grid-column:1;grid-row:auto;justify-self:center}#panggung{position:sticky;top:0;z-index:9;margin-inline:-16px;background:var(--gnd);padding-bottom:6px;box-shadow:0 10px 14px -8px #000}#kendali{order:0}#teksket{padding-inline:16px;font-size:14.5px;min-height:2.7em}#ringkas{font-size:13px;gap:2px 12px}header button{font-size:14px;padding-inline:8px}header .baris{gap:6px}#telepon{order:1}#kanan{order:2;grid-column:1}#jarakbar{padding-inline:16px}#ringkas{padding-inline:16px}}
+#adegan{position:relative;overflow:hidden}#adegan svg{width:100%;height:auto;aspect-ratio:880/430}@media(max-width:659px){#adegan svg{height:132px;aspect-ratio:auto}}
+#foto{transition:opacity .3s}.getar #foto{animation:getar .16s linear infinite}@keyframes getar{50%{transform:translate(1.5px,-1.2px)}}.goyang #foto{animation:goyang .12s linear infinite}@keyframes goyang{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#angin{opacity:0}.jalan #angin{opacity:1}.jalan #angin path{animation:angin .5s linear infinite}@keyframes angin{from{transform:translateX(-160px)}to{transform:translateX(200px)}}.kebalik #angin path{animation-direction:reverse}
+#bunyi path{fill:none;stroke:var(--merah);stroke-width:7;stroke-linecap:round}
+#teksket{font-weight:600;font-size:16px;line-height:1.35;min-height:2.7em;display:flex;align-items:center}
+#ringkas{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--redup)}#ringkas b{color:var(--ink);font-weight:600}#ringkas .awas{color:var(--merah)}
+#jarakbar{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;margin-top:4px}#nilaijarak{font-weight:600;min-width:9.4em;font-size:15px}
+#jarak{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:transparent;margin:0}
+#jarak::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--hijau),#3f8f6a 38%,var(--kuning) 58%,var(--merah) 66%,#6d2a2a)}#jarak::-moz-range-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--hijau),#3f8f6a 38%,var(--kuning) 58%,var(--merah) 66%,#6d2a2a)}
+#jarak::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:34px;margin-top:-13px;border-radius:6px;background:linear-gradient(#0b0d10,#0b0d10) center/14px 24px no-repeat,#e8eef2;border:0;box-shadow:0 2px 6px #000a}#jarak::-moz-range-thumb{width:22px;height:34px;border-radius:6px;background:linear-gradient(#0b0d10,#0b0d10) center/14px 24px no-repeat,#e8eef2;border:0}
+#kendali{background:var(--pan);border-radius:18px;padding:14px;margin-top:12px}
+#dasbor{width:100%;height:auto}
+#dasbor text{font-family:"DM Sans",sans-serif;font-weight:700}.lampu{color:#1d2830;transition:color .1s}.lampu.on{color:var(--c)}
+#fisik{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:center}
+#kontak{display:grid;justify-items:center;gap:8px}#silinder{width:min(100%,168px);cursor:pointer;touch-action:manipulation}#putar{transition:transform .22s cubic-bezier(.3,1.5,.6,1);transform-origin:100px 100px}
+#posisi{display:flex;flex-wrap:wrap;gap:5px;width:100%;justify-content:center}#posisi button{padding:4px 8px;font-size:14px;flex:1 1 66px;max-width:92px}
+#startbox{display:grid;justify-items:center;gap:8px;text-align:center}
+.start{width:112px;height:112px;border-radius:50%;border:0;color:#dfe7ec;font:700 13px/1.15 "DM Sans",sans-serif;background:radial-gradient(circle at 50% 30%,#4a5157,#1b1f23 60%,#0c0e10);box-shadow:0 0 0 5px #0a0c0e,0 0 0 8px #8d969c,0 0 0 9px #333,0 8px 14px #000b;display:grid;place-content:center;gap:3px;justify-items:center}.start i{width:26px;height:5px;border-radius:4px;background:#33393e}.start.acc i{background:#ffb020;box-shadow:0 0 10px #ffb020}.start.run i{background:#10e88a;box-shadow:0 0 10px #10e88a}.start:active,.start.tekan{transform:scale(.95)}
+.start.merah{width:96px;height:96px;border-radius:26px;background:linear-gradient(#e2473f,#a51d17);color:#fff}
+#saklar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin-top:14px}#saklar button{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 3px;font-size:14px;line-height:1.2}#saklar svg{width:44px;height:36px}#saklar .g{transition:transform .18s;transform-box:view-box}
+</style>
+<header><div class="isi"><h1>Simulator Autora SmartKey</h1><div class="baris" role="group" aria-label="Kendaraan"><button id="pilih-motor" aria-pressed="true">Motor</button><button id="pilih-mobil" aria-pressed="false">Mobil</button></div>
+<div class="baris" role="group" aria-label="Kecepatan waktu"><button id="henti" aria-pressed="false">Jeda</button><button data-x="1" aria-pressed="true">1x</button><button data-x="5" aria-pressed="false">5x</button><button data-x="20" aria-pressed="false">20x</button><button id="suara" aria-pressed="false">Suara</button><button id="ulang">Mulai ulang</button></div></div></header>
+<div class="isi"><main id="utama">
+<div id="kiri">
+<section id="panggung" aria-label="Kendaraan">
+<div id="adegan"><svg viewBox="0 6 880 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kendaraan"><defs><radialGradient id="gsorot"><stop offset="0" stop-color="#fffbe6"/><stop offset=".25" stop-color="#fff2b8" stop-opacity=".75"/><stop offset="1" stop-color="#fff2b8" stop-opacity="0"/></radialGradient><radialGradient id="gsein"><stop offset="0" stop-color="#fff0c0"/><stop offset=".3" stop-color="#ffa21f" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient></defs>
+<g id="angin" stroke="#cfefff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"><path d="M20 150h120M690 120h150"/><path d="M-20 300h170M700 330h160"/><path d="M60 430h200M560 450h220"/></g>
+<image id="foto" width="880" height="495"/><g id="lampu"></g><g id="sein"></g><g id="bunyi"></g></svg></div>
+<div id="jarakbar"><label for="jarak" id="nilaijarak"></label><input id="jarak" type="range" min="1" max="45" value="1"></div>
+<p id="teksket" class="jarakisi" aria-live="polite">Memuat firmware…</p>
+<div id="ringkas"></div>
+</section>
+<section id="kendali" aria-label="Panel kemudi"><svg id="dasbor" viewBox="0 0 520 190" role="img" aria-label="Panel instrumen"></svg><div id="fisik"><div id="kontak"></div><div id="startbox"></div></div><div id="saklar"></div></section>
+</div>
+
+<style>
+#telepon{position:relative;width:334px;max-width:100%}#rangka{position:relative;border-radius:46px;padding:9px;background:linear-gradient(135deg,#59636b,#15191d 22%,#15191d 78%,#4b555c);box-shadow:0 24px 50px -12px #000}
+#daya{position:absolute;right:-7px;top:150px;width:9px;min-height:62px;height:62px;padding:0;border:0;border-radius:0 5px 5px 0;background:#69747c}#daya::after{content:"";position:absolute;inset:-6px 0 -6px -10px}
+#layar{position:relative;height:712px;border-radius:38px;overflow:hidden;background:#07111a;color:#f1f5f9;display:flex;flex-direction:column;font-size:13px;line-height:1.35}.mobil #layar{background:#0a0a0b}
+#layar button{min-height:0}#bar{display:flex;justify-content:space-between;align-items:center;padding:11px 24px 4px;font:600 13px Inter,sans-serif}#bar::before{content:"";position:absolute;left:50%;top:10px;width:16px;height:16px;border-radius:50%;background:#000;margin-left:-8px}#bar span{display:flex;gap:5px;align-items:center}
+#muka{flex:1;overflow:auto;padding:4px 12px 8px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+#nav{display:grid;grid-template-columns:repeat(5,1fr);background:#0b1722;border-top:1px solid #1d3344;padding:5px 4px 14px}.mobil #nav{background:#131210;border-color:#332b1e}#nav button{border:0;background:none;padding:3px 0;font-size:11.5px;font-weight:600;color:#8ea8bd;display:grid;justify-items:center;gap:2px;border-radius:12px}#nav button[aria-current=page]{color:var(--ak)}#nav button[aria-current=page] svg{background:color-mix(in srgb,var(--ak) 20%,transparent)}#nav svg{width:46px;height:25px;padding:3px 0;border-radius:14px}
+.jdl{display:flex;justify-content:space-between;align-items:center;gap:8px}.jdl b{font:800 18px/1.15 "DM Sans",sans-serif;letter-spacing:.4px;color:#b3f3ff}.mobil .jdl b{color:var(--ak)}.jdl small{display:block;color:#8ea8bd;font-size:11.5px}.gt{width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;border:1px solid var(--ak);background:color-mix(in srgb,var(--ak) 14%,transparent);color:var(--ak)}
+.hero{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:300/172;margin-inline:-4px;flex:none}.hero img{position:absolute;inset:-3% 0 0;width:100%;height:106%;object-fit:cover}.hero div{position:absolute;left:8px;right:8px;display:flex;justify-content:space-between;gap:5px}.pil{display:inline-flex;align-items:center;gap:5px;border:1px solid;border-radius:99px;padding:2px 8px;font:700 10.5px/1.5 "DM Sans",sans-serif;background:#08101acc;white-space:nowrap}.pil::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.pil.pol::before{display:none}
+.sek{display:flex;align-items:center;gap:8px;font:700 11.5px "DM Sans",sans-serif;letter-spacing:.8px;color:#9fc3d6;justify-content:center}.sek::before,.sek::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--ak));opacity:.55}.sek::after{transform:scaleX(-1)}
+#halo{width:100%;overflow:visible;flex:none}#halo [role=button]{cursor:pointer;outline-offset:-2px}#halo text{font:700 11.5px "DM Sans",sans-serif;fill:#f1f5f9}#halo .ps,.tk:active{filter:brightness(1.5)}
+.kart{border-radius:14px;border:1px solid #22364a;background:linear-gradient(#0c1826,#08121d);width:100%;padding:8px 12px;text-align:left;color:#f1f5f9;font-weight:600}.kart.on{border-color:var(--ak);background:linear-gradient(color-mix(in srgb,var(--ak) 26%,#0c1826),#091420)}.mobil .kart{border-color:#3e3526;background:linear-gradient(#1b1917,#100f0e)}
+.auto{display:grid;justify-items:center;gap:1px;font:700 11.5px "DM Sans",sans-serif;padding:6px}.auto svg{width:18px;height:18px;color:#94a3b8}.auto.on svg{color:var(--ak)}
+.aman{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center}.aman>svg{width:32px;height:32px;padding:7px;border-radius:9px;background:color-mix(in srgb,var(--ak) 16%,transparent);color:var(--ak)}.aman b{display:block;font:700 12.5px "DM Sans",sans-serif;letter-spacing:.4px}.aman small{color:#94a3b8;font-size:11.5px;font-weight:400;display:block}.aman em{font-style:normal;color:var(--ak);font-size:12px}
+.tk{border-radius:9px;border:1px solid #3e3526;background:linear-gradient(#1b1917,#100f0e);color:#f1f5f9;font:700 11px/1.2 "DM Sans",sans-serif;padding:8px 4px;display:flex;gap:5px;align-items:center;justify-content:center}.tk svg{width:16px;height:16px;color:#d9c190}.tk.on{border-color:var(--ta,var(--ak));background:linear-gradient(color-mix(in srgb,var(--ta,var(--ak)) 30%,#1b1917),color-mix(in srgb,var(--ta,var(--ak)) 16%,#100f0e))}.tk.on svg{color:var(--ta,var(--ak))}
+.tiga{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:6px}.jam{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:9px 100px;height:148px;flex:none}.jam .tk{flex-direction:column;font-size:11px;-webkit-mask:var(--m);mask:var(--m)}.jam .tk svg{width:20px;height:20px}.jam .tk:nth-child(odd){padding-right:22px}.jam .tk:nth-child(even){padding-left:22px}.jam .tk{font-size:10.5px}.jam svg.dial{position:absolute;left:50%;top:50%;width:134px;height:134px;margin:-67px;cursor:pointer;touch-action:none}.dial text{font:800 13px "DM Sans",sans-serif;fill:#f8fafc;text-anchor:middle}
+.tele{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.dock{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}.dock b{display:block;font:700 13px "DM Sans",sans-serif}.dock small{color:#8ea8bd;font-size:11.5px}.kecil{padding:7px 12px;border-radius:12px;font-size:12px;border:1px solid var(--ak);background:color-mix(in srgb,var(--ak) 16%,transparent);color:var(--ink)}
+#putus{position:absolute;left:50%;transform:translateX(-50%);top:262px;z-index:3;white-space:nowrap;border:1px solid #e67e2299;border-radius:99px;background:#101824f0;padding:6px 12px;font-size:12.5px;font-weight:600}.lepas .kokpit{opacity:.55}.kokpit{display:flex;flex-direction:column;gap:8px}
+#lembar{position:absolute;inset:0;background:#0008;display:flex;align-items:flex-end;z-index:6}#lembar>div{background:#0c1826;border-radius:26px 26px 0 0;padding:18px 16px 24px;width:100%;max-height:88%;overflow:auto;display:grid;gap:9px}.mobil #lembar>div{background:#151310}#lembar h3{font-size:18px}.jl{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;border:1px solid #23384e;background:#142233;border-radius:16px;padding:10px 12px;text-align:left;width:100%;font-weight:400}.mobil .jl{background:#1e1b16;border-color:#3e3526}.jl svg{width:21px;height:21px;color:#94a3b8}.jl b{display:block;font:700 14px "DM Sans",sans-serif}.jl small{color:#a9bccb;font-size:12px;display:block;line-height:1.3}.jl i{font:700 11.5px "DM Sans",sans-serif;font-style:normal;border-radius:99px;padding:3px 9px;background:#ffffff14;color:#a9bccb}.jl.on{border-color:var(--ta)}.jl.on svg{color:var(--ta)}.jl.on i{background:var(--ta);color:#06131a}
+#banner{position:absolute;left:10px;right:10px;top:38px;z-index:7;background:#2a1013f5;border:1px solid #ff5a52;border-radius:18px;padding:11px 13px;text-align:center}#banner b{color:#ffb4ab;font:700 14px "DM Sans",sans-serif}#banner p{font-size:12.5px;color:#e6d5d7;margin:3px 0 8px}#banner button{padding:7px 14px;font-size:12.5px;background:#ff5a52;border-color:#ff5a52;color:#260505;margin:0 3px}#banner button+button{background:none;color:#ffb4ab;border-color:transparent}
+#roti{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:max-content;max-width:88%;background:#e9eef2;color:#12202b;border-radius:18px;padding:8px 15px;font-size:13px;font-weight:600;text-align:center;z-index:8}
+#gelap{position:absolute;inset:0;background:#000;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;color:#aeb8be;text-align:center;font-size:14px}[hidden]{display:none!important}
+.hal{display:grid;gap:9px}.hal h3{margin-top:4px}.hal p{color:#b6c7d3;font-size:13px}
+.hal .kecil{justify-self:start}.pilih{padding:9px 11px}#layar .pilih[aria-pressed=true]{background:var(--ak);color:var(--akt)}
+</style>
+<section id="telepon" aria-label="HP pemilik dengan aplikasi Autora"><div id="rangka"><button id="daya" aria-label="Matikan atau hidupkan HP" title="Matikan atau hidupkan HP"></button><div id="layar"><div id="bar"><span id="jam"></span><span id="barkanan"></span></div><div id="muka"></div><nav id="nav" aria-label="Menu aplikasi"></nav>
+<button id="putus" hidden></button><div id="banner" hidden><b>PERINGATAN MODE AMAN!</b><p id="isibanner"></p><button id="b-kunci">Kunci Aman</button><button id="b-tutup">Tutup</button></div><div id="roti" role="status" hidden></div><div id="lembar" hidden></div><div id="gelap" hidden><svg width="58" height="30" viewBox="0 0 58 30"><rect x="1.5" y="1.5" width="49" height="27" rx="6" fill="none" stroke="#69747c" stroke-width="3"/><path d="M54 10v10" stroke="#69747c" stroke-width="4" stroke-linecap="round"/><rect x="6" y="6" width="6" height="18" rx="2" fill="#ff5a52"/></svg><span>HP pemilik mati</span><button id="nyala">Nyalakan HP</button></div></div></div></section>
+
+<style>
+#kanan section{background:var(--pan);border-radius:18px;padding:14px;align-content:start;display:grid;gap:10px}
+#papan{width:100%;height:auto;border-radius:8px}#papan text{font-family:"DM Sans",sans-serif;font-weight:700;fill:#f3eba3}
+#fobs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fob{border-radius:34px 34px 44px 44px;padding:14px 12px 18px;background:linear-gradient(140deg,#3b4248,#15181b 60%);box-shadow:inset 0 1px 0 #ffffff33,0 8px 16px #0008;text-align:center;display:grid;gap:8px}.fob b{font:700 14px/1.2 "DM Sans",sans-serif;color:#eef3f6}.fob>i{width:9px;height:9px;border-radius:50%;background:#3b1512;margin:auto}.fob.kirim>i{background:#ff4a3d;box-shadow:0 0 10px #ff4a3d}.fob div{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fob button{padding:4px 2px;border-radius:14px;background:#0c0e10;border-color:#4a5258;font-size:13px;min-height:46px;color:#e6ecef}.fob.roll{background:linear-gradient(140deg,#1d5c78,#0a2430 60%)}
+.ganggu button{flex:1 1 45%}.ganggu button[aria-pressed=true]{background:var(--merah);border-color:var(--merah);color:#2a0505}
+@media(min-width:660px) and (max-width:990px){#kanan .ganggu{grid-column:1/-1}.ganggu button{flex:1 1 150px}}
+</style>
+<div id="kanan"><section aria-label="Modul"><h2 id="judulpapan"></h2><svg id="papan" role="img" aria-label="Papan relay modul"></svg><p class="redup" id="teksrelay"></p></section>
+<section aria-label="Remote"><h2>Remote peminjam</h2><div id="fobs"></div><p class="redup" id="ketfob"></p></section>
+<section class="ganggu" aria-label="Gangguan dan maling"><h2>Ulah maling dan gangguan</h2><div class="baris" id="ganggu"></div><p class="redup" id="ketganggu"></p></section></div>
+</main></div>
+
+<style>
+#uji{background:var(--pan);padding-block:26px 30px}#uji .atas{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+#daftar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 28px}#daftar li{border-top:1px solid var(--tepi);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}#daftar b{display:block}#daftar small{color:var(--redup);font-size:14px}#daftar .hasil{font-weight:600;color:var(--hijau)}#daftar .gagal{color:var(--merah)}
+#logkotak{padding-block:26px 40px}#log{height:260px;overflow:auto;border-radius:12px;background:#04090d;padding:10px 14px;margin-top:12px;font-size:14px}#log p{display:grid;grid-template-columns:66px 1fr;gap:8px;padding-block:2px;overflow-wrap:anywhere}#log time{color:var(--redup);font-variant-numeric:tabular-nums}#log .aksi{font-weight:600;color:var(--ak)}
+#batas{color:var(--redup);max-width:78ch;margin-top:18px;font-size:15px}
+</style>
+<div id="uji"><div class="isi"><div class="atas"><h2 id="juduluji">Skenario</h2><button id="semua">Jalankan semua</button></div><ol id="daftar"></ol></div></div>
+<div class="isi" id="logkotak"><h2>Catatan firmware</h2><div id="log" tabindex="0" aria-label="Catatan firmware"></div>
+<p id="batas">Kode yang berjalan adalah firmware motor ESP32-C3 dan mobil yang asli, termasuk pemeriksaan sandi HP. Layar HP meniru tema bawaan aplikasi (Cyber Halo dan Executive Champagne) dengan gambar, ikon, dan perintah aslinya, tetapi bukan aplikasi Android itu sendiri. Perangkat keras ditiru: relay, voltase aki, mesin, kecepatan, dan sinyal Bluetooth. Lama restart modul (0,3 detik), daya tahan mesin tanpa kontak (0,5 detik), dan kuat sinyal per meter masih perkiraan. Lulus di sini belum membuktikan lulus di kendaraan.</p></div>
+
+<script src="ikon.js"></script><script src="firmware-motor.js"></script><script src="firmware-mobil.js"></script><script src="sim.js"></script><script src="tampilan.js"></script>
+</body></html>

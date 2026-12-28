@@ -74,6 +74,12 @@ bool         emergencyPinDirty   = false;
 bool         actionSetEmergencyPin(const char* digits4);
 void         actionDisableEmergencyPin();
 
+static const int     EEPROM_EXT_RF_NOPHONE_ADDR  = 416;
+static const uint8_t EEPROM_EXT_RF_NOPHONE_MAGIC = 0xA8;
+bool         rfAllowNoPhone      = false; // Bawaan: Buka/Start dari remote wajib HP pemilik di dekat motor
+bool         rfAllowNoPhoneDirty = false;
+void         actionSetRfAllowNoPhone(bool allow, uint16_t hours = 24);
+
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;
 bool engineStartedInCycle       = false;
@@ -103,6 +109,7 @@ bool keyAntiBegalWarnPulse      = false;
 bool keyOffAutoLockArmed        = false;
 bool keyOffAutoLockForce        = false;
 bool rfUnlockedThisTrip         = false;
+bool ownerSeenThisTrip          = false; // HP pemilik pernah tersambung selama kontak ON ini
 bool emergencyPinTripActive     = false;
 bool failSafeTriggered          = false;
 bool wsServerRunning            = false;
@@ -124,6 +131,9 @@ unsigned long disconnectStartedMs     = 0;
 unsigned long lastConnectedActivityMs = 0;
 unsigned long psCycleMs               = 0;
 unsigned long starterStartMs          = 0;
+unsigned long starterEndedMs          = 0;     // Saat starter terakhir berhenti (0 = belum pernah)
+unsigned long engineVibSeenMs         = 0;     // Getaran terakhir selama kontak ON (petunjuk mesin hidup)
+bool          sleepAgainWhenIdle      = false; // Dibangunkan sementara dari Mode Hemat oleh kunci / tombol starter
 unsigned long starterPreDelayMs       = 0;
 unsigned long jokStartMs              = 0;
 unsigned long alarmTriggeredMs        = 0;
@@ -152,8 +162,9 @@ bool          wsClientVerified[WEBSOCKETS_SERVER_CLIENT_MAX]      = { false };
 bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
-uint8_t       authFailCount                                       = 0;
-unsigned long authLockedUntilMs                                   = 0;
+// Salah kode dihitung per alamat IP: perangkat lain di hotspot yang sama tidak bisa ikut mengunci HP pemilik.
+struct AuthPeer { uint32_t ip; uint8_t fails; unsigned long lockedUntilMs; unsigned long seenMs; };
+static AuthPeer authPeers[4] = {};
 
 static inline bool hasAuthenticatedWsClient() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -282,6 +293,8 @@ unsigned long lastRfCode              = 0;
 unsigned long lastSeenRfCode          = 0;
 unsigned long lastRfMs                = 0;
 bool          rfAuthorizedStart       = false;
+bool          rfPacketRolling         = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
+static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }
 unsigned long rfLockHoldStartMs       = 0;
 unsigned long rfLockLastPacketMs      = 0;
 bool          rfLockHoldSleepFired    = false;
@@ -340,3 +353,17 @@ void        handleUdpDiscovery();
 void        actionKontakOnFromSmartStarter();
 void        actionMatikanFromSmartStarter();
 bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);
+
+// --- Penjaga Anti-Begal & Anti-Maling ---
+bool          ownerPaired       = false; // HP pemilik pernah terverifikasi; unit pabrik tidak mengunci sendiri
+bool          theftLockPending  = false; // HP pemilik hilang saat mesin hidup -> kunci begitu kontak OFF
+unsigned long theftRemindMs     = 0;
+unsigned long theftCutAtMs      = 0;     // Saat mesin diputus otomatis (0 = belum dijadwalkan)
+bool          theftCutSiren     = false; // Sirine panjang setelah mesin diputus
+uint8_t       cutoffBegalSec    = 0;     // Bawaan mati; 0/30/60/120/180 detik setelah sirine
+uint8_t       pinFailTotal      = 0;     // Tersimpan permanen agar cabut aki tidak mereset masa kunci PIN
+void          persistGuardState();
+// Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
+static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
+static const int     EEPROM_EXT_GUARD_ADDR  = 424;
+static const uint8_t EEPROM_EXT_GUARD_MAGIC = 0xB1;

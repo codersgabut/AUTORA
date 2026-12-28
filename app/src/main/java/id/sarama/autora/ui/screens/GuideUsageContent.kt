@@ -66,7 +66,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Auto-Start, Panaskan & Buka Jok",
-                detail = "Auto-Start menyalakan motor saat HP mendekat dan mematikan saat menjauh. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
+                detail = "Auto-Start menyalakan motor saat HP mendekat. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
@@ -95,15 +95,15 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Remote Fisik 4 Tombol",
-                detail = "T1: Mode Aman (2× cepat saat mesin hidup = Panic Anti-Begal, tahan 2–3 dtk saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4: Hidup/Mati Mesin (tahan)."
+                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirine 10 detik, mesin tidak diputus; tahan 2–3 dtk saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. T2 dan T4 untuk menghidupkan butuh HP di dekat motor, kecuali Anda memilih Tanpa HP atau baru memasukkan PIN Darurat. Remote biasa dan rolling code berfungsi sama pada perangkat versi terbaru. Bedanya, sinyal remote biasa bisa direkam orang lain, jadi buat PIN Darurat."
             ),
             GuideTopic(
                 title = "Daftarkan Remote Fisik",
                 detail = "Tambah atau atur ulang 4 tombol remote tanpa kabel lewat Setelan → Daftarkan 4 Tombol Remote."
             ),
             GuideTopic(
-                title = "Akses Remote Tanpa HP (Anti-Replay)",
-                detail = "Demi keamanan, perintah Buka/Starter dari remote statis dapat dibatasi hanya saat HP pemilik terhubung lewat Setelan → Akses Remote Fisik. Jika ditolak, modul memberi peringatan bunyi & notifikasi."
+                title = "Remote: Wajib dengan HP atau Tanpa HP",
+                detail = "Bawaannya Wajib dengan HP: Buka dan Start dari remote hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Pilihan Tanpa HP (6 jam, 1 hari, atau 3 hari) ada di Setelan → Akses Remote Fisik."
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
@@ -111,7 +111,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Anti-Begal & Peringatan Anti-Lupa",
-                detail = "Anti-Begal mengamankan motor dari kunci paksa/perampasan. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
+                detail = "Jika HP Anda hilang dari jangkauan saat mesin hidup, sirine menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirine berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu sambungkan HP atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Sedang Dipinjamkan. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan HP",
@@ -132,11 +132,11 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Aktifkan Mode Hemat Daya",
-                detail = "Ketuk Hemat Daya di kokpit, tahan Tombol 1 Remote 2–3 detik (kontak mati), atau otomatis setelah 12 jam parkir. Wajib minimal 1 remote terdaftar."
+                detail = "Ketuk Hemat Daya di kokpit, tahan Tombol 1 Remote 2–3 detik (kontak mati). Wi-Fi perangkat dimatikan, alarm tetap berjaga. Setelah lama diparkir, motor juga menghemat aki sendiri."
             ),
             GuideTopic(
                 title = "Bangunkan dari Hemat Daya",
-                detail = "Tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 2× bunyi pendek agar koneksi HP aktif kembali."
+                detail = "Perangkat dengan Bluetooth: cukup mendekat, HP tersambung sendiri. Perangkat tanpa Bluetooth: putar kunci kontak ke ON atau tekan tombol starter sekali, lalu tunggu HP tersambung (motor tetap terkunci, mulai versi 3.1.0). Keduanya juga bisa dengan menahan Tombol 2 remote 2–3 detik."
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
@@ -219,11 +219,11 @@ internal val carGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "True Immobilizer & Anti-Begal",
-                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat tombol Anti-Begal diaktifkan."
+                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat tombol Anti-Begal diaktifkan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila HP pemilik di dekat mobil atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol atau aplikasi harus dimatikan dengan cara yang sama. Mobil yang ditinggal tanpa HP terkunci sendiri setelah 2 menit."
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
-                detail = "Rekam 4 tombol remote lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Rekam lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",

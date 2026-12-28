@@ -152,7 +152,8 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                                     )
                                 ) {
                                     is MotorCommandResult.Success -> pushWidgetStatus(
-                                        "Mobil Hidup",
+                                        // Balasan pertama datang saat dinamo baru mulai berputar, belum tentu mesin sudah hidup
+                                        if (carStartResult.parsedStatus?.engineRunning == true) "Mobil Hidup" else "Starter Berjalan",
                                         ContextCompat.getColor(context, R.color.widget_safe_accent)
                                     )
                                     is MotorCommandResult.Failure -> {
@@ -268,6 +269,14 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     return@launch
                 }
 
+                // Widget mudah tersentuh di saku atau dudukan HP. Saat kontak menyala, perintah yang mematikan mesin wajib diketuk dua kali.
+                val stopsEngine = motorAction == MotorAction.MODE_AMAN || motorAction == MotorAction.CAR_MODE_AMAN ||
+                    motorAction == MotorAction.IGNITION_OFF || motorAction == MotorAction.CAR_ENGINE_STOP
+                if (stopsEngine && snap.ignitionOn && !confirmStopTap(incomingAction)) {
+                    pushWidgetStatus("Ketuk lagi: mesin mati", ContextCompat.getColor(context, R.color.widget_warning))
+                    return@launch
+                }
+
                 val blockedStatusText = when {
                     isLiveSnapshotFresh &&
                         (motorAction == MotorAction.IGNITION_ON || motorAction == MotorAction.CAR_KONTAK_ON) &&
@@ -321,6 +330,18 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
 
         private const val WIDGET_PRE_STARTER_DELAY_MS = 180L
         private const val PER_ACTION_DEBOUNCE_MS = 900L
+        private const val STOP_CONFIRM_WINDOW_MS = 5_000L
+
+        @Volatile
+        private var pendingStop: Pair<String, Long>? = null
+
+        /** true = ketukan kedua pada tombol yang sama dalam 5 detik. */
+        internal fun confirmStopTap(key: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+            val prev = pendingStop
+            val confirmed = prev != null && prev.first == key && nowMs - prev.second in 0L..STOP_CONFIRM_WINDOW_MS
+            pendingStop = if (confirmed) null else key to nowMs
+            return confirmed
+        }
         private val lastActionAtByKey = ConcurrentHashMap<String, Long>()
         private val starterCrankInProgress = AtomicBoolean(false)
     }

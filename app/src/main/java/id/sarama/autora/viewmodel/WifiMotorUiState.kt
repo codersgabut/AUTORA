@@ -162,6 +162,7 @@ data class WifiMotorUiState(
     val antiBegalKeySec: Int = 0,
     val rfAllowNoPhone: Boolean = false,
     val emergencyPinSet: Boolean = false,
+    val lending: id.sarama.autora.network.LendingStatus? = null,
     val lockModeAman: Boolean = false,
     val hasExtendedRemote: Boolean = false,
     val remoteFisikOn: Boolean = true,
@@ -209,6 +210,7 @@ data class WifiMotorUiState(
     val carHandbrakeOn: Boolean = false,
     val carAutoLockRemOn: Boolean = false,
     val carAntiBegalOn: Boolean = true,
+    val carRemoteStartAllowed: Boolean = true,
     val carHijackStage: Int = 0,
     val carImmoCutActive: Boolean = false,
     val carIgnTamperActive: Boolean = false,
@@ -347,7 +349,11 @@ data class WifiMotorUiState(
         }
 
     val firmwareCapabilities: FirmwareCapabilities
-        get() = FirmwareCapabilities.forVariant(resolvedConnectedOtaVariant, isCarMode)
+        get() {
+            val caps = FirmwareCapabilities.forVariant(resolvedConnectedOtaVariant, isCarMode)
+            // Motor ESP8266 mendukung Wajib/Tanpa HP sejak firmware 3.1.0; versi lamanya tidak melaporkan akses sementara
+            return if (lending?.supportsPasses == true) caps.copy(hasRfNoPhone = true) else caps
+        }
 
     val deviceCapabilities: id.sarama.autora.data.DeviceCapabilities
         get() {
@@ -454,6 +460,7 @@ internal data class TransientState(
     val antiBegalKeySec: Int? = null,
     val rfAllowNoPhone: Boolean? = null,
     val emergencyPinSet: Boolean? = null,
+    val lending: id.sarama.autora.network.LendingStatus? = null,
     val lockModeAman: Boolean = false,
     val hasExtendedRemote: Boolean = false,
     val remoteFisikOn: Boolean = true,

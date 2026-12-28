@@ -62,6 +62,7 @@ sealed interface WsModuleEvent {
         val antiBegalKeySec: Int? = null,
         val rfAllowNoPhone: Boolean? = null,
         val emergencyPinSet: Boolean? = null,
+        val lending: LendingStatus? = null,
         val physicalKeyOn: Boolean? = null,
         val moduleTempHigh: Boolean? = null,
         val lastAlarmReason: String? = null,
@@ -443,7 +444,7 @@ class MotorWebSocketClient(
                     return
                 }
                 // Firmware v5.4+ langsung mengirim {"type":"challenge","nonce":"..."} begitu terhubung.
-                // Jika dalam 550ms belum ada challenge (firmware lama), kirim fallback legacy "<serial>status".
+                // Jika dalam 550ms belum ada challenge, minta ulang tanpa pernah mengirim Kode Perangkat.
                 scheduleLegacyAuthFallback(webSocket, myConnSeq, serialToQuery)
                 scheduleAuthTimeoutWatchdog(webSocket, myConnSeq)
             }
@@ -734,7 +735,9 @@ class MotorWebSocketClient(
                     connectionSeq == myConnSeq
             }
             if (shouldSendLegacy && serialToQuery.length >= 6) {
-                webSocket.send("${serialToQuery}sistem/status")
+                // Tidak ada challenge: host ini belum terbukti modul Autora. Jangan kirim Kode Perangkat (kunci HMAC)
+                // dalam teks biasa; cukup minta challenge ulang, watchdog autentikasi menutup soket bila tetap diam.
+                webSocket.send("challenge")
             }
         }
         synchronized(lock) {

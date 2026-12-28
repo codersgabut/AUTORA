@@ -20,6 +20,34 @@ inline void setRelay(uint8_t pin, bool on) {
   }
 }
 
+// Pemutus starter mandiri: timer ini tetap berjalan walau program utama tertahan jaringan (soket HP macet, permintaan web lambat).
+Ticker                 starterGuardTicker;
+volatile unsigned long loopBeatMs        = 0;
+volatile unsigned long starterDeadlineMs = 0;
+volatile bool          starterCutByGuard = false;
+
+void onStarterGuardTimer() {
+  const unsigned long t = millis();
+  if ((long)(t - starterDeadlineMs) >= 0 || (unsigned long)(t - loopBeatMs) > STARTER_STALL_LIMIT_MS) {
+    digitalWrite(PIN_RELAY_STARTER, LOW);
+    starterCutByGuard = true;
+  }
+}
+
+inline void engageStarter(unsigned long maxMs) {
+  loopBeatMs        = millis();
+  starterDeadlineMs = loopBeatMs + maxMs;
+  starterCutByGuard = false;
+  setRelay(PIN_RELAY_STARTER, true);
+  starterGuardTicker.attach_ms(50, onStarterGuardTimer);
+}
+
+inline void releaseStarter() {
+  setRelay(PIN_RELAY_STARTER, false);
+  starterGuardTicker.detach();
+  starterCutByGuard = false;
+}
+
 inline bool readPhysicalKontakOn() {
   if (!ENABLE_KONTAK_FISIK_D2) return false;
   return digitalRead(PIN_KONTAK_FISIK) == (KONTAK_FISIK_ACTIVE_LOW ? LOW : HIGH);
@@ -69,7 +97,7 @@ inline void stopFinderSequenceCompletely() {
 void allRelaysOffSafe() {
   disarmBeepHardwareCutoff();
   setRelay(PIN_RELAY_KONTAK,  false);
-  setRelay(PIN_RELAY_STARTER, false);
+  releaseStarter();
   setRelay(PIN_RELAY_JOK,     false);
   setRelay(PIN_RELAY_BEEP,    false);
   setRelay(PIN_RELAY_STANDAR, false);
@@ -147,7 +175,7 @@ bool isValidSerialString(const char* s) {
 }
 
 void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
-  if (outSize < 14) {
+  if (outSize < 20) {
     if (outSize > 0) outBuf[0] = '\0';
     return;
   }
@@ -169,16 +197,19 @@ void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
   uint8_t digest[32];
   br_sha256_out(&shaCtx, digest);
 
-  // 40-bit entropy acak permanen (disimpan ke EEPROM ber-CRC16): tidak dapat dihitung offline dari MAC/ChipId
+  // 64-bit entropy acak permanen (disimpan ke EEPROM ber-CRC16): tidak dapat dihitung offline dari MAC/ChipId
   snprintf(
     outBuf,
     outSize,
-    "SRM%02X%02X%02X%02X%02X",
+    "SRM%02X%02X%02X%02X%02X%02X%02X%02X",
     digest[0],
     digest[1],
     digest[2],
     digest[3],
-    digest[4]
+    digest[4],
+    digest[5],
+    digest[6],
+    digest[7]
   );
 }
 
@@ -219,39 +250,61 @@ inline uint16_t computePersistStateCrc16(const PersistState& state) {
   return computeCrc16Ccitt(reinterpret_cast<const uint8_t*>(&state), offsetof(PersistState, crc16));
 }
 
+void persistGuardState() {
+  vault.write(EEPROM_EXT_GUARD_ADDR, EEPROM_EXT_GUARD_MAGIC);
+  vault.write(EEPROM_EXT_GUARD_ADDR + 1, ownerPaired ? 1 : 0);
+  vault.write(EEPROM_EXT_GUARD_ADDR + 2, theftLockPending ? 1 : 0);
+  vault.write(EEPROM_EXT_GUARD_ADDR + 3, pinFailTotal);
+  vault.write(EEPROM_EXT_GUARD_ADDR + 4, (uint8_t)(0xC0 | (cutoffBegalSec / 30))); // Penanda 0xC0: byte kosong = bawaan 0 (mati)
+  vault.commit();
+}
+
 void flushConfigNow() {
-  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) return;
+  if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) return;
   cfg.magic = EEPROM_MAGIC;
   cfg.crc16 = computePersistStateCrc16(cfg);
   bool cfgChanged = !(hasLastCommittedCfg && memcmp(&cfg, &lastCommittedCfg, sizeof(PersistState)) == 0);
-  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty) {
+  if (!cfgChanged && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty) {
     eepromDirty = false;
     return;
   }
+  bool identityChanged = false;
   if (cfgChanged) {
-    EEPROM.put(0, cfg);
+    vault.put(0, cfg);
+    identityChanged = !hasLastCommittedCfg || strcmp(cfg.deviceSerial, lastCommittedCfg.deviceSerial) != 0 ||
+                      strcmp(cfg.wifiSsid, lastCommittedCfg.wifiSsid) != 0 || strcmp(cfg.wifiPass, lastCommittedCfg.wifiPass) != 0 ||
+                      cfg.rfNormal != lastCommittedCfg.rfNormal || cfg.rfAman != lastCommittedCfg.rfAman;
     memcpy(&lastCommittedCfg, &cfg, sizeof(PersistState));
     hasLastCommittedCfg = true;
   }
   if (vibSensitivityDirty) {
-    EEPROM.write(EEPROM_EXT_VIB_ADDR, EEPROM_EXT_VIB_MAGIC);
-    EEPROM.write(EEPROM_EXT_VIB_ADDR + 1, vibSensitivityLevel);
+    vault.write(EEPROM_EXT_VIB_ADDR, EEPROM_EXT_VIB_MAGIC);
+    vault.write(EEPROM_EXT_VIB_ADDR + 1, vibSensitivityLevel);
     vibSensitivityDirty = false;
   }
   if (antiBegalKeyDirty) {
-    EEPROM.write(EEPROM_EXT_ANTIBEGAL_ADDR, EEPROM_EXT_ANTIBEGAL_MAGIC);
-    EEPROM.write(EEPROM_EXT_ANTIBEGAL_ADDR + 1, antiBegalKeySec);
+    vault.write(EEPROM_EXT_ANTIBEGAL_ADDR, EEPROM_EXT_ANTIBEGAL_MAGIC);
+    vault.write(EEPROM_EXT_ANTIBEGAL_ADDR + 1, antiBegalKeySec);
     antiBegalKeyDirty = false;
   }
   if (emergencyPinDirty) {
-    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR, EEPROM_EXT_EMERG_PIN_MAGIC);
-    EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 1, emergencyPinEnabled ? 1 : 0);
+    vault.write(EEPROM_EXT_EMERG_PIN_ADDR, EEPROM_EXT_EMERG_PIN_MAGIC);
+    vault.write(EEPROM_EXT_EMERG_PIN_ADDR + 1, emergencyPinEnabled ? 1 : 0);
     for (uint8_t i = 0; i < 4; i++) {
-      EEPROM.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, emergencyPinEnabled ? emergencyPin[i] : 0);
+      vault.write(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i, emergencyPinEnabled ? emergencyPin[i] : 0);
     }
     emergencyPinDirty = false;
   }
-  EEPROM.commit();
+  if (rfAllowNoPhoneDirty) {
+    vault.write(EEPROM_EXT_RF_NOPHONE_ADDR, EEPROM_EXT_RF_NOPHONE_MAGIC);
+    vault.write(EEPROM_EXT_RF_NOPHONE_ADDR + 1, rfAllowNoPhone ? 1 : 0);
+    rfAllowNoPhoneDirty = false;
+  }
+  if (identityChanged && !starterOn) {
+    if (vault.commitNow()) vault.mirrorToLegacy();
+  } else {
+    vault.commit();
+  }
   eepromDirty = false;
   eepromFastFlushAtMs = 0;
 }
@@ -289,8 +342,8 @@ void updateEepromDebounce(unsigned long now) {
 }
 
 void loadConfig() {
-  EEPROM.begin(512);
-  EEPROM.get(0, cfg);
+  vault.begin();
+  vault.get(0, cfg);
   bool changed = false;
 
   bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC || cfg.magic == EEPROM_MAGIC_V4);
@@ -301,7 +354,7 @@ void loadConfig() {
       Serial.println(F("[EEPROM] Checksum CRC16 tidak cocok — memulihkan konfigurasi aman."));
     }
     LegacyPersistStateV4 legacyV4;
-    EEPROM.get(0, legacyV4);
+    vault.get(0, legacyV4);
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.magic             = EEPROM_MAGIC;
@@ -331,7 +384,7 @@ void loadConfig() {
       cfg.vibrationSensorOn = ENABLE_VIBRATION_SENSOR_D0;
     } else {
       // Fail-secure: unit yang sudah pernah terpakai namun CRC korup otomatis terkunci Mode Aman
-      cfg.modeAman      = hadExistingMagic;
+      cfg.modeAman      = hadExistingMagic || vault.damaged;
       cfg.silentMode    = false;
       cfg.remoteFisikOn = true;
       cfg.autoStartOn   = false;
@@ -396,7 +449,11 @@ void loadConfig() {
     changed = true;
   }
 
-  if (changed) {
+  if (vault.damaged) { // Semua catatan rusak, data dari cadangan lama: tetap terkunci sampai HP pemilik tersambung
+    cfg.modeAman = true;
+    changed = true;
+  }
+  if (changed || vault.legacyLoaded) {
     eepromDirty = true;
     flushConfigNow();
   } else {
@@ -404,8 +461,21 @@ void loadConfig() {
     hasLastCommittedCfg = true;
   }
 
-  uint8_t extVibMagic = EEPROM.read(EEPROM_EXT_VIB_ADDR);
-  uint8_t extVibVal   = EEPROM.read(EEPROM_EXT_VIB_ADDR + 1);
+  // Unit lama (belum punya catatan ini) dianggap sudah punya pemilik; unit pabrik baru belum
+  if (vault.read(EEPROM_EXT_GUARD_ADDR) == EEPROM_EXT_GUARD_MAGIC) {
+    ownerPaired      = (vault.read(EEPROM_EXT_GUARD_ADDR + 1) == 1);
+    theftLockPending = (vault.read(EEPROM_EXT_GUARD_ADDR + 2) == 1);
+    pinFailTotal     = vault.read(EEPROM_EXT_GUARD_ADDR + 3);
+    const uint8_t cutRaw = vault.read(EEPROM_EXT_GUARD_ADDR + 4);
+    const long    cutSec = (cutRaw & 0x0F) * 30L;
+    cutoffBegalSec   = ((cutRaw & 0xF0) == 0xC0 && validCutoffSec(cutSec)) ? (uint8_t)cutSec : 0;
+  } else {
+    ownerPaired = hadExistingMagic;
+    persistGuardState();
+  }
+
+  uint8_t extVibMagic = vault.read(EEPROM_EXT_VIB_ADDR);
+  uint8_t extVibVal   = vault.read(EEPROM_EXT_VIB_ADDR + 1);
   if (extVibMagic == EEPROM_EXT_VIB_MAGIC && extVibVal >= 1 && extVibVal <= 3) {
     vibSensitivityLevel = extVibVal;
   } else {
@@ -413,8 +483,8 @@ void loadConfig() {
   }
   vibSensitivityDirty = false;
 
-  uint8_t extAbMagic = EEPROM.read(EEPROM_EXT_ANTIBEGAL_ADDR);
-  uint8_t extAbVal   = EEPROM.read(EEPROM_EXT_ANTIBEGAL_ADDR + 1);
+  uint8_t extAbMagic = vault.read(EEPROM_EXT_ANTIBEGAL_ADDR);
+  uint8_t extAbVal   = vault.read(EEPROM_EXT_ANTIBEGAL_ADDR + 1);
   if (extAbMagic == EEPROM_EXT_ANTIBEGAL_MAGIC && (extAbVal == 0 || extAbVal == 10 || extAbVal == 15 || extAbVal == 20)) {
     antiBegalKeySec = extAbVal;
   } else {
@@ -422,13 +492,13 @@ void loadConfig() {
   }
   antiBegalKeyDirty = false;
 
-  uint8_t extPinMagic = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR);
-  uint8_t extPinOn    = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 1);
+  uint8_t extPinMagic = vault.read(EEPROM_EXT_EMERG_PIN_ADDR);
+  uint8_t extPinOn    = vault.read(EEPROM_EXT_EMERG_PIN_ADDR + 1);
   if (extPinMagic == EEPROM_EXT_EMERG_PIN_MAGIC && extPinOn == 1) {
     bool pinValid = true;
     uint8_t loadedPin[4] = { 0, 0, 0, 0 };
     for (uint8_t i = 0; i < 4; i++) {
-      loadedPin[i] = EEPROM.read(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i);
+      loadedPin[i] = vault.read(EEPROM_EXT_EMERG_PIN_ADDR + 2 + i);
       if (loadedPin[i] < 1 || loadedPin[i] > 5) {
         pinValid = false;
       }
@@ -445,6 +515,15 @@ void loadConfig() {
     memset(emergencyPin, 0, 4);
   }
   emergencyPinDirty = false;
+
+  rfAllowNoPhone = (vault.read(EEPROM_EXT_RF_NOPHONE_ADDR) == EEPROM_EXT_RF_NOPHONE_MAGIC &&
+                    vault.read(EEPROM_EXT_RF_NOPHONE_ADDR + 1) == 1);
+  rfAllowNoPhoneDirty = false;
+}
+
+// Topeng PIN tamu per unit: isi flash yang disalin tidak langsung memperlihatkan angkanya
+static inline uint8_t unitMaskByte(uint8_t idx) {
+  return (uint8_t)(0x5A ^ (idx * 0x1D) ^ (ESP.getChipId() >> (8U * (idx & 1U))));
 }
 
 // Auto-kalibrasi nilai diam (idle baseline) Pin A0 tombol starter saat boot agar toleran lintas motor & kabel
@@ -594,7 +673,7 @@ inline void stopWebSocketService() {
   }
 }
 
-void enterPowerSaveSleep() {
+void enterPowerSaveSleep(bool quiet = false) {
   if (sleepModeActive || kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     return;
   }
@@ -602,17 +681,13 @@ void enterPowerSaveSleep() {
     cfg.modeAman = true;
     saveConfig();
   }
-  // Pengaman Anti-Terkunci: pastikan Remote Fisik otomatis aktif saat masuk Mode Hemat Daya
-  // agar pengguna tidak pernah terkunci di luar WiFi bila sebelumnya tidak sengaja mematikan saklar Remote Fisik di aplikasi.
-  if (!cfg.remoteFisikOn) {
-    cfg.remoteFisikOn = true;
-    saveConfig();
-  }
+  // Setelan Remote Fisik pemilik tidak diubah: kunci kontak dan tombol starter selalu bisa membangunkan WiFi.
+  sleepAgainWhenIdle  = false;
   autoStartLockedAway = false;
   flushConfigNow();
   allRelaysOffSafe();
   // 3x beep konfirmasi masuk Mode Hemat Daya sebelum WiFi dimatikan
-  for (uint8_t i = 0; i < 3; i++) {
+  for (uint8_t i = 0; i < 3 && !quiet; i++) {
     setRelay(PIN_RELAY_BEEP, true);
     delay(BEEP_ON_MS);
     setRelay(PIN_RELAY_BEEP, false);
@@ -633,7 +708,7 @@ void enterPowerSaveSleep() {
   }
   stopUdpDiscoveryService();
 
-  Serial.println(F("[HEMAT AKI] Mode Aman aktif & WiFi dimatikan (Mode Hemat). Bangun WiFi: Tahan Tombol 2 (UNLOCK) 2-3 dtk."));
+  Serial.println(F("[HEMAT AKI] Mode Aman aktif & WiFi dimatikan (Mode Hemat). Bangun: kunci kontak, tombol starter, atau tahan Tombol 2."));
   inSetupApMode              = false;
   sleepModeActive            = true;
   wifiWasConnected           = false;
@@ -659,4 +734,18 @@ void enterPowerSaveSleep() {
   WiFi.mode(WIFI_OFF);
   WiFi.forceSleepBegin();
   delay(1);
+}
+
+// Pemilik menyentuh motor (kunci kontak / tombol starter): radio dibangunkan supaya HP bisa tersambung. Tidak membuka kunci.
+void wakeRadioForOwner(unsigned long now) {
+  lastConnectedActivityMs = now; // Jendela pencarian hotspot penuh dimulai lagi
+  if (sleepModeActive) {
+    sleepModeActive    = false;
+    sleepAgainWhenIdle = true;
+    startWifiServices();
+    pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN_16);
+    failSafeTriggered  = true;
+  } else if (setupApIdleClosed) {
+    startWifiServices();
+  }
 }

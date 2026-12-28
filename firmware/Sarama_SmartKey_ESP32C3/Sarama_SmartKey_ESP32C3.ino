@@ -32,6 +32,16 @@
 #include "state_globals.h"
 #include "crypto_auth.h"
 #include "relay_storage.h"
+#define ROLL_PIN   PIN_RF_RECEIVER
+#define ROLL_RC    rfSwitch
+#define ROLL_PREFS autoraPrefs
+#define ROLL_READY nvsStorageReady
+#include "rolling_remote.h"
+#define PASS_PREFS autoraPrefs
+#define PASS_READY nvsStorageReady
+#define PASS_MASK(i) motorEmergPinMaskByte((uint8_t)((i) + 4))
+#include "access_pass.h"
+#include "theft_guard.h"
 #include "motor_actions.h"
 #include "ws_protocol.h"
 #include "ble_protocol.h"
@@ -40,6 +50,7 @@
 #include "wifi_manager.h"
 #include "inputs_rf_serial.h"
 #include "serial_cli.h"
+#include "trip_restore.h"
 
 static const char* mapEspResetReasonCode(esp_reset_reason_t reason) {
   switch (reason) {
@@ -55,6 +66,10 @@ static const char* mapEspResetReasonCode(esp_reset_reason_t reason) {
   }
 }
 
+// Core Arduino ESP32 memanggil fungsi weak ini di initArduino() SEBELUM setup(). Tanpa override (default false),
+// firmware OTA baru langsung disahkan sehingga rollback otomatis tidak pernah terjadi. true = tunda sampai loop() stabil 20 dtk.
+extern "C" bool verifyRollbackLater() { return true; }
+
 void setup() {
   lastResetReasonCode = mapEspResetReasonCode(esp_reset_reason());
   // Amankan seluruh pin output sebelum delay (semua 5 relay ESP32-C3 Active-HIGH & bebas strapping pin)
@@ -68,6 +83,7 @@ void setup() {
   pinMode(PIN_RELAY_STARTER, OUTPUT);
   digitalWrite(PIN_RELAY_STANDAR, LOW);
   pinMode(PIN_RELAY_STANDAR, OUTPUT);
+  tripRestoreRelaysEarly(); // Restart tak terduga saat jalan -> kontak kembali ON sebelum inisialisasi lain
 
   pinMode(PIN_KONTAK_FISIK, INPUT);
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN);
@@ -83,7 +99,11 @@ void setup() {
   delay(40);
 
   loadConfig();
+  accessPassLoad();
+  rollLoad();
   allRelaysOffSafe();
+  const bool tripRestored = tripApplyState();
+  guardApplyAtBoot(tripRestored);
 
   SARAMA_LOGLN();
   SARAMA_LOG(F("=== Autora V4.0 ESP32-C3 (BLE 5.0 + WiFi) | SN: "));
@@ -97,11 +117,11 @@ void setup() {
   SARAMA_LOGLN(cfg.wifiProvisioned ? F(" | Mode Produksi Aktif ===") : F(" | Mode Setup AP / BLE ==="));
 
   delay(5);
-  bool keyOnAtBoot = readPhysicalKontakOn();
+  bool keyOnAtBoot = tripRestored ? tripKeyOnAtBoot : readPhysicalKontakOn();
   physicalKeyLastRaw = keyOnAtBoot;
   physicalKeyStable = keyOnAtBoot;
   physicalKeyChangedMs = millis();
-  if (keyOnAtBoot) {
+  if (keyOnAtBoot && !tripRestored) {
     if (!cfg.modeAman) {
       physicalKeyOwnsKontak = true;
       actionKontakOnPhysicalFactory();
@@ -131,10 +151,12 @@ void setup() {
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN);
   pinMode(PIN_RF_RECEIVER, INPUT);
   rfSwitch.setReceiveTolerance(RF_TOLERANCE_NORMAL);
-  rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
+  rfAttachReceiver();
 
   // Tanda 1x beep pendek bahwa modul berhasil mendapat suplai daya & siap bekerja
-  if (!keyOnAtBoot && !alarmTriggered) {
+  if (tripRestored) {
+    forceBeepCount(3); // 3x beep: modul restart di perjalanan & kontak dipulihkan
+  } else if (!keyOnAtBoot && !alarmTriggered) {
     forceBeepCount(1);
   }
 
@@ -165,6 +187,7 @@ void setup() {
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
+  tripSaveLoop(now);
 
   static bool otaRollbackChecked = false;
   if (!otaRollbackChecked && now >= 20000UL) {

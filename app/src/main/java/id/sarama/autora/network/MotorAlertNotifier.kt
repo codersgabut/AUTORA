@@ -183,7 +183,8 @@ object MotorAlertNotifier {
     fun notifyWarmUpFinished(
         context: Context,
         motorName: String,
-        shutdownSucceeded: Boolean
+        shutdownSucceeded: Boolean,
+        takenOverByDriver: Boolean = false
     ) {
         HapticHelper.vibrateTick(context, strong = true)
 
@@ -195,12 +196,16 @@ object MotorAlertNotifier {
         ensureWarmUpChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = if (shutdownSucceeded) {
+        val title = if (takenOverByDriver) {
+            "Timer Pemanasan Selesai: $motorName"
+        } else if (shutdownSucceeded) {
             "Pemanasan Selesai: $motorName"
         } else {
             "Timer Pemanas Selesai — Cek $motorName!"
         }
-        val body = if (shutdownSucceeded) {
+        val body = if (takenOverByDriver) {
+            "Mesin dibiarkan menyala karena $motorName sudah diambil alih pengemudi. Jika tidak sedang dipakai, matikan dari aplikasi."
+        } else if (shutdownSucceeded) {
             "Mesin $motorName telah dimatikan otomatis dan siap digunakan."
         } else {
             "Waktu pemanasan habis, namun perintah matikan mesin gagal terkirim. Pastikan Hotspot terhubung dan matikan manual."
@@ -249,6 +254,13 @@ object MotorAlertNotifier {
             setSound(reminderUri, audioAttrs)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    /** Dipanggil saat HP tersambung lagi, supaya peringatan mesin akan mati tidak tertinggal di layar. */
+    fun cancelWalkAwayAlert(context: Context) {
+        runCatching {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(WALKAWAY_NOTIFICATION_ID)
+        }
     }
 
     fun notifyWalkAwayAlert(
@@ -339,7 +351,7 @@ object MotorAlertNotifier {
         val body = if (turnedOn) {
             "Sinyal HP terdeteksi dekat — $motorName dihidupkan otomatis."
         } else {
-            "Sinyal HP menjauh — kontak $motorName dimatikan otomatis."
+            "Sinyal HP menjauh dan mesin belum dinyalakan — kontak $motorName dimatikan otomatis."
         }
 
         val notification = NotificationCompat.Builder(context, AUTOSTART_CHANNEL_ID)
@@ -392,9 +404,9 @@ object MotorAlertNotifier {
         context: Context,
         motorName: String,
         batteryPct: Int,
-        isIgnitionOn: Boolean,
         hasSeatActuator: Boolean,
-        requireAppLock: Boolean = false
+        requireAppLock: Boolean = false,
+        advice: String
     ) {
         if (!tryAcquireDebounce(lastLowBatteryAlertTimeMs, 12000L)) return
 
@@ -408,12 +420,8 @@ object MotorAlertNotifier {
         ensureLowBatteryChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = "Baterai HP Kritis ($batteryPct%): Siapkan Remote & Kunci Fisik!"
-        val body = if (isIgnitionOn) {
-            "Baterai HP tersisa $batteryPct%! Siapkan Remote Fisik (untuk membuka Mode Aman jika terkunci) dan Kunci Kontak Fisik agar kendaraan tetap dapat dioperasikan bila HP padam."
-        } else {
-            "Baterai HP tersisa $batteryPct%! Siapkan Remote Fisik untuk membuka Mode Aman dan Kunci Kontak Fisik sebelum HP padam. Kendaraan tetap dapat dikendalikan penuh dengan Remote Fisik & Kunci Kontak Fisik."
-        }
+        val title = "Baterai HP $batteryPct%: siapkan PIN Darurat"
+        val body = advice
 
         val builder = NotificationCompat.Builder(context, LOW_BATTERY_CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)

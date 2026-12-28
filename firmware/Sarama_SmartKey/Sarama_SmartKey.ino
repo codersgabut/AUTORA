@@ -9,7 +9,10 @@
  *  2. config.h            -> Konfigurasi produksi (WiFi, Serial, RF, Pin, Timing)
  *  3. state_globals.h     -> Objek layanan, struktur EEPROM (CRC16) & state runtime
  *  4. crypto_auth.h       -> BearSSL HMAC-SHA256, nonce, CRC16-CCITT & sanitasi token
- *  5. relay_storage.h     -> Driver relay, EEPROM debounce, buzzer & sleep hemat aki
+ *  5. relay_storage.h     -> Driver relay, simpan setelan, buzzer & sleep hemat aki
+ *     vault.h             -> Penyimpanan tahan putus daya (8 sektor flash bergilir)
+ *     rolling_remote.h    -> Remote rolling code HCS301 (identik dengan ESP32-C3)
+ *     access_pass.h       -> Sedang Dipinjamkan, PIN tamu, izin Tanpa HP (identik dengan ESP32-C3)
  *  6. motor_actions.h     -> Aksi motor (Kontak, Starter, Langsung Hidup, Mode Aman, Jok)
  *  7. ws_protocol.h       -> Status 5-bit, Challenge-Response HMAC WebSocket & Handshake
  *  8. web_portal_html.h   -> Template HTML PROGMEM portal Pairing Remote RF & Setup WiFi
@@ -43,7 +46,18 @@
 #include "config.h"
 #include "state_globals.h"
 #include "crypto_auth.h"
+#include "vault.h"
 #include "relay_storage.h"
+#define ROLL_PIN   PIN_RF_RECEIVER
+#define ROLL_RC    rfSwitch
+#define ROLL_PREFS vaultPrefs
+#define ROLL_READY true
+#include "rolling_remote.h"
+#define PASS_PREFS vaultPrefs
+#define PASS_READY true
+#define PASS_MASK(i) unitMaskByte((uint8_t)((i) + 4))
+#include "access_pass.h"
+#include "theft_guard.h"
 #include "motor_actions.h"
 #include "ws_protocol.h"
 #include "web_portal_html.h"
@@ -51,6 +65,7 @@
 #include "wifi_manager.h"
 #include "inputs_rf_serial.h"
 #include "serial_cli.h"
+#include "trip_restore.h"
 
 static const char* mapEsp8266ResetReasonCode(const String& reason) {
   if (reason.indexOf(F("Power On")) >= 0) return "power_on";
@@ -99,6 +114,7 @@ void setup() {
   pinMode(PIN_RELAY_STARTER, OUTPUT);
   digitalWrite(PIN_RELAY_STANDAR, LOW);
   pinMode(PIN_RELAY_STANDAR, OUTPUT);
+  tripRestoreRelaysEarly(); // Restart tak terduga saat jalan -> kontak kembali ON sebelum inisialisasi lain
 
   pinMode(PIN_KONTAK_FISIK, INPUT);
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN_16); // GPIO16 wajib pull-down internal agar D0 stabil LOW saat diam/belum terpasang
@@ -110,7 +126,11 @@ void setup() {
   delay(40);
 
   loadConfig();
+  accessPassLoad();
+  rollLoad();
   allRelaysOffSafe();
+  const bool tripRestored = tripApplyState();
+  guardApplyAtBoot(tripRestored);
 
   Serial.println();
   Serial.print(F("=== Autora / Sarama_SmartKey | SN: "));
@@ -125,11 +145,11 @@ void setup() {
 
   // Baca kondisi awal kunci kontak fisik D2 (jika diaktifkan) & starter fisik (A0 <350) saat boot
   delay(5);
-  bool keyOnAtBoot = readPhysicalKontakOn();
+  bool keyOnAtBoot = tripRestored ? tripKeyOnAtBoot : readPhysicalKontakOn();
   physicalKeyLastRaw = keyOnAtBoot;
   physicalKeyStable = keyOnAtBoot;
   physicalKeyChangedMs = millis();
-  if (keyOnAtBoot) {
+  if (keyOnAtBoot && !tripRestored) {
     if (!cfg.modeAman) {
       physicalKeyOwnsKontak = true;
       actionKontakOnPhysicalFactory();
@@ -151,21 +171,32 @@ void setup() {
 
   setupWebRoutes();
   startWifiServices();
+  if (tripRestored && ownerSeenThisTrip && WiFi.status() != WL_CONNECTED) {
+    // Restart di jalan: HP pemilik tadi ada. Bila tidak kembali setelah waktu ekstra, anti-begal tetap bekerja.
+    hotspotEverConnected = true;
+    disconnectStartedMs  = millis() + TRIP_RECONNECT_GRACE_MS;
+    keyAntiBegalStartedMs = disconnectStartedMs;
+  }
 
   // Aktifkan interrupt receiver RF 433MHz & pastikan ulang mux D0 (GPIO16) SETELAH WiFi & server siap
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN_16);
   pinMode(PIN_RF_RECEIVER, INPUT);
   rfSwitch.setReceiveTolerance(RF_TOLERANCE_NORMAL);
-  rfSwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RECEIVER));
+  rfAttachReceiver();
 
   // Tanda 1x beep pendek bahwa modul berhasil mendapat suplai daya & siap bekerja
-  if (!keyOnAtBoot && !alarmTriggered) {
+  if (tripRestored) {
+    forceBeepCount(3); // 3x beep: modul restart di perjalanan & kontak dipulihkan
+  } else if (!keyOnAtBoot && !alarmTriggered) {
     forceBeepCount(1);
   }
 }
 
 void loop() {
   unsigned long now = millis();
+  loopBeatMs = now;
+  tripSaveLoop(now);
+  vault.loop(now);
 
   if (otaRebootPending) {
     updateBeepTimer(now);
@@ -180,6 +211,7 @@ void loop() {
     bool quietBufferPassed = (otaBeepFinishedAtMs != 0) && (elapsedSince(now, otaBeepFinishedAtMs) >= 150UL);
     if ((minDelayPassed && beepDone && quietBufferPassed) || deadlinePassed) {
       allRelaysOffSafe();
+      vault.commitNow();
       delay(40);
       ESP.restart();
     } else {

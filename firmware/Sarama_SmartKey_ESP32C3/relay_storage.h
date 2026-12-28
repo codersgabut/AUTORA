@@ -166,7 +166,7 @@ bool isValidSerialString(const char* s) {
 }
 
 void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
-  if (outSize < 14) {
+  if (outSize < 20) {
     if (outSize > 0) outBuf[0] = '\0';
     return;
   }
@@ -193,12 +193,15 @@ void generateFactorySerialFromChip(char* outBuf, size_t outSize) {
   snprintf(
     outBuf,
     outSize,
-    "SRM%02X%02X%02X%02X%02X",
+    "SRM%02X%02X%02X%02X%02X%02X%02X%02X",
     digest[0],
     digest[1],
     digest[2],
     digest[3],
-    digest[4]
+    digest[4],
+    digest[5],
+    digest[6],
+    digest[7]
   );
 }
 
@@ -262,6 +265,14 @@ static void writeAllToNvs() {
   autoraPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
   autoraPrefs.putShort("boff", batOffsetMv);
   autoraPrefs.putUChar("v", 1);
+}
+
+void persistGuardState() {
+  if (!nvsStorageReady) return;
+  autoraPrefs.putUChar("own", ownerPaired ? 1 : 0);
+  autoraPrefs.putUChar("thp", theftLockPending ? 1 : 0);
+  autoraPrefs.putUChar("epf", pinFailTotal);
+  autoraPrefs.putUChar("cut", cutoffBegalSec);
 }
 
 void flushConfigNow() {
@@ -367,6 +378,7 @@ void loadConfig() {
   }
 
   bool loadedFromNvs = false;
+  bool usedBefore = false;
   if (nvsStorageReady &&
       autoraPrefs.getUChar("v", 0) == 1 &&
       autoraPrefs.getBytesLength("cfg") == sizeof(PersistState) &&
@@ -374,6 +386,7 @@ void loadConfig() {
       cfg.magic == EEPROM_MAGIC &&
       cfg.crc16 == computePersistStateCrc16(cfg)) {
     loadedFromNvs = true;
+    usedBefore = true;
     uint8_t lv = autoraPrefs.getUChar("vib", 2);
     vibSensitivityLevel = (lv >= 1 && lv <= 3) ? lv : 2;
     vibSensitivityDirty = false;
@@ -422,6 +435,7 @@ void loadConfig() {
     EEPROM.get(0, cfg);
 
     bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC || cfg.magic == EEPROM_MAGIC_V4);
+    usedBefore = hadExistingMagic;
     bool crcValid = (cfg.magic == EEPROM_MAGIC) && (cfg.crc16 == computePersistStateCrc16(cfg));
 
     if (!crcValid) {
@@ -485,6 +499,16 @@ void loadConfig() {
       }
       changed = true;
     }
+  }
+
+  // Unit lama (belum punya catatan ini) dianggap sudah punya pemilik; unit pabrik baru belum
+  if (nvsStorageReady) {
+    ownerPaired      = (autoraPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
+    theftLockPending = (autoraPrefs.getUChar("thp", 0) == 1);
+    pinFailTotal     = autoraPrefs.getUChar("epf", 0);
+    const uint8_t cut = autoraPrefs.getUChar("cut", 0);
+    cutoffBegalSec   = validCutoffSec(cut) ? cut : 0;
+    persistGuardState();
   }
 
   // Pastikan Serial selalu terisi & valid

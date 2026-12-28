@@ -735,7 +735,7 @@ internal fun RfNoPhoneActiveBanner(
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Text(
-                    text = "Kembalikan ke Wajib HP setelah selesai.",
+                    text = "Kembalikan ke Wajib dengan HP setelah selesai.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                 )

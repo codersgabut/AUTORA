@@ -111,7 +111,7 @@ const char SETUP_WIFI_HTML[] PROGMEM = R"rawliteral(
 <body>
   <div class="card">
     <h1>Pengaturan Hotspot Autora SmartKey</h1>
-    <p class="sub">Kode Perangkat terdeteksi otomatis, atau masukkan kode yang tertera pada stiker perangkat Anda (6-20 huruf/angka).</p>
+    <p class="sub">Kode Perangkat terdeteksi otomatis, atau masukkan kode yang tertera pada stiker perangkat Anda (8-20 huruf/angka).</p>
     <div class="snbox">
       <div class="snlbl">Kode Perangkat Aktif:</div>
       <div id="curSn" class="snval">Memuat...</div>
@@ -151,8 +151,8 @@ async function submitSetup(){
   const ssid = document.getElementById('ssid').value.trim();
   const pass = document.getElementById('pass').value;
   const msg = document.getElementById('msg');
-  if(sn.length < 6 || sn.length > 20 || !/^[A-Za-z0-9]+$/.test(sn)){
-    msg.className='msg err'; msg.textContent='Kode Perangkat wajib 6-20 huruf/angka tanpa spasi.'; return;
+  if(sn.length < 8 || sn.length > 20 || !/^[A-Za-z0-9]+$/.test(sn)){
+    msg.className='msg err'; msg.textContent='Kode Perangkat wajib 8-20 huruf/angka tanpa spasi.'; return;
   }
   if(!ssid){ msg.className='msg err'; msg.textContent='Nama Hotspot HP wajib diisi.'; return; }
   if(pass.length > 0 && pass.length < 8){ msg.className='msg err'; msg.textContent='Sandi Hotspot minimal 8 karakter (atau kosongkan).'; return; }

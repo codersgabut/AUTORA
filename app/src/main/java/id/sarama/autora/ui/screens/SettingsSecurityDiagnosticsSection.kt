@@ -25,6 +25,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -87,7 +88,7 @@ internal fun EmergencyPinSettingsSection(
             text = when {
                 isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Push Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
                 isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Push Start jika HP mati."
-                emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai & remote tidak dibawa, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
+                emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
                 else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
             },
             style = MaterialTheme.typography.bodySmall,
@@ -138,14 +139,24 @@ internal fun RfNoPhoneSettingsSection(
     rfAllowNoPhone: Boolean,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    remainingMinutes: Int? = null,
+    selectedHours: Int = 24,
+    onSelectHours: (Int) -> Unit = {},
     onRequestAllowNoPhone: () -> Unit,
-    onDisallowNoPhone: () -> Unit
+    onDisallowNoPhone: () -> Unit,
+    emergencyPinSet: Boolean = true,
+    onCreatePin: () -> Unit = {},
+    basicRemoteEqual: Boolean = false
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     val rfModeSummary = if (rfAllowNoPhone) {
-        "Boleh Tanpa HP"
+        if (remainingMinutes != null && remainingMinutes > 0) {
+            "Tanpa HP, sisa ${formatRemainingMinutes(remainingMinutes)}"
+        } else {
+            "Tanpa HP"
+        }
     } else {
-        "Wajib HP (Paling Aman)"
+        if (emergencyPinSet) "Wajib dengan HP" else "Wajib dengan HP, PIN Darurat belum dibuat"
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -211,9 +222,9 @@ internal fun RfNoPhoneSettingsSection(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = if (rfAllowNoPhone) {
-                        "Remote fisik bisa membuka kunci & menyalakan kendaraan walau HP tidak dibawa atau baterai habis. Perhatian: sinyal remote biasa berisiko disalin orang lain — gunakan sementara lalu kembalikan ke Wajib HP."
+                        "Remote bisa membuka dan menyalakan kendaraan tanpa HP. Siapa pun yang memegang remote bisa membawanya. Sinyal remote biasa juga bisa disalin orang lain. Pilihan ini berakhir sendiri."
                     } else {
-                        "Paling aman (bawaan pabrik): tombol Buka Kunci & Start pada remote fisik hanya bekerja saat HP Anda dekat kendaraan dan Bluetooth (BLE) tersambung (WiFi saja tidak dihitung). Tombol Kunci tetap selalu aktif."
+                        "Tombol Buka dan Start hanya bekerja saat HP Anda tersambung dan dekat kendaraan. Tombol Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat; setelah itu remote bisa dipakai sampai kendaraan terkunci lagi."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (rfAllowNoPhone) {
@@ -222,16 +233,28 @@ internal fun RfNoPhoneSettingsSection(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
-                if (!isCar) {
+                if (!emergencyPinSet) {
                     Text(
-                        text = "Catatan: PIN Darurat tombol starter tetap aktif terpisah sebagai cadangan terakhir.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = if (basicRemoteEqual) {
+                            "Buat PIN Darurat dulu. Tanpa PIN, semua remote bisa membuka dan menyalakan motor tanpa HP supaya Anda tidak terkunci di luar."
+                        } else {
+                            "Buat PIN Darurat dulu. Tanpa PIN, remote biasa tidak bisa membuka kendaraan saat HP mati, dan remote rolling code belum dibatasi supaya Anda tidak terkunci di luar."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
                     )
+                    TextButton(
+                        onClick = onCreatePin,
+                        enabled = isModuleConnected,
+                        modifier = Modifier.testTag("rf_no_phone_create_pin")
+                    ) { Text("Buat PIN Darurat") }
+                }
+                if (remainingMinutes != null && !rfAllowNoPhone) {
+                    LendingHoursRow(selectedHours = selectedHours, onSelect = onSelectHours)
                 }
                 val rfModeOptions = listOf(
-                    false to "Wajib HP",
-                    true to "Boleh Tanpa HP"
+                    false to "Wajib dengan HP",
+                    true to "Tanpa HP"
                 )
                 SingleChoiceSegmentedButtonRow(
                     modifier = Modifier

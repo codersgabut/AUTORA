@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -627,7 +628,7 @@ fun IpNetworkScreen(
                     )
                     SettingsSwitchRow(
                         title = "Sambung Otomatis",
-                        subtitle = "Otomatis menyambungkan $vehicleLower saat Hotspot HP dinyalakan",
+                        subtitle = "Menyambungkan $vehicleLower lewat Bluetooth atau Hotspot HP",
                         icon = Icons.Filled.Sync,
                         iconTint = infoTint,
                         checked = settings.autoReconnectEnabled,
@@ -636,11 +637,11 @@ fun IpNetworkScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchRow(
-                        title = "Pindai Latar Belakang",
+                        title = "Tetap Tersambung di Latar Belakang",
                         subtitle = if (settings.backgroundDiscoveryEnabled && bgState.isRunning) {
                             bgState.statusText
                         } else {
-                            "Tetap mencari perangkat $vehicleLower secara otomatis saat Hotspot aktif"
+                            "Menjaga sambungan ke $vehicleLower walau aplikasi ditutup"
                         },
                         icon = Icons.Filled.Radar,
                         iconTint = if (settings.backgroundDiscoveryEnabled) bgStatusColor else infoTint,
@@ -648,6 +649,22 @@ fun IpNetworkScreen(
                         testTag = "switch_background_discovery",
                         onCheckedChange = onToggleBackgroundDiscovery
                     )
+                    var batteryExempt by remember { mutableStateOf(BatteryExemption.isExempt(context)) }
+                    LifecycleResumeEffect(context) {
+                        batteryExempt = BatteryExemption.isExempt(context)
+                        onPauseOrDispose { }
+                    }
+                    if (settings.backgroundDiscoveryEnabled && !batteryExempt) {
+                        Text(
+                            text = "Penghemat baterai HP masih bisa menutup Autora dan memutus sambungan.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        TextButton(
+                            onClick = { BatteryExemption.request(context) },
+                            modifier = Modifier.testTag("btn_battery_exemption")
+                        ) { Text("Izinkan tetap berjalan") }
+                    }
                     AnimatedVisibility(visible = settings.backgroundDiscoveryEnabled) {
                         val endpointLabel = if (bgState.lastDiscoveredIp != null) {
                             "Perangkat Terdeteksi"

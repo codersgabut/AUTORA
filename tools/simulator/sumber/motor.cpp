@@ -1,0 +1,25 @@
+#include "hw.h"
+#include "core.inc"
+#include "Sarama_SmartKey_ESP32C3.ino"
+#define HMACFN computeHmacSha256HexUpperKey
+#define STATE snprintf(gOut,sizeof gOut,"{\"t\":%lu,\"kontak\":%d,\"starter\":%d,\"standar\":%d,\"sein\":%d,\"sirine\":%d,\"aman\":%d,\"kontakFw\":%d,\"mesinFw\":%d,\"alarm\":%d,\"alasan\":\"%s\",\"begal\":%d,\"paired\":%d,\"link\":%d,\"authed\":%d,\"abSec\":%d,\"pin\":%d,\"pinEntry\":%d,\"pinIdx\":%d,\"pinFail\":%d,\"pinLock\":%ld,\"bengkel\":%d,\"kunciPunya\":%d,\"ble\":%d,\"src\":\"%s\",\"tamu\":%d,\"rfMin\":%d,\"pinjam\":%d,\"tamuJalan\":%d,\"rfnp\":%d,\"roll\":%d,\"rollStep\":%d,\"senyap\":%d,\"rfOn\":%d,\"dekat\":%d,\"getar\":%d,\"panas\":%ld,\"potong\":%d,\"potongSisa\":%ld,\"ver\":\"%s\"}",gNow,gPin[PIN_RELAY_KONTAK],gPin[PIN_RELAY_STARTER],gPin[PIN_RELAY_STANDAR],gPin[PIN_RELAY_SEIN],gPin[PIN_RELAY_BEEP],cfg.modeAman,kontakOn,engineStartedInCycle||engineRunningDetectedByVolt,alarmTriggered,lastAlarmReason,theftLockPending,ownerPaired,gLink,bleClientAuthed,antiBegalKeySec,emergencyPinEnabled,emergPinEntryActive,emergPinDigitIdx,pinFailTotal,emergPinLockedUntilMs?(long)(emergPinLockedUntilMs-gNow):0L,bengkelModeActive,physicalKeyOwnsKontak,(int)bleRssiAvg,lastStateSource,accessPass.guestMin,accessPass.rfMin,loanMin,guestTrip,rfAllowNoPhone,rollCount(),rollLearnStep,cfg.silentMode,cfg.remoteFisikOn,cfg.autoStartOn,cfg.vibrationSensorOn,warmupActive?(long)(warmupEndAtMs-gNow):0L,cutoffBegalSec,theftCutAtMs?(long)(theftCutAtMs-gNow):0L,FIRMWARE_VERSION);
+
+#define EXP(n) __attribute__((export_name(#n))) extern "C"
+static char gOut[2048],gIn[256];
+EXP(inbuf) char*inbuf(){return gIn;}
+EXP(logbuf) char*logbuf(){return gLog;}
+EXP(logclear) void logclear(){gLogN=0;gLog[0]=0;}
+EXP(nvs) void*nvs(){return gNvs;} EXP(nvssize) int nvssize(){return sizeof gNvs;}
+EXP(rtc) void*rtc(){return &tripRtc;} EXP(rtcsize) int rtcsize(){return sizeof tripRtc;}
+EXP(boot) void boot(int reason,int latch){gReset=reason;gLatch=latch;setup();}
+EXP(pin) void pin(int p,int v){gPin[p]=v;} EXP(adc) void adc(int p,int v){gAdc[p]=v;} EXP(volt) void volt(float v){gVolt=v;} EXP(rf) void rf(int c){gRf=c;}
+EXP(fob) void fob(uint32_t hi,uint32_t lo,uint32_t serial,int cnt,int btn,int te,int low){fobSend((uint64_t)hi<<32|lo,serial,cnt,btn,te,low);}
+EXP(kl) uint32_t kl(uint32_t d,uint32_t hi,uint32_t lo,int dec){uint64_t k=(uint64_t)hi<<32|lo;return dec?keeloqDecrypt(d,k):keeloqEncrypt(d,k);}
+EXP(restart) int restart(){return gRestart;}
+EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!gLink&&gSrv.cb){gLink=true;gAuthReply.clear();gSrv.cb->onConnect(&gSrv,gCi);}else if(!on&&gLink)gSrv.disconnect(1);}
+EXP(cmd) void cmd(){phoneWrite(gIn);}
+EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
+EXP(state) char*state(){STATE return gOut;}
+EXP(outs) int outs(){return (gPin[PIN_RELAY_KONTAK]?1:0)|(gPin[PIN_RELAY_STARTER]?2:0)|(gPin[PIN_RELAY_STANDAR]?4:0)|(gPin[PIN_RELAY_SEIN]?8:0)|(gPin[PIN_RELAY_BEEP]?16:0);}
+
+EXP(seed) void seed(){cfg.wifiProvisioned=true;strcpy(cfg.wifiSsid,"HP-SIMULASI");strcpy(cfg.wifiPass,"simulasi123");cfg.remoteFisikOn=true;cfg.rfAman=1111;cfg.rfNormal=2222;cfg.rfBeep=3333;cfg.rfStartStop=4444;saveConfig();flushConfigNow();}

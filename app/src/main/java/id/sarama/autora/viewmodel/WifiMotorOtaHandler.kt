@@ -400,7 +400,7 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                 val label = when (slot) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> if (isCar) "Tombol 3 (Kunci Sentral / Cari Mobil)" else "Tombol 3 (Cari Motor)"
+                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Motor)"
                     else -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                 }
                 transientState.update {

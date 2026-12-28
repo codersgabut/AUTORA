@@ -34,6 +34,7 @@ data class LiveMotorButtonSnapshot(
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
     val antiBegalOn: Boolean = true,
+    val remoteStartAllowed: Boolean = true,
     val hijackStage: Int = 0,
     val immoCutActive: Boolean = false,
     val ignTamperActive: Boolean = false,
@@ -89,6 +90,8 @@ enum class MotorAction(
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
     CAR_ANTI_BEGAL_ON("Anti-Begal ON", "fitur/anti_begal/on"),
     CAR_ANTI_BEGAL_OFF("Anti-Begal OFF", "fitur/anti_begal/off"),
+    CAR_REMOTE_START_ON("Izinkan Start Jarak Jauh", "fitur/remote_start/on"),
+    CAR_REMOTE_START_OFF("Matikan Start Jarak Jauh", "fitur/remote_start/off"),
     CAR_ENGINE_START("Nyalakan Mesin Mobil", "mesin/start"),
     CAR_ENGINE_STOP("Matikan Mesin Mobil", "mesin/stop"),
     CAR_KONTAK_ON("Kontak Mobil ON", "kontak/on"),
@@ -236,6 +239,7 @@ internal fun computeUpdatedLiveSnapshot(
         handbrakeOn = parsed?.handbrakeOn ?: prev.handbrakeOn,
         autoLockRemOn = nextAutoLockRem,
         antiBegalOn = parsed?.antiBegalOn ?: prev.antiBegalOn,
+        remoteStartAllowed = parsed?.remoteStartAllowed ?: prev.remoteStartAllowed,
         hijackStage = parsed?.hijackStage ?: prev.hijackStage,
         immoCutActive = parsed?.immoCutActive ?: prev.immoCutActive,
         ignTamperActive = parsed?.ignTamperActive ?: prev.ignTamperActive,
@@ -243,6 +247,25 @@ internal fun computeUpdatedLiveSnapshot(
         batteryVolts = parsed?.batteryVolts?.takeIf { it > 0f } ?: prev.batteryVolts,
         lastAction = if (action == MotorAction.STATUS) prev.lastAction else action,
         updatedAtMs = System.currentTimeMillis()
+    )
+}
+
+/**
+ * Firmware lama membalas "OK" walau starter ditolak (rem tangan turun, pintu terbuka, Mode Aman, pendinginan dinamo).
+ * Starter yang diterima selalu menyalakan kontak, jadi kontak OFF pada balasan berarti perintah ditolak.
+ */
+internal fun rejectStartIfIgnitionStayedOff(result: MotorCommandResult): MotorCommandResult {
+    val status = (result as? MotorCommandResult.Success)?.parsedStatus ?: return result
+    if (status.ignitionOn) return result
+    return MotorCommandResult.Failure(
+        message = if (status.vehicleType == "car") {
+            "Starter ditolak. Pastikan Mode Normal, rem tangan aktif, dan semua pintu tertutup."
+        } else {
+            "Starter ditolak. Pastikan Mode Normal lalu tunggu jeda pendinginan starter."
+        },
+        statusCode = 409,
+        latencyMs = result.latencyMs,
+        url = result.url
     )
 }
 
@@ -275,7 +298,8 @@ internal class WifiMotorCommandRunner(
         target: ResolvedModuleTarget,
         encodedCommand: String,
         allowWebSocket: Boolean = true,
-        timeoutMs: Int = MotorHttpClient.DEFAULT_TIMEOUT_MS
+        timeoutMs: Int = MotorHttpClient.DEFAULT_TIMEOUT_MS,
+        isRepeatSafe: Boolean = true
     ): Pair<MotorCommandResult, Boolean> {
         val wsPort = MotorWebSocketClient.DEFAULT_WS_PORT
         val activeBleClient = if (allowWebSocket) {
@@ -283,31 +307,45 @@ internal class WifiMotorCommandRunner(
         } else {
             null
         }
+        var sentWithoutReply = false
         val wsResult = if (allowWebSocket && webSocketClient.isConnectedTo(target.ip, wsPort)) {
             val wsTimeoutMs = if (activeBleClient != null) {
                 minOf(timeoutMs.toLong(), 900L).coerceAtLeast(450L)
             } else {
                 MotorWebSocketClient.DEFAULT_CMD_TIMEOUT_MS
             }
+            val startedNs = System.nanoTime()
             webSocketClient.sendCommandAndAwaitStatus(
                 ip = target.ip,
                 wsPort = wsPort,
                 serialNumber = target.serial,
                 encodedCommand = encodedCommand,
                 timeoutMs = wsTimeoutMs
-            )
+            ).also { res ->
+                // null setelah menunggu penuh = perintah sudah terkirim tetapi balasannya hilang
+                sentWithoutReply = res == null && (System.nanoTime() - startedNs) / 1_000_000L >= wsTimeoutMs - 50L
+            }
         } else {
             null
         }
         if (wsResult != null) {
             return wsResult to true
         }
+        if (sentWithoutReply && !isRepeatSafe) return lostReplyFailure() to true
+
+        val bleTimeoutMs = timeoutMs.toLong().coerceIn(1500L, 4000L)
+        val bleStartedNs = System.nanoTime()
         val bleResult = activeBleClient?.sendCommandAndAwaitStatus(
             encodedCommand = encodedCommand,
-            timeoutMs = timeoutMs.toLong().coerceIn(1500L, 4000L)
+            timeoutMs = bleTimeoutMs
         )
         if (bleResult != null) {
             return bleResult to true
+        }
+        if (activeBleClient != null && !isRepeatSafe &&
+            (System.nanoTime() - bleStartedNs) / 1_000_000L >= bleTimeoutMs - 50L
+        ) {
+            return lostReplyFailure() to true
         }
         val httpRes = httpClient.sendModuleCommand(
             ip = target.ip,
@@ -318,6 +356,20 @@ internal class WifiMotorCommandRunner(
         )
         return httpRes to false
     }
+
+    /** Perintah yang efeknya bertumpuk (mis. geser jarak) tidak boleh dikirim ulang lewat jalur lain. */
+    private fun lostReplyFailure() = MotorCommandResult.Failure(
+        message = "Perintah terkirim, tetapi perangkat belum membalas. Cek status sebelum mengulang.",
+        statusCode = 409
+    )
+
+    /** Toggle hazard dikirim sebagai ON/OFF eksplisit supaya aman bila terkirim dua kali. */
+    private fun wireCommandFor(action: MotorAction): String =
+        if (action == MotorAction.CAR_HAZARD_TOGGLE) {
+            if (liveSnapshot.value.hazardOn) "lampu/sein/off" else "lampu/sein/on"
+        } else {
+            action.encodedCommand
+        }
 
     suspend fun executeAction(
         action: MotorAction,
@@ -377,7 +429,7 @@ internal class WifiMotorCommandRunner(
             return MotorCommandResult.Failure("Proses menghidupkan mesin sedang berjalan.")
         }
         try {
-            return executeSingleAction(
+            val result = executeSingleAction(
                 action = action,
                 triggerHaptic = triggerHaptic,
                 overrideIp = overrideIp,
@@ -386,6 +438,7 @@ internal class WifiMotorCommandRunner(
                 allowMdnsFallback = allowMdnsFallback,
                 overrideSerial = overrideSerial
             )
+            return rejectStartIfIgnitionStayedOff(result)
         } finally {
             directStartInFlight.set(false)
         }
@@ -420,9 +473,14 @@ internal class WifiMotorCommandRunner(
                 effectiveTarget = effectiveTarget.copy(serial = overrideSerial)
             }
 
+            val wireCommand = wireCommandFor(action)
             val (initialResult, usedWs) = sendWithWsFallback(
                 target = effectiveTarget,
-                encodedCommand = action.encodedCommand,
+                encodedCommand = wireCommand,
+                isRepeatSafe = action != MotorAction.SEAT &&
+                    action != MotorAction.FIND_MOTOR &&
+                    action != MotorAction.JARAK_PLUS &&
+                    action != MotorAction.JARAK_MIN,
                 allowWebSocket = overrideIp == null,
                 timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
             )
@@ -433,8 +491,7 @@ internal class WifiMotorCommandRunner(
                 action != MotorAction.JARAK_PLUS &&
                 action != MotorAction.JARAK_MIN &&
                 action != MotorAction.STARTER_PRESS &&
-                action != MotorAction.STARTER_RELEASE &&
-                action != MotorAction.CAR_HAZARD_TOGGLE
+                action != MotorAction.STARTER_RELEASE
 
             val isProtocolOrAuthRejection = result is MotorCommandResult.Failure &&
                 result.statusCode in setOf(400, 401, 404, 409, 429)
@@ -457,7 +514,7 @@ internal class WifiMotorCommandRunner(
                         ip = effectiveTarget.ip,
                         port = effectiveTarget.port,
                         serialNumber = effectiveTarget.serial,
-                        encodedCommand = action.encodedCommand,
+                        encodedCommand = wireCommand,
                         timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
                     )
                 }
@@ -496,7 +553,7 @@ internal class WifiMotorCommandRunner(
                                 ip = recoveredTarget.ip,
                                 port = recoveredTarget.port,
                                 serialNumber = recoveredTarget.serial,
-                                encodedCommand = action.encodedCommand,
+                                encodedCommand = wireCommand,
                                 timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
                             )
                             if (retryResult is MotorCommandResult.Success) {

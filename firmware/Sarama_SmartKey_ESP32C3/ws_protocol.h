@@ -35,7 +35,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     DEVICE_NAME,
@@ -51,8 +51,16 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
+    (unsigned int)cutoffBegalSec,
+    (unsigned int)loanMin,
     rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
+    (unsigned int)accessPass.guestMin,
+    (unsigned int)accessPass.rfMin,
+    (unsigned int)rollCount(),
+    (unsigned int)rollLearnStep,
+    rollBattLow ? "true" : "false",
+    RF_STATIC_SAMA_ROLLING ? "true" : "false",
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
@@ -190,7 +198,7 @@ String buildHandshakeJson() {
   json += (inSetupApMode ? F("true") : F("false"));
   json += F(",\"wsPort\":");
   json += portBuf;
-  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":false,\"hazard\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true},\"features\":[]}");
+  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":false,\"hazard\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true,\"signedUtil\":true},\"features\":[]}");
   return json;
 }
 
@@ -205,7 +213,7 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[960];
+      static char wsBroadcastBuf[1280];
       size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr);
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -230,7 +238,7 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientVerified[num]) return;
-  static char wsReplyBuf[960];
+  static char wsReplyBuf[1280];
   String safeAck = sanitizeAckIdToken(ackId);
   size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr);
   if (payloadLen > 0) {
@@ -437,12 +445,37 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     if (lv >= 1 && lv <= 3) actionSetGetarLevel((uint8_t)lv);
     else handled = false;
   }
+  else if (startsWithIgnoreCase(cmd, "fitur/cutoff_begal/")) {
+    const long sec = cmd.substring(19).toInt();
+    if (cmd.length() > 19 && isDigit(cmd.charAt(19)) && validCutoffSec(sec)) actionSetCutoffBegalSec((uint8_t)sec);
+    else handled = false;
+  }
   else if (startsWithIgnoreCase(cmd, "fitur/anti_begal_kunci/")) {
     int sec = cmd.substring(23).toInt();
     if (sec == 0 || sec == 10 || sec == 15 || sec == 20) actionSetAntiBegalKeySec((uint8_t)sec);
     else handled = false;
   }
   else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); }
+  else if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
+    const long hours = cmd.substring(21).toInt();
+    if (validPassHours(hours)) actionSetRfAllowNoPhone(true, (uint16_t)hours);
+    else handled = false;
+  }
+  else if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
+    if (setLoanHours(cmd.substring(13).c_str())) { queueBeep(loanMin > 0 ? 2 : 1); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (startsWithIgnoreCase(cmd, "fitur/pin_tamu/set/")) {
+    if (setGuestPin(cmd.substring(19).c_str())) { queueBeep(2); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (cmd.equalsIgnoreCase("fitur/pin_tamu/off"))     { clearGuestPin(); queueBeep(1); broadcastWsStatus(); }
+  else if (startsWithIgnoreCase(cmd, "rolling/daftar/")) {
+    if (!cfg.modeAman && !kontakOn && rollStartLearn(cmd.substring(15).c_str(), now)) { forceBeepCount(1); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (cmd.equalsIgnoreCase("rolling/batal"))          { rollLearnStep = 0; broadcastWsStatus(); }
+  else if (cmd.equalsIgnoreCase("rolling/hapus"))          { rollEraseAll(); queueBeep(1); broadcastWsStatus(); }
   else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); }
   else if (startsWithIgnoreCase(cmd, "fitur/kalibrasi_aki/")) {
     int mv = cmd.substring(20).toInt();

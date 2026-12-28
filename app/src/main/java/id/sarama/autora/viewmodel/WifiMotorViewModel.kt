@@ -198,6 +198,7 @@ class WifiMotorViewModel(
             antiBegalKeySec = local.antiBegalKeySec ?: settings.antiBegalKeySec,
             rfAllowNoPhone = local.rfAllowNoPhone ?: settings.rfAllowNoPhone,
             emergencyPinSet = local.emergencyPinSet ?: settings.emergencyPinSet,
+            lending = local.lending,
             lockModeAman = local.lockModeAman,
             hasExtendedRemote = local.hasExtendedRemote,
             remoteFisikOn = local.remoteFisikOn,
@@ -253,6 +254,7 @@ class WifiMotorViewModel(
             carHandbrakeOn = liveSnap.handbrakeOn,
             carAutoLockRemOn = liveSnap.autoLockRemOn,
             carAntiBegalOn = liveSnap.antiBegalOn,
+            carRemoteStartAllowed = liveSnap.remoteStartAllowed,
             carHijackStage = liveSnap.hijackStage,
             carImmoCutActive = liveSnap.immoCutActive,
             carIgnTamperActive = liveSnap.ignTamperActive,
@@ -390,7 +392,9 @@ class WifiMotorViewModel(
                 transientState.update {
                     it.copy(
                         warmUpTimer = WarmUpTimerState(),
-                        pendingTtsAnnouncement = if (event.shutdownSucceeded) {
+                        pendingTtsAnnouncement = if (event.takenOverByDriver) {
+                            null
+                        } else if (event.shutdownSucceeded) {
                             "Pemanasan mesin selesai, kendaraan sudah dimatikan otomatis."
                         } else {
                             "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan anda."
@@ -857,9 +861,11 @@ class WifiMotorViewModel(
                         transientState.update { it.copy(rfAllowNoPhone = confirmed) }
                         repository.updateRfAllowNoPhone(confirmed)
                         val msg = if (confirmed) {
-                            "Remote Fisik kini Boleh Tanpa HP (sementara). Kembalikan ke Wajib HP setelah selesai."
+                            "Remote bisa dipakai tanpa HP selama 1 hari, lalu kembali ke Wajib dengan HP."
+                        } else if (uiState.value.emergencyPinSet) {
+                            "Remote kembali ke Wajib dengan HP. Bila HP mati, buka dengan PIN Darurat."
                         } else {
-                            "Remote Fisik kembali ke Wajib HP (paling aman)."
+                            "Remote kembali ke Wajib dengan HP. Buat PIN Darurat supaya Anda tidak terkunci saat HP mati."
                         }
                         emitCommandFeedback(msg, isError = false)
                     } else {
@@ -872,6 +878,16 @@ class WifiMotorViewModel(
                 is MotorCommandResult.Failure -> {
                     emitCommandFeedback("Gagal mengubah Akses Remote Fisik: ${res.message}", isError = true)
                 }
+            }
+        }
+    }
+
+    /** Perintah PIN tamu, izin remote sementara, dan remote rolling code. Statusnya kembali lewat telemetri modul. */
+    fun sendLendingCommand(command: String, successMessage: String) {
+        viewModelScope.launch {
+            when (val res = repository.sendRawCommand(command)) {
+                is MotorCommandResult.Success -> emitCommandFeedback(successMessage, isError = false)
+                is MotorCommandResult.Failure -> emitCommandFeedback("Perintah ditolak: ${res.message}", isError = true)
             }
         }
     }
@@ -1171,7 +1187,19 @@ class WifiMotorViewModel(
         }
     }
 
+    /**
+     * Memutus sambungan ke kendaraan yang mesinnya hidup membuat modul mengira pemiliknya hilang. Sirine berbunyi, dan bila
+     * pemutusan otomatis aktif mesin ikut mati, jadi pindah kendaraan ditolak sampai mesin dimatikan.
+     */
+    private fun rejectIfEngineRunning(action: String): Boolean {
+        val s = transientState.value
+        if (!s.isModuleConnected || !s.ignitionOn) return false
+        emitCommandFeedback("Kontak masih menyala. Matikan dulu sebelum $action.", isError = true)
+        return true
+    }
+
     fun selectMotor(motor: MotorEntity) {
+        if (motor.id != uiState.value.selectedMotor?.id && rejectIfEngineRunning("pindah kendaraan")) return
         viewModelScope.launch {
             resetTransientConnectionAndJobs()
             repository.disconnectWebSocket("Ganti profil motor")
@@ -1197,6 +1225,10 @@ class WifiMotorViewModel(
         if (!NetworkValidator.isValidPort(motor.port)) return
         val cleanSerial = motor.serialNumber.trim()
         if (cleanSerial.isNotEmpty() && cleanSerial.length < 6) return
+        val active = uiState.value.selectedMotor
+        val replacesActiveLink = (makeActive || motor.isSelected) &&
+            (active == null || active.id != motor.id || active.serialNumber.trim() != cleanSerial)
+        if (replacesActiveLink && rejectIfEngineRunning("mengganti kendaraan aktif")) return
         viewModelScope.launch {
             val connectionChanged = repository.saveMotor(
                 motor.copy(serialNumber = cleanSerial),
@@ -1210,6 +1242,7 @@ class WifiMotorViewModel(
 
     fun deleteMotor(motor: MotorEntity) {
         val deletingSelected = motor.isSelected || uiState.value.selectedMotor?.id == motor.id
+        if (deletingSelected && rejectIfEngineRunning("menghapus kendaraan ini")) return
         viewModelScope.launch {
             if (deletingSelected) {
                 resetTransientConnectionAndJobs()
@@ -1265,6 +1298,7 @@ class WifiMotorViewModel(
     fun saveDeviceSerial(serial: String): Boolean {
         val clean = serial.trim()
         if (clean.length < 6) return false
+        if (clean != uiState.value.selectedMotor?.serialNumber?.trim() && rejectIfEngineRunning("mengganti Kode Perangkat")) return false
         viewModelScope.launch {
             repository.updateDeviceSerial(clean)
             verifyConnectionWithUpdatedSerial()
@@ -1975,7 +2009,8 @@ class WifiMotorViewModel(
         }
         if (!id.sarama.autora.service.MotorDiscoveryService.isRunning && !repository.hasActiveHomeWidgets()) {
             repository.disconnectWebSocket("ViewModel cleared")
-            repository.disconnectBle()
+            // Menutup layar aplikasi tidak boleh memutus kendaraan yang mesinnya sedang hidup
+            if (!transientState.value.ignitionOn) repository.disconnectBle()
         }
     }
 

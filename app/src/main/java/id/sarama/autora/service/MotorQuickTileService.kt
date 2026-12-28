@@ -155,6 +155,15 @@ class MotorQuickTileService : TileService() {
         val currentlyOn = initialTile.state == Tile.STATE_ACTIVE || (snapFresh && snap.ignitionOn)
         val previousState = initialTile.state
 
+        if (currentlyOn && !id.sarama.autora.widget.MotorWidgetActionReceiver.confirmStopTap("tile", nowMs)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                initialTile.subtitle = "Ketuk lagi: mesin mati"
+                initialTile.updateTile()
+            }
+            isClickInFlight.set(false)
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             initialTile.subtitle = "Mengirim..."
             initialTile.updateTile()

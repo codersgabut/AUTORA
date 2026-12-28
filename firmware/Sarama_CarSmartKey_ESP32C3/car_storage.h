@@ -38,6 +38,7 @@ static void writeCarAllToNvs() {
   carPrefs.putUChar("ab", antiBegalAktif ? 1 : 0);
   carPrefs.putUChar("vib", vibSensitivityLevel);
   carPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
+  carPrefs.putUChar("rsok", remoteStartAllowed ? 1 : 0);
   carPrefs.putUChar("epen", emergencyPinEnabled ? 1 : 0);
   uint8_t obf[4];
   for (uint8_t i = 0; i < 4; i++) {
@@ -45,6 +46,14 @@ static void writeCarAllToNvs() {
   }
   carPrefs.putBytes("epin", obf, sizeof(obf));
   carPrefs.putUChar("v", 1);
+}
+
+void persistGuardState() {
+  if (!carNvsReady) return;
+  carPrefs.putUChar("own", ownerPaired ? 1 : 0);
+  carPrefs.putUChar("hjp", hijackPersisted ? 1 : 0);
+  carPrefs.putUChar("epf", pinFailTotal);
+  carPrefs.putUChar("cut", cutoffBegalSec);
 }
 
 void flushConfigNow() {
@@ -86,6 +95,7 @@ void loadConfig() {
   }
 
   bool loadedFromNvs = false;
+  bool usedBefore = false;
   if (carNvsReady &&
       carPrefs.getUChar("v", 0) == 1 &&
       carPrefs.getBytesLength("cfg") == sizeof(MobilConfig) &&
@@ -93,6 +103,7 @@ void loadConfig() {
     uint16_t expectedCrc = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
     if (cfg.magic == EEPROM_MAGIC && cfg.crc16 == expectedCrc) {
       loadedFromNvs = true;
+      usedBefore = true;
       antiBegalAktif = (carPrefs.getUChar("ab", 1) != 0);
       uint8_t lv = carPrefs.getUChar("vib", 2);
       vibSensitivityLevel = (lv >= 1 && lv <= 3) ? lv : 2;
@@ -125,6 +136,7 @@ void loadConfig() {
     EEPROM.get(0, cfg);
     uint16_t expectedCrc = computeCrc16((const uint8_t*)&cfg, offsetof(MobilConfig, crc16));
     bool hadExistingMagic = (cfg.magic == EEPROM_MAGIC);
+    usedBefore = hadExistingMagic;
     if (cfg.magic != EEPROM_MAGIC || cfg.crc16 != expectedCrc) {
       memset(&cfg, 0, sizeof(cfg));
       cfg.magic = EEPROM_MAGIC;
@@ -217,6 +229,16 @@ void loadConfig() {
         SARAMA_LOGLN(F("[NVS] Konfigurasi mobil dimigrasikan dari EEPROM ke NVS atomic."));
       }
     }
+  }
+  // Unit lama (belum punya catatan ini) dianggap sudah punya pemilik; unit pabrik baru belum
+  if (carNvsReady) {
+    remoteStartAllowed = (carPrefs.getUChar("rsok", 1) == 1);
+    ownerPaired     = (carPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
+    hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
+    pinFailTotal    = carPrefs.getUChar("epf", 0);
+    const uint8_t cut = carPrefs.getUChar("cut", 0);
+    cutoffBegalSec  = validCutoffSec(cut) ? cut : 0;
+    persistGuardState();
   }
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM/NVS, pastikan status terkunci & alarm pintu/getar langsung siaga
   if (cfg.modeAman) {

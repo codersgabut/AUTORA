@@ -27,8 +27,13 @@
 #include "ws_protocol.h"
 #include "inputs_rf_serial.h"
 #include "web_ota_routes.h"
+#include "trip_restore.h"
 
 static bool carMdnsStarted = false;
+
+// Core Arduino ESP32 memanggil fungsi weak ini di initArduino() SEBELUM setup(). Tanpa override (default false),
+// firmware OTA baru langsung disahkan sehingga rollback otomatis tidak pernah terjadi. true = tunda sampai loop() stabil 20 dtk.
+extern "C" bool verifyRollbackLater() { return true; }
 
 static const char* mapCarResetReasonCode(esp_reset_reason_t reason) {
   switch (reason) {
@@ -141,10 +146,21 @@ void setup() {
   digitalWrite(PIN_SR_LATCH, LOW); pinMode(PIN_SR_LATCH, OUTPUT);
   digitalWrite(PIN_SR_CLK, LOW);   pinMode(PIN_SR_CLK, OUTPUT);
   digitalWrite(PIN_SR_DATA, LOW);  pinMode(PIN_SR_DATA, OUTPUT);
-  relayShiftState = 0x00;
-  flushRelayShiftRegister(); // Pastikan K1..K8 OFF semua segera setelah boot
+  // Boot biasa: K1..K8 OFF. Restart tak terduga saat jalan: kontak & IMMO_CUT langsung kembali ON (starter tidak pernah).
+  uint32_t tripFlags = tripReadAtBoot();
+  if ((tripFlags & TRIP_ORIGKEY) != 0) {
+    pinMode(PIN_IGN_SENSE, INPUT);
+    delayMicroseconds(300);
+    if (digitalRead(PIN_IGN_SENSE) != LOW) { // Kunci asli sudah OFF -> jangan pulihkan
+      tripWrite(0);
+      tripFlagsAtBoot = 0;
+      tripFlags = 0;
+    }
+  }
+  relayShiftState = tripRelayBits(tripFlags);
+  flushRelayShiftRegister();
 
-  digitalWrite(PIN_IMMO_CUT, LOW); pinMode(PIN_IMMO_CUT, OUTPUT);
+  digitalWrite(PIN_IMMO_CUT, (tripFlags & TRIP_KONTAK) ? HIGH : LOW); pinMode(PIN_IMMO_CUT, OUTPUT);
   pinMode(PIN_IGN_SENSE, INPUT);   // Optocoupler U8 Active-LOW (pull-up eksternal 10k di PCB V4.3)
 
   // Pull-up eksternal 10k sudah terpasang di PCB V4.3 (R17/R26/R29/R38) -> pakai INPUT
@@ -166,13 +182,21 @@ void setup() {
   delay(50);
 
   loadConfig();
+  accessPassLoad();
+  rollLoad();
+  tripApplyState(tripFlags);
+  guardApplyAtBoot((tripFlags & TRIP_KONTAK) != 0);
   cachedBatteryVolts = readBatteryVoltageV();
   cachedTempC = readInternalTempC();
 
   SARAMA_LOGLN();
   size_t snLen = strlen(cfg.deviceSerial);
   SARAMA_LOG(F("=== Bikora CarSmartKey ESP32-C3 V4.3 X3 | SN: "));
-  if (snLen >= 6) {
+  if (!cfg.wifiProvisioned && !cfg.modeAman) {
+    // Unit pabrik yang belum dipasang: tampilkan utuh lewat USB untuk stiker (Kode ini juga sandi Setup AP).
+    // Setelah Hotspot tersimpan, Kode selalu disamarkan.
+    SARAMA_LOG(cfg.deviceSerial);
+  } else if (snLen >= 6) {
     SARAMA_LOG(cfg.deviceSerial[0]);
     SARAMA_LOG(cfg.deviceSerial[1]);
     SARAMA_LOG(cfg.deviceSerial[2]);
@@ -202,10 +226,14 @@ void setup() {
   udp.begin(UDP_DISCOVERY_PORT);
 
   startBleService();
-  mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
+  rfAttachReceiver();
 
-  bip(1, 120, 0);
-  kedipSein(1);
+  if (tripFlags & TRIP_KONTAK) {
+    bip(3, 90, 90, true); // Modul restart di perjalanan & kontak dipulihkan
+  } else {
+    bip(1, 120, 0);
+    kedipSein(1);
+  }
 
   esp_task_wdt_config_t twdtCfg = {};
   twdtCfg.timeout_ms = 8000;
@@ -231,6 +259,7 @@ void setup() {
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
+  tripSaveLoop(now);
 
   static bool otaRollbackChecked = false;
   if (!otaRollbackChecked && now >= 20000UL) {
@@ -368,6 +397,9 @@ void loop() {
 
     if (!kontakHidup) {
       engineDetectedByVolt = false;
+      // Baseline deteksi pengisian = voltase aki tanpa beban. Aki yang tidak dicas tidak akan melampauinya setelah kontak ON,
+      // jadi starter gagal tidak salah terbaca sebagai mesin hidup.
+      if (!acHidup && cachedBatteryVolts > 9.0f) preCrankRestVolts = cachedBatteryVolts;
       engineStallLowVoltTicks = 0;
       batteryOverchargeActive = false;
       if (cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_LOW_WARN_V) {
@@ -424,8 +456,11 @@ void loop() {
     } else {
       acOnlyStartedMs = 0;
       battLowSinceMs = 0;
-      // Auto-OFF Kontak IG1/ON idle 3 menit jika mesin belum/tidak hidup (dikecualikan saat Mode Bengkel untuk scan OBD2; ACC-only tetap 20 menit)
-      if (!mesinHidup && !engineDetectedByVolt && !bengkelModeActive && startState == START_IDLE) {
+      // Auto-OFF Kontak IG1/ON idle 3 menit jika mesin belum/tidak hidup (dikecualikan saat Mode Bengkel untuk scan OBD2; ACC-only tetap 20 menit).
+      // Keselamatan: bila starter pernah berputar, voltase saja TIDAK membuktikan mesin mati (alternator lemah/smart charging),
+      // jadi kontak hanya boleh diputus bila rem tangan/Netral aktif terus-menerus selama 3 menit (mobil pasti berhenti).
+      if (!mesinHidup && !engineDetectedByVolt && !bengkelModeActive && !originalKeyActive && startState == START_IDLE &&
+          (!engineCrankedThisCycle || handbrakeStable)) {
         if (kontakOnSinceMs == 0) {
           kontakOnSinceMs = now;
         } else if (elapsedSince(now, kontakOnSinceMs) >= KONTAK_IDLE_AUTO_OFF_MS) {
@@ -438,14 +473,18 @@ void loop() {
         kontakOnSinceMs = 0;
       }
       if (startState == START_IDLE) {
-        if (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V) {
+        const bool chargingAfterCrank = engineCrankedThisCycle && preCrankRestVolts > 9.0f &&
+                                        cachedBatteryVolts >= BATTERY_SMART_RISE_MIN_V &&
+                                        cachedBatteryVolts >= (preCrankRestVolts + BATTERY_SMART_DELTA_V);
+        if (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V || chargingAfterCrank) {
           engineStallLowVoltTicks = 0;
-          if (!engineDetectedByVolt) {
-            engineDetectedByVolt = true;
+          if (!engineDetectedByVolt || !mesinHidup) {
+            tandaiMesinHidup();
             broadcastStatusAll();
             pushedThisTick = true;
           }
-        } else if (engineDetectedByVolt && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ENGINE_STALL_V) {
+        } else if (engineDetectedByVolt && handbrakeStable && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ENGINE_STALL_V) {
+          // Voltase rendah saat rem tangan turun bisa berarti alternator lemah di jalan -> status mesin hidup dipertahankan
           if (++engineStallLowVoltTicks >= 3) {
             engineStallLowVoltTicks = 0;
             engineDetectedByVolt = false;

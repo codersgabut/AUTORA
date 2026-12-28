@@ -79,7 +79,7 @@ static const int     EEPROM_EXT_RF_NOPHONE_ADDR  = 416;
 static const uint8_t EEPROM_EXT_RF_NOPHONE_MAGIC = 0xA8;
 bool         rfAllowNoPhone      = false; // Default false: wajib HP (BLE terautentikasi dekat) untuk RF Unlock/Start
 bool         rfAllowNoPhoneDirty = false;
-void         actionSetRfAllowNoPhone(bool allow);
+void         actionSetRfAllowNoPhone(bool allow, uint16_t hours = 24);
 
 static const int     EEPROM_EXT_BAT_CAL_ADDR  = 420;
 static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC = 0xA9;
@@ -91,6 +91,7 @@ uint8_t      getStarterCooldownRemainingSec(unsigned long now);
 // --- Status Motor, Koneksi & OTA ---
 bool kontakOn                   = false;
 bool engineStartedInCycle       = false;
+bool crankAttemptedInCycle      = false; // Starter pernah berputar sejak kontak ON: mesin MUNGKIN hidup walau voltase tidak membuktikannya
 bool starterOn                  = false;
 bool starterPreDelayActive      = false;
 bool hazardActive               = false;
@@ -115,6 +116,7 @@ bool keyAntiBegalWarnPulse      = false;
 bool keyOffAutoLockArmed        = false;
 bool keyOffAutoLockForce        = false;
 bool rfUnlockedThisTrip         = false;
+bool ownerSeenThisTrip          = false; // HP pemilik pernah tersambung selama kontak ON ini
 bool emergencyPinTripActive     = false;
 bool emergPinEntryActive        = false;
 bool emergPinWaitEnterRelease   = false;
@@ -367,3 +369,19 @@ void        handleUdpDiscovery();
 void        actionKontakOnFromSmartStarter();
 void        actionMatikanFromSmartStarter();
 bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);
+
+// --- Penjaga Anti-Begal & Anti-Maling ---
+bool          ownerPaired       = false; // HP pemilik pernah terverifikasi; unit pabrik tidak mengunci sendiri
+bool          theftLockPending  = false; // HP pemilik hilang saat mesin hidup -> kunci begitu kontak OFF
+unsigned long theftRemindMs     = 0;
+unsigned long theftCutAtMs      = 0;     // Saat mesin diputus otomatis (0 = belum dijadwalkan)
+bool          theftCutSiren     = false; // Sirine panjang setelah mesin diputus
+uint8_t       cutoffBegalSec    = 0;     // Bawaan mati; 0/30/60/120/180 detik setelah sirine
+uint8_t       pinFailTotal      = 0;     // Tersimpan permanen agar cabut aki tidak mereset masa kunci PIN
+void          persistGuardState();
+// Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
+static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
+float         bleRssiAvg        = -127.0f;
+uint8_t       bleRssiSamples    = 0;
+bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
+static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }

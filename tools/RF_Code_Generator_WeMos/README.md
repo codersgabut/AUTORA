@@ -24,7 +24,7 @@ Alat meja kerja (standalone workbench tool) berbasis **WeMos D1 Mini (ESP8266)**
 
 1. Install library **`rc-switch`** melalui Arduino Library Manager.
 2. Buka [`RF_Code_Generator_WeMos.ino`](./RF_Code_Generator_WeMos.ino) di Arduino IDE.
-3. **WAJIB** ubah konstanta `MASTER_SECRET` (baris 26) dengan kata rahasia pribadi Anda sebelum produksi. Simpan backup kata rahasia tersebut dan jangan diubah lagi setelah produksi.
+3. **WAJIB:** buat berkas `secrets.h` di folder yang sama, berisi satu baris `#define MASTER_SECRET "KATA-RAHASIA-ANDA"`. Tanpa berkas ini sketch tidak bisa dikompilasi. Berkas ini tidak ikut ke Git. Simpan backup kata rahasia tersebut dan jangan diubah lagi setelah produksi.
 4. Pilih Board: **`LOLIN(WEMOS) D1 R2 & mini`**, lalu klik **Upload**.
 
 ## Cara Pakai
@@ -35,5 +35,12 @@ Alat meja kerja (standalone workbench tool) berbasis **WeMos D1 Mini (ESP8266)**
 4. Ketik Serial Unit motor (misal `SRMBE7370B3`) lalu klik **"Generate 4 Kode"**.
 5. Klik **"Pancar 5 dtk"** pada Kolom 1–4 sambil menempelkan remote duplikator kosong (`< 2 cm`) dan menahan tombol fisik remote hingga LED remote berkedip cepat.
 6. Setelah terisi, tekan tombol 1–4 pada remote untuk verifikasi otomatis (kolom menyala hijau **`COCOK`**).
+7. Daftarkan ke modul lewat aplikasi: Mode Normal, kontak OFF, lalu **Setelan → Daftarkan 4 Tombol Remote**. Ketuk **Rekam** pada tombol 1, tekan tombol 1 di remote sampai modul berbunyi 2x, dan ulangi sampai tombol 4.
+
+**Remote yang cocok:** remote duplikator/copy kosong 4 tombol, **433,92 MHz**, jenis *fixed code / learning code*. Remote EV1527 biasa sudah punya kode dari pabrik dan tidak bisa diisi (tetap bisa langsung didaftarkan). HCS301 kosong tidak bisa diisi dengan alat ini.
+
+**Remote kedua:** isi dengan Serial yang sama, dan langsung berfungsi tanpa didaftarkan lagi.
+
+**Remote hilang:** generate dengan akhiran baru, misalnya `SRMBE7370B3-2`, isi remote baru, lalu daftarkan ulang 4 tombolnya. Remote yang hilang langsung tidak berlaku.
 
 ![Tampilan Web UI RF433 Code Generator](./rf_generator_webui.png)

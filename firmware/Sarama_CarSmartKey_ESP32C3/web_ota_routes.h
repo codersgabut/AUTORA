@@ -12,6 +12,8 @@
 static const char CAR_OTA_SIGNATURE_STAMP[] PROGMEM __attribute__((used)) =
   OTA_MAGIC_MARKER "|" FIRMWARE_VERSION ";";
 
+static uint8_t cekCarHttpHmac(const String& rawCmdPath, char freshNonce[33]);
+
 void kirimHttpStatus() {
   String payload = buildStatusJson();
   server.sendHeader("Connection", "close");
@@ -176,7 +178,7 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
   if (inSetupApMode && newSerial.length() > 0 && !newSerial.equalsIgnoreCase(cfg.deviceSerial)) {
     if (!isValidSerialString(newSerial.c_str())) {
       server.sendHeader("Connection", "close");
-      server.send(400, "application/json", "{\"ok\":false,\"message\":\"Kode Perangkat wajib 6 hingga 20 huruf/angka tanpa spasi.\"}");
+      server.send(400, "application/json", "{\"ok\":false,\"message\":\"Kode Perangkat wajib 8 hingga 20 huruf/angka tanpa spasi.\"}");
       return;
     }
     strncpy(cfg.deviceSerial, newSerial.c_str(), sizeof(cfg.deviceSerial) - 1);
@@ -195,8 +197,7 @@ void handleCarProvisionWifi(bool requireSetupApOnly) {
   kedipSein(2);
 
   String json = "{\"ok\":true,\"message\":\"Hotspot '" + jsonEscapeCar(ssid) +
-                "' tersimpan! Perangkat mobil akan memulai ulang dan menyambung ke Hotspot HP.\",\"mode\":\"STA\",\"deviceSerial\":\"" +
-                jsonEscapeCar(String(cfg.deviceSerial)) + "\"}";
+                "' tersimpan! Perangkat mobil akan memulai ulang dan menyambung ke Hotspot HP.\",\"mode\":\"STA\"}";
   server.sendHeader("Connection", "close");
   server.send(200, "application/json", json);
   otaRebootPending = true;
@@ -230,16 +231,16 @@ void handleCarHandshake() {
   server.send(200, "application/json", json);
 }
 
-void handleCarStarterCal() {
+void handleCarStarterCal(int crankVal, int pumpVal) {
   if (!checkCarHttpAllowed()) return;
-  if (server.hasArg("crank") || server.hasArg("pump")) {
+  if (crankVal >= 0 || pumpVal >= 0) {
     if (startState != START_IDLE) {
       server.sendHeader("Connection", "close");
       server.send(409, "application/json", "{\"ok\":false,\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
       return;
     }
-    int crankVal = server.hasArg("crank") ? server.arg("crank").toInt() : (int)cfg.durasiCrankMs;
-    int pumpVal  = server.hasArg("pump")  ? server.arg("pump").toInt()  : (int)cfg.durasiEcuMs;
+    if (crankVal < 0) crankVal = (int)cfg.durasiCrankMs;
+    if (pumpVal < 0)  pumpVal  = (int)cfg.durasiEcuMs;
     cfg.durasiCrankMs = (uint16_t)constrain(crankVal, 400, 2500);
     cfg.durasiEcuMs   = (uint16_t)constrain(pumpVal, 0, 4000);
     saveConfig();
@@ -299,7 +300,7 @@ void handleCarRfStateJson() {
   server.send(200, "application/json", json);
 }
 
-void handleCarRfLearn() {
+void handleCarRfLearn(int slot) {
   if (!checkCarHttpAllowed()) return;
   if (inSetupApMode) {
     rfLearnSlot = RF_LEARN_NONE;
@@ -319,7 +320,6 @@ void handleCarRfLearn() {
     server.send(409, "text/plain", "Matikan kontak dan mesin terlebih dahulu sebelum pairing remote.");
     return;
   }
-  int slot = server.hasArg("slot") ? server.arg("slot").toInt() : 0;
   RfLearnSlot targetSlot = RF_LEARN_NONE;
   switch (slot) {
     case 1: targetSlot = RF_LEARN_KUNCI; break;
@@ -387,6 +387,19 @@ void handleCarOtaUploadChunk() {
       otaErrorMessage = "Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.";
       return;
     }
+#if HTTP_HMAC_REQUIRED
+    {
+      // Upload hanya sah bila MD5 firmware ditandatangani HMAC (path bertanda tangan: ota/<md5>)
+      String signedMd5 = server.header("X-Firmware-MD5");
+      signedMd5.trim();
+      signedMd5.toLowerCase();
+      char freshNonce[33];
+      if (!isValidMd5Hex32(signedMd5) || cekCarHttpHmac(String("ota/") + signedMd5, freshNonce) != 0) {
+        otaErrorMessage = "Autentikasi pembaruan gagal. Gunakan aplikasi Autora terbaru.";
+        return;
+      }
+    }
+#endif
     resetAuthFailures();
     if (inSetupApMode) {
       otaErrorMessage = "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum memperbarui perangkat.";
@@ -429,7 +442,7 @@ void handleCarOtaUploadChunk() {
     otaUpdateAuth = true;
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
       otaUpdateAuth = false;
-      mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
+      rfAttachReceiver();
       otaErrorMessage = "Memori perangkat tidak mencukupi (kode " + String(Update.getError()) + ").";
       return;
     }
@@ -441,7 +454,7 @@ void handleCarOtaUploadChunk() {
         if (upload.currentSize < 1 || upload.buf[0] != 0xE9) {
           Update.abort();
           otaUpdateAuth = false;
-          mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
+          rfAttachReceiver();
           otaErrorMessage = "File pembaruan tidak cocok dengan perangkat mobil ini.";
           return;
         }
@@ -470,7 +483,7 @@ void handleCarOtaUploadChunk() {
         Update.abort();
       }
       if (!otaUpdateSucceeded) {
-        mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
+        rfAttachReceiver();
       }
     }
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
@@ -480,7 +493,7 @@ void handleCarOtaUploadChunk() {
       otaUpdateAuth = false;
       otaMarkerVerified = false;
       otaMarkerMatchPos = 0;
-      mySwitch.enableReceive(digitalPinToInterrupt(PIN_RF_RX));
+      rfAttachReceiver();
       otaErrorMessage = "Pengiriman pembaruan dibatalkan sebelum selesai.";
     }
   }
@@ -515,11 +528,12 @@ void handleCarOtaFinished() {
     otaRebootAtMs = millis() + 850UL;
   } else {
     String finalErr = errMsg.length() > 0 ? errMsg : String("Pembaruan perangkat ditolak (file tidak valid atau gagal).");
-    int code = (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Normal") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Pengaturan Awal") >= 0 || finalErr.indexOf("aki") >= 0) ? 409 : 400;
+    int code = (finalErr.indexOf("Autentikasi") >= 0) ? 401 : (finalErr.indexOf("kontak") >= 0 || finalErr.indexOf("Mode Normal") >= 0 || finalErr.indexOf("Mode Aman") >= 0 || finalErr.indexOf("Pengaturan Awal") >= 0 || finalErr.indexOf("aki") >= 0) ? 409 : 400;
     server.send(code, "application/json", "{\"ok\":false,\"message\":\"" + jsonEscapeCar(finalErr) + "\"}");
   }
 }
 
+#if !HTTP_HMAC_REQUIRED
 static void registerCarSerialCaseOta(const char* serialActive) {
   if (!serialActive || strlen(serialActive) == 0) return;
   const char* suffixes[2] = { "ota", "/ota" };
@@ -544,6 +558,8 @@ static void registerCarSerialCaseOta(const char* serialActive) {
     }
   }
 }
+
+#endif
 
 // --- HTTP + HMAC-SHA256 Anti-Replay (Ring-Buffer 8 Nonce + Rolling X-Next-Nonce) ---
 static const uint8_t       CAR_HTTP_NONCE_SLOTS  = 8;
@@ -587,15 +603,16 @@ static void handleCarAuthNonce() {
   server.send(200, "application/json", String("{\"nonce\":\"") + nonceHex + "\"}");
 }
 
-static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
+// Hasil verifikasi tanda tangan HTTP: 0=sah, 1=terkunci, 2=header kurang, 3=nonce tidak berlaku, 4=tanda tangan salah.
+// Tidak mengirim respons, sehingga aman dipanggil dari callback upload OTA.
+static uint8_t cekCarHttpHmac(const String& rawCmdPath, char freshNonce[33]) {
+  freshNonce[0] = '\0';
   unsigned long now = millis();
   if (isAuthLocked(now)) {
-    server.sendHeader("Connection", "close");
-    server.send(429, "application/json", "{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
-    return false;
+    return 1;
   }
   if (!REQUIRE_SERIAL_LOCK || strlen(cfg.deviceSerial) == 0) {
-    return true;
+    return 0;
   }
   String nonceStr = server.header("X-Auth-Nonce");
   String sigStr   = server.header("X-Auth-Sig");
@@ -603,9 +620,7 @@ static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
   sigStr.trim();
   if (nonceStr.length() != 32 || sigStr.length() != 64) {
     recordAuthFailure(now);
-    server.sendHeader("Connection", "close");
-    server.send(401, "application/json", "{\"error\":\"HMAC_REQUIRED\",\"message\":\"Header X-Auth-Nonce & X-Auth-Sig wajib valid.\"}");
-    return false;
+    return 2;
   }
   int matchedSlot = -1;
   for (uint8_t i = 0; i < CAR_HTTP_NONCE_SLOTS; i++) {
@@ -617,12 +632,8 @@ static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
     }
   }
   if (matchedSlot < 0) {
-    char freshNonce[33];
     issueCarHttpNonce(freshNonce);
-    server.sendHeader("Connection", "close");
-    server.sendHeader("X-Next-Nonce", freshNonce);
-    server.send(401, "application/json", "{\"error\":\"NONCE_INVALID\",\"message\":\"Nonce kedaluwarsa atau sudah terpakai.\"}");
-    return false;
+    return 3;
   }
   String normCmd = rawCmdPath;
   while (normCmd.startsWith("/")) normCmd.remove(0, 1);
@@ -636,17 +647,45 @@ static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
   computeHmacSha256Hex(cfg.deviceSerial, msg.c_str(), expectedHex);
   if (!constantTimeEqualsHex(sigStr.c_str(), expectedHex, 64)) {
     recordAuthFailure(now);
-    server.sendHeader("Connection", "close");
-    server.send(401, "application/json", "{\"error\":\"HMAC_INVALID\",\"message\":\"Tanda tangan HMAC tidak valid.\"}");
-    return false;
+    return 4;
   }
   carHttpNonceRing[matchedSlot].nonce[0] = '\0';
   carHttpNonceRing[matchedSlot].issuedAtMs = 0;
   resetAuthFailures();
-  char nextNonce[33];
-  issueCarHttpNonce(nextNonce);
-  server.sendHeader("X-Next-Nonce", nextNonce);
-  return true;
+  issueCarHttpNonce(freshNonce);
+  return 0;
+}
+
+static bool verifyAndConsumeCarHttpHmac(const String& rawCmdPath) {
+  char freshNonce[33];
+  const uint8_t res = cekCarHttpHmac(rawCmdPath, freshNonce);
+  if (freshNonce[0] != '\0') server.sendHeader("X-Next-Nonce", freshNonce);
+  if (res == 0) return true;
+  server.sendHeader("Connection", "close");
+  if (res == 1) {
+    server.send(429, "application/json", "{\"error\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
+  } else if (res == 2) {
+    server.send(401, "application/json", "{\"error\":\"HMAC_REQUIRED\",\"message\":\"Header X-Auth-Nonce & X-Auth-Sig wajib valid.\"}");
+  } else if (res == 3) {
+    server.send(401, "application/json", "{\"error\":\"NONCE_INVALID\",\"message\":\"Nonce kedaluwarsa atau sudah terpakai.\"}");
+  } else {
+    server.send(401, "application/json", "{\"error\":\"HMAC_INVALID\",\"message\":\"Tanda tangan HMAC tidak valid.\"}");
+  }
+  return false;
+}
+
+// POST setup/wifi/<digest>: digest = HMAC(Kode Perangkat, ssid \n pass \n newSerial) ikut ditandatangani sebagai bagian path,
+// sehingga isi form tidak bisa diganti di tengah jalan.
+static bool signedWifiBodyMatches(const String& digestHex) {
+  if (digestHex.length() != 64) return false;
+  String msg = server.arg("ssid");
+  msg += '\n';
+  msg += server.arg("pass");
+  msg += '\n';
+  msg += server.arg("newSerial");
+  char expectedHex[65];
+  computeHmacSha256Hex(cfg.deviceSerial, msg.c_str(), expectedHex);
+  return constantTimeEqualsHex(digestHex.c_str(), expectedHex, 64);
 }
 
 void daftarkanRoutes() {
@@ -658,8 +697,13 @@ void daftarkanRoutes() {
   server.on("/setup/info", HTTP_GET, handleCarSetupInfo);
   server.on("/auth/nonce", HTTP_GET, handleCarAuthNonce);
 
-  // Daftarkan endpoint OTA (mendukung /<SERIAL>ota dan /<SERIAL>/ota, case-insensitive)
+  // Endpoint upload OTA
+#if HTTP_HMAC_REQUIRED
+  // Kode Perangkat adalah kunci HMAC -> tidak boleh muncul di URL. Upload ditandatangani lewat header.
+  server.on("/cmd/ota", HTTP_POST, handleCarOtaFinished, handleCarOtaUploadChunk);
+#else
   registerCarSerialCaseOta(cfg.deviceSerial);
+#endif
 
   // Dispatcher utama case-insensitive untuk HTTP HMAC (/cmd/<perintah>) & utilitas serial-prefixed
   server.onNotFound([]() {
@@ -674,6 +718,20 @@ void daftarkanRoutes() {
     normUri.replace("%20", " ");
 
     // 1) Jalur HTTP + HMAC-SHA256 Anti-Replay: GET /cmd/<perintah>
+    if (server.method() == HTTP_POST && startsWithIgnoreCase(normUri, "cmd/setup/")) {
+      String subCmd = normUri.substring(4);
+      subCmd.trim();
+      if (!verifyAndConsumeCarHttpHmac(subCmd)) return;
+      if (subCmd.equalsIgnoreCase("setup/resetwifi")) { handleCarResetWifi(); return; }
+      if (startsWithIgnoreCase(subCmd, "setup/wifi/") && signedWifiBodyMatches(subCmd.substring(11))) {
+        handleCarProvisionWifi(false);
+        return;
+      }
+      server.sendHeader("Connection", "close");
+      server.send(400, "application/json", "{\"ok\":false,\"message\":\"Permintaan pengaturan tidak valid.\"}");
+      return;
+    }
+
     if (server.method() == HTTP_GET && startsWithIgnoreCase(normUri, "cmd/")) {
       String subCmd = normUri.substring(4);
       while (subCmd.startsWith("/")) subCmd.remove(0, 1);
@@ -685,6 +743,23 @@ void daftarkanRoutes() {
       }
       if (subCmd.equalsIgnoreCase("sistem/info")) {
         handleCarHandshake();
+        return;
+      }
+      // Utilitas (pairing RF, kalibrasi, info OTA): parameter menjadi bagian path supaya ikut ditandatangani
+      if (subCmd.equalsIgnoreCase("ota"))      { handleCarOtaInfo();     return; }
+      if (subCmd.equalsIgnoreCase("rfstate"))  { handleCarRfStateJson(); return; }
+      if (subCmd.equalsIgnoreCase("rfcancel")) { handleCarRfCancel();    return; }
+      if (subCmd.equalsIgnoreCase("rfclear"))  { handleCarRfClear();     return; }
+      if (startsWithIgnoreCase(subCmd, "rflearn/")) { handleCarRfLearn(subCmd.substring(8).toInt()); return; }
+      if (startsWithIgnoreCase(subCmd, "startercal/")) {
+        String args = subCmd.substring(11);
+        int sep = args.indexOf('/');
+        if (sep <= 0) {
+          server.sendHeader("Connection", "close");
+          server.send(400, "application/json", "{\"ok\":false,\"message\":\"Format kalibrasi tidak valid.\"}");
+          return;
+        }
+        handleCarStarterCal(args.substring(0, sep).toInt(), args.substring(sep + 1).toInt());
         return;
       }
       if (!checkCarHttpAllowed(true)) return;
@@ -699,6 +774,11 @@ void daftarkanRoutes() {
       if (cmdRes == CAR_CMD_STARTER_BUSY) {
         server.sendHeader("Connection", "close");
         server.send(409, "application/json", "{\"ok\":false,\"error\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
+        return;
+      }
+      if (cmdRes == CAR_CMD_REJECTED) {
+        server.sendHeader("Connection", "close");
+        server.send(409, "application/json", buildCarStartRejectedJson());
         return;
       }
       if (cmdRes == CAR_CMD_UNKNOWN) {
@@ -717,6 +797,14 @@ void daftarkanRoutes() {
       while (subCmd.startsWith("/")) subCmd.remove(0, 1);
       subCmd.trim();
 
+#if HTTP_HMAC_REQUIRED
+      // Di jaringan Hotspot, URL berisi Kode Perangkat bisa disadap -> hanya diterima di Setup AP (WPA2 per unit)
+      if (!inSetupApMode) {
+        server.sendHeader("Connection", "close");
+        server.send(403, "application/json", "{\"ok\":false,\"error\":\"HTTP_HMAC_REQUIRED\",\"message\":\"Perbarui aplikasi Autora: jalur lama tanpa tanda tangan sudah ditutup.\"}");
+        return;
+      }
+#endif
       if (subCmd.equalsIgnoreCase("setup/wifi")) {
         handleCarProvisionWifi(false);
         return;
@@ -726,7 +814,8 @@ void daftarkanRoutes() {
         return;
       }
       if (subCmd.equalsIgnoreCase("startercal")) {
-        handleCarStarterCal();
+        handleCarStarterCal(server.hasArg("crank") ? server.arg("crank").toInt() : -1,
+                            server.hasArg("pump") ? server.arg("pump").toInt() : -1);
         return;
       }
       if (server.method() == HTTP_GET) {
@@ -744,7 +833,7 @@ void daftarkanRoutes() {
           return;
         }
         if (subCmd.equalsIgnoreCase("rfstate"))  { handleCarRfStateJson(); return; }
-        if (subCmd.equalsIgnoreCase("rflearn"))  { handleCarRfLearn();     return; }
+        if (subCmd.equalsIgnoreCase("rflearn"))  { handleCarRfLearn(server.arg("slot").toInt()); return; }
         if (subCmd.equalsIgnoreCase("rfcancel")) { handleCarRfCancel();    return; }
         if (subCmd.equalsIgnoreCase("rfclear"))  { handleCarRfClear();     return; }
 

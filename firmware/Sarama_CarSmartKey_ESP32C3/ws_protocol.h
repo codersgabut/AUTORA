@@ -122,6 +122,11 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}");
       return;
     }
+    if (cmdRes == CAR_CMD_REJECTED) {
+      String rej = buildCarStartRejectedJson();
+      webSocket.sendTXT(num, rej);
+      return;
+    }
     if (cmdRes == CAR_CMD_UNKNOWN) {
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}");
       return;

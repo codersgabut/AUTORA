@@ -223,11 +223,11 @@ internal fun EmergencyPinDialog(
                             text = if (isCar) {
                                 "1. Injak pedal rem, lalu tahan Push Start 3 dtk (1× beep panjang).\n" +
                                     "2. Lepas rem, ketuk angka 1–5 sesuai tiap digit PIN (jeda ~1,4 dtk antar digit, 1× beep tiap digit diterima).\n" +
-                                    "3. Jika cocok (2× beep), mobil terbuka untuk 1 perjalanan. Salah 3× terkunci 60 detik."
+                                    "3. Jika cocok (2× beep), mobil terbuka untuk 1 perjalanan. Salah 3× terkunci 5 menit, lalu makin lama."
                             } else {
                                 "1. Tahan tombol starter 4 dtk (1× beep panjang).\n" +
                                     "2. Ketuk angka 1–5 sesuai tiap digit PIN (jeda ~1,4 dtk antar digit, 1× beep tiap digit diterima).\n" +
-                                    "3. Jika cocok (2× beep), motor terbuka untuk 1 perjalanan. Salah 3× terkunci 5 menit."
+                                    "3. Jika cocok (2× beep), motor terbuka untuk 1 perjalanan. Salah 3× terkunci 5 menit, lalu makin lama."
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer

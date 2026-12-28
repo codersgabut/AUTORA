@@ -511,7 +511,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         }
                         action == MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
-                            "Auto Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup, menjauh otomatis mati"
+                            "Auto Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
                         }
                         action == MotorAction.FIND_MOTOR -> {
                             val motorLabel = uiState.value.selectedMotor?.name ?: "motor"

@@ -14,6 +14,7 @@ import id.sarama.autora.network.IpScanProgress
 import id.sarama.autora.network.LocalIpScanner
 import id.sarama.autora.network.LocalNetworkSnapshot
 import id.sarama.autora.network.MdnsDiscoveryHelper
+import id.sarama.autora.network.ModuleSafety
 import id.sarama.autora.network.MotorAlertNotifier
 import id.sarama.autora.network.MotorBleClient
 import id.sarama.autora.network.MotorCommandResult
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 
@@ -66,6 +68,12 @@ class WifiMotorRepository(
     val selectedMotorFlow: Flow<MotorEntity?> = dao.observeSelectedMotor().map { it?.withDecryptedSerial() }
     val settingsFlow: Flow<AppSettings> = settingsStore.settingsFlow
     val wsEvents: Flow<WsModuleEvent> = merge(webSocketClient.events, bleClient.events)
+        .onEach { if (it is WsModuleEvent.StatusPush) lastModuleSafety = ModuleSafety.from(it) }
+
+    /** Setelan anti-begal terakhir dari modul, untuk peringatan saat sambungan putus. */
+    @Volatile
+    var lastModuleSafety: ModuleSafety = ModuleSafety()
+        private set
 
     private val _commandEvents = MutableSharedFlow<MotorCommandEvent>(extraBufferCapacity = 32)
     val commandEvents: SharedFlow<MotorCommandEvent> = _commandEvents.asSharedFlow()
@@ -268,6 +276,7 @@ class WifiMotorRepository(
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
         val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
+        val nextRemoteStartAllowed = carPayload?.remoteStartAllowed ?: prev.remoteStartAllowed
         val nextHijackStage = carPayload?.hijackStage ?: prev.hijackStage
         val nextImmoCutActive = carPayload?.immoCutActive ?: prev.immoCutActive
         val nextIgnTamperActive = carPayload?.ignTamperActive ?: prev.ignTamperActive
@@ -288,6 +297,7 @@ class WifiMotorRepository(
             prev.handbrakeOn == nextHandbrakeOn &&
             prev.autoLockRemOn == nextAutoLockRemOn &&
             prev.antiBegalOn == nextAntiBegalOn &&
+            prev.remoteStartAllowed == nextRemoteStartAllowed &&
             prev.hijackStage == nextHijackStage &&
             prev.immoCutActive == nextImmoCutActive &&
             prev.ignTamperActive == nextIgnTamperActive &&
@@ -309,6 +319,7 @@ class WifiMotorRepository(
             handbrakeOn = nextHandbrakeOn,
             autoLockRemOn = nextAutoLockRemOn,
             antiBegalOn = nextAntiBegalOn,
+            remoteStartAllowed = nextRemoteStartAllowed,
             hijackStage = nextHijackStage,
             immoCutActive = nextImmoCutActive,
             ignTamperActive = nextIgnTamperActive,
@@ -374,6 +385,11 @@ class WifiMotorRepository(
         refreshWidgets()
     }
 
+    /** Sambungan Bluetooth hanya perlu diputus bila modulnya memang berbeda. */
+    private fun dropBleIfSerialChanged(oldSerial: String?, newSerial: String) {
+        if (!oldSerial?.trim().equals(newSerial.trim(), ignoreCase = true)) bleClient.disconnect()
+    }
+
     suspend fun saveMotor(motor: MotorEntity, makeActive: Boolean = false): Boolean {
         val cleanMotor = motor.copy(
             ipAddress = motor.ipAddress.trim(),
@@ -418,7 +434,7 @@ class WifiMotorRepository(
                 )
                 webSocketClient.updateSerial(cleanMotor.serialNumber)
                 webSocketClient.disconnect("Motor serial updated", clearTarget = false)
-                bleClient.disconnect()
+                dropBleIfSerialChanged(previousActive?.serialNumber, cleanMotor.serialNumber)
                 _liveSnapshot.value = LiveMotorButtonSnapshot()
             }
         }
@@ -496,6 +512,7 @@ class WifiMotorRepository(
         settingsStore.updateDeviceSerial(clean)
         cachedSettings = cachedSettings?.copy(deviceSerial = clean)
         val current = getSelectedMotorOnce()
+        val oldSerial = current?.serialNumber
         if (current != null && current.serialNumber != clean) {
             val updated = current.copy(serialNumber = clean)
             dao.updateMotor(updated.withEncryptedSerial())
@@ -504,7 +521,7 @@ class WifiMotorRepository(
         }
         webSocketClient.updateSerial(clean)
         webSocketClient.disconnect("Serial changed", clearTarget = false)
-        bleClient.disconnect()
+        dropBleIfSerialChanged(oldSerial, clean)
     }
 
     suspend fun updateAppPin(pin: String, requireOnLaunch: Boolean) {
@@ -966,8 +983,8 @@ class WifiMotorRepository(
 
     fun canAttemptBleConnect(): Boolean = bleClient.isBluetoothReady() && bleClient.hasBlePermissions()
 
-    suspend fun connectBleAuto(serialNumber: String, timeoutMs: Long = 8500L): Boolean {
-        return bleClient.scanAndConnect(serialNumber = serialNumber, timeoutMs = timeoutMs)
+    suspend fun connectBleAuto(serialNumber: String, timeoutMs: Long = 8500L, scanMs: Long? = null): Boolean {
+        return bleClient.scanAndConnect(serialNumber = serialNumber, timeoutMs = timeoutMs, scanMs = scanMs)
     }
 
     fun disconnectBle() {
@@ -1258,8 +1275,8 @@ class WifiMotorRepository(
         }
     }
 
-    fun notifyWarmUpFinished(motorName: String, shutdownSucceeded: Boolean) {
-        MotorAlertNotifier.notifyWarmUpFinished(context, motorName, shutdownSucceeded)
+    fun notifyWarmUpFinished(motorName: String, shutdownSucceeded: Boolean, takenOverByDriver: Boolean = false) {
+        MotorAlertNotifier.notifyWarmUpFinished(context, motorName, shutdownSucceeded, takenOverByDriver)
     }
 
     fun notifyWalkAwayAlert(motorName: String, reason: String) {
@@ -1289,9 +1306,9 @@ class WifiMotorRepository(
             context = context,
             motorName = motorName,
             batteryPct = batteryPct,
-            isIgnitionOn = isIgnitionOn,
             hasSeatActuator = hasSeat,
-            requireAppLock = lockActive
+            requireAppLock = lockActive,
+            advice = lastModuleSafety.lowBatteryAdvice(batteryPct, isIgnitionOn)
         )
     }
 

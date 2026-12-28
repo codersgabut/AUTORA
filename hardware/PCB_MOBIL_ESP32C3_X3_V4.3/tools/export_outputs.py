@@ -148,6 +148,16 @@ def export_easyeda_zip():
     print("Wrote", zip_path)
 
 
+def export_drc_report():
+    import pcbnew
+    board = pcbnew.LoadBoard(os.path.join(PRJ, f"{NAME}.kicad_pcb"))
+    path = os.path.join(PRJ, "tools", "drc_report.txt")
+    pcbnew.WriteDRCReport(board, path, pcbnew.EDA_UNITS_MILLIMETRES, True)
+    text = open(path, encoding="utf-8").read().replace(PRJ + "/", "")
+    open(path, "w", encoding="utf-8").write(text)
+    print("Wrote", path)
+
+
 def export_visuals_and_docs():
     run(["kicad-cli", "sch", "export", "pdf", "-o", os.path.join(OUT, f"{NAME}_Schematic.pdf"), f"{NAME}.kicad_sch"])
     sch_svg_dir = os.path.join(OUT, "_sch_svg")
@@ -193,6 +203,7 @@ def main():
     export_gerbers()
     export_easyeda_zip()
     export_visuals_and_docs()
+    export_drc_report()
     print("ALL EXPORTS COMPLETE in", OUT)
 
 

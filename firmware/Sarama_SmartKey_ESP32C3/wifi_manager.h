@@ -400,7 +400,8 @@ void updateWifiStation(unsigned long now) {
 
   // Peringatan buzzer cepat pada 4 detik terakhir (detik 6..10) jika kontak masih ON dari kontrol WiFi App
   // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote RF, BLE terautentikasi, atau Mode Bengkel)
-  bool wifiOwnedIgnition = kontakOn && !rfAuthorizedStart && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive;
+  bool wifiOwnedIgnition = kontakOn && !rfTripExempt() && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive &&
+                           (antiBegalJalan() || !motorMungkinDikendarai());
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
@@ -433,8 +434,14 @@ void updateWifiStation(unsigned long now) {
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       lostMs >= HOTSPOT_LOSS_TIMEOUT_MS) {
-    if (rfAuthorizedStart || physicalKeyOwnsKontak || bleAuthedActive || bengkelModeActive) {
+    if (rfTripExempt() || physicalKeyOwnsKontak || bleAuthedActive || bengkelModeActive ||
+        (motorMungkinDikendarai() && !antiBegalJalan())) {
       failSafeTriggered = true;
+    } else if (motorMungkinDikendarai()) {
+      failSafeTriggered = true;
+      hotspotCountdownWarnActive = false;
+      hotspotWarnPulse = false;
+      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
       bool shouldAutoRearmOnReturn = cfg.autoStartOn && !cfg.modeAman;
@@ -538,7 +545,10 @@ void updateAutoStartRssi(unsigned long now) {
       awayCount++;
       if (awayCount >= 3) {
         awayCount = 0;
-        if (kontakOn && !physicalKeyOwnsKontak && !rfAuthorizedStart) {
+        // Keselamatan: sinyal HP lemah (HP di tas/jok) tidak membuktikan motor ditinggal. Begitu starter pernah berputar,
+        // RSSI tidak boleh mematikan mesin karena motor mungkin sedang dikendarai.
+        const bool mungkinDikendarai = engineStartedInCycle || crankAttemptedInCycle || engineRunningDetectedByVolt;
+        if (kontakOn && !mungkinDikendarai && !physicalKeyOwnsKontak && !rfAuthorizedStart) {
           lastAutoEvent = "auto_off";
           autoEventSeq++;
           actionKontakOff();

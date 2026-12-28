@@ -70,9 +70,12 @@ class BikoraBleServerCallbacks : public NimBLEServerCallbacks {
 
   void onDisconnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo, int reason) override {
     (void)pServer;
-    (void)connInfo;
     (void)reason;
     portENTER_CRITICAL(&bleMux);
+    if (bleConnHandle != 0xFFFF && connInfo.getConnHandle() != bleConnHandle) {
+      portEXIT_CRITICAL(&bleMux);
+      return; // Koneksi lain yang ditolak, sesi pemilik tetap utuh
+    }
     bool wasAuthed = bleClientAuthed;
     bleClientConnected = false;
     bleClientAuthed = false;
@@ -108,7 +111,7 @@ static bool isBleSafetyCriticalCmd(const std::string& raw) {
 
 class BikoraBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pCharacteristic, NimBLEConnInfo& connInfo) override {
-    (void)connInfo;
+    if (connInfo.getConnHandle() != bleConnHandle) return;
     std::string val = pCharacteristic->getValue();
     if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
     bool safetyCritical = isBleSafetyCriticalCmd(val);
@@ -191,11 +194,11 @@ void notifyBleStatus(const char* ackId) {
   }
   unsigned long nowMs = millis();
   const bool hasAck = (ackId != nullptr && ackId[0] != '\0');
-  static char bleStatusBuf[960];
+  static char bleStatusBuf[1280];
   int written = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     codeBuf,
@@ -210,8 +213,16 @@ void notifyBleStatus(const char* ackId) {
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
+    (unsigned int)cutoffBegalSec,
+    (unsigned int)loanMin,
     rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
+    (unsigned int)accessPass.guestMin,
+    (unsigned int)accessPass.rfMin,
+    (unsigned int)rollCount(),
+    (unsigned int)rollLearnStep,
+    rollBattLow ? "true" : "false",
+    RF_STATIC_SAMA_ROLLING ? "true" : "false",
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
@@ -479,7 +490,8 @@ void updateBleService(unsigned long now) {
   // - Default: 15 dtk (peringatan detik 10..15). Jika pengguna memilih 10 dtk cepat -> 10 dtk (peringatan detik 6..10).
   const unsigned long bleKeylessTimeoutMs = (antiBegalKeySec == 10) ? 10000UL : BLE_ANTIBEGAL_TIMEOUT_MS;
   const unsigned long bleKeylessWarnMs    = (antiBegalKeySec == 10) ? 6000UL  : BLE_ANTIBEGAL_WARN_START_MS;
-  const bool bleOwnedIgnition = kontakOn && !physicalKeyOwnsKontak && !rfAuthorizedStart && !bengkelModeActive && (WiFi.status() != WL_CONNECTED);
+  const bool bleOwnedIgnition = kontakOn && !physicalKeyOwnsKontak && !rfTripExempt() && !bengkelModeActive && (WiFi.status() != WL_CONNECTED) &&
+                                (antiBegalJalan() || !motorMungkinDikendarai());
   if (antiBegalArmed && !bleAuthedNow && bleOwnedIgnition) {
     unsigned long lostMs = elapsedSince(now, discAt);
     if (lostMs >= bleKeylessTimeoutMs) {
@@ -491,10 +503,9 @@ void updateBleService(unsigned long now) {
       if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
-      applyModeAman(true);
-      flushConfigNow(); // Simpan Mode Aman segera agar cabut-pasang aki tidak bisa me-reset immobilizer
-      autoStartLockedAway = cfg.autoStartOn;
-      SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> matikan motor & kunci Mode Aman!"));
+      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
+      if (cfg.modeAman) autoStartLockedAway = cfg.autoStartOn;
+      SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine, lalu mesin diputus otomatis."));
     } else if (lostMs >= bleKeylessWarnMs) {
       if (!bleAntiBegalWarnActive) {
         bleAntiBegalWarnActive = true;
@@ -511,7 +522,7 @@ void updateBleService(unsigned long now) {
       }
     }
   } else {
-    if (antiBegalArmed && (bleAuthedNow || !kontakOn || physicalKeyOwnsKontak || rfAuthorizedStart || bengkelModeActive || WiFi.status() == WL_CONNECTED)) {
+    if (antiBegalArmed && (bleAuthedNow || !bleOwnedIgnition)) {
       portENTER_CRITICAL(&bleMux);
       bleAntiBegalArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -553,6 +564,7 @@ void updateBleService(unsigned long now) {
   connHandleSnap = bleConnHandle;
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
+    bleRssiSamples = 0;
     bleNearTicks = 0;
     bleAwayTicks = 0;
     return;
@@ -567,6 +579,8 @@ void updateBleService(unsigned long now) {
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
+      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
+      if (bleRssiSamples < 255) bleRssiSamples++;
       if (proximityActive) {
         const int8_t bleUnlockRssi = (int8_t)constrain((int)cfg.rssiThreshold - 3, -84, -48);
         const int8_t bleLockRssi   = (int8_t)constrain((int)bleUnlockRssi - 14, -96, -62);

@@ -118,7 +118,7 @@ void actionKontakOff(bool skipBeep = false) {
   autoStartReady = false; // Cegah langsung menyala lagi saat motor baru dimatikan di dekat motor
   nearCount = 0;
   awayCount = 0;
-  setRelay(PIN_RELAY_STARTER, false);
+  releaseStarter();
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn = false;
   kontakTurnedOnAtMs = 0;
@@ -135,7 +135,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     broadcastWsStatus();
     return;
   }
-  if (inSetupApMode) {
+  if (inSetupApMode || theftLockPending) {
     broadcastWsStatus();
     return;
   }
@@ -146,7 +146,11 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     broadcastWsStatus();
     return;
   }
-  if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive || (kontakOn && engineStartedInCycle)) {
+  // Tidak ada sensor putaran mesin: bila mesin gagal hidup, START dari pemilik boleh diulang tanpa mematikan kontak dulu
+  const unsigned long sinceCrankMs = (starterEndedMs == 0) ? START_RETRY_MAX_MS + 1UL : elapsedSince(nowMs, starterEndedMs);
+  const bool ulangiStart = !physicalKeyOwnsKontak && sinceCrankMs >= START_RETRY_MIN_MS && sinceCrankMs <= START_RETRY_MAX_MS &&
+                            (engineVibSeenMs == 0 || elapsedSince(nowMs, engineVibSeenMs) > 1500UL); // Masih bergetar = mesin sudah hidup
+  if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive || (kontakOn && engineStartedInCycle && !ulangiStart)) {
     // Proses starter/langsung hidup sudah berjalan atau mesin sudah hidup di siklus ini — perintah ke-2 diblokir
     broadcastWsStatus();
     return;
@@ -165,7 +169,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
-  setRelay(PIN_RELAY_STARTER, false);
+  releaseStarter();
   bool wasKontakOn = kontakOn && kontakTurnedOnAtMs != 0;
   kontakOn = true;
   if (!wasKontakOn) {
@@ -187,7 +191,9 @@ void actionLangsungHidupFromRf() {
   actionLangsungHidup(false, true);
 }
 
-void applyModeAman(bool withBeep, bool deferFlush = false) {
+void applyModeAman(bool withBeep, bool deferFlush) {
+  setTheftPending(false);
+  guestTrip = false;
   stopFinderSequenceCompletely();
   autoStartReady = false;
   rfAuthorizedStart = false;
@@ -228,7 +234,7 @@ void applyModeAman(bool withBeep, bool deferFlush = false) {
   starterClickCount = 0;
   smartKeyStarterActive = false;
   engineStartedInCycle = false;
-  setRelay(PIN_RELAY_STARTER, false);
+  releaseStarter();
   setRelay(PIN_RELAY_STANDAR, false);
   setRelay(PIN_RELAY_KONTAK, false);
   clearActiveAlarmIfAny();
@@ -325,9 +331,11 @@ void wakeFromPowerSaveSleep() {
   }
   stopFinderSequenceCompletely();
   sleepModeActive = false;
-  cfg.modeAman = false;
+  sleepAgainWhenIdle = false;
+  // Membangunkan WiFi lewat remote hanya sekaligus membuka kunci bila remote memang berhak (Tanpa HP, PIN, atau rolling saat dipinjam)
+  if (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh())) cfg.modeAman = false;
   autoStartLockedAway = false;
-  if (!kontakOn && !bengkelModeActive) {
+  if (!cfg.modeAman && !kontakOn && !bengkelModeActive) {
     // OEM Re-Arm: jika 45 detik setelah bangun WiFi kontak tidak dinyalakan, kunci kembali ke Mode Aman (otomatis batal bila kontak ON)
     autoRelockArmed = true;
     autoRelockStartedMs = millis();
@@ -369,11 +377,12 @@ void actionBukaJok() {
 }
 
 void stopStarterOutputKeepKontak() {
+  if (starterOn) starterEndedMs = (millis() == 0) ? 1 : millis();
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
   physicalStarterOwnsCrank = false;
-  setRelay(PIN_RELAY_STARTER, false);
+  releaseStarter();
   // Jika memakai kunci fisik (Mode Normal), biarkan D7 OFF agar standar samping bekerja sesuai pabrik;
   // jika dari Aplikasi/RF, pertahankan D7 ON selama Kontak ON agar motor tidak mati oleh standar samping
   if (physicalKeyOwnsKontak || !kontakOn) {
@@ -386,8 +395,8 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     broadcastWsStatus();
     return;
   }
-  if (!kontakOn) {
-    // Kontak belum ON — tolak starter
+  if (!kontakOn || theftLockPending) {
+    // Kontak belum ON / motor sedang dibegal — tolak starter
     broadcastWsStatus();
     return;
   }
@@ -564,6 +573,13 @@ uint8_t sanitizeAntiBegalKeySec(int sec) {
   return 20;
 }
 
+void actionSetCutoffBegalSec(uint8_t sec) {
+  cutoffBegalSec = sec;
+  persistGuardState();
+  queueBeep(sec == 0 ? 1 : 2);
+  broadcastWsStatus();
+}
+
 void actionSetAntiBegalKeySec(uint8_t sec) {
   uint8_t normalized = sanitizeAntiBegalKeySec((int)sec);
   keyAntiBegalStartedMs = 0;
@@ -582,6 +598,18 @@ void actionSetAntiBegalKeySec(uint8_t sec) {
   broadcastWsStatus();
 }
 
+void actionSetRfAllowNoPhone(bool allow, uint16_t hours) {
+  setRfNoPhoneHours(allow ? hours : 0);
+  if (rfAllowNoPhone != allow) {
+    rfAllowNoPhone = allow;
+    rfAllowNoPhoneDirty = true;
+    saveConfig();
+    flushConfigNow();
+    queueBeep(allow ? 2 : 1);
+  }
+  broadcastWsStatus();
+}
+
 bool actionSetEmergencyPin(const char* digits4) {
   if (digits4 == nullptr || strlen(digits4) != 4) {
     return false;
@@ -594,11 +622,12 @@ bool actionSetEmergencyPin(const char* digits4) {
     }
     parsed[i] = (uint8_t)(c - '0');
   }
+  if (memcmp(accessPass.pin, parsed, 4) == 0) clearGuestPin();
   memcpy(emergencyPin, parsed, 4);
   emergencyPinEnabled = true;
   emergencyPinDirty = true;
   emergPinFailCount = 0;
-  emergPinLockedUntilMs = 0;
+  clearPinFailures();
   emergPinEntryActive = false;
   emergPinWaitEnterRelease = false;
   emergPinDigitIdx = 0;
@@ -617,7 +646,7 @@ void actionDisableEmergencyPin() {
   emergencyPinDirty = true;
   emergencyPinTripActive = false;
   emergPinFailCount = 0;
-  emergPinLockedUntilMs = 0;
+  clearPinFailures();
   emergPinEntryActive = false;
   emergPinWaitEnterRelease = false;
   emergPinDigitIdx = 0;

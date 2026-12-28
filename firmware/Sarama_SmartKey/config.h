@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.22"
+#define FIRMWARE_VERSION         "3.1.1"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -34,6 +34,8 @@ const char*    SETUP_AP_PREFIX   = "Autora_Setup_";
 // - true : Mode Retail Terkunci (wajib cetak stiker/kartu Serial unik -> sandi = Serial unit & /setup/info tidak kirim plaintext)
 #define        COMMERCIAL_LOCKED_SETUP_AP true
 #define        SETUP_AP_USE_SERIAL_PASS   COMMERCIAL_LOCKED_SETUP_AP
+#define        RF_STATIC_ALLOW_UNLOCK_START false // Anti-replay: Buka/Start dari remote wajib HP pemilik, PIN, atau izin "Tanpa HP"
+#define        RF_STATIC_SAMA_ROLLING     true  // Remote biasa berhak sama dengan rolling code (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
 #define        HTTP_HMAC_REQUIRED         true  // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 const char*    SETUP_AP_PASS     = "srmkey1234"; // Sandi cadangan WPA2 minimal 8 karakter bila COMMERCIAL_LOCKED_SETUP_AP = false
 const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL; // 10 menit tanpa aktivitas di Setup AP -> keluar otomatis demi keamanan
@@ -66,8 +68,11 @@ const unsigned long WIFI_BACKOFF_MED_AFTER_MS  = 300000UL;    // Mulai backoff s
 const unsigned long WIFI_BACKOFF_SLOW_AFTER_MS = 1200000UL;   // Mulai backoff lambat setelah 20 menit parkir terputus
 const unsigned long HOTSPOT_LOSS_WARN_START_MS = 6000UL;      // Detik ke-6..10 saat kontak ON -> buzzer peringatan cepat
 const unsigned long HOTSPOT_LOSS_WARN_BLINK_MS = 140UL;       // Kedip cepat (140ms ON / 140ms OFF) 4 detik terakhir sebelum auto-lock
-const unsigned long HOTSPOT_LOSS_TIMEOUT_MS    = 10000UL;     // 10 dtk hotspot putus -> motor mati & Mode Aman
-const unsigned long IDLE_SLEEP_TIMEOUT_MS      = 43200000UL;  // 12 jam idle -> otomatis kunci Mode Aman & masuk Mode Hemat Aki
+const unsigned long HOTSPOT_LOSS_TIMEOUT_MS    = 10000UL;     // Minimal 10 dtk hotspot putus -> kunci / anti-begal (mengikuti setelan anti-begal bila lebih lama)
+const unsigned long TRIP_RECONNECT_GRACE_MS    = 30000UL;     // Setelah modul restart di jalan, HP diberi waktu ekstra untuk tersambung lagi
+const unsigned long IDLE_SLEEP_TIMEOUT_MS      = 43200000UL;  // 12 jam idle -> kunci Mode Aman & radio hanya mengintip hotspot tiap 1 menit
+const unsigned long WIFI_PS_DEEP_SLEEP_MS      = 60000UL;     // Selang mengintip hotspot setelah 12 jam (HP pemilik tetap tersambung sendiri dalam ~1 menit)
+const unsigned long WAKE_RESLEEP_MS            = 600000UL;    // Dibangunkan kunci/tombol starter tanpa HP selama 10 menit -> kembali ke Mode Hemat
 const unsigned long WIFI_PS_START_AFTER_MS     = 900000UL;    // Mulai siklus Smart Short-Probe setelah 15 menit parkir tanpa Hotspot (parkir sebentar tetap instan)
 const unsigned long WIFI_PS_MED_AFTER_MS       = 3600000UL;   // Interval tidur sedang (12 dtk) setelah 1 jam terputus
 const unsigned long WIFI_PS_LONG_AFTER_MS      = 7200000UL;   // Interval tidur panjang (18 dtk, duty cycle ~10%) setelah 2 jam terputus
@@ -76,6 +81,10 @@ const unsigned long AUTO_RELOCK_IDLE_MS        = 45000UL;     // OEM Re-Arm: aut
 const unsigned long IDLE_IGNITION_AUTO_OFF_MS  = 120000UL;    // OEM Auto-OFF Kontak idle 2 menit (anti-aki tekor)
 const unsigned long BENGKEL_AUTO_OFF_MS        = 14400000UL;  // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak OFF)
 const unsigned long MAX_STARTER_MS             = 8000UL;      // Pengaman darurat cut-off maksimal starter (8 dtk jika WiFi putus saat tombol ditekan)
+const unsigned long STARTER_STALL_LIMIT_MS     = 1200UL;      // Program tertahan jaringan selama starter berputar -> timer perangkat keras memutus starter
+const unsigned long START_RETRY_MIN_MS         = 5000UL;      // START dari aplikasi boleh diulang 5..30 dtk setelah starter berhenti (mesin gagal hidup)
+const unsigned long START_RETRY_MAX_MS         = 30000UL;
+const unsigned long ENGINE_STILL_REMIND_MS     = 600000UL;    // Kontak ON 10 menit tanpa getaran mesin -> 3x beep pengingat (anti-aki tekor)
 const unsigned long BYPASS_PRE_STARTER_MS      = 180UL;       // Jeda bypass Rem+Standar sebelum Starter crank
 const unsigned long FUEL_PUMP_DELAY_MS         = 2500UL;      // Default jeda 2,5 detik pompa bensin injeksi (dapat dikalibrasi 0..4000ms di EEPROM)
 const unsigned long FUEL_PUMP_MIN_MS           = 0UL;         // 0 ms untuk motor karburator (tanpa pompa bensin elektrik)

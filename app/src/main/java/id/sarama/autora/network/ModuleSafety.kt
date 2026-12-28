@@ -1,0 +1,66 @@
+package id.sarama.autora.network
+
+/**
+ * Setelan anti-begal terakhir yang dilaporkan modul. Dipakai untuk memberi tahu pengguna, saat sambungan putus,
+ * apakah mesin akan mati sendiri.
+ */
+data class ModuleSafety(
+    val isCar: Boolean = false,
+    val antiBegalOn: Boolean = false,
+    val cutoffSec: Int = 0,
+    val loanMin: Int = 0,
+    val pinSet: Boolean = false,
+    val rfAllowNoPhone: Boolean = false,
+    /** false = belum pernah menerima status modul. */
+    val known: Boolean = false
+) {
+    /** Mesin bisa diputus modul bila HP tidak tersambung lagi. */
+    val willCutEngine: Boolean get() = antiBegalOn && cutoffSec > 0 && loanMin == 0
+
+    fun connectionLostReason(vehicleName: String, ignitionOn: Boolean): String = when {
+        !ignitionOn -> "Sinyal $vehicleName terputus, Mode Aman belum dikunci!"
+        willCutEngine && isCar ->
+            "Koneksi ke $vehicleName terputus saat mesin menyala. Bila pintu sempat dibuka, mesin mati sekitar " +
+                "${CAR_WARN_SEC + cutoffSec} detik lagi. Dekatkan HP atau segera menepi."
+        willCutEngine ->
+            "Koneksi ke $vehicleName terputus. Mesin mati sekitar ${MOTOR_DETECT_LEFT_SEC + cutoffSec} detik lagi " +
+                "bila HP tidak tersambung. Segera menepi."
+        else -> "Koneksi ke $vehicleName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
+    }
+
+    /** Cara membuka kendaraan bila HP padam. Remote saja tidak cukup selama pilihannya "Wajib dengan HP". */
+    fun lowBatteryAdvice(batteryPct: Int, ignitionOn: Boolean): String {
+        val cut = if (ignitionOn && willCutEngine) {
+            " Mesin akan dimatikan otomatis bila HP padam. Isi daya HP, atau nyalakan Sedang Dipinjamkan di Setelan."
+        } else {
+            ""
+        }
+        val unlock = when {
+            known && !pinSet -> " PIN Darurat belum dibuat. Buat sekarang di Setelan, Keamanan, selagi HP masih hidup."
+            isCar -> " Bila HP mati, buka dengan PIN Darurat: injak rem, tahan tombol start 3 detik, lepas, lalu ketuk 4 angka PIN."
+            else -> " Bila HP mati, buka dengan PIN Darurat: tahan tombol starter 4 detik, lalu ketuk 4 angka PIN."
+        }
+        val remote = if (rfAllowNoPhone) " Remote masih bisa dipakai tanpa HP." else ""
+        return "Baterai HP tersisa $batteryPct%.$cut$unlock$remote"
+    }
+
+    companion object {
+        private const val CAR_WARN_SEC = 30
+        /** Modul menunggu 15 detik sebelum sirine; notifikasi muncul beberapa detik setelah putus. */
+        private const val MOTOR_DETECT_LEFT_SEC = 10
+
+        fun from(push: WsModuleEvent.StatusPush): ModuleSafety {
+            val raw = push.rawPayload
+            val isCar = push.parsedStatus?.vehicleType == "car"
+            return ModuleSafety(
+                isCar = isCar,
+                antiBegalOn = if (isCar) raw.contains("\"anti_begal\":true") else (push.antiBegalKeySec ?: 0) > 0,
+                cutoffSec = push.lending?.cutoffSec ?: 0,
+                loanMin = push.lending?.loanMin ?: 0,
+                pinSet = push.emergencyPinSet == true,
+                rfAllowNoPhone = push.rfAllowNoPhone == true,
+                known = push.emergencyPinSet != null
+            )
+        }
+    }
+}

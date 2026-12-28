@@ -12,9 +12,9 @@
     <string name="notif_channel_floating">Kontrol Melayang Autora</string>
     <string name="notif_floating_title">Kontrol Melayang Aktif</string>
     <string name="notif_floating_text">Ketuk untuk membuka aplikasi atau gunakan panel cepat melayang.</string>
-    <string name="notif_channel_discovery">Pencarian Otomatis Kendaraan</string>
-    <string name="notif_discovery_title">Autora Siaga</string>
-    <string name="notif_discovery_scanning">Mencari perangkat kendaraan secara otomatis…</string>
+    <string name="notif_channel_discovery">Sambungan Kendaraan</string>
+    <string name="notif_discovery_title">Autora Menjaga Sambungan</string>
+    <string name="notif_discovery_scanning">Mencari kendaraan di dekat HP…</string>
     <string name="action_scan_now">Cari</string>
     <string name="action_stop_service">Hentikan</string>
     <string name="action_close">Tutup</string>

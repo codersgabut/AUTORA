@@ -88,8 +88,12 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     portEXIT_CRITICAL(&bleMux);
   }
   void onDisconnect(NimBLEServer* pServer, NimBLEConnInfo& connInfo, int reason) override {
-    (void)pServer; (void)connInfo; (void)reason;
+    (void)pServer; (void)reason;
     portENTER_CRITICAL(&bleMux);
+    if (bleConnHandle != 0xFFFF && connInfo.getConnHandle() != bleConnHandle) {
+      portEXIT_CRITICAL(&bleMux);
+      return; // Koneksi lain yang ditolak, sesi pemilik tetap utuh
+    }
     bool wasAuthed = bleClientAuthed;
     bleClientConnected = false;
     bleClientAuthed = false;
@@ -124,7 +128,7 @@ static bool isCarBleSafetyCriticalCmd(const std::string& raw) {
 
 class CarBleCmdCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& connInfo) override {
-    (void)connInfo;
+    if (connInfo.getConnHandle() != bleConnHandle) return;
     std::string val = pChar->getValue();
     if (val.empty() || val.size() >= sizeof(bleCmdQueue[0])) return;
     bool safetyCritical = isCarBleSafetyCriticalCmd(val);
@@ -291,6 +295,9 @@ void updateBleService(unsigned long now) {
           if (cmdRes == CAR_CMD_STARTER_BUSY) {
             const char* err = "{\"type\":\"error\",\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}";
             sendBleRawText(err, strlen(err));
+          } else if (cmdRes == CAR_CMD_REJECTED) {
+            String rej = buildCarStartRejectedJson();
+            sendBleRawText(rej.c_str(), rej.length());
           } else if (cmdRes == CAR_CMD_UNKNOWN) {
             const char* err = "{\"type\":\"error\",\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}";
             sendBleRawText(err, strlen(err));
@@ -356,9 +363,8 @@ void updateBleService(unsigned long now) {
         portENTER_CRITICAL(&bleMux);
         bleDisconnectAutoLockArmed = false;
         portEXIT_CRITICAL(&bleMux);
-        autoLockedByAway = true;
         setModeAman(true);
-        aksiKunciPintu();
+        aksiKunciPintu(true);
         SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
       }
     }
@@ -391,6 +397,7 @@ void updateBleService(unsigned long now) {
   connHandleSnap = bleConnHandle;
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
+    bleRssiSamples = 0;
     nearTicks = awayTicks = 0;
     return;
   }
@@ -403,6 +410,8 @@ void updateBleService(unsigned long now) {
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
+      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
+      if (bleRssiSamples < 255) bleRssiSamples++;
       if (proximityActive) {
         const int8_t bleUnlockRssi = (cfg.rssiBuka < -30 && cfg.rssiBuka > -92)
                                        ? (int8_t)(cfg.rssiBuka - 3)
@@ -414,7 +423,6 @@ void updateBleService(unsigned long now) {
           awayTicks = 0;
           if (++nearTicks >= 2) {
             nearTicks = 0;
-            autoLockedByAway = false;
             setModeAman(false);
             aksiBukaPintu();
           }
@@ -424,9 +432,8 @@ void updateBleService(unsigned long now) {
             awayTicks = 0; // Tunda auto-lock selama pintu masih terbuka
           } else if (++awayTicks >= 3) {
             awayTicks = 0;
-            autoLockedByAway = true;
             setModeAman(true);
-            aksiKunciPintu();
+            aksiKunciPintu(true);
           }
         } else {
           nearTicks = awayTicks = 0;

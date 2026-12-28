@@ -21,8 +21,10 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -57,6 +59,45 @@ class MotorBleClient(private val context: Context) {
             return expectedPrefix.equals("Autora_", ignoreCase = true) &&
                 (devName.startsWith("Bikora_", ignoreCase = true) ||
                     devName.startsWith("SaramaCar_", ignoreCase = true))
+        }
+
+        internal data class BleCandidate(val address: String, val rssi: Int, val nameMatches: Boolean)
+
+        /**
+         * Semua modul (motor & mobil, milik sendiri maupun tetangga) memakai nama Autora_XXXX, jadi nama saja tidak
+         * cukup untuk memilih. Urutan: alamat yang pernah berhasil untuk Kode ini, lalu yang bukan milik Kode lain,
+         * lalu nama cocok, lalu sinyal terkuat. Alamat yang baru saja menolak Kode ini dilewati agar modulnya tidak terkunci.
+         */
+        internal fun orderCandidates(
+            found: Collection<BleCandidate>,
+            knownAddress: String?,
+            ownedByOthers: Set<String>,
+            recentlyRejected: Set<String>
+        ): List<BleCandidate> = found
+            .filter { it.address !in recentlyRejected }
+            // Modul untuk Kode ini sudah dikenal: jangan mengganggu kendaraan lain milik sendiri dengan Kode yang salah
+            .filter { knownAddress == null || it.address !in ownedByOthers }
+            .sortedWith(
+                compareByDescending<BleCandidate> { it.address.equals(knownAddress, ignoreCase = true) }
+                    .thenBy { it.address in ownedByOthers }
+                    .thenByDescending { it.nameMatches }
+                    .thenByDescending { it.rssi }
+            )
+
+        private const val PREFS_NAME = "autora_ble_known"
+        private const val MAX_CANDIDATES = 3
+        private const val COLLECT_AFTER_FIRST_MS = 600L
+        private const val REJECT_MEMORY_MS = 60_000L
+
+        // Android diam-diam menghentikan hasil pindai bila aplikasi memulai lebih dari 5 pindaian dalam 30 detik
+        private const val SCAN_WINDOW_MS = 30_000L
+        private const val MAX_SCANS_PER_WINDOW = 4
+
+        /** Berapa lama harus menunggu sebelum pindaian berikutnya boleh dimulai. */
+        internal fun scanWaitMs(startedAtMs: List<Long>, nowMs: Long): Long {
+            val recent = startedAtMs.filter { nowMs - it < SCAN_WINDOW_MS }.sorted()
+            if (recent.size < MAX_SCANS_PER_WINDOW) return 0L
+            return (recent[recent.size - MAX_SCANS_PER_WINDOW] + SCAN_WINDOW_MS - nowMs).coerceAtLeast(0L)
         }
 
         internal class BleJsonFrameBuffer {
@@ -170,6 +211,16 @@ class MotorBleClient(private val context: Context) {
     private var pendingCmdAckId: String? = null
     private var bleSupportsAckCorrelation: Boolean = false
     private var pendingCmdStartedMs: Long = 0L
+    @Volatile private var lastAuthRejected: Boolean = false
+    @Volatile private var authTokenSent: Boolean = false
+    private val scanStartedAtMs = ArrayDeque<Long>()
+    private val rejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private val knownPrefs by lazy { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+
+    /** Kunci prefs berupa HMAC, sehingga Kode Perangkat tidak tersimpan sebagai teks biasa. */
+    private fun knownKey(serial: String): String =
+        ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, "ble-address").take(24)
 
     @Volatile
     var isConnected: Boolean = false
@@ -205,7 +256,8 @@ class MotorBleClient(private val context: Context) {
     suspend fun scanAndConnect(
         serialNumber: String,
         timeoutMs: Long = 8500L,
-        expectedNamePrefix: String? = null
+        expectedNamePrefix: String? = null,
+        scanMs: Long? = null
     ): Boolean = connectMutex.withLock {
         if (isConnected && isAuthenticated) return@withLock true
         if (!isBluetoothReady() || !hasBlePermissions()) return@withLock false
@@ -221,17 +273,23 @@ class MotorBleClient(private val context: Context) {
         val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return@withLock false
         val scanner = manager.adapter?.bluetoothLeScanner ?: return@withLock false
 
-        val foundAddress = CompletableDeferred<String?>()
-        var fallbackAddress: String? = null
+        val serialKey = knownKey(serial)
+        val knownAddress = knownPrefs.getString(serialKey, null)
+        val ownedByOtherSerials = knownPrefs.all.filterKeys { it != serialKey }.values.mapNotNull { it as? String }.toSet()
+
+        val found = java.util.concurrent.ConcurrentHashMap<String, BleCandidate>()
+        val firstMatch = CompletableDeferred<Unit>()
+        val knownSeen = CompletableDeferred<Unit>()
+        val scanFailed = CompletableDeferred<Unit>()
         val scanCallback = object : ScanCallback() {
             private fun handleResult(result: ScanResult) {
                 val addr = result.device?.address?.takeIf { it.isNotBlank() } ?: return
                 val devName = result.scanRecord?.deviceName ?: runCatching { result.device?.name }.getOrNull()
-                if (shouldAcceptScanDevice(devName, inferredPrefix)) {
-                    foundAddress.complete(addr)
-                } else if (devName.isNullOrBlank() && fallbackAddress == null) {
-                    fallbackAddress = addr
-                }
+                val nameMatches = shouldAcceptScanDevice(devName, inferredPrefix)
+                if (!nameMatches && !devName.isNullOrBlank()) return
+                found[addr] = BleCandidate(addr, result.rssi, nameMatches)
+                if (addr.equals(knownAddress, ignoreCase = true)) knownSeen.complete(Unit)
+                if (nameMatches && addr !in ownedByOtherSerials) firstMatch.complete(Unit)
             }
 
             override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -243,7 +301,9 @@ class MotorBleClient(private val context: Context) {
             }
 
             override fun onScanFailed(errorCode: Int) {
-                foundAddress.complete(null)
+                scanFailed.complete(Unit)
+                knownSeen.complete(Unit)
+                firstMatch.complete(Unit)
             }
         }
 
@@ -256,21 +316,67 @@ class MotorBleClient(private val context: Context) {
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
 
-        val scanTimeout = (timeoutMs * 4L / 10L).coerceIn(1800L, 3200L)
-        val address = try {
+        val scanTimeout = scanMs ?: (timeoutMs * 4L / 10L).coerceIn(1800L, 3200L)
+        val scanWait = scanWaitMs(scanStartedAtMs.toList(), SystemClock.elapsedRealtime())
+        if (scanWait > 0L) delay(scanWait)
+        scanStartedAtMs.addLast(SystemClock.elapsedRealtime())
+        while (scanStartedAtMs.size > MAX_SCANS_PER_WINDOW) scanStartedAtMs.removeFirst()
+        try {
             scanner.startScan(filters, settings, scanCallback)
-            withTimeoutOrNull(scanTimeout) { foundAddress.await() } ?: fallbackAddress
+            withTimeoutOrNull(scanTimeout) {
+                if (knownAddress != null) {
+                    knownSeen.await()
+                } else {
+                    firstMatch.await()
+                    delay(COLLECT_AFTER_FIRST_MS) // Beri waktu modul lain di sekitar ikut terlihat
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Throwable) {
-            null
+            return@withLock false
         } finally {
             runCatching { scanner.stopScan(scanCallback) }
         }
+        if (scanFailed.isCompleted) return@withLock false
 
-        if (address.isNullOrBlank()) return@withLock false
+        val nowMs = SystemClock.elapsedRealtime()
+        rejectedUntilMs.entries.removeAll { it.value <= nowMs }
+        val rejectedForSerial = rejectedUntilMs.keys
+            .filter { it.startsWith("$serialKey|") }
+            .map { it.substringAfter('|') }
+            .toSet()
+        val candidates = orderCandidates(found.values, knownAddress, ownedByOtherSerials, rejectedForSerial)
+            .take(MAX_CANDIDATES)
+        val authTimeout = (timeoutMs - scanTimeout).coerceAtLeast(6500L)
 
+        for (candidate in candidates) {
+            if (connectAndAuthenticate(candidate.address, serial, authTimeout)) {
+                // Satu alamat hanya milik satu Kode (Kode bisa diganti saat Setup AP)
+                val staleKeys = knownPrefs.all.filter { it.key != serialKey && it.value == candidate.address }.keys
+                knownPrefs.edit().apply {
+                    staleKeys.forEach { remove(it) }
+                    putString(serialKey, candidate.address)
+                }.apply()
+                return@withLock true
+            }
+            // Modul memutus sambungan tepat setelah menolak, jadi pesan UNAUTHORIZED bisa hilang di udara. Bila token sudah
+            // terkirim, coba modul berikutnya; tetapi hanya penolakan eksplisit yang diingat.
+            if (!lastAuthRejected && !authTokenSent) return@withLock false
+            if (lastAuthRejected && !candidate.address.equals(knownAddress, ignoreCase = true)) {
+                rejectedUntilMs["$serialKey|${candidate.address}"] = SystemClock.elapsedRealtime() + REJECT_MEMORY_MS
+            }
+        }
+        false
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun connectAndAuthenticate(address: String, serial: String, authTimeoutMs: Long): Boolean {
         var ok = false
         try {
             disconnect()
+            lastAuthRejected = false
+            authTokenSent = false
             val authDeferred = CompletableDeferred<Boolean>()
             synchronized(lock) {
                 pendingAuthDeferred = authDeferred
@@ -289,9 +395,8 @@ class MotorBleClient(private val context: Context) {
                 }
             )
 
-            val authTimeout = (timeoutMs - scanTimeout).coerceAtLeast(6500L)
-            ok = withTimeoutOrNull(authTimeout) { authDeferred.await() } == true
-            ok
+            ok = withTimeoutOrNull(authTimeoutMs) { authDeferred.await() } == true
+            return ok
         } finally {
             if (!ok) {
                 disconnect()
@@ -448,7 +553,7 @@ class MotorBleClient(private val context: Context) {
                 val nonce = parsed["nonce"]?.toString().orEmpty()
                 if (nonce.isNotBlank() && activeSerial.isNotBlank()) {
                     val hmacHex = computeHmacSha256HexUpperKey(activeSerial, nonce)
-                    writeRaw("auth:$hmacHex")
+                    if (writeRaw("auth:$hmacHex")) authTokenSent = true
                 }
                 continue
             }
@@ -469,6 +574,7 @@ class MotorBleClient(private val context: Context) {
             }
             val cmdDeferredToFail = synchronized(lock) {
                 if (statusCode == 401 || statusCode == 403) {
+                    if (errCode.equals("UNAUTHORIZED", ignoreCase = true)) lastAuthRejected = true
                     isAuthenticated = false
                 }
                 pendingAuthDeferred?.complete(false)

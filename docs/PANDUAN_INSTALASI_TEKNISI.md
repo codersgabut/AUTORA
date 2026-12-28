@@ -1,7 +1,7 @@
 # Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
 **Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
-**Firmware:** `Sarama_SmartKey v3.0.22` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.26` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.19` *(Mobil Box X3)*  
+**Firmware:** `Sarama_SmartKey v3.1.1` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.36` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.29` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155 & sepeda motor injeksi/karburator 12V umum
 
 ---
@@ -47,7 +47,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 2. Hubungkan `VCC` → 3.3V (disarankan agar level logika aman untuk GPIO16), `GND` → GND, dan `DO` → `D0` (GPIO16).
 3. **Penyetelan Trimpot Biru HW-072 (`SW-420` + `LM393`):**
    - *Catatan polaritas LED HW-072:* LED indikator kedua (`开关` / `DO`) bersifat **Active-LOW** terhadap pin `DO` (menyala saat `DO = LOW / 0 V` diam, dan **berkedip padam** saat `DO = HIGH / 3,3 V` bergetar).
-   - Dalam kondisi motor diam sempurna, putar trimpot biru ke arah **`+`** hingga **kedua LED menyala stabil** (verifikasi di `http://<IP>/<SERIAL>diag` atau Serial `status`: `"d0Raw": 0` & `"vibArmed": true`).
+   - Dalam kondisi motor diam sempurna, putar trimpot biru ke arah **`+`** hingga **kedua LED menyala stabil** (verifikasi di `http://192.168.4.1/<SERIAL>/sistem/diagnostik` saat Mode Setup AP atau Serial `status`: `"d0Raw": 0` & `"vibArmed": true`).
    - Ketuk bodi/stang motor dengan tenaga sedang — pastikan LED kedua (`开关`) **berkedip padam** sesaat dan sirine 10 detik langsung menyala.
    - Atur kepekaan: putar sedikit ke **`-`** jika kurang peka *(berhenti sebelum LED kedua padam saat diam)*, atau ke **`+`** jika terlalu peka terhadap angin/getaran halus.
    - *Proteksi firmware:* Jika trimpot diputar terlalu jauh ke `-` hingga pin `D0` tertahan `HIGH` terus-menerus (LED kedua padam terus saat diam), firmware menahan alarm (tidak bunyi nonstop) dan mencetak peringatan di Serial Monitor (`[VIBRATION] Peringatan: Pin D0 tertahan aktif!`).
@@ -82,3 +82,19 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
    - Uji **3x klik starter stang** saat HP dekat (±1–2 m) → kontak ON (2x beep), tahan starter → mesin hidup, 3x klik lagi → mesin mati & terkunci aman.
 5. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
 6. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke HP pembeli.
+
+---
+
+## Catatan Keselamatan Pemasangan (Wajib)
+
+- **Mobil, kabel `HBK` (UNGU):** sambungkan ke switch **rem tangan**, bukan sensor Netral. Firmware menganggap `HBK` aktif sebagai bukti mobil berhenti; bila memakai Netral, meluncur dalam posisi netral bisa membuat mesin diputus.
+- **Mobil manual, `HBK`:** pasang switch rem tangan dan switch Netral **secara seri** (`HBK` -> switch rem tangan -> switch Netral -> GND), sehingga `HBK` aktif hanya bila keduanya terpenuhi. Bila switch Netral tidak ada, matikan **Start Jarak Jauh** di Setelan -> Keamanan. Tanpa itu, mobil bisa melompat bila distart dengan gigi masuk.
+- **Mesin mati otomatis saat dirampas** dalam keadaan **Mati** dari pabrik. Nyalakan hanya bila pembeli meminta, setelah diuji dengan HP pembeli sendiri. **Atur PIN Darurat sebelum serah terima**, karena HP yang mati di jalan juga memicunya pada motor.
+- **Izin HP pembeli:** izinkan Bluetooth, notifikasi, dan pengecualian penghemat baterai untuk Autora. Uji dengan menutup aplikasi dan mematikan layar selama 10 menit; kendaraan harus tetap terhubung.
+- **Mobil:** `IMMO_CUT` harus memutus **pompa bensin/ECU saja**. Jangan memutus daya power steering, ABS, atau airbag, karena relay ini bisa bekerja saat mobil melaju.
+- **Mobil dengan kunci putar asli:** relay `K1` (IG1), `K2` (ACC), `K8` (IG2), dan `K3` (START) dipasang **paralel** dengan kabel kunci asli. Kabel `IGN_SENSE` disambung ke IG1 sisi mobil. Relay eksternal **`IMMO_CUT` wajib dipasang**, karena hanya itu yang mencegah kunci duplikat menghidupkan mesin.
+- **Mesin yang dinyalakan lewat tombol/aplikasi harus dimatikan lewat tombol/aplikasi.** Memutar kunci asli ke OFF tidak mematikannya, karena relay modul masih menyuplai kontak. Beri tahu pembeli.
+- **Mobil, `IMMO_CUT`:** relay eksternal lepas selama modul restart, sehingga pompa bensin/ECU ikut terputus sesaat. Ukur jedanya (lihat checklist QC) sebelum fitur ini dipasang di kendaraan pelanggan.
+- **Suplai `+12V` modul:** ambil dari B+ dengan sambungan yang kokoh. Pemulihan setelah restart mengandalkan memori yang hilang bila daya terputus lama, jadi kabel longgar tetap bisa mematikan mesin.
+- **3x beep saat berkendara** dapat berarti modul baru saja restart dan kontak dipulihkan. Periksa suplai daya, lalu lihat penyebab restart di aplikasi.
+- **Sambungkan HP pembeli lebih dulu, lalu atur PIN Darurat** sebelum serah terima. Tanpa keduanya, HP yang mati membuat kendaraan tidak bisa dinyalakan (mobil) atau terkunci setelah kontak dimatikan (motor).

@@ -1,6 +1,6 @@
 # PCB Autora Smart Key Controller — AUTORA PRO V1.0 (`ESP32-C3`, Full 6-Relay, Box Hitam X1 `70 × 45 mm`)
 
-Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **jalur daya `B_PLUS`/`KONTAK_NO` ganda paralel Top+Bottom (`2× 1,4 mm` dengan solder mask tetap tertutup rapih)**, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (43 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
+Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) berbasis **`ESP32-C3 SuperMini`** berukuran **`70,0 × 45,0 mm`** agar **langsung pas masuk ke Box Plastik Hitam X1 (`75 × 50 × 25 mm`)**, menggunakan **Full 6× Relay HKE 15A (0 MOSFET)** untuk keamanan korsleting maksimal, **bidang tembaga lebar untuk `B_PLUS` (Bottom) dan `KONTAK_NO` (Top)**, **Buck Converter otomotif ultra-hemat TI `LMR14020SDDA` (marking `DB2SP`, `4–40 V`, `2 A`, `Iq = 40 µA`)**, **SMD `0805`** optimal **JLCPCB PCBA (43 part Bottom-only)** maupun rakit lokal Shopee/Tokopedia, serta **100% sinkron dengan firmware `firmware/Sarama_SmartKey_ESP32C3/`**.
 
 ---
 
@@ -38,7 +38,7 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
 ---
 
 ## Cara Pesan PCBA di JLCPCB (1-Side Bottom SMT, SMD `0805`) & Perakitan
-1. Upload [`output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip`](output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **70 × 45 mm**; jalur daya `B_PLUS`/`KONTAK_NO` digandakan paralel **Top+Bottom `2× 1,4 mm`** + stitching via `0,8/0,4 mm` dengan **solder mask tetap tertutup rapih**).
+1. Upload [`output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip`](output/Autora_MOTOR_ESP32C3_X1_V4.0_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **70 × 45 mm**; `B_PLUS` dan `KONTAK_NO` memakai bidang tembaga lebar; perkiraan hitungan naik ±15 °C pada 10 A dan ±33 °C pada 15 A, belum diukur di papan fisik. Jalur `STR1/2` dan `REM1/2` minimal 0,7 mm: maksimal **3 A** per kanal).
 2. Aktifkan **PCB Assembly → Bottom Side Only**, lalu upload [`output/Autora_MOTOR_ESP32C3_X1_V4.0_BOM_PCBA_SMT.csv`](output/Autora_MOTOR_ESP32C3_X1_V4.0_BOM_PCBA_SMT.csv) dan [`output/Autora_MOTOR_ESP32C3_X1_V4.0_CPL_PCBA_SMT.csv`](output/Autora_MOTOR_ESP32C3_X1_V4.0_CPL_PCBA_SMT.csv) (**43 komponen SMD (`0805` + `C2 1206` + `D10 BAT54S` + `R19 470Ω` + `R20 33kΩ`)** — 0 MOSFET!). *Selalu cek orientasi pin-1 IC/dioda di JLCPCB 3D PCBA preview sebelum checkout.*
 3. Solder manual di sisi Top:
    - **6× Relay HKE `CMA51H-S-DC12V-C`**: 4 relay berjejer lurus di baris atas (`K4 STANDAR`, `K3 REM`, `K2 START`, `K1 KONTAK`) + 2 relay di sisi kanan-bawah (`K5 SEIN`, `K6 BEEP`).
@@ -49,4 +49,4 @@ Desain PCB produksi generasi baru **`AUTORA PRO V1.0`** (`PRO-V1.0-ESP32C3-X1`) 
    - **Tanpa pad GND ganda (`-SIR` & `BTN2` dihapus):** kutub negatif (`-`) sirine dan sisi massa tombol starter stang langsung terhubung ke jalur `GND` / massa rangka motor.
 5. Flash firmware `firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino` (Board: `ESP32C3 Dev Module`, USB CDC On Boot: `Enabled`).
    - *Catatan produksi `GPIO21` (`K6 BEEP`)*: karena `GPIO21` adalah pin hardware `U0TXD` ROM bootloader, uji power-on/reset pada unit fisik; jika terdengar klik singkat pada sirine saat reboot, nonaktifkan pesan boot ROM via eFuse (`UART_PRINT_CONTROL`) saat flashing produksi.
-   - *Catatan regenerasi KiCad*: setiap perubahan pada `tools/design.py` & `tools/gen_pcb.py` perlu diregenerasi dengan KiCad 7 + Freerouting (`gen_schematic.py` → `gen_pcb.py` → Freerouting `.dsn`/`.ses` → `gen_pcb.py --finish` → `export_outputs.py`) untuk memperbarui `.kicad_sch`, `.kicad_pcb`, Gerber, dan CPL.
+   - *Catatan regenerasi KiCad*: setiap perubahan pada `tools/design.py` & `tools/gen_pcb.py` perlu diregenerasi dengan KiCad 7 + Freerouting (`gen_schematic.py` → `gen_pcb.py` → Freerouting `.dsn`/`.ses` → `gen_pcb.py --finish` → `export_outputs.py`) untuk memperbarui `.kicad_sch`, `.kicad_pcb`, Gerber, dan CPL. Hasil autoroute terakhir disimpan di `tools/*.ses`, jadi Freerouting hanya perlu diulang bila letak komponen atau net berubah.

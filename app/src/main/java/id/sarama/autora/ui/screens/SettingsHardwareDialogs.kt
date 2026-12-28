@@ -156,7 +156,7 @@ internal fun RfRemotePairingDialog(
                         val slotTitle = when (snap.learningSlot) {
                             1 -> if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)"
                             2 -> if (isCarMode) "2. Buka Pintu & Mode Normal" else "2. Buka (Mode Normal)"
-                            3 -> if (isCarMode) "3. Mode Aman / Immobilizer" else "3. Cari Motor"
+                            3 -> if (isCarMode) "3. Cari Mobil" else "3. Cari Motor"
                             4 -> "4. Hidup / Matikan Mesin"
                             else -> null
                         }
@@ -257,9 +257,9 @@ internal fun RfRemotePairingDialog(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         RfLearnSlotRow(
                             slotNumber = 3,
-                            title = if (isCarMode) "3. Mode Aman / Immobilizer" else "3. Cari Motor",
+                            title = if (isCarMode) "3. Cari Mobil" else "3. Cari Motor",
                             subtitle = if (isCarMode) {
-                                "Aktifkan atau nonaktifkan Mode Aman & Immobilizer mobil"
+                                "Bunyi 3x dan lampu sein berkedip"
                             } else {
                                 "Bunyikan sirene penanda posisi motor di parkiran"
                             },

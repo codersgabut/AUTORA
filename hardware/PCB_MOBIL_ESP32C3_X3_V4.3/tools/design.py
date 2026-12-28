@@ -157,7 +157,7 @@ part("J_VIB", "Connector_Generic:Conn_01x03", "SW-420 (GETAR)", FP_SW420_HDR,
 # --- 4 Bottom Right-Angle Locking Connectors (22 Pins Total, Flush with Y = 68.5 mm) ---
 part("J_PWR", "Connector_Generic:Conn_01x07", "VH3.96-7P PWR", FP_VH7_RA,
      {
-         "1": "B_PLUS",       # MERAH  (+12V Aki via sekring 30A)
+         "1": "B_PLUS",       # MERAH  (+12V Aki via sekring 10A; batas 1 pin JST-VH)
          "2": "GND",          # HITAM  (Ground / Massa Body)
          "3": "ACC_OUT",      # BIRU   (ACC / Audio / Spion)
          "4": "KONTAK_OUT",   # PUTIH  (ON / IG1 ECU)
@@ -265,11 +265,11 @@ part("R11", "Device:R", "51k", FP_R0805,
      mpn="51k 1% 0805 (UNI-ROYAL)", desc="Resistor frekuensi switching LMR14020SDDA (fSW ~490 kHz)")
 part("R12", "Device:R", "91k", FP_R0805,
      {"1": "+5V_BUCK", "2": "BUCK_FB"},
-     pcb=(38.0, 18.0, 0), sch=(162.56, 60.96), side="bot", lcsc="C17866",
+     pcb=(34.5, 4.9, 0), sch=(162.56, 60.96), side="bot", lcsc="C17866",
      mpn="91k 1% 0805 (UNI-ROYAL)", desc="Feedback atas LMR14020SDDA (91k/15k -> 5.30V -> ~4.98V setelah D7)")
 part("R13", "Device:R", "15k", FP_R0805,
      {"1": "BUCK_FB", "2": "GND"},
-     pcb=(34.0, 21.0, 0), sch=(172.72, 60.96), side="bot", lcsc="C17475",
+     pcb=(31.1, 4.9, 180), sch=(172.72, 60.96), side="bot", lcsc="C17475",
      mpn="15k 1% 0805 (UNI-ROYAL 0805W8F1502T5E, JLCPCB Basic)", desc="Feedback bawah LMR14020SDDA (VFB=0.75V -> 5.30V)")
 part("C3A", "Device:C", "22uF/25V", FP_C0805,
      {"1": "+5V_BUCK", "2": "GND"},
@@ -321,11 +321,12 @@ part("U3A", "74xx:74HC595", "74HC595D", FP_SOIC16,
 
 part("U3B", "Transistor_Array:ULN2803A", "ULN2803A", FP_SOIC18W,
      {
-         "1":  "DRV_KONTAK",   "2":  "DRV_ACC",      "3":  "DRV_STARTER", "4":  "DRV_UNLOCK",
-         "5":  "DRV_LOCK",     "6":  "DRV_BUZZER",   "7":  "DRV_SEIN",    "8":  "DRV_IG2",
-         "9":  "GND",          "10": "+12V",
-         "11": "K_IG2_L",      "12": "K_SEIN_L",     "13": "K_BUZZER_L",  "14": "K_LOCK_L",
-         "15": "K_UNLOCK_L",   "16": "K_STARTER_L",  "17": "K_ACC_L",     "18": "K_KONTAK_L",
+         # Urutan kanal dipilih agar jalur U3A -> U3B -> relay tidak saling silang (kanal ULN identik, firmware tidak berubah)
+         "1": "DRV_SEIN", "2": "DRV_STARTER", "3": "DRV_IG2", "4": "DRV_BUZZER",
+         "5": "DRV_LOCK", "6": "DRV_UNLOCK", "7": "DRV_KONTAK", "8": "DRV_ACC",
+         "9": "GND", "10": "+12V",
+         "11": "K_ACC_L", "12": "K_KONTAK_L", "13": "K_UNLOCK_L", "14": "K_LOCK_L",
+         "15": "K_BUZZER_L", "16": "K_IG2_L", "17": "K_STARTER_L", "18": "K_SEIN_L",
      },
      pcb=(35.5, 42.3, 90), sch=(226.06, 129.54), side="bot", lcsc="C110443",
      mpn="ULN2803AG (SOIC-18W, 8-Ch 500mA Darlington Relay Driver)")
@@ -527,13 +528,68 @@ part("C6", "Device:C", "100nF", FP_C0805,
      {"1": "VIB_IN", "2": "GND"},
      pcb=(64.0, 39.0, 0), sch=(58.42, 261.62), side="bot", lcsc="C49678")
 
-# Netclasses (2-Layer 1oz standar + duplikasi Top+Bottom 2x via stitching di gen_pcb.py, solder mask tetap tertutup rapi!)
+# Netclasses. Arus besar TIDAK mengandalkan lebar kelas ini: tembaga utamanya ada di POWER_WIRES + POWER_ZONES di bawah.
 NETCLASSES = [
-    ("POWER_HIGH", 2.00, 0.22, ["B_PLUS", "KONTAK_OUT", "ACC_OUT", "IG2_OUT", "STARTER_OUT"]),
-    ("POWER_SEIN", 1.40, 0.22, ["SEIN_OUT"]),
-    ("POWER_MED",  0.55, 0.18, [
-        "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "BUZZER_OUT",
-        "CL_UL_NC", "CL_UL_COM", "CL_UL_NO", "CL_LK_NC", "CL_LK_COM", "CL_LK_NO",
-        "IMMO_CUT_OUT", "IMMO_DRAIN",
+    ("POWER_HIGH", 1.20, 0.22, ["B_PLUS", "KONTAK_OUT", "ACC_OUT", "IG2_OUT", "STARTER_OUT", "SEIN_OUT"]),
+    ("POWER_AUX", 0.80, 0.20, [
+        "BUZZER_OUT", "CL_UL_NC", "CL_UL_COM", "CL_UL_NO", "CL_LK_NC", "CL_LK_COM", "CL_LK_NO",
     ]),
+    ("POWER_MED",  0.55, 0.18, [
+        "+12V", "+12V_F", "BUCK_SW", "+5V_BUCK", "+5V", "IMMO_CUT_OUT", "IMMO_DRAIN",
+    ]),
+]
+
+# ===========================================================================
+# 3. TEMBAGA ARUS BESAR (sisi Top/F.Cu, tidak saling menyilang)
+#    B+ : J_PWR.1 -> sisi kiri -> tepi atas -> turun ke COM tiap relay.
+#    Keluaran: NO relay -> turun di sebelah kanan COM -> J_PWR, urutannya sama dengan urutan pin.
+# ===========================================================================
+_BUS = 1.62
+POWER_WIRES = [
+    ("B_PLUS", "F", 2.6, [(10.3, 54.4), (9.2, 51.5), (9.2, 9.5), (10.6, 5.0), (11.0, 3.2)]),
+    ("B_PLUS", "F", 2.1, [(11.0, 3.2), (12.4, _BUS), (57.9, _BUS)]),
+    ("B_PLUS", "F", 2.0, [(9.2, 19.4), (17.0, 19.4), (19.5, 16.87)]),
+] + [
+    ("B_PLUS", "F", 2.4, [(cx - 1.2, _BUS), (cx - 1.2, 15.0), (cx, 16.87)]) for cx in (19.5, 32.7, 45.9, 59.1)
+] + [
+    ("B_PLUS", "F", 2.4, [(cx, 16.87), (cx - 0.2, 20.0), (cx - 0.2, 32.5), (cx, 34.87)]) for cx in (45.9, 59.1)
+] + [
+    ("ACC_OUT", "F", 2.0, [(24.5, 4.13), (22.05, 6.6), (22.05, 35.7), (20.45, 37.4), (18.22, 39.6), (18.22, 54.4)]),
+    ("KONTAK_OUT", "F", 2.0, [(37.7, 4.13), (35.2, 6.6), (35.2, 39.0), (34.3, 39.9), (23.3, 39.9), (22.18, 41.0), (22.18, 54.4)]),
+    ("IG2_OUT", "F", 2.0, [(50.9, 4.13), (48.4, 6.6), (48.4, 41.9), (47.5, 42.8), (27.3, 42.8), (26.14, 44.0), (26.14, 54.4)]),
+    ("STARTER_OUT", "F", 2.0, [(64.1, 4.13), (61.6, 6.6), (61.6, 44.8), (60.7, 45.7), (31.3, 45.7), (30.10, 46.9), (30.10, 54.4)]),
+    ("SEIN_OUT", "F", 2.0, [(64.1, 22.13), (66.6, 24.6), (66.6, 47.7), (65.7, 48.6), (35.2, 48.6), (34.06, 49.8), (34.06, 54.4)]),
+]
+
+
+def _out(cx, y2):
+    """Bidang keluaran satu relay: pad NO, lorong kanan COM, lalu turun sampai y2."""
+    return [(cx + 1.0, 5.0), (cx + 3.0, 2.95), (cx + 6.6, 2.95), (cx + 6.6, 12.9), (cx + 3.75, 13.2), (cx + 3.75, 18.2),
+            (cx + 6.6, 18.6), (cx + 6.6, y2), (cx + 1.0, y2), (cx + 1.0, 18.4), (cx + 1.3, 17.0), (cx + 0.7, 13.5), (cx + 0.7, 5.0)]
+
+
+# (net, sisi, poligon). Poligon satu net digabung; pad/jalur net lain otomatis diberi jarak oleh pengisi zona.
+# Lebar maksimum (mm) penebalan otomatis per ruas setelah autoroute.
+WIDEN = {"BUZZER_OUT": 1.6, "CL_UL_NC": 1.4, "CL_UL_COM": 1.4, "CL_UL_NO": 1.4, "CL_LK_NC": 1.4, "CL_LK_COM": 1.4, "CL_LK_NO": 1.4, "+12V": 0.8}
+
+POWER_ZONES = [
+    ("ACC_OUT", "F", _out(19.5, 34.0)),
+    ("ACC_OUT", "F", [(20.4, 33.0), (26.0, 33.0), (24.6, 36.0), (20.2, 40.5), (20.2, 56.6), (16.3, 56.6), (16.3, 39.0), (19.0, 36.2)]),
+    ("KONTAK_OUT", "F", _out(32.7, 37.0)),
+    ("KONTAK_OUT", "F", [(39.2, 36.0), (39.2, 41.2), (24.05, 41.2), (24.05, 56.6), (20.4, 56.6), (20.4, 40.6), (24.7, 36.3)]),
+    ("IG2_OUT", "F", _out(45.9, 42.0)),
+    ("IG2_OUT", "F", [(52.4, 36.0), (52.4, 44.1), (28.0, 44.1), (28.0, 56.6), (24.3, 56.6), (24.3, 41.4), (46.9, 41.4)]),
+    ("STARTER_OUT", "F", _out(59.1, 20.9)),
+    ("STARTER_OUT", "F", [(60.1, 18.4), (62.85, 18.4), (62.85, 23.6), (64.7, 23.6), (64.7, 47.0), (31.95, 47.0), (31.95, 56.6), (28.25, 56.6),
+                          (28.25, 44.3), (60.1, 44.3)]),
+    ("SEIN_OUT", "F", [(62.9, 20.9), (65.4, 20.9), (69.3, 24.0), (69.3, 50.4), (36.1, 50.4), (36.1, 56.6), (32.2, 56.6), (32.2, 47.2),
+                       (64.9, 47.2), (64.9, 23.4), (62.9, 23.4)]),
+    ("B_PLUS", "FB", [(6.9, 9.4), (9.9, 4.0), (12.0, 0.45), (59.9, 0.45), (59.9, 2.75), (13.1, 2.75), (13.1, 21.2), (11.9, 26.0), (11.9, 56.6),
+                      (8.4, 56.6), (6.9, 52.0)]),
+] + [
+    ("B_PLUS", "F", [(cx - 6.6, 0.45), (cx + 0.6, 0.45), (cx + 0.6, 13.6), (cx + 1.2, 16.8), (cx + 0.8, 18.3), (cx + 0.8, 20.8), (cx - 6.6, 20.8)])
+    for cx in (19.5, 32.7, 45.9, 59.1)
+] + [
+    ("B_PLUS", "F", [(cx - 6.6, 18.2), (cx + 0.8, 18.2), (cx + 0.8, 33.4), (cx + 1.2, 35.0), (cx + 0.8, 36.6), (cx - 6.6, 36.6)])
+    for cx in (45.9, 59.1)
 ]

@@ -369,6 +369,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     antiBegalKeySec = event.antiBegalKeySec ?: current.antiBegalKeySec,
                     rfAllowNoPhone = event.rfAllowNoPhone ?: current.rfAllowNoPhone,
                     emergencyPinSet = event.emergencyPinSet ?: current.emergencyPinSet,
+                    lending = event.lending ?: current.lending,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {
                         event.batteryOvercharge == true -> {
@@ -485,10 +486,25 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {
                 emitCommandFeedback(
-                    message = "Remote RF ditolak: aktifkan 'RF Tanpa HP' atau dekatkan HP (Bluetooth).",
+                    message = "Remote ditolak. Untuk membuka atau menyalakan, HP harus di dekat kendaraan atau PIN Darurat dimasukkan." +
+                        if (transientState.value.lending?.basicRemoteEqual == true) {
+                            " Untuk mematikan mesin, tahan tombol 4."
+                        } else {
+                            " Remote biasa juga tidak bisa mematikan mesin motor."
+                        },
                     isError = true
                 )
-                repository.appendSecurityEvent(vehicleLogLabel, "Remote RF ditolak oleh proteksi anti-replay", "WARN")
+                repository.appendSecurityEvent(vehicleLogLabel, "Remote ditolak: wajib dengan HP", "WARN")
+            }
+
+            if (incomingStateSource == "no_owner" &&
+                (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
+            ) {
+                emitCommandFeedback(
+                    message = "Start mobil ditolak: HP pemilik tidak terdeteksi di dekat mobil.",
+                    isError = true
+                )
+                repository.appendSecurityEvent(vehicleLogLabel, "Tombol start ditekan tanpa HP pemilik", "WARN")
             }
 
             if (parsed != null &&
@@ -1149,6 +1165,7 @@ internal suspend fun WifiMotorViewModel.handleConfirmedDisconnect(
     if (networkDropped) {
         stopAutoReconnectLoop()
         repository.suspendWebSocketForNetworkLoss("WiFi/Hotspot terputus")
+        if (settings.autoReconnectEnabled) startAutoReconnectLoop(immediate = true) // Lewat Bluetooth
     } else if (settings.autoReconnectEnabled) {
         startAutoReconnectLoop(immediate = true)
     }
@@ -1255,7 +1272,18 @@ internal fun WifiMotorViewModel.performResumeConnectionOnForeground() {
             return@launch
         }
 
+        // Bluetooth dijaga layanan latar belakang. Bila masih tersambung, cukup baca keadaan modul: tombol baru aktif setelah
+        // status diterima, dan aplikasi tidak mengirim perintah apa pun ke kendaraan.
+        if (repository.isBleConnectedAndAuthed()) {
+            repository.executeAction(MotorAction.STATUS, triggerHaptic = false)
+            if (transientState.value.isModuleConnected) return@launch
+        }
+
         val snapshot = refreshLocalNetworkNow()
+        if (!transientState.value.isModuleConnected && !snapshot.hasLocalLan) {
+            startAutoReconnectLoop(immediate = true) // Tanpa Hotspot: sambungkan lewat Bluetooth
+            return@launch
+        }
         if (!transientState.value.isWebSocketConnected && snapshot.hasLocalLan) {
             if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true) &&
                 transientState.value.isModuleConnected
@@ -1282,15 +1310,13 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
     wasLockedAman: Boolean,
     settings: AppSettings
 ) {
-    if (!settings.walkAwayAlertEnabled || !wasConnected) return
+    val safety = repository.lastModuleSafety
+    if (!wasConnected || !(settings.walkAwayAlertEnabled || (wasIgnitionOn && safety.willCutEngine))) return
     if (!wasIgnitionOn && wasLockedAman) return
 
     val selectedVehicle = repository.getSelectedMotorOnce()
     val motorName = selectedVehicle?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
-    val reason = when {
-        wasIgnitionOn -> "Sinyal $motorName terputus saat KONTAK masih menyala!"
-        else -> "Sinyal $motorName terputus — Mode Aman belum dikunci!"
-    }
+    val reason = safety.connectionLostReason(motorName, wasIgnitionOn)
     transientState.update { it.copy(walkAwayAlertMessage = reason) }
     repository.notifyWalkAwayAlert(motorName = motorName, reason = reason)
 }
@@ -1312,19 +1338,30 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
             if (!initialNet.hasLocalLan) {
                 val initMotor = repository.getSelectedMotorOnce()
                 val initSerial = (initMotor?.serialNumber?.takeIf { it.isNotBlank() } ?: initSettings.deviceSerial).trim()
-                if (initSerial.length >= 6 && repository.canAttemptBleConnect()) {
+                var bleAttempt = 0
+                // Tanpa Hotspot hanya ada Bluetooth: coba terus selama aplikasi terbuka, bukan sekali saja
+                while (initSerial.length >= 6 && repository.canAttemptBleConnect() && !transientState.value.isModuleConnected) {
                     val bleOk = repository.connectBleAuto(initSerial, timeoutMs = 4000L)
-                    if (bleOk) {
-                        hadActiveConnection = true
-                        consecutivePollFailures = 0
-                        transientState.update {
-                            it.copy(
-                                isModuleConnected = true,
-                                isBleActive = true,
-                                isAutoReconnecting = false,
-                                connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
-                            )
+                    if (!bleOk) {
+                        bleAttempt += 1
+                        // Layanan latar belakang meneruskan percobaan; hasilnya masuk lewat status modul
+                        if (bleAttempt >= 2 && id.sarama.autora.service.MotorDiscoveryService.isRunning) return@launch
+                        delay(if (bleAttempt <= 5) 6_000L else 20_000L)
+                        if (refreshLocalNetworkNow().hasLocalLan) {
+                            startAutoReconnectLoop(immediate = true)
+                            return@launch
                         }
+                        continue
+                    }
+                    hadActiveConnection = true
+                    consecutivePollFailures = 0
+                    transientState.update {
+                        it.copy(
+                            isModuleConnected = true,
+                            isBleActive = true,
+                            isAutoReconnecting = false,
+                            connectionState = ConnectionBannerState.Online("Terhubung via Bluetooth", 1L)
+                        )
                     }
                 }
                 return@launch

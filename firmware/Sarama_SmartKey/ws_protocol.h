@@ -35,7 +35,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"emergPinSet\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"lastAlarm\":\"%s\",\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"lastAlarm\":\"%s\",\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     DEVICE_NAME,
@@ -50,7 +50,16 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
+    (unsigned int)cutoffBegalSec,
+    (unsigned int)loanMin,
+    rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
+    (unsigned int)accessPass.guestMin,
+    (unsigned int)accessPass.rfMin,
+    (unsigned int)rollCount(),
+    (unsigned int)rollLearnStep,
+    rollBattLow ? "true" : "false",
+    RF_STATIC_SAMA_ROLLING ? "true" : "false",
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
@@ -85,34 +94,49 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId) {
   return len;
 }
 
-bool isAuthLocked(unsigned long now) {
-  if (authLockedUntilMs == 0) return false;
-  if ((long)(now - authLockedUntilMs) >= 0) {
-    authLockedUntilMs = 0;
-    authFailCount = 0;
+static uint32_t httpPeerIp() { return (uint32_t)server.client().remoteIP(); }
+
+static AuthPeer* findAuthPeer(uint32_t ip) {
+  for (uint8_t i = 0; i < 4; i++) if (authPeers[i].fails != 0 && authPeers[i].ip == ip) return &authPeers[i];
+  return nullptr;
+}
+
+bool isAuthLocked(uint32_t ip, unsigned long now) {
+  AuthPeer* p = findAuthPeer(ip);
+  if (p == nullptr || p->fails < AUTH_MAX_FAILS) return false;
+  if ((long)(now - p->lockedUntilMs) >= 0) {
+    p->fails = 0;
     return false;
   }
   return true;
 }
 
-void recordAuthFailure(unsigned long now) {
-  if (authFailCount < 255) {
-    authFailCount++;
+void recordAuthFailure(uint32_t ip, unsigned long now) {
+  AuthPeer* p = findAuthPeer(ip);
+  if (p == nullptr) { // Alamat baru: pakai tempat kosong, atau gantikan yang paling lama tidak terlihat
+    p = &authPeers[0];
+    for (uint8_t i = 0; i < 4; i++) {
+      if (authPeers[i].fails == 0) { p = &authPeers[i]; break; }
+      if ((long)(authPeers[i].seenMs - p->seenMs) < 0) p = &authPeers[i];
+    }
+    p->ip = ip;
+    p->fails = 0;
   }
-  if (authFailCount >= AUTH_MAX_FAILS) {
-    authLockedUntilMs = now + AUTH_LOCKOUT_MS;
-    Serial.println(F("[AUTH] Terlalu banyak percobaan Serial salah — akses dikunci sementara 20 detik."));
+  p->seenMs = now;
+  if (p->fails < 255) p->fails++;
+  if (p->fails >= AUTH_MAX_FAILS) {
+    p->lockedUntilMs = now + AUTH_LOCKOUT_MS;
+    Serial.println(F("[AUTH] Terlalu banyak Kode Perangkat salah dari satu perangkat — perangkat itu dikunci 20 detik."));
   }
 }
 
-void resetAuthFailures() {
-  authFailCount = 0;
-  authLockedUntilMs = 0;
+void resetAuthFailures(uint32_t ip) {
+  AuthPeer* p = findAuthPeer(ip);
+  if (p != nullptr) p->fails = 0;
 }
 
 bool checkHttpNotLocked() {
-  unsigned long now = millis();
-  if (isAuthLocked(now)) {
+  if (isAuthLocked(httpPeerIp(), millis())) {
     server.sendHeader(F("Connection"), F("close"));
     server.send(429, F("text/plain"), F("Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik."));
     return false;
@@ -124,7 +148,7 @@ bool checkHttpAuthAllowed() {
   if (!checkHttpNotLocked()) {
     return false;
   }
-  resetAuthFailures();
+  resetAuthFailures(httpPeerIp());
   return true;
 }
 
@@ -159,7 +183,7 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[768];
+      static char wsBroadcastBuf[1024];
       size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr);
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -177,7 +201,7 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientVerified[num]) return;
-  static char wsReplyBuf[768];
+  static char wsReplyBuf[1024];
   String safeAck = sanitizeAckIdToken(ackId);
   size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr);
   if (payloadLen > 0) {
@@ -214,7 +238,9 @@ void sendWsChallengeTo(uint8_t num) {
 
 bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSocket) {
   unsigned long now = millis();
-  if (isAuthLocked(now)) {
+  const uint32_t peerIp = fromWebSocket ? (uint32_t)webSocket.remoteIP(wsClientNum) : httpPeerIp();
+  const bool sudahTerverifikasi = fromWebSocket && wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX && wsClientSessionAuthed[wsClientNum];
+  if (!sudahTerverifikasi && isAuthLocked(peerIp, now)) {
     if (fromWebSocket) {
       webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Terlalu banyak percobaan Kode Perangkat salah. Tunggu 20 detik.\"}");
       if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
@@ -238,7 +264,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     String token = cmd.substring(5);
     token.trim();
     if (!REQUIRE_SERIAL_LOCK || strlen(serialActive) == 0) {
-      resetAuthFailures();
+      resetAuthFailures(peerIp);
       wsClientVerified[wsClientNum] = true;
       wsClientSessionAuthed[wsClientNum] = true;
       lastConnectedActivityMs = now;
@@ -250,7 +276,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     if (wsClientNonce[wsClientNum][0] != '\0' &&
         token.length() == 64 &&
         constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
-      resetAuthFailures();
+      resetAuthFailures(peerIp);
       wsClientVerified[wsClientNum] = true;
       wsClientSessionAuthed[wsClientNum] = true;
       wsClientNonce[wsClientNum][0] = '\0'; // Nonce sekali pakai (anti replay)
@@ -258,7 +284,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
       sendWsStatusTo(wsClientNum, "");
       return true;
     }
-    recordAuthFailure(now);
+    recordAuthFailure(peerIp, now);
     wsClientNonce[wsClientNum][0] = '\0';
     wsClientVerified[wsClientNum] = false;
     wsClientSessionAuthed[wsClientNum] = false;
@@ -275,7 +301,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
 
     if (fromWebSocket) {
       if (!sessionAuthed) {
-        recordAuthFailure(now);
+        recordAuthFailure(peerIp, now);
         if (wsClientNum < WEBSOCKETS_SERVER_CLIENT_MAX) {
           wsClientVerified[wsClientNum] = false;
           wsClientSessionAuthed[wsClientNum] = false;
@@ -298,7 +324,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
       }
       cmd.trim();
     } else if (!sessionAuthed) {
-      recordAuthFailure(now);
+      recordAuthFailure(peerIp, now);
       return false;
     }
   }
@@ -311,7 +337,7 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     cmd.trim();
   }
 
-  resetAuthFailures();
+  resetAuthFailures(peerIp);
   if (slotValid) {
     wsClientVerified[wsClientNum] = true;
   }
@@ -377,11 +403,38 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     if (lv >= 1 && lv <= 3) actionSetGetarLevel((uint8_t)lv);
     else handled = false;
   }
+  else if (startsWithIgnoreCase(cmd, "fitur/cutoff_begal/")) {
+    const long sec = cmd.substring(19).toInt();
+    if (cmd.length() > 19 && isDigit(cmd.charAt(19)) && validCutoffSec(sec)) actionSetCutoffBegalSec((uint8_t)sec);
+    else handled = false;
+  }
   else if (startsWithIgnoreCase(cmd, "fitur/anti_begal_kunci/")) {
     int sec = cmd.substring(23).toInt();
     if (sec == 0 || sec == 10 || sec == 15 || sec == 20) actionSetAntiBegalKeySec((uint8_t)sec);
     else handled = false;
   }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); }
+  else if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
+    const long hours = cmd.substring(21).toInt();
+    if (validPassHours(hours)) actionSetRfAllowNoPhone(true, (uint16_t)hours);
+    else handled = false;
+  }
+  else if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
+    if (setLoanHours(cmd.substring(13).c_str())) { queueBeep(loanMin > 0 ? 2 : 1); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (startsWithIgnoreCase(cmd, "fitur/pin_tamu/set/")) {
+    if (setGuestPin(cmd.substring(19).c_str())) { queueBeep(2); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (cmd.equalsIgnoreCase("fitur/pin_tamu/off"))     { clearGuestPin(); queueBeep(1); broadcastWsStatus(); }
+  else if (startsWithIgnoreCase(cmd, "rolling/daftar/")) {
+    if (!cfg.modeAman && !kontakOn && rollStartLearn(cmd.substring(15).c_str(), now)) { forceBeepCount(1); broadcastWsStatus(); }
+    else handled = false;
+  }
+  else if (cmd.equalsIgnoreCase("rolling/batal"))          { rollLearnStep = 0; broadcastWsStatus(); }
+  else if (cmd.equalsIgnoreCase("rolling/hapus"))          { rollEraseAll(); queueBeep(1); broadcastWsStatus(); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); }
   else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {
     String pinArg = cmd.substring(22);
     pinArg.trim();
@@ -428,12 +481,6 @@ bool executeModuleCommandToken(String cmd, uint8_t wsClientNum, bool fromWebSock
     if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
       if (fromWebSocket) {
         webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}");
-      }
-      return false;
-    }
-    if (cfg.rfNormal == 0) {
-      if (fromWebSocket) {
-        webSocket.sendTXT(wsClientNum, "{\"type\":\"error\",\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}");
       }
       return false;
     }

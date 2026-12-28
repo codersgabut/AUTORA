@@ -21,15 +21,16 @@ Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3
 ### 1. `J_PWR` — Soket Power, Ignition & Sein (`VH 3.96 mm 7-Pin Siku`)
 | Pin | Warna Kabel OEM | Fungsi | Relay / Sumber | Lebar Jalur |
 | :-: | :--- | :--- | :--- | :-: |
-| **1** | **MERAH** | Input `+12V` Aki *(via sekring luar 15–30A)* | Bus `B_PLUS` | `2 × 2,00 mm` *(Top+Bot + via stitching)* |
+| **1** | **MERAH** | Input `+12V` Aki *(via sekring luar 10A)* | Bus `B_PLUS` | Bidang tembaga *(leher tersempit ±2,1 mm)* |
 | **2** | **HITAM** | **Ground / Massa Body** | `GND` *(Copper Pour Top & Bot)* | Solid Plane |
-| **3** | **BIRU** | Output **ACC** *(Audio / Spion)* | `K2` (`74HC595` QB) | `2 × 2,00 mm` *(Top+Bot)* |
-| **4** | **PUTIH** | Output **ON / IG1** *(ECU Mesin)* | `K1` (`74HC595` QA) | `2 × 2,00 mm` *(Top+Bot)* |
-| **5** | **HIJAU** | Output **IG2 / AC** *(mati saat cranking persis OEM)* | `K8` (`74HC595` QH) | `2 × 2,00 mm` *(Top+Bot)* |
-| **6** | **KUNING** | Output **START** *(Auto-Stop via VBAT)* | `K3` (`74HC595` QC) | `2 × 2,00 mm` *(Top+Bot)* |
-| **7** | **COKLAT** | Output **SEIN / HAZARD (+12V)** | `K7` (`74HC595` QG) | `2 × 1,40 mm` *(Top+Bot)* |
+| **3** | **BIRU** | Output **ACC** *(Audio / Spion)* | `K2` (`74HC595` QB) | Bidang tembaga *(leher tersempit ±2 mm)* |
+| **4** | **PUTIH** | Output **ON / IG1** *(ECU Mesin)* | `K1` (`74HC595` QA) | Bidang tembaga *(leher tersempit ±2 mm)* |
+| **5** | **HIJAU** | Output **IG2 / AC** *(mati saat cranking persis OEM)* | `K8` (`74HC595` QH) | Bidang tembaga *(leher tersempit ±2 mm)* |
+| **6** | **KUNING** | Output **START** *(Auto-Stop via VBAT)* | `K3` (`74HC595` QC) | Bidang tembaga *(leher tersempit ±2 mm)* |
+| **7** | **COKLAT** | Output **SEIN / HAZARD (+12V)** | `K7` (`74HC595` QG) | Bidang tembaga *(leher tersempit ±2 mm)* |
 
-> **Catatan Batas Arus Konektor & Jalur Dual-Layer (Solder Mask Tertutup Rapi):** Pin `JST-VH 3.96 mm` (`J_PWR`) memiliki rating kontinu **10 A/pin**. Seluruh jalur `POWER_HIGH` (`2,00 mm`) dan `SEIN_OUT` (`1,40 mm`) digandakan di **Top + Bottom** dengan via stitching `0,80/0,40 mm` sambil **menjaga solder mask 100% tertutup rapi** (tanpa perlu timah/kawat tambahan untuk beban standar koil relay bawaan mobil). Pastikan output menggerakkan **relay beban bawaan mobil / relay eksternal 30A** (bukan langsung menarik arus kontinu >10 A lewat 1 pin `J_PWR`).
+> **Catatan batas arus:** pin `JST-VH 3.96 mm` (`J_PWR`) hanya **10 A per pin** (kabel AWG 16). Pin 1 (`B+`) membawa jumlah seluruh keluaran, jadi pasang **sekring luar 10 A** di dekat aki dan jaga total beban di bawah 10 A. Beban besar (blower AC, solenoid starter, lampu utama) wajib lewat **relay eksternal 30A**, bukan langsung dari `J_PWR`.
+> Bidang tembaga ada di sisi **Top** (`POWER_ZONES` di `tools/design.py`). Perkiraan hitungan dari tembaga papan ini (1 oz, udara diam, belum diukur di papan fisik): naik ±19–34 °C saat satu keluaran memikul 10 A, dan ±21 °C saat hazard 8 A.
 
 ### 2. `J_CL` — Soket Central Lock Universal (`JST-XH 2.54 mm 6-Pin Siku`)
 *(Rating `JST-XH` adalah **3 A kontinu**; sangat aman untuk trigger modul Central Lock / motor actuator pulsa singkat <0,6 detik. Jika aktuator aftermarket menarik >5 A, gunakan relay tambahan dekat pintu.)*
@@ -72,11 +73,13 @@ Desain PCB flagship khusus **Mobil** **`AUTORA CAR PRO V4.3 X3`** (`CAR-PRO-V4.3
    cd hardware/PCB_MOBIL_ESP32C3_X3_V4.3
    python3 tools/gen_schematic.py
    python3 tools/gen_pcb.py
-   java -jar freerouting.jar -de tools/Autora_MOBIL_ESP32C3_X3_V4.3.dsn -do tools/Autora_MOBIL_ESP32C3_X3_V4.3.ses -mp 25
+   # Autoroute (Freerouting 1.9.0) hanya bila letak komponen/net berubah; hasil terakhir sudah disimpan di tools/*.ses.
+   # Bila diulang, hapus tools/extra_wires.json (pelengkap khusus untuk hasil .ses yang tersimpan) lalu cek drc_report.txt.
+   # java -jar freerouting.jar -de tools/Autora_MOBIL_ESP32C3_X3_V4.3.dsn -do tools/Autora_MOBIL_ESP32C3_X3_V4.3.ses -mp 60 -mt 0
    python3 tools/gen_pcb.py --finish tools/Autora_MOBIL_ESP32C3_X3_V4.3.ses
    python3 tools/export_outputs.py
    ```
-2. Upload [`output/Autora_MOBIL_ESP32C3_X3_V4.3_Gerber_JLCPCB.zip`](output/Autora_MOBIL_ESP32C3_X3_V4.3_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **94,0 × 68,5 mm**; jalur `POWER_HIGH` `2 × 2,00 mm` & `SEIN_OUT` `2 × 1,40 mm` Top+Bottom dengan solder mask tertutup rapi).
+2. Upload [`output/Autora_MOBIL_ESP32C3_X3_V4.3_Gerber_JLCPCB.zip`](output/Autora_MOBIL_ESP32C3_X3_V4.3_Gerber_JLCPCB.zip) (**2-Layer**, **1,6 mm**, **1 oz copper**, **94,0 × 68,5 mm**; arus besar lewat bidang tembaga lebar di sisi Top).
 3. Aktifkan **PCB Assembly → Bottom Side Only**, upload [`output/Autora_MOBIL_ESP32C3_X3_V4.3_BOM_PCBA_SMT.csv`](output/Autora_MOBIL_ESP32C3_X3_V4.3_BOM_PCBA_SMT.csv) & [`output/Autora_MOBIL_ESP32C3_X3_V4.3_CPL_PCBA_SMT.csv`](output/Autora_MOBIL_ESP32C3_X3_V4.3_CPL_PCBA_SMT.csv) (**71 part SMD Bottom**, sudah termasuk buck ultra-hemat **`TI LMR14020SDDA` (`Iq = 40 µA`) + `L1 10 µH 3A`**, `74HC595D` + `U9 SN74LVC1G14` `/OE` 0-glitch, `ULN2803A`, `Q1 AO3422 55V`, `PTC1 500mA/30V`, `D2/D9 SS310 100V`, `C2 10uF/50V 1206`, `D14 BAT54S`, `D15/D16/D17 1N4148W`, `4× PC817SC`, dan `SW1 RESET` SMD 6×6 mm). **Selalu cek orientasi Pin-1 / polaritas di JLCPCB 3D Preview sebelum checkout.**
 4. Solder manual sisi Top: **8× Relay `CMA51H-S-DC12V-C`**, `ESP32-C3 SuperMini` (`2×8` Female Header), `C1` (`330 µF/35 V`), `JP1` (`RX500`), `J_VIB` (`SW-420`), dan **4 soket siku bawah** (`J_PWR`, `J_CL`, `J_SENS`, `J_BTN`). *(Tanpa perlu elko THT `C3B` lagi karena `LMR14020SDDA` menggunakan `2× 22 µF` MLCC 0805 anti kering).*
 5. **Firmware:** Pastikan `#define PCB_V43_X3 1` dan `BATTERY_DIVIDER_RATIO = (220.0f + 33.0f) / 33.0f` di [`firmware/Sarama_CarSmartKey_ESP32C3/config.h`](../../firmware/Sarama_CarSmartKey_ESP32C3/config.h) dan **WAJIB aktifkan `USB CDC On Boot: Enabled` (`CDCOnBoot=cdc`)** saat compile agar `GPIO20`/`GPIO21` (`IMMO_CUT`/`IGN_SENSE`) tidak dipakai oleh UART0.

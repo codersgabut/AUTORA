@@ -39,6 +39,7 @@ data class ModuleStatusBits(
     val aux1On: Boolean = false,
     val aux2On: Boolean = false,
     val antiBegalOn: Boolean = true,
+    val remoteStartAllowed: Boolean = true,
     val hijackStage: Int = 0,
     val immoCutActive: Boolean = false,
     val ignTamperActive: Boolean = false,
@@ -183,6 +184,21 @@ class MotorHttpClient(
             lower.startsWith("setup/")
     }
 
+    /**
+     * Parameter utilitas dipindahkan ke path (mis. rflearn?slot=2 -> rflearn/2) karena hanya path yang
+     * ikut ditandatangani HMAC.
+     */
+    internal fun toSignedPath(cleanCmd: String, queryParam: Pair<String, String>?): String =
+        if (cleanCmd.equals("rflearn", ignoreCase = true) && queryParam?.first == "slot") {
+            "rflearn/${queryParam.second.trim()}"
+        } else {
+            cleanCmd
+        }
+
+    /** Kode Perangkat hanya boleh dikirim lewat URL lama bila host terbukti modul Autora berfirmware lama. */
+    private suspend fun isGenuineLegacyModule(ip: String, port: Int, timeoutMs: Int = 700): Boolean =
+        fetchProvisioningInfo(ip = ip, port = port, timeoutMs = timeoutMs.coerceAtMost(700)).isSuccess
+
     private fun computeHttpHmacHex(serial: String, nonce: String, cmdPath: String): String {
         val normCmd = cmdPath.trim().removePrefix("/").lowercase(java.util.Locale.US)
         val message = "${nonce.trim().lowercase(java.util.Locale.US)}:$normCmd"
@@ -197,6 +213,16 @@ class MotorHttpClient(
     }
 
     private fun fetchHttpNonce(client: OkHttpClient, ip: String, port: Int): NonceFetchResult {
+        val first = fetchHttpNonceOnce(client, ip, port)
+        // Modul membatasi 1 nonce per 250 ms per HP; permintaan beruntun cukup diulang sekali
+        if (first is NonceFetchResult.AuthOrServerFailure && first.statusCode == 429) {
+            Thread.sleep(300L)
+            return fetchHttpNonceOnce(client, ip, port)
+        }
+        return first
+    }
+
+    private fun fetchHttpNonceOnce(client: OkHttpClient, ip: String, port: Int): NonceFetchResult {
         val nonceUrl = HttpUrl.Builder()
             .scheme("http")
             .host(ip)
@@ -248,7 +274,8 @@ class MotorHttpClient(
         port: Int,
         cleanSerial: String,
         cleanCmd: String,
-        queryParam: Pair<String, String>? = null
+        queryParam: Pair<String, String>? = null,
+        postBody: RequestBody? = null
     ): MotorCommandResult? {
         val hostKey = "$cleanIp:$port"
         val hmacUrl = try {
@@ -293,7 +320,7 @@ class MotorHttpClient(
                 val sig = computeHttpHmacHex(cleanSerial, nonce, cleanCmd)
                 val request = Request.Builder()
                     .url(hmacUrl)
-                    .get()
+                    .apply { if (postBody != null) post(postBody) else get() }
                     .header("Connection", "close")
                     .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
                     .header("X-Auth-Nonce", nonce)
@@ -405,25 +432,24 @@ class MotorHttpClient(
         val client = clientForTimeout(timeoutMs)
 
         // Prioritaskan jalur HTTP + HMAC-SHA256 (/cmd/<perintah>) agar Serial tidak pernah muncul di URL
-        if (cleanSerial.isNotBlank() && !isUtilityLegacyPath(cleanCmd)) {
+        if (cleanSerial.isNotBlank()) {
+            val signedPath = toSignedPath(cleanCmd, queryParam)
             val hmacResult = trySendHttpHmacCommand(
                 client = client,
                 cleanIp = cleanIp,
                 port = port,
                 cleanSerial = cleanSerial,
-                cleanCmd = cleanCmd,
-                queryParam = queryParam
+                cleanCmd = signedPath,
+                queryParam = if (signedPath == cleanCmd) queryParam else null
             )
-            if (hmacResult != null) {
+            // Utilitas (pairing RF, OTA, kalibrasi) di firmware lama belum punya jalur bertanda tangan -> 404
+            val utilityNeedsLegacy = isUtilityLegacyPath(cleanCmd) &&
+                hmacResult is MotorCommandResult.Failure && hmacResult.statusCode == 404
+            if (hmacResult != null && !utilityNeedsLegacy) {
                 return@withContext hmacResult
             }
             // Jangan kirim plaintext Serial di URL lama sebelum host terbukti modul Autora asli
-            val genuineCheck = fetchProvisioningInfo(
-                ip = cleanIp,
-                port = port,
-                timeoutMs = timeoutMs.coerceAtMost(700)
-            )
-            if (genuineCheck.isFailure) {
+            if (!isGenuineLegacyModule(cleanIp, port, timeoutMs)) {
                 return@withContext MotorCommandResult.Failure(
                     message = "Perangkat di jaringan tidak dikenali sebagai perangkat Autora.",
                     statusCode = 404
@@ -550,11 +576,43 @@ class MotorHttpClient(
                 "Masukkan Kode Perangkat yang cocok terlebih dahulu."
             )
         }
+        val client = clientForTimeout(timeoutMs)
+        when (
+            val signed = trySendHttpHmacCommand(
+                client = client,
+                cleanIp = cleanIp,
+                port = port,
+                cleanSerial = cleanSerial,
+                cleanCmd = "sistem/info"
+            )
+        ) {
+            is MotorCommandResult.Success -> {
+                val config = signed.parsedHandshake
+                return@withContext if (config != null) {
+                    EspHandshakeFetchResult.Detected(config = config, latencyMs = signed.latencyMs, url = signed.url)
+                } else {
+                    EspHandshakeFetchResult.NotSupportedOrOffline(
+                        message = "Perangkat tidak mengirim daftar fitur.",
+                        latencyMs = signed.latencyMs,
+                        url = signed.url
+                    )
+                }
+            }
+            is MotorCommandResult.Failure -> if (signed.statusCode != 404) {
+                return@withContext EspHandshakeFetchResult.NotSupportedOrOffline(
+                    message = signed.message,
+                    latencyMs = signed.latencyMs,
+                    url = signed.url
+                )
+            }
+            null -> Unit
+        }
+        if (!isGenuineLegacyModule(cleanIp, port, timeoutMs)) {
+            return@withContext EspHandshakeFetchResult.NotSupportedOrOffline("Perangkat di jaringan bukan perangkat Autora.")
+        }
         val candidatePaths = listOf(
             listOf(cleanSerial, "sistem", "info")
         )
-
-        val client = clientForTimeout(timeoutMs)
 
         var lastUrl = ""
         var lastMessage = "Perangkat tidak mengirim daftar fitur."
@@ -651,14 +709,36 @@ class MotorHttpClient(
 
         val firmwareMd5 = computeMd5Hex(firmwareBytes)
         val cleanSerial = sanitizePathToken(serialNumber)
-        val otaSegment = "${cleanSerial}ota"
+        // Firmware baru: upload ke /cmd/ota, MD5 berkas ditandatangani HMAC. Firmware lama (404): jalur lama satu kali terakhir.
+        val probeClient = clientForTimeout(DEFAULT_TIMEOUT_MS)
+        val probe = trySendHttpHmacCommand(probeClient, cleanIp, port, cleanSerial, "ota")
+        val useSignedUpload = probe is MotorCommandResult.Success
+        if (probe is MotorCommandResult.Failure && probe.statusCode != 404) {
+            return@withContext OtaUploadResult.Failure(message = probe.message, statusCode = probe.statusCode)
+        }
+        if (!useSignedUpload && !isGenuineLegacyModule(cleanIp, port)) {
+            return@withContext OtaUploadResult.Failure("Perangkat di jaringan tidak dikenali sebagai perangkat Autora.")
+        }
+        var otaNonce = ""
+        if (useSignedUpload) {
+            otaNonce = httpNonceCache.remove("$cleanIp:$port")
+                ?: (fetchHttpNonce(probeClient, cleanIp, port) as? NonceFetchResult.Ok)?.nonce
+                ?: return@withContext OtaUploadResult.Failure("Sesi keamanan pembaruan gagal dibuat. Coba lagi.")
+        }
         val url = try {
             HttpUrl.Builder()
                 .scheme("http")
                 .host(cleanIp)
                 .port(port)
-                .addPathSegment(otaSegment)
-                .addQueryParameter("md5", firmwareMd5)
+                .apply {
+                    if (useSignedUpload) {
+                        addPathSegment("cmd")
+                        addPathSegment("ota")
+                    } else {
+                        addPathSegment("${cleanSerial}ota")
+                        addQueryParameter("md5", firmwareMd5)
+                    }
+                }
                 .build()
         } catch (_: IllegalArgumentException) {
             return@withContext OtaUploadResult.Failure("Alamat pembaruan tidak valid.")
@@ -709,6 +789,12 @@ class MotorHttpClient(
             .post(rawMultipartBody)
             .header("Connection", "close")
             .header("X-Firmware-MD5", firmwareMd5)
+            .apply {
+                if (useSignedUpload) {
+                    header("X-Auth-Nonce", otaNonce)
+                    header("X-Auth-Sig", computeHttpHmacHex(cleanSerial, otaNonce, "ota/$firmwareMd5"))
+                }
+            }
             .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
             .build()
 
@@ -839,6 +925,27 @@ class MotorHttpClient(
         }
         val safeCrank = crankMs.coerceIn(400, 2500)
         val safePump = pumpDelayMs.coerceIn(0, 4000)
+
+        val signed = trySendHttpHmacCommand(
+            client = clientForTimeout(timeoutMs),
+            cleanIp = cleanIp,
+            port = port,
+            cleanSerial = cleanSerial,
+            cleanCmd = "startercal/$safeCrank/$safePump"
+        )
+        if (signed is MotorCommandResult.Success) {
+            return@withContext runCatching {
+                val obj = JSONObject(signed.rawBody)
+                obj.optInt("starterCrankMs", safeCrank).coerceIn(400, 2500) to
+                    obj.optInt("fuelPumpDelayMs", safePump).coerceIn(0, 4000)
+            }.recoverCatching { throw IllegalStateException("Respons kalibrasi perangkat tidak valid.") }
+        }
+        if (signed is MotorCommandResult.Failure && signed.statusCode != 404) {
+            return@withContext Result.failure(IllegalStateException(signed.message))
+        }
+        if (!isGenuineLegacyModule(cleanIp, port, timeoutMs)) {
+            return@withContext Result.failure(IllegalStateException("Perangkat di jaringan tidak dikenali sebagai perangkat Autora."))
+        }
 
         val url = try {
             HttpUrl.Builder()
@@ -988,6 +1095,22 @@ class MotorHttpClient(
             return@withContext ProvisionResult.Failure("Sandi Hotspot minimal 8 karakter (atau kosongkan jika tanpa sandi).")
         }
 
+        // Kode Perangkat hanya ikut di form bila memang diganti (di Setup AP), selain itu tidak perlu dikirim
+        val formSerial = if (cleanSerial.equals(cleanAuthSerial, ignoreCase = true)) "" else cleanSerial
+        val body = FormBody.Builder(Charsets.UTF_8)
+            .add("ssid", cleanSsid)
+            .add("pass", cleanPass)
+            .add("newSerial", formSerial)
+            .build()
+
+        // Isi form diikat ke tanda tangan lewat digest di path
+        val bodyDigest = ProtocolAuthUtils.computeHmacSha256HexUpperKey(
+            cleanAuthSerial,
+            "$cleanSsid\n$cleanPass\n$formSerial"
+        )
+        sendSignedSetup(cleanIp, port, cleanAuthSerial, "setup/wifi/$bodyDigest", body, timeoutMs)
+            ?.let { return@withContext it }
+
         val url = try {
             HttpUrl.Builder()
                 .scheme("http")
@@ -999,12 +1122,6 @@ class MotorHttpClient(
         } catch (_: IllegalArgumentException) {
             return@withContext ProvisionResult.Failure("Format Kode Perangkat tidak valid.")
         }
-
-        val body = FormBody.Builder(Charsets.UTF_8)
-            .add("ssid", cleanSsid)
-            .add("pass", cleanPass)
-            .add("newSerial", cleanSerial)
-            .build()
 
         val request = Request.Builder()
             .url(url)
@@ -1043,6 +1160,9 @@ class MotorHttpClient(
             return@withContext ProvisionResult.Failure("Kode Perangkat harus valid untuk mereset pengaturan Hotspot.")
         }
 
+        sendSignedSetup(cleanIp, port, cleanSerial, "setup/resetwifi", FormBody.Builder().build(), timeoutMs)
+            ?.let { return@withContext it }
+
         val url = try {
             HttpUrl.Builder()
                 .scheme("http")
@@ -1072,6 +1192,34 @@ class MotorHttpClient(
             ProvisionResult.Failure(
                 message = "Gagal menghubungi perangkat: koneksi terputus."
             )
+        }
+    }
+
+    /** null = firmware lama tanpa jalur setup bertanda tangan (modul asli), pemanggil boleh memakai jalur lama. */
+    private suspend fun sendSignedSetup(
+        cleanIp: String,
+        port: Int,
+        cleanSerial: String,
+        signedPath: String,
+        body: RequestBody,
+        timeoutMs: Int
+    ): ProvisionResult? {
+        val res = trySendHttpHmacCommand(
+            client = clientForTimeout(timeoutMs),
+            cleanIp = cleanIp,
+            port = port,
+            cleanSerial = cleanSerial,
+            cleanCmd = signedPath,
+            postBody = body
+        )
+        return when {
+            res is MotorCommandResult.Success -> parseProvisionActionResult(res.rawBody, res.statusCode)
+            res is MotorCommandResult.Failure && res.statusCode != 404 -> ProvisionResult.Failure(
+                message = if (res.statusCode == 401) "Kode Perangkat tidak cocok." else res.message,
+                statusCode = res.statusCode
+            )
+            isGenuineLegacyModule(cleanIp, port, timeoutMs) -> null
+            else -> ProvisionResult.Failure("Perangkat di jaringan tidak dikenali sebagai perangkat Autora.")
         }
     }
 
@@ -1206,6 +1354,7 @@ class MotorHttpClient(
                             aux1On = optBool("aux1On", false),
                             aux2On = optBool("aux2On", false),
                             antiBegalOn = optBool("anti_begal", true),
+                            remoteStartAllowed = optBool("remote_start_izin", true),
                             hijackStage = hijackStage,
                             immoCutActive = optBool("immo_cut", false),
                             ignTamperActive = ignTamper,
