@@ -307,7 +307,7 @@ class MotorDiscoveryService : Service() {
             updateState(
                 isRunning = true,
                 phase = DiscoveryPhase.MONITORING_MDNS,
-                statusText = "Memantau koneksi untuk perangkat motor..."
+                statusText = "Memantau koneksi untuk kendaraan..."
             )
         }
 
@@ -374,8 +374,7 @@ class MotorDiscoveryService : Service() {
                             val motorName = repository.getSelectedMotorOnce()?.name ?: "Autora"
                             id.sarama.autora.network.MotorAlertNotifier.notifyVibrationAlert(
                                 context = applicationContext,
-                                motorName = motorName,
-                                ipAddress = event.ip
+                                motorName = motorName
                             )
                         }
                     }
@@ -509,10 +508,8 @@ class MotorDiscoveryService : Service() {
                     val ignitionSnapshot = lastKnownIgnitionOn
                     serviceScope.launch {
                         val motor = repository.getSelectedMotorOnce()
-                        val motorName = motor?.name ?: "Autora"
                         val hasSeat = motor?.hasSeatActuator ?: false
                         repository.notifyLowBatterySafeguard(
-                            motorName = motorName,
                             batteryPct = batteryPct,
                             isIgnitionOn = ignitionSnapshot,
                             hasSeat = hasSeat
@@ -677,7 +674,7 @@ class MotorDiscoveryService : Service() {
                     updateState(
                         isRunning = true,
                         phase = DiscoveryPhase.CONNECTED,
-                        statusText = "Terhubung ke perangkat motor",
+                        statusText = "Terhubung ke kendaraan",
                         lastDiscoveredIp = activeIp,
                         lastDiscoveredPort = activePort
                     )
@@ -706,7 +703,7 @@ class MotorDiscoveryService : Service() {
                         updateState(
                             isRunning = true,
                             phase = DiscoveryPhase.CONNECTED,
-                            statusText = "Terhubung ke perangkat motor",
+                            statusText = "Terhubung ke kendaraan",
                             lastDiscoveredIp = activeIp,
                             lastDiscoveredPort = activePort
                         )
@@ -768,7 +765,7 @@ class MotorDiscoveryService : Service() {
         updateState(
             isRunning = true,
             phase = DiscoveryPhase.MONITORING_MDNS,
-            statusText = "Mencari perangkat motor otomatis..."
+            statusText = "Mencari kendaraan otomatis..."
         )
         val udpCandidates = repository.discoverUdpModules(
             snapshot = snapshot,
@@ -853,7 +850,7 @@ class MotorDiscoveryService : Service() {
                 updateState(
                     isRunning = true,
                     phase = DiscoveryPhase.SCANNING_SUBNET,
-                    statusText = "Mencari perangkat motor di Hotspot HP..."
+                    statusText = "Mencari kendaraan di Hotspot HP..."
                 )
                 val tested = mutableSetOf<String>()
                 var matched = false
@@ -885,7 +882,7 @@ class MotorDiscoveryService : Service() {
         updateState(
             isRunning = true,
             phase = DiscoveryPhase.MONITORING_MDNS,
-            statusText = "Siaga • menunggu perangkat motor menyala"
+            statusText = "Siaga • menunggu kendaraan menyala"
         )
         return false
     }
@@ -921,7 +918,7 @@ class MotorDiscoveryService : Service() {
                 updateState(
                     isRunning = true,
                     phase = DiscoveryPhase.MONITORING_MDNS,
-                    statusText = "Kode Perangkat di aplikasi tidak cocok dengan perangkat motor"
+                    statusText = "Kode Perangkat di aplikasi tidak cocok dengan kendaraan"
                 )
             } else if (result.statusCode == 429) {
                 isModuleReachable = false
@@ -948,7 +945,7 @@ class MotorDiscoveryService : Service() {
         isModuleReachable = true
 
         val verifiedNow = System.currentTimeMillis()
-        val statusMsg = "Terhubung ke perangkat motor"
+        val statusMsg = "Terhubung ke kendaraan"
         updateState(
             isRunning = true,
             phase = DiscoveryPhase.CONNECTED,
@@ -1126,18 +1123,6 @@ class MotorDiscoveryService : Service() {
             isStartPendingOrRunning.set(true)
             val intent = Intent(context, MotorDiscoveryService::class.java).apply {
                 action = ACTION_START
-            }
-            runCatching {
-                ContextCompat.startForegroundService(context, intent)
-            }.onFailure {
-                isStartPendingOrRunning.set(false)
-            }
-        }
-
-        fun triggerScanNow(context: Context) {
-            isStartPendingOrRunning.set(true)
-            val intent = Intent(context, MotorDiscoveryService::class.java).apply {
-                action = ACTION_SCAN_NOW
             }
             runCatching {
                 ContextCompat.startForegroundService(context, intent)

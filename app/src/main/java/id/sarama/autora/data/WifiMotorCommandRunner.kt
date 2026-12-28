@@ -1,7 +1,6 @@
 package id.sarama.autora.data
 
 import id.sarama.autora.network.DiscoveredHost
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.LocalIpScanner
 import id.sarama.autora.network.MotorCommandResult
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.math.roundToInt
 
 data class MotorCommandEvent(
     val action: MotorAction,
@@ -31,6 +29,7 @@ data class LiveMotorButtonSnapshot(
     val hazardOn: Boolean = false,
     val alarmDoor: Boolean = false,
     val alarmBrake: Boolean = false,
+    val alarmBrakeRinging: Boolean = false,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
     val antiBegalOn: Boolean = true,
@@ -54,7 +53,6 @@ enum class MotorAction(
     STARTER_PRESS("Starter (Tekan)", "starter/tekan"),
     STARTER_RELEASE("Starter (Lepas)", "starter/lepas"),
     DIRECT_START("Starter", "mesin/start"),
-    ENGINE_START("Starter", "mesin/start"),
     MODE_AMAN("Mode Aman", "keamanan/aman"),
     MODE_NORMAL("Mode Normal", "keamanan/normal"),
     SEAT("Buka Jok", "jok/buka"),
@@ -78,11 +76,8 @@ enum class MotorAction(
     RF_ALLOW_NO_PHONE_OFF("Remote Fisik Wajib HP", "fitur/rf_tanpa_hp/off"),
     VALET_ON("Mode Bengkel ON", "fitur/bengkel/on"),
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
-    WARMUP_START("Pemanasan Mesin", "mesin/pemanasan"),
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
-    JARAK_PLUS("Jarak Auto-Start Jauh", "fitur/proximity/jauh"),
-    JARAK_MIN("Jarak Auto-Start Dekat", "fitur/proximity/dekat"),
-    FIND_MOTOR("Cari Motor", "pencarian/bunyi"),
+    FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
     WIFI_ON("Bangunkan WiFi / Hotspot", "wifi/on"),
     WIFI_OFF("Matikan WiFi (Hemat Daya)", "wifi/off"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
@@ -101,8 +96,7 @@ enum class MotorAction(
     CAR_HAZARD_TOGGLE("Lampu Hazard", "lampu/hazard"),
     CAR_MODE_AMAN("Mode Aman Mobil", "keamanan/aman"),
     CAR_MODE_NORMAL("Mode Normal Mobil", "keamanan/normal"),
-    CAR_SIRINE_ON("Sirene Mobil ON", "pencarian/sirine/on"),
-    CAR_SIRINE_OFF("Sirene Mobil OFF", "pencarian/sirine/off"),
+    CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
     CAR_AUTOLOCK_ON("Kunci Otomatis ON", "fitur/kunci_otomatis/on"),
     CAR_AUTOLOCK_OFF("Kunci Otomatis OFF", "fitur/kunci_otomatis/off"),
     CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
@@ -116,17 +110,15 @@ enum class MotorAction(
     CAR_WARMUP_CANCEL("Batal Pemanasan Mobil", "mesin/pemanasan/batal");
 
     val isEngineStartAction: Boolean
-        get() = this == DIRECT_START || this == ENGINE_START || this == CAR_ENGINE_START
+        get() = this == DIRECT_START || this == CAR_ENGINE_START
 
     val isCarOnlyAction: Boolean
         get() = name.startsWith("CAR_") && this != CAR_HAZARD_TOGGLE
 
     val isMotorOnlyAction: Boolean
         get() = this == SEAT ||
-            this == FIND_MOTOR ||
             this == SLEEP ||
             this == DIRECT_START ||
-            this == ENGINE_START ||
             this == IGNITION_ON ||
             this == IGNITION_OFF ||
             this == MODE_AMAN ||
@@ -135,18 +127,13 @@ enum class MotorAction(
             this == AUTO_START_OFF ||
             this == SILENCE ||
             this == SOUND ||
-            this == VIBRATION_SENSOR_ON ||
-            this == VIBRATION_SENSOR_OFF ||
             this == ANTI_BEGAL_KEY_OFF ||
             this == ANTI_BEGAL_KEY_10S ||
             this == ANTI_BEGAL_KEY_15S ||
             this == ANTI_BEGAL_KEY_20S ||
             this == VALET_ON ||
             this == VALET_OFF ||
-            this == WARMUP_START ||
             this == WARMUP_CANCEL ||
-            this == JARAK_PLUS ||
-            this == JARAK_MIN ||
             this == WIFI_ON ||
             this == WIFI_OFF
 }
@@ -217,7 +204,7 @@ internal fun computeUpdatedLiveSnapshot(
     val nextAlarmBrake = when {
         parsed != null -> parsed.alarmBrake
         action == MotorAction.CAR_ALARM_REM_ON -> true
-        action == MotorAction.CAR_ALARM_REM_OFF || action == MotorAction.CAR_SIRINE_OFF -> false
+        action == MotorAction.CAR_ALARM_REM_OFF -> false
         else -> prev.alarmBrake
     }
     val nextAutoLockRem = when {
@@ -236,6 +223,7 @@ internal fun computeUpdatedLiveSnapshot(
         hazardOn = nextHazard,
         alarmDoor = parsed?.alarmDoor ?: prev.alarmDoor,
         alarmBrake = nextAlarmBrake,
+        alarmBrakeRinging = parsed?.alarmBrakeRinging ?: (prev.alarmBrakeRinging && action != MotorAction.CAR_ALARM_STOP),
         handbrakeOn = parsed?.handbrakeOn ?: prev.handbrakeOn,
         autoLockRemOn = nextAutoLockRem,
         antiBegalOn = parsed?.antiBegalOn ?: prev.antiBegalOn,
@@ -280,11 +268,10 @@ internal class WifiMotorCommandRunner(
     private val commandEvents: MutableSharedFlow<MotorCommandEvent>,
     private val resolveTarget: suspend (String?, Int?) -> ResolvedModuleTarget,
     private val triggerInstantActionFeedback: (MotorAction) -> Unit,
-    private val triggerSoftHaptic: () -> Unit,
     private val discoverUdpModule: suspend (Long) -> DiscoveredHost? = { null },
     private val discoverMdnsModule: suspend (Long) -> DiscoveredHost?,
     private val updateActiveIpAndPort: suspend (String, Int) -> Unit,
-    private val triggerVibrationAlertNotification: (AppSettings, String, String) -> Unit,
+    private val triggerVibrationAlertNotification: (AppSettings, String) -> Unit,
     private val persistDetectedHandshake: suspend (EspHandshakeConfig) -> Unit
 ) {
     private val moduleCommandMutex = Mutex()
@@ -357,7 +344,7 @@ internal class WifiMotorCommandRunner(
         return httpRes to false
     }
 
-    /** Perintah yang efeknya bertumpuk (mis. geser jarak) tidak boleh dikirim ulang lewat jalur lain. */
+    /** Perintah yang efeknya bertumpuk (buka jok, Cari Kendaraan) tidak boleh dikirim ulang lewat jalur lain. */
     private fun lostReplyFailure() = MotorCommandResult.Failure(
         message = "Perintah terkirim, tetapi perangkat belum membalas. Cek status sebelum mengulang.",
         statusCode = 409
@@ -478,18 +465,14 @@ internal class WifiMotorCommandRunner(
                 target = effectiveTarget,
                 encodedCommand = wireCommand,
                 isRepeatSafe = action != MotorAction.SEAT &&
-                    action != MotorAction.FIND_MOTOR &&
-                    action != MotorAction.JARAK_PLUS &&
-                    action != MotorAction.JARAK_MIN,
+                    action != MotorAction.FIND_VEHICLE,
                 allowWebSocket = overrideIp == null,
                 timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
             )
             var result = initialResult
 
             val isIdempotentRetryable = action != MotorAction.SEAT &&
-                action != MotorAction.FIND_MOTOR &&
-                action != MotorAction.JARAK_PLUS &&
-                action != MotorAction.JARAK_MIN &&
+                action != MotorAction.FIND_VEHICLE &&
                 action != MotorAction.STARTER_PRESS &&
                 action != MotorAction.STARTER_RELEASE
 
@@ -575,8 +558,7 @@ internal class WifiMotorCommandRunner(
                 if (result.parsedStatus?.triggerAlertVibration == true) {
                     triggerVibrationAlertNotification(
                         effectiveTarget.settings,
-                        effectiveTarget.motorName,
-                        effectiveTarget.ip
+                        effectiveTarget.motorName
                     )
                 }
                 bookkeepingScope.launch {
@@ -599,44 +581,6 @@ internal class WifiMotorCommandRunner(
                 starterCommandMutex.withLock { runCommandBody() }
             isEmergencySafetyAction -> runCommandBody()
             else -> moduleCommandMutex.withLock { runCommandBody() }
-        }
-    }
-
-    suspend fun executeDynamicSwitch(
-        item: DynamicFeatureItem,
-        targetState: Boolean
-    ): MotorCommandResult {
-        triggerSoftHaptic()
-        return moduleCommandMutex.withLock {
-            val target = resolveTarget(null, null)
-            sendWithWsFallback(
-                target = target,
-                encodedCommand = item.resolveCommand(targetState)
-            ).first
-        }
-    }
-
-    suspend fun executeDynamicSlider(
-        item: DynamicFeatureItem,
-        newValue: Float
-    ): MotorCommandResult {
-        triggerSoftHaptic()
-        return moduleCommandMutex.withLock {
-            val target = resolveTarget(null, null)
-            val formattedValue = if (item.step >= 1f) {
-                newValue.roundToInt().toString()
-            } else {
-                (((newValue * 10f).roundToInt()) / 10f).toString()
-            }
-
-            val cmdPath = item.commandPath.trim().removePrefix("/").ifBlank { item.id }
-            httpClient.sendModuleCommand(
-                ip = target.ip,
-                port = target.port,
-                serialNumber = target.serial,
-                encodedCommand = cmdPath,
-                queryParam = item.valueParam.ifBlank { "value" } to formattedValue
-            )
         }
     }
 

@@ -20,12 +20,10 @@ data class GitHubReleaseInfo(
     val tagName: String,
     val normalizedVersion: String,
     val title: String,
-    val releaseUrl: String,
     val apkAssetName: String?,
     val apkDownloadUrl: String?,
     val firmwareAssetName: String?,
     val firmwareDownloadUrl: String?,
-    val publishedAt: String?,
     val firmwareAssets: Map<FirmwareHardwareVariant, Pair<String, String>> = emptyMap(),
     val firmwareVersions: Map<FirmwareHardwareVariant, String> = emptyMap(),
     val firmwareIntegrity: Map<FirmwareHardwareVariant, FirmwareAssetIntegrity> = emptyMap()
@@ -51,7 +49,6 @@ sealed interface ReleaseCheckResult {
 }
 
 object GitHubReleaseChecker {
-    const val RELEASES_PAGE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases/latest"
     private const val RELEASES_BASE_URL = "https://github.com/codersgabut-smartkey/Autora-Releases/releases"
     // Repositori rilis publik lebih dulu. Repositori sumber boleh privat: hasilnya "tidak ditemukan" dan dilewati.
     private val RELEASE_REPOS = listOf(
@@ -344,12 +341,10 @@ object GitHubReleaseChecker {
             tagName = tagName,
             normalizedVersion = normalizeVersion(tagName),
             title = "Autora $tagName",
-            releaseUrl = "$releasesBaseUrl/tag/$tagName",
             apkAssetName = apkName,
             apkDownloadUrl = "$downloadBase/$apkName",
             firmwareAssetName = defaultFw?.first,
             firmwareDownloadUrl = defaultFw?.second,
-            publishedAt = null,
             firmwareAssets = variantsMap,
             firmwareVersions = firmwareVersions,
             firmwareIntegrity = firmwareIntegrity
@@ -447,10 +442,6 @@ object GitHubReleaseChecker {
         if (json.isBlank()) return null
         val tagName = extractTopLevelString(json, "tag_name")?.takeIf { it.isNotBlank() } ?: return null
         val title = extractTopLevelString(json, "name").orEmpty().ifBlank { tagName }
-        val releaseUrl = extractTopLevelString(json, "html_url")
-            ?.takeIf { it.startsWith("https://github.com/") }
-            ?: RELEASES_PAGE_URL
-        val publishedAt = extractTopLevelString(json, "published_at")?.takeIf { it.isNotBlank() }
 
         val downloadUrls = Regex(""""browser_download_url"\s*:\s*"(https://github\.com/[^"]+)"""")
             .findAll(json)
@@ -490,12 +481,10 @@ object GitHubReleaseChecker {
             tagName = tagName,
             normalizedVersion = normalizeVersion(tagName),
             title = title,
-            releaseUrl = releaseUrl,
             apkAssetName = apkUrl?.substringAfterLast('/'),
             apkDownloadUrl = apkUrl,
             firmwareAssetName = defaultFw?.first,
             firmwareDownloadUrl = defaultFw?.second,
-            publishedAt = publishedAt,
             firmwareAssets = variantsMap,
             firmwareVersions = parsedFirmwareVersions
         )

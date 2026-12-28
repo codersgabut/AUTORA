@@ -1,7 +1,6 @@
 package id.sarama.autora
 
 import id.sarama.autora.R
-import id.sarama.autora.network.BiometricAuthHelper
 import id.sarama.autora.ui.theme.CarCockpitTheme
 import id.sarama.autora.ui.theme.MotorCockpitTheme
 
@@ -95,10 +94,11 @@ import id.sarama.autora.ui.navigation.topLevelDestinations
 import id.sarama.autora.ui.screens.DashboardScreen
 import id.sarama.autora.ui.screens.GuideAndAboutScreen
 import id.sarama.autora.ui.screens.IpNetworkScreen
+import id.sarama.autora.ui.screens.OwnerVerificationRequest
 import id.sarama.autora.ui.screens.PasswordScreen
 import id.sarama.autora.ui.screens.PilihMotorScreen
-import id.sarama.autora.ui.screens.SerialScreen
 import id.sarama.autora.ui.screens.SettingsHubScreen
+import id.sarama.autora.ui.screens.rememberOwnerVerification
 import id.sarama.autora.viewmodel.WifiMotorViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,8 +113,7 @@ internal fun WifiMotorAppRoot(
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
     var showOverlayPermissionDialog by remember { mutableStateOf(false) }
-    var showDashboardOtaDialog by remember { mutableStateOf(false) }
-    var showDashboardOtaAuthGate by remember { mutableStateOf(false) }
+    var showOtaDialog by remember { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(ParkingLocationHelper.hasLocationPermission(context))
     }
@@ -708,13 +707,12 @@ internal fun WifiMotorAppRoot(
     }
     val openNetworkRoute = remember(navigateTopLevel) { { navigateTopLevel(WifiMotorRoutes.ROUTE_NETWORK) } }
     val openMotorsRoute = remember(navigateTopLevel) { { navigateTopLevel(WifiMotorRoutes.ROUTE_MOTORS) } }
-    val openSerialRoute = remember(navController) {
+    // Kode Perangkat hanya diatur di satu tempat: formulir kendaraan di Garasi
+    var openVehicleEditor by remember { mutableStateOf(false) }
+    val openVehicleEditorRoute = remember(navigateTopLevel) {
         {
-            if (navController.currentBackStackEntry?.destination?.route != WifiMotorRoutes.ROUTE_SERIAL) {
-                navController.navigate(WifiMotorRoutes.ROUTE_SERIAL) {
-                    launchSingleTop = true
-                }
-            }
+            openVehicleEditor = true
+            navigateTopLevel(WifiMotorRoutes.ROUTE_MOTORS)
         }
     }
     val openPasswordRoute = remember(navController) {
@@ -726,6 +724,26 @@ internal fun WifiMotorAppRoot(
                 }
             }
         }
+    }
+    // Satu jalan memperbarui firmware, dipakai spanduk Kokpit dan menu Tentang
+    val requestOwnerVerification = rememberOwnerVerification(
+        uiState = uiState,
+        onVerifyPin = viewModel::verifyOwnerPinAsync,
+        onVerifyPattern = viewModel::verifyOwnerPatternAsync,
+        onOpenPinSettings = openPasswordRoute
+    )
+    val openFirmwareUpdate: () -> Unit = {
+        requestOwnerVerification(
+            OwnerVerificationRequest(
+                featureName = "Pembaruan Perangkat",
+                subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
+                actionButtonLabel = "Lanjutkan",
+                onVerified = {
+                    viewModel.resetOtaState()
+                    showOtaDialog = true
+                }
+            )
+        )
     }
     val openPatternRoute = remember(navController) {
         {
@@ -739,11 +757,8 @@ internal fun WifiMotorAppRoot(
     }
     val popBack = remember(navController) { { navController.popBackStack(); Unit } }
     val onQuickReconnectAuto = remember(viewModel) { { viewModel.quickReconnect(autoFallbackScan = true) } }
-    val onQuickReconnectDirect = remember(viewModel) { { viewModel.quickReconnect(autoFallbackScan = false) } }
     val onExtendWarmUpOneMin = remember(viewModel) { { viewModel.extendWarmUpTimer(1) } }
     val onExitGloveMode = remember(viewModel) { { viewModel.setGloveMode(false) } }
-    val onAutoScanDefault = remember(viewModel) { { viewModel.autoScanAndSaveModuleIp() } }
-    val onTriggerBgScanNow = remember(context) { { MotorDiscoveryService.triggerScanNow(context) } }
     val onScanFromToast = remember(viewModel) {
         {
             viewModel.dismissCommandFeedback()
@@ -768,16 +783,6 @@ internal fun WifiMotorAppRoot(
     val onToggleBgDiscoveryStable = remember { { enabled: Boolean -> currentToggleBgDiscovery(enabled) } }
     val currentRequestAddQuickTile by rememberUpdatedState(::handleRequestAddQuickTile)
     val onRequestAddQuickTileStable = remember { { currentRequestAddQuickTile() } }
-    val onStartScanStable = remember(viewModel) {
-        { prefix: String, port: Int ->
-            viewModel.startSubnetScan(customPrefix = prefix, port = port)
-        }
-    }
-    val onAutoScanAndSaveStable = remember(viewModel) {
-        { prefix: String, port: Int ->
-            viewModel.autoScanAndSaveModuleIp(customPrefix = prefix, port = port)
-        }
-    }
     val onPickCustomBackgroundStable = remember(backgroundPickerLauncher) {
         {
             suppressNextBackgroundLock = true
@@ -790,8 +795,6 @@ internal fun WifiMotorAppRoot(
     val systemInDark = isSystemInDarkTheme()
     val effectiveDarkTheme = uiState.settings.resolvedDarkTheme(systemInDark)
     val navMenuPosition = uiState.settings.navMenuPosition
-    val menuLayoutStyle = uiState.settings.menuLayoutStyle
-    val showAutoReconnectBar = false
 
     androidx.compose.runtime.CompositionLocalProvider(
         id.sarama.autora.ui.components.LocalHasCustomBackground provides uiState.settings.customBackgroundPath.isNotBlank()
@@ -814,19 +817,12 @@ internal fun WifiMotorAppRoot(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                         )
                 ) {
-                    AutoReconnectTopStatusBar(
-                        visible = showAutoReconnectBar,
-                        attempt = maxOf(uiState.autoReconnectAttempt, uiState.wsReconnectAttempt),
-                        isCarMode = uiState.isCarMode,
-                        onRetryNow = onQuickReconnectDirect
-                    )
                     if (showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.TOP) {
                         CockpitTopNavBar(
                             currentRoute = currentRoute,
                             isModuleConnected = uiState.isModuleConnected,
                             isAutoReconnecting = uiState.isAutoReconnecting,
                             isSerialConfigured = uiState.settings.isSerialConfigured,
-                            menuLayoutStyle = menuLayoutStyle,
                             isCarMode = uiState.isCarMode,
                             onNavigate = navigateTopLevel
                         )
@@ -840,7 +836,6 @@ internal fun WifiMotorAppRoot(
                         isModuleConnected = uiState.isModuleConnected,
                         isAutoReconnecting = uiState.isAutoReconnecting,
                         isSerialConfigured = uiState.settings.isSerialConfigured,
-                        menuLayoutStyle = menuLayoutStyle,
                         isCarMode = uiState.isCarMode,
                         hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank(),
                         onNavigate = navigateTopLevel
@@ -859,7 +854,6 @@ internal fun WifiMotorAppRoot(
                         isModuleConnected = uiState.isModuleConnected,
                         isAutoReconnecting = uiState.isAutoReconnecting,
                         isSerialConfigured = uiState.settings.isSerialConfigured,
-                        menuLayoutStyle = menuLayoutStyle,
                         isCarMode = uiState.isCarMode,
                         onNavigate = navigateTopLevel
                     )
@@ -884,7 +878,7 @@ internal fun WifiMotorAppRoot(
                             val fromIdx = tabOrder[fromRoute]
                             val toIdx = tabOrder[toRoute]
                             when {
-                                toRoute == WifiMotorRoutes.ROUTE_SERIAL || toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideInHorizontally(
                                         animationSpec = tween(230, easing = FastOutSlowInEasing),
                                         initialOffsetX = { fullWidth -> fullWidth / 5 }
@@ -908,7 +902,7 @@ internal fun WifiMotorAppRoot(
                             val fromIdx = tabOrder[fromRoute]
                             val toIdx = tabOrder[toRoute]
                             when {
-                                toRoute == WifiMotorRoutes.ROUTE_SERIAL || toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideOutHorizontally(
                                         animationSpec = tween(180, easing = FastOutLinearInEasing),
                                         targetOffsetX = { fullWidth -> -fullWidth / 10 }
@@ -932,7 +926,7 @@ internal fun WifiMotorAppRoot(
                             val fromIdx = tabOrder[fromRoute]
                             val toIdx = tabOrder[toRoute]
                             when {
-                                fromRoute == WifiMotorRoutes.ROUTE_SERIAL || fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideInHorizontally(
                                         animationSpec = tween(220, easing = FastOutSlowInEasing),
                                         initialOffsetX = { fullWidth -> -fullWidth / 8 }
@@ -956,7 +950,7 @@ internal fun WifiMotorAppRoot(
                             val fromIdx = tabOrder[fromRoute]
                             val toIdx = tabOrder[toRoute]
                             when {
-                                fromRoute == WifiMotorRoutes.ROUTE_SERIAL || fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
+                                fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideOutHorizontally(
                                         animationSpec = tween(190, easing = FastOutLinearInEasing),
                                         targetOffsetX = { fullWidth -> fullWidth / 5 }
@@ -1019,66 +1013,17 @@ internal fun WifiMotorAppRoot(
                                 onOpenMapsWithFloating = ::handleOpenGoogleMapsWithFloating,
                                 onToggleGloveMode = viewModel::toggleGloveMode,
                                 onExitGloveMode = onExitGloveMode,
-                                onOpenNetworkScreen = openNetworkRoute,
+                                onOpenVehicleEditor = openVehicleEditorRoute,
                                 onOpenMotorsScreen = openMotorsRoute,
-                                onOpenSerialScreen = openSerialRoute,
-                                onToggleDynamicSwitch = viewModel::toggleDynamicSwitch,
-                                onPreviewDynamicSlider = viewModel::previewDynamicSlider,
-                                onCommitDynamicSlider = viewModel::commitDynamicSlider,
-                                onAutoScanAndSave = onAutoScanDefault,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onToggleValetMode = viewModel::toggleValetMode,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onOpenPasswordScreen = openPasswordRoute,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
-                                onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner,
-                                onOpenFirmwareUpdate = {
-                                    val hasPinOrPattern = uiState.settings.hasAppPin || uiState.settings.hasAppPattern
-                                    val canUseBio = BiometricAuthHelper.isBiometricOrDeviceCredentialAvailable(context)
-                                    val allowFp = uiState.settings.fingerprintUnlockEnabled && canUseBio
-                                    when {
-                                        hasPinOrPattern && allowFp -> {
-                                            BiometricAuthHelper.authenticate(
-                                                context = context,
-                                                title = "Verifikasi Pemilik",
-                                                subtitle = "Konfirmasi pemilik sebelum memperbarui sistem perangkat kendaraan",
-                                                negativeButtonText = "Pakai Kunci Aplikasi",
-                                                onNegativeButton = { showDashboardOtaAuthGate = true },
-                                                onSuccess = {
-                                                    viewModel.resetOtaState()
-                                                    showDashboardOtaDialog = true
-                                                },
-                                                onError = { showDashboardOtaAuthGate = true }
-                                            )
-                                        }
-                                        hasPinOrPattern -> showDashboardOtaAuthGate = true
-                                        uiState.settings.hasAnyAppLockCredential && canUseBio -> {
-                                            BiometricAuthHelper.authenticateWithDeviceCredential(
-                                                context = context,
-                                                title = "Verifikasi Pemilik",
-                                                subtitle = "Konfirmasi kunci layar HP sebelum memperbarui perangkat",
-                                                onSuccess = {
-                                                    viewModel.resetOtaState()
-                                                    showDashboardOtaDialog = true
-                                                },
-                                                onError = { msg ->
-                                                    if (msg.isNotBlank()) {
-                                                        viewModel.emitCommandFeedback(message = msg, isError = true)
-                                                    }
-                                                }
-                                            )
-                                        }
-                                        uiState.settings.hasAnyAppLockCredential -> {
-                                            showDashboardOtaAuthGate = true
-                                        }
-                                        else -> {
-                                            viewModel.resetOtaState()
-                                            showDashboardOtaDialog = true
-                                        }
-                                    }
-                                },
-                                onDismissFirmwareUpdateBanner = viewModel::dismissFirmwareUpdateBanner
+                                onDismissAppUpdate = viewModel::dismissAppUpdate,
+                                onOpenFirmwareUpdate = openFirmwareUpdate,
+                                onDismissFirmwareUpdate = viewModel::dismissFirmwareUpdate
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {
@@ -1087,6 +1032,8 @@ internal fun WifiMotorAppRoot(
                             }
                             PilihMotorScreen(
                                 uiState = uiState,
+                                openEditorForActive = openVehicleEditor,
+                                onEditorOpened = { openVehicleEditor = false },
                                 onSelectMotor = viewModel::selectMotor,
                                 onSaveMotor = viewModel::saveMotor,
                                 onDeleteMotor = viewModel::deleteMotor,
@@ -1105,9 +1052,7 @@ internal fun WifiMotorAppRoot(
                                 onSaveIpConfig = viewModel::saveActiveIpConfig,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
                                 onQuickReconnect = onQuickReconnectAuto,
-                                onStartScan = onStartScanStable,
                                 onStopScan = viewModel::stopSubnetScan,
-                                onAutoScanAndSave = onAutoScanAndSaveStable,
                                 onDetectSetupApModule = viewModel::detectSetupApModule,
                                 onProvisionModuleHotspot = viewModel::provisionModuleHotspot,
                                 onResetModuleWifiToSetupAp = viewModel::resetModuleWifiToSetupAp,
@@ -1115,7 +1060,6 @@ internal fun WifiMotorAppRoot(
                                 onConsumeOpenWifiProvisioning = viewModel::consumeOpenWifiProvisioning,
                                 onToggleAutoReconnect = viewModel::toggleAutoReconnect,
                                 onToggleBackgroundDiscovery = onToggleBgDiscoveryStable,
-                                onTriggerBackgroundScanNow = onTriggerBgScanNow,
                                 onExecuteAction = viewModel::executeAction
                             )
                         }
@@ -1125,13 +1069,11 @@ internal fun WifiMotorAppRoot(
                             }
                             SettingsHubScreen(
                                 uiState = uiState,
-                                onToggleAutoReconnect = viewModel::toggleAutoReconnect,
                                 onRequestAddQuickTile = onRequestAddQuickTileStable,
                                 onToggleRequirePin = viewModel::toggleRequireAppPin,
                                 onToggleFingerprintUnlock = viewModel::toggleFingerprintUnlock,
                                 onToggleFingerprintMotorControl = viewModel::toggleFingerprintMotorControl,
                                 onSelectAutoLockDelay = viewModel::setAutoLockDelay,
-                                onSelectPreferredLockMethod = viewModel::setPreferredLockMethod,
                                 onLockAppNow = viewModel::lockAppIfProtected,
                                 onToggleSafeHoldButtons = viewModel::toggleSafeHoldButtons,
                                 onToggleAlarmNotification = onToggleAlarmNotifStable,
@@ -1145,30 +1087,20 @@ internal fun WifiMotorAppRoot(
                                 onDisableEmergencyPin = viewModel::disableEmergencyPin,
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,
                                 onToggleHaptic = viewModel::toggleHaptic,
-                                onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onSelectThemeMode = viewModel::setThemeMode,
                                 onSelectNavMenuPosition = viewModel::setNavMenuPosition,
-                                onSelectMenuLayoutStyle = viewModel::setMenuLayoutStyle,
-                                onOpenGuideScreen = { navigateTopLevel(WifiMotorRoutes.ROUTE_GUIDE_ABOUT) },
-                                onSelectAccentTheme = viewModel::setAccentTheme,
                                 onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
                                 onPickCustomBackground = onPickCustomBackgroundStable,
                                 onResetCustomBackground = viewModel::resetCustomBackground,
                                 onBackgroundDimChange = viewModel::updateBackgroundDimLevel,
                                 onOpenPasswordScreen = openPasswordRoute,
                                 onOpenPatternScreen = openPatternRoute,
-                                onOpenSerialScreen = openSerialRoute,
-                                onStartOtaUpdate = viewModel::startOtaFirmwareUpdate,
-                                onResetOtaState = viewModel::resetOtaState,
                                 onRefreshRfPairingState = viewModel::refreshRfPairingState,
                                 onStartRfLearnSlot = viewModel::startRfLearnSlot,
                                 onCancelRfLearn = viewModel::cancelRfLearn,
                                 onClearRfRemoteCodes = viewModel::clearRfRemoteCodes,
                                 onSaveStarterCalibration = viewModel::saveStarterCalibration,
                                 onClearStarterCalibrationStatus = viewModel::clearStarterCalibrationStatus,
-                                onToggleBackgroundDiscovery = onToggleBgDiscoveryStable,
-                                onTriggerBackgroundScanNow = onTriggerBgScanNow,
-                                onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onExecuteCarAction = viewModel::executeAction
@@ -1185,16 +1117,6 @@ internal fun WifiMotorAppRoot(
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync
                             )
                         }
-                        composable(WifiMotorRoutes.ROUTE_SERIAL) {
-                            SerialScreen(
-                                uiState = uiState,
-                                onBack = popBack,
-                                onSaveSerial = viewModel::saveDeviceSerial,
-                                onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
-                                onOpenPasswordScreen = openPasswordRoute
-                            )
-                        }
                         composable(WifiMotorRoutes.ROUTE_GUIDE_ABOUT) {
                             BackHandler(enabled = currentRoute == WifiMotorRoutes.ROUTE_GUIDE_ABOUT) {
                                 handleTopLevelBack()
@@ -1205,12 +1127,8 @@ internal fun WifiMotorAppRoot(
                                     viewModel.requestOpenWifiProvisioning()
                                     openNetworkRoute()
                                 },
-                                onStartOtaUpdate = viewModel::startOtaFirmwareUpdate,
-                                onResetOtaState = viewModel::resetOtaState,
-                                onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
-                                onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
-                                onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
-                                onOpenPinSettings = openPasswordRoute
+                                onOpenFirmwareUpdate = openFirmwareUpdate,
+                                onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock
                             )
                         }
                     }
@@ -1220,11 +1138,7 @@ internal fun WifiMotorAppRoot(
 
         val hasTopNavBar = showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.TOP
         val topToastOffset by animateDpAsState(
-            targetValue = when {
-                hasTopNavBar -> 74.dp
-                showAutoReconnectBar -> 58.dp
-                else -> 8.dp
-            },
+            targetValue = if (hasTopNavBar) 74.dp else 8.dp,
             animationSpec = tween(220, easing = FastOutSlowInEasing),
             label = "top_toast_offset"
         )
@@ -1285,12 +1199,10 @@ internal fun WifiMotorAppRoot(
 
     if (uiState.hasLoadedSettings && !uiState.settings.firstRunSetupCompleted && !showOverlayPermissionDialog) {
         FirstRunSecuritySetupDialog(
-            initialSafeHoldEnabled = uiState.settings.safeHoldButtonsEnabled,
-            initialAlarmNotifEnabled = uiState.settings.alarmNotificationEnabled,
             onSaveSetup = viewModel::completeFirstRunSecuritySetup,
             onSkip = viewModel::skipFirstRunSecuritySetup,
-            onCompleted = { alarmNotifEnabled ->
-                if (alarmNotifEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onCompleted = {
+                if (uiState.settings.alarmNotificationEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val hasNotif = ContextCompat.checkSelfPermission(
                         context,
                         Manifest.permission.POST_NOTIFICATIONS
@@ -1331,12 +1243,11 @@ internal fun WifiMotorAppRoot(
         )
     }
 
-    if (showDashboardOtaDialog) {
+    if (showOtaDialog) {
         id.sarama.autora.ui.screens.OtaFirmwareDialog(
             isModuleConnected = uiState.isModuleConnected,
             ignitionOn = uiState.ignitionOn,
             lockModeAman = uiState.lockModeAman,
-            activeIp = uiState.selectedMotor?.ipAddress ?: uiState.settings.activeIp,
             otaState = uiState.otaState,
             connectedVariant = uiState.resolvedConnectedOtaVariant,
             currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
@@ -1346,34 +1257,9 @@ internal fun WifiMotorAppRoot(
             onDismiss = {
                 if (!uiState.otaState.isUploading) {
                     viewModel.resetOtaState()
-                    showDashboardOtaDialog = false
+                    showOtaDialog = false
                 }
             }
-        )
-    }
-
-    if (showDashboardOtaAuthGate) {
-        id.sarama.autora.ui.screens.OwnerSecurityAuthGateDialog(
-            featureName = "Pembaruan Perangkat",
-            actionButtonLabel = "Lanjutkan",
-            expectedPin = uiState.settings.appPin,
-            expectedPattern = uiState.settings.appPattern,
-            biometricLockEnabled = uiState.settings.fingerprintUnlockEnabled,
-            preferredLockMethod = uiState.settings.effectivePrimaryLockMethod,
-            failedAttempts = uiState.lockFailedAttempts,
-            lockoutUntilElapsedMs = uiState.lockoutUntilElapsedMs,
-            onVerifyPin = viewModel::verifyOwnerPinAsync,
-            onVerifyPattern = viewModel::verifyOwnerPatternAsync,
-            onVerified = {
-                showDashboardOtaAuthGate = false
-                viewModel.resetOtaState()
-                showDashboardOtaDialog = true
-            },
-            onOpenPinSettings = {
-                showDashboardOtaAuthGate = false
-                openPasswordRoute()
-            },
-            onDismiss = { showDashboardOtaAuthGate = false }
         )
     }
     }

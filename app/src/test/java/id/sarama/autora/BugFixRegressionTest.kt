@@ -254,15 +254,13 @@ class BugFixRegressionTest {
             {"type":"status","wsAck":true,"vehicleType":"car","device":"Sarama_CarSmartKey","firmware":"2.6.18",
             "kontak":true,"ac":true,"mesin":true,"terkunci":true,"sein":false,"mode_aman":false,"silent":false,
             "proximity":false,"auto_lock_rem":true,"rf_aktif":true,"alarm_pintu":false,"alarm_rem":true,
-            "alarm_rem_bunyi":false,"handbrake":true,"aux1On":true,"aux2On":false,"battV":14.12,"crankMinV":10.45,
+            "alarm_rem_bunyi":false,"handbrake":true,"battV":14.12,"crankMinV":10.45,
             "tempC":38.5,"battLow":false,"battHigh":false,"ble":false,"sta_terhubung":true,"rssi":-58}
         """.trimIndent()
         val normalBits = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(normalBrakeJson)
         assertNotNull(normalBits)
         assertTrue(normalBits!!.alarmBrake)
         assertFalse("Normal brake pedal press must NOT trigger alarm vibration", normalBits.triggerAlertVibration)
-        assertTrue(normalBits.aux1On)
-        assertFalse(normalBits.aux2On)
         assertTrue(normalBits.handbrakeOn)
         assertTrue(normalBits.engineRunning)
         assertTrue(normalBits.acOn)

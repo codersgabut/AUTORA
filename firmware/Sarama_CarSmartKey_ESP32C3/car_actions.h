@@ -35,11 +35,12 @@ inline void armCarBuzCutoff(int durasiOn) {
   buzCutoffTicker.once_ms(safeMs, onCarBuzCutoffTimer);
 }
 
+// Bunyi lain (kunci, buka, starter, alarm) selalu menghentikan Cari Mobil
 void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false) {
+  cariSisaSet = 0;
   if (jumlah <= 0 || durasiOn <= 0) return;
   bool hijackAlarmActive = (hijackStage >= HIJACK_SIREN);
   if ((!force && cfg.modeSilent) || alarmPintuAktif || hijackAlarmActive) return;
-  sirineManualAktif = false;
   disarmCarBuzCutoff();
   buzSisaBip     = jumlah;
   buzOnMs        = (durasiOn > 500) ? 500 : durasiOn;
@@ -50,12 +51,21 @@ void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false
   armCarBuzCutoff(buzOnMs);
 }
 
-void kedipSein(int jumlah) {
+void kedipSein(int jumlah, unsigned long durasiOn = 240, unsigned long durasiOff = 220) {
   if (hazardAktif || alarmPintuAktif) return;
+  seinOnMs        = durasiOn;
+  seinOffMs       = durasiOff;
   seinSisaKedip   = jumlah;
   seinSedangNyala = true;
   seinTimer       = millis();
   setRelayPin(PIN_SEIN, true);
+}
+
+// Satu set Cari Mobil: 3 bunyi pendek + 3 kedip sein. Tetap berbunyi di Mode Senyap.
+static void bunyikanSetCari(uint8_t sisaSet) {
+  bip(3, 120, 120, true);
+  kedipSein(3, 180, 180);
+  cariSisaSet = sisaSet;
 }
 
 inline void setCarLastAlarmReason(const char* reason) {
@@ -66,7 +76,7 @@ inline void setCarLastAlarmReason(const char* reason) {
 
 void triggerAlarmPintu(unsigned long now, bool fromVibration, const char* explicitReason = nullptr) {
   disarmCarBuzCutoff();
-  sirineManualAktif   = false;
+  cariSisaSet         = 0;
   buzSisaBip          = 0;
   alarmPintuAktif     = true;
   alarmPintuStartedMs = now;
@@ -99,7 +109,6 @@ void updateBuzzer() {
         alarmPintuStartedMs != 0 && elapsedSince(now, alarmPintuStartedMs) >= ALARM_MAX_DURATION_MS) {
       alarmPintuAktif     = false;
       alarmPintuStartedMs = 0;
-      sirineManualAktif   = false;
       buzSedangNyala      = false;
       setRelayPin(PIN_BUZZER, false);
       if (!hazardAktif) {
@@ -122,21 +131,13 @@ void updateBuzzer() {
     return;
   }
   if (buzSisaBip <= 0) {
-    if (sirineManualAktif) {
-      if (buzHardwareCutoffFired || elapsedSince(now, sirineManualStartMs) >= SIRINE_MANUAL_MAX_MS) {
-        disarmCarBuzCutoff();
-        sirineManualAktif = false;
-        buzSedangNyala = false;
-        setRelayPin(PIN_BUZZER, false);
-        broadcastStatusAll();
-      }
-      return;
-    }
     if (buzSedangNyala || buzHardwareCutoffFired) {
       disarmCarBuzCutoff();
       buzSedangNyala = false;
     }
     setRelayPin(PIN_BUZZER, false);
+    if (cariSisaSet == 1) cariSisaSet = 0;
+    else if (cariSisaSet > 1 && elapsedSince(now, buzTimer) >= FINDER_BURST_GAP_MS) bunyikanSetCari(cariSisaSet - 1); // buzTimer = akhir bunyi terakhir
     return;
   }
   if (buzSedangNyala && (buzHardwareCutoffFired || elapsedSince(now, buzTimer) >= (unsigned long)buzOnMs)) {
@@ -166,12 +167,12 @@ void updateSein() {
     return;
   }
   if (seinSisaKedip <= 0) return;
-  if (seinSedangNyala && elapsedSince(now, seinTimer) >= 240UL) {
+  if (seinSedangNyala && elapsedSince(now, seinTimer) >= seinOnMs) {
     setRelayPin(PIN_SEIN, false);
     seinSedangNyala = false;
     seinSisaKedip--;
     seinTimer = now;
-  } else if (!seinSedangNyala && seinSisaKedip > 0 && elapsedSince(now, seinTimer) >= 220UL) {
+  } else if (!seinSedangNyala && seinSisaKedip > 0 && elapsedSince(now, seinTimer) >= seinOffMs) {
     setRelayPin(PIN_SEIN, true);
     seinSedangNyala = true;
     seinTimer = now;
@@ -182,6 +183,29 @@ void updateSein() {
 // FORMAT STATUS JSON & HANDSHAKE (SINKRON DENGAN BIKORA APP MULTI-MODUL)
 // ============================================================================
 uint8_t getCarStarterCooldownRemainingSec(unsigned long now);
+
+// Tombol remote biasa yang sudah terdaftar: bit 0..3 = tombol 1..4
+uint8_t rfSlotMask() {
+  return (cfg.rfKunci ? 1 : 0) | (cfg.rfBuka ? 2 : 0) | (cfg.rfModeAman ? 4 : 0) | (cfg.rfMesin ? 8 : 0);
+}
+
+// Nomor tombol yang sedang direkam (1..4), 0 = tidak merekam
+uint8_t rfLearnSlotNo() {
+  switch (rfLearnSlot) {
+    case RF_LEARN_KUNCI: return 1;
+    case RF_LEARN_BUKA:  return 2;
+    case RF_LEARN_AMAN:  return 3;
+    case RF_LEARN_MESIN: return 4;
+    default:             return 0;
+  }
+}
+
+// Sisa waktu Panaskan sebelum mesin dimatikan sendiri. Start biasa tidak punya batas waktu.
+static uint16_t sisaPemanasanSec() {
+  if (remoteStartEndAtMs == 0) return 0;
+  const long sisaMs = (long)(remoteStartEndAtMs - millis());
+  return sisaMs <= 0 ? 0 : (uint16_t)((sisaMs + 999L) / 1000L);
+}
 
 String buildStatusJson(const char* ackId) {
   String json;
@@ -205,16 +229,21 @@ String buildStatusJson(const char* ackId) {
   json += "\"emergPinSet\":"     + String(emergencyPinEnabled ? "true" : "false") + ",";
   json += "\"guestPinMin\":"     + String((unsigned int)accessPass.guestMin) + ",";
   json += "\"rfNoPhoneMin\":"    + String((unsigned int)accessPass.rfMin) + ",";
+  json += "\"rfSetara\":"        + String(RF_STATIC_SAMA_ROLLING ? "true" : "false") + ",";
   json += "\"rollCount\":"       + String((unsigned int)rollCount()) + ",";
   json += "\"rollLearn\":"       + String((unsigned int)rollLearnStep) + ",";
   json += "\"rollBattLow\":"     + String(rollBattLow ? "true" : "false") + ",";
+  json += "\"rfMask\":"          + String((unsigned int)rfSlotMask()) + ",";
+  json += "\"rfLearn\":"         + String((unsigned int)rfLearnSlotNo()) + ",";
+  json += "\"rfSaveSeq\":"       + String((unsigned int)rfSaveSeq) + ",";
   json += "\"alarm_pintu\":"     + String(alarmPintuAktif ? "true" : "false") + ",";
   json += "\"alarm_rem\":"       + String(alarmRemAktif ? "true" : "false") + ",";
   json += "\"alarm_rem_bunyi\":" + String(alarmRemBunyi ? "true" : "false") + ",";
   json += "\"bengkel\":"         + String(bengkelModeActive ? "true" : "false") + ",";
   json += "\"anti_begal\":"      + String(antiBegalAktif ? "true" : "false") + ",";
   json += "\"hijack_stage\":"    + String((int)hijackStage) + ",";
-  json += "\"remote_start\":"    + String(remoteStartActive ? "true" : "false") + ",";
+  json += "\"remote_start\":"    + String(remoteStartEndAtMs != 0 ? "true" : "false") + ","; // Panaskan sedang berjalan
+  json += "\"warmupRemSec\":"    + String((unsigned int)sisaPemanasanSec()) + ",";
   json += "\"handbrake\":"       + String(handbrakeStable ? "true" : "false") + ",";
   json += "\"remote_start_izin\":" + String(remoteStartAllowed ? "true" : "false") + ",";
   json += "\"immo_cut\":"        + String(immoCutActive ? "true" : "false") + ",";
@@ -223,6 +252,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"loanMin\":"         + String((unsigned int)loanMin) + ",";
   json += "\"kunci_asli\":"      + String(originalKeyActive ? "true" : "false") + ",";
   json += "\"ign_tamper\":"      + String(ignTamperActive ? "true" : "false") + ",";
+  json += "\"vibrationSensor\":" + String(vibSensorOn ? "true" : "false") + ",";
   json += "\"vibLevel\":"        + String((unsigned int)vibSensitivityLevel) + ",";
   json += "\"starterCrankMs\":"  + String((unsigned int)cfg.durasiCrankMs) + ",";
   json += "\"fuelPumpDelayMs\":" + String((unsigned int)cfg.durasiEcuMs) + ",";
@@ -270,10 +300,10 @@ static uint32_t stateMark() {
   const uint8_t v[] = {
     kontakHidup, acHidup, (uint8_t)(mesinHidup || engineDetectedByVolt), pintuTerkunci, hazardAktif, cfg.modeAman, cfg.modeSilent, cfg.modeProximity,
     cfg.autoLockRem, cfg.remoteRFAktif, rfAllowNoPhone, emergencyPinEnabled, alarmPintuAktif, alarmRemAktif, alarmRemBunyi, bengkelModeActive,
-    antiBegalAktif, (uint8_t)hijackStage, remoteStartActive, handbrakeStable, remoteStartAllowed, immoCutActive, ignSenseStable, originalKeyActive,
-    ignTamperActive, vibSensitivityLevel, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
+    antiBegalAktif, (uint8_t)hijackStage, remoteStartEndAtMs != 0, handbrakeStable, remoteStartAllowed, immoCutActive, ignSenseStable, originalKeyActive,
+    ignTamperActive, vibSensitivityLevel, vibSensorOn, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
     (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
-    rollCount(), rollLearnStep, rollBattLow
+    rollCount(), rollLearnStep, rollBattLow, rfSlotMask(), rfLearnSlotNo(), rfSaveSeq
   };
   uint32_t h = 2166136261UL;
   for (uint8_t i = 0; i < sizeof(v); i++) h = (h ^ v[i]) * 16777619UL;
@@ -413,6 +443,7 @@ void aksiKunciPintu(bool olehMenjauh) {
 }
 
 void aksiBukaPintu() {
+  amanSebelumStartLuar = false;
   pintuTerkunci      = false;
   autoLockedByAway   = false;
   siapKunciProximity = true;
@@ -422,9 +453,7 @@ void aksiBukaPintu() {
   alarmVibCycleCount = 0;
   vibWarnAwayAtMs    = 0;
   vibLastFullAlarmMs = 0;
-  alarmRemAktif      = false;
   alarmRemBunyi      = false;
-  sirineManualAktif  = false;
   if (!kontakHidup && !mesinHidup && !bengkelModeActive) {
     // OEM Re-Arm: jika 45 detik setelah Unlock pintu tidak dibuka & kontak tidak ON, kunci kembali otomatis
     carAutoRelockArmed     = true;
@@ -439,6 +468,59 @@ void aksiBukaPintu() {
   mulaiPulsaPintu(PIN_BUKA);
   bip(2, 120, 180);
   kedipSein(2);
+  broadcastStatusAll();
+}
+
+// Kunci / Buka / Cari: satu arti untuk aplikasi dan tombol 1 / 2 / 3 remote
+void aksiKunciMobil() {
+  if (!kontakHidup && !mesinHidup && startState == START_IDLE) {
+    setModeAman(true);
+    if (acHidup) {
+      acHidup         = false;
+      acOnlyStartedMs = 0;
+      countPushNonRem = 0;
+      setRelayPin(PIN_AC, false);
+      setRelayPin(PIN_IG2, false);
+    }
+  } else {
+    SARAMA_LOGLN(F("[LOCK] Kontak/mesin hidup -> hanya pintu yang dikunci, Mode Aman ditahan demi keselamatan."));
+  }
+  aksiKunciPintu();
+}
+
+void aksiBukaMobil() {
+  const bool pintuTadiTerkunci = pintuTerkunci;
+  setModeAman(false);
+  aksiBukaPintu();
+  if (!pintuTadiTerkunci) carAutoRelockArmed = false;      // Pintunya memang tidak terkunci: bisa jadi pengemudinya sudah di dalam
+  if (kontakHidup) driveAuthorized = true;                 // Mesin sudah menyala dan dibuka dengan sah: boleh langsung dikemudikan
+  else if (!carOwnerNear()) grantCarStart(START_GRANT_MS); // Pemilik di dekat mobil tidak butuh izin sementara
+}
+
+void aksiCariMobil() {
+  // Sedang berbunyi: tekan kedua diabaikan sampai selesai, sama seperti motor
+  if (cariSisaSet == 0 && !alarmPintuAktif && hijackStage < HIJACK_SIREN) {
+    alarmRemBunyi = false;
+    if (carAutoRelockArmed) carAutoRelockStartedMs = millis();
+    bunyikanSetCari(FINDER_TOTAL_BURSTS);
+  }
+  broadcastStatusAll();
+}
+
+void aksiHentikanAlarm() {
+  disarmCarBuzCutoff();
+  setRelayPin(PIN_BUZZER, false);
+  cariSisaSet         = 0;
+  buzSisaBip          = 0;
+  buzSedangNyala      = false;
+  alarmPintuAktif     = false;
+  alarmPintuStartedMs = 0;
+  alarmRemBunyi       = false;
+  if (!hazardAktif) {
+    seinSisaKedip   = 0;
+    seinSedangNyala = false;
+    setRelayPin(PIN_SEIN, false);
+  }
   broadcastStatusAll();
 }
 
@@ -478,7 +560,6 @@ void aksiAcOn() {
     return;
   }
   acHidup         = true;
-  alarmRemAktif   = false;
   alarmRemBunyi   = false;
   if (!kontakHidup) {
     countPushNonRem = 1;
@@ -516,9 +597,7 @@ void aksiKontakOn() {
   acHidup         = true;
   kontakOnSinceMs = millis();
   countPushNonRem = 2;
-  alarmRemAktif   = false;
   alarmRemBunyi   = false;
-  siapAlarmRem    = true;
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, true);
   setRelayPin(PIN_IG2, true);
@@ -554,7 +633,7 @@ inline bool mesinMungkinHidup() {
   return kontakHidup && (mesinHidup || engineDetectedByVolt || engineCrankedThisCycle);
 }
 
-// Mobil terbukti diam (rem tangan/Netral), dinyalakan dari jauh, atau mesinnya memang belum hidup.
+// Mobil terbukti diam (rem tangan/Netral), belum ada yang mengemudikan, atau mesinnya memang belum hidup.
 // Berlaku untuk tombol 4 remote dan aplikasi. Tombol start di mobil tetap bisa mematikan darurat (tahan 2 dtk).
 static inline bool bolehMatikanDariLuar() {
   return !mesinMungkinHidup() || handbrakeStable || remoteStartActive || bengkelModeActive;
@@ -637,12 +716,26 @@ static bool tolakStartJarakJauh() {
   return true;
 }
 
-void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs, bool disarmModeAman) {
+static void setBatasPanaskan(unsigned long now, unsigned long batasMs) {
+  const unsigned long batas = constrain(batasMs, REMOTE_START_MIN_MS, REMOTE_START_MAX_MS);
+  remoteStartEndAtMs = now + batas;
+  if (remoteStartEndAtMs == 0) remoteStartEndAtMs = 1; // 0 berarti tanpa batas waktu
+  SARAMA_LOG(F("[PANASKAN] Mesin mati sendiri setelah "));
+  SARAMA_LOG(batas / 1000UL);
+  SARAMA_LOGLN(F(" dtk."));
+}
+
+// Satu jalan untuk menghidupkan mesin:
+// - tombol start di mobil: dariLuar = false.
+// - tombol 4 remote dan tombol Mesin aplikasi: dariLuar = true, batasMs = 0. Mesin hidup terus sampai dimatikan, sama seperti motor.
+// - Panaskan: dariLuar = true dengan batasMs. Mesin mati sendiri bila tidak ada yang mengemudikan.
+void aksiStartMesin(bool dariLuar, unsigned long batasMs, bool disarmModeAman) {
   unsigned long now = millis();
   carStartRejectReason = nullptr;
-  if (isRemoteStart) {
+  if (dariLuar) {
     if (tolakStartJarakJauh()) return;
-    if (digitalRead(PIN_SENSOR) == LOW) {
+    // Mobil yang sedang dibuka pemiliknya boleh dihidupkan selagi pintunya terbuka, sama seperti dengan tombol start di mobil
+    if ((batasMs != 0 || pintuTerkunci || cfg.modeAman) && digitalRead(PIN_SENSOR) == LOW) {
       carStartRejectReason = "Pintu mobil masih terbuka. Tutup pintu terlebih dahulu.";
       SARAMA_LOGLN(F("[REMOTE_START] Ditolak: Pintu mobil masih terbuka!"));
       bip(3, 60, 60, true);
@@ -670,26 +763,20 @@ void aksiStartMesin(bool isRemoteStart, unsigned long cutoffMs, bool disarmModeA
   kontakHidup     = true;
   acHidup         = false;
   kontakOnSinceMs = 0;
-  alarmRemAktif   = false;
   alarmRemBunyi = false;
-  siapAlarmRem  = true;
-  if (isRemoteStart) {
-    unsigned long safeCutoff = constrain(cutoffMs, REMOTE_START_MIN_MS, REMOTE_START_MAX_MS);
-    remoteStartActive  = true;
-    remoteStartEndAtMs = now + safeCutoff;
+  remoteStartActive    = dariLuar;
+  amanSebelumStartLuar = dariLuar && prevModeAman;
+  if (dariLuar && batasMs != 0) {
+    setBatasPanaskan(now, batasMs);
     if (!pintuTerkunci) {
-      // Standar OEM: kunci pintu otomatis saat mesin dinyalakan jarak jauh tanpa pengemudi di kabin
+      // Standar OEM: kunci pintu otomatis saat mesin dipanaskan tanpa pengemudi di kabin
       pintuTerkunci          = true;
       alarmVibCycleCount     = 0;
       carAutoRelockArmed     = false;
       carAutoRelockStartedMs = 0;
       mulaiPulsaPintu(PIN_KUNCI);
     }
-    SARAMA_LOG(F("[REMOTE_START] Auto-cutoff OEM aktif: "));
-    SARAMA_LOG(safeCutoff / 1000UL);
-    SARAMA_LOGLN(F(" dtk."));
   } else {
-    remoteStartActive  = false;
     remoteStartEndAtMs = 0;
   }
 
@@ -758,11 +845,9 @@ void aksiLepasStarter() {
 void updateStartMesin() {
   unsigned long now = millis();
 
-  // OEM Remote-Start Auto-Cutoff (10 menit default bila pengemudi tidak kunjung takeover, termasuk bila mesin stall)
-  if (remoteStartActive && (kontakHidup || mesinHidup) && startState == START_IDLE && (long)(now - remoteStartEndAtMs) >= 0) {
-    remoteStartActive  = false;
-    remoteStartEndAtMs = 0;
-    SARAMA_LOGLN(F("[REMOTE_START] Batas waktu pemanasan habis tanpa takeover -> matikan mesin otomatis!"));
+  // Panaskan selesai dan tidak ada yang mengemudikan (termasuk bila mesin sudah mati sendiri)
+  if (remoteStartEndAtMs != 0 && (kontakHidup || mesinHidup) && startState == START_IDLE && (long)(now - remoteStartEndAtMs) >= 0) {
+    SARAMA_LOGLN(F("[PANASKAN] Waktu habis -> mesin dimatikan."));
     aksiMatikanMesin(false);
     return;
   }
@@ -900,6 +985,7 @@ void aksiCrankSaja() {
 void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   bool sebelumnyaMungkinHidup = mesinMungkinHidup();
   const bool sedangDibegal    = (hijackStage != HIJACK_IDLE);
+  const bool kunciLagi        = remoteStartActive && amanSebelumStartLuar && !cfg.modeAman; // Dihidupkan dari keadaan terkunci, lalu dimatikan tanpa dipakai
   originalKeyActive           = false;
   originalKeyPendingMs        = 0;
   startGrantUntilMs           = 0;
@@ -923,6 +1009,7 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   smartCrankRiseSinceMs = 0;
   remoteStartActive     = false;
   remoteStartEndAtMs    = 0;
+  amanSebelumStartLuar  = false;
   countPushNonRem       = 0;
   countInjakRem         = 0;
   hijackDismissedThisTrip = false;
@@ -949,6 +1036,8 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
     SARAMA_LOGLN(F("[PIN DARURAT] Mesin mati -> pintu dibuka; Mode Aman & kunci otomatis aktif setelah keluar mobil."));
   }
 
+  if (kunciLagi) setModeAman(true); // Pintunya memang belum pernah dibuka
+
   if (sebelumnyaMungkinHidup && autoUnlockPintu) {
     aksiBukaPintu();
   } else {
@@ -972,9 +1061,7 @@ void aksiModeBengkel(bool aktif) {
     disarmCarBuzCutoff();
     alarmPintuAktif     = false;
     alarmPintuStartedMs = 0;
-    alarmRemAktif     = false;
     alarmRemBunyi     = false;
-    siapAlarmRem      = true;
     if (!hazardAktif) {
       seinSisaKedip   = 0;
       seinSedangNyala = false;
@@ -997,20 +1084,15 @@ void aksiModeBengkel(bool aktif) {
   broadcastStatusAll();
 }
 
-void aksiPemanasanMobil(unsigned long cutoffMs = REMOTE_START_CUTOFF_MS) {
-  unsigned long safeCutoff = constrain(cutoffMs, REMOTE_START_MIN_MS, REMOTE_START_MAX_MS);
-  if (tolakStartJarakJauh()) return; // Timer pemanasan juga akan mematikan mesin, jadi mobil wajib sedang parkir
-  if (mesinHidup || engineDetectedByVolt) {
-    // Mesin sudah menyala -> perpanjang/sinkronkan timer auto-cutoff tanpa crank ulang
-    remoteStartActive  = true;
-    remoteStartEndAtMs = millis() + safeCutoff;
-    SARAMA_LOG(F("[REMOTE_START] Timer pemanasan diperbarui: "));
-    SARAMA_LOG(safeCutoff / 1000UL);
-    SARAMA_LOGLN(F(" dtk."));
+void aksiPemanasanMobil(unsigned long batasMs) {
+  if (tolakStartJarakJauh()) return; // Batas waktunya akan mematikan mesin, jadi mobil wajib sedang parkir
+  if (mesinHidup || engineDetectedByVolt) { // Mesin sudah menyala: cukup pasang atau perpanjang batas waktunya
+    remoteStartActive = true;
+    setBatasPanaskan(millis(), batasMs);
     broadcastStatusAll();
     return;
   }
-  aksiStartMesin(true, safeCutoff);
+  aksiStartMesin(true, batasMs, true);
 }
 
 bool startCarRfLearnSlot(RfLearnSlot slot) {
@@ -1066,6 +1148,16 @@ static CarCmdStatus matikanDariAplikasi() {
   });
 }
 
+// Remote boleh Buka/Start tanpa HP selama sekian jam, PASS_SELALU, atau 0 = wajib dengan HP
+static void aturRemoteTanpaHp(uint16_t jam) {
+  setRfNoPhoneHours(jam);
+  rfAllowNoPhone = jam != 0;
+  saveConfig();
+  flushConfigNow();
+  bip(jam != 0 ? 2 : 1);
+  broadcastStatusAll();
+}
+
 CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   setStateSource(source); // Asal perintah tampil di aplikasi, jadi harus selalu diperbarui
   cmd.trim();
@@ -1101,15 +1193,15 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     lastCarCmdMs = now;
   }
 
-  if      (cmd.equalsIgnoreCase("pintu/kunci"))             { aksiKunciPintu(); }
-  else if (cmd.equalsIgnoreCase("pintu/buka"))              { aksiBukaPintu(); if (!carOwnerNear()) grantCarStart(START_GRANT_MS); }
+  if      (cmd.equalsIgnoreCase("pintu/kunci"))             { aksiKunciMobil(); }
+  else if (cmd.equalsIgnoreCase("pintu/buka") || cmd.equalsIgnoreCase("keamanan/normal")) { aksiBukaMobil(); }
   else if (cmd.equalsIgnoreCase("bagasi/buka") || startsWithIgnoreCase(cmd, "aux/")) {
     // Opsi 1 True Immobilizer: GPIO20=IMMO_CUT, GPIO21=IGN_SENSE (AUX power window dinonaktifkan)
     broadcastStatusAll();
   }
-  else if (cmd.equalsIgnoreCase("mesin/start"))             { return jalankanStarterDenganAlasan([]() { aksiStartMesin(true); }); }
+  else if (cmd.equalsIgnoreCase("mesin/start"))             { return jalankanStarterDenganAlasan([]() { aksiStartMesin(true, 0, true); }); } // Sama dengan tombol 4: bisa dari keadaan terkunci, tidak mati sendiri
   else if (cmd.equalsIgnoreCase("mesin/pemanasan"))         { return jalankanStarterDenganAlasan([]() { aksiPemanasanMobil(REMOTE_START_CUTOFF_MS); }); }
-  else if (cmd.equalsIgnoreCase("mesin/pemanasan/batal"))   { remoteStartActive = false; remoteStartEndAtMs = 0; bip(1, 90, 0); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("mesin/pemanasan/batal"))   { remoteStartEndAtMs = 0; bip(1, 90, 0); broadcastStatusAll(); } // Mesin tetap hidup
   else if (startsWithIgnoreCase(cmd, "mesin/pemanasan/") || startsWithIgnoreCase(cmd, "mesin/pemanasan ")) {
     long sec = cmd.substring(16).toInt();
     unsigned long durMs = (sec > 0) ? ((unsigned long)constrain(sec, 10L, 1800L) * 1000UL) : REMOTE_START_CUTOFF_MS;
@@ -1118,9 +1210,9 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   else if (cmd.equalsIgnoreCase("mesin/stop"))              { return matikanDariAplikasi(); }
   else if (cmd.equalsIgnoreCase("starter/tekan"))           { return jalankanStarterDenganAlasan([]() { aksiCrankSaja(); }); }
   else if (cmd.equalsIgnoreCase("starter/lepas"))           { aksiLepasStarter(); }
-  else if (cmd.equalsIgnoreCase("kontak/on"))               { aksiKontakOn(); }
+  else if (cmd.equalsIgnoreCase("kontak/on"))               { if (cfg.modeAman) setModeAman(false); aksiKontakOn(); }
   else if (cmd.equalsIgnoreCase("kontak/off"))              { return matikanDariAplikasi(); }
-  else if (cmd.equalsIgnoreCase("ac/on"))                   { aksiAcOn(); }
+  else if (cmd.equalsIgnoreCase("ac/on"))                   { if (cfg.modeAman) setModeAman(false); aksiAcOn(); }
   else if (cmd.equalsIgnoreCase("ac/off"))                  { aksiAcOff(); }
   else if (cmd.equalsIgnoreCase("lampu/sein/on"))           { hazardAktif = true; seinTimer = millis(); setRelayPin(PIN_SEIN, true); seinSedangNyala = true; broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("lampu/sein/off"))          { hazardAktif = false; seinSisaKedip = 0; setRelayPin(PIN_SEIN, false); seinSedangNyala = false; broadcastStatusAll(); }
@@ -1141,9 +1233,8 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     }
     aksiKunciPintu();
   }
-  else if (cmd.equalsIgnoreCase("keamanan/normal"))         { setModeAman(false); aksiBukaPintu(); if (!carOwnerNear()) grantCarStart(START_GRANT_MS); } // Pemilik di dekat mobil tidak butuh izin sementara
-  else if (cmd.equalsIgnoreCase("pencarian/sirine/on"))     { disarmCarBuzCutoff(); buzSisaBip = 0; buzSedangNyala = false; sirineManualAktif = true; sirineManualStartMs = millis(); setRelayPin(PIN_BUZZER, true); buzCutoffTicker.once_ms(SIRINE_MANUAL_MAX_MS, onCarBuzCutoffTimer); kedipSein(3); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("pencarian/sirine/off"))    { disarmCarBuzCutoff(); sirineManualAktif = false; setRelayPin(PIN_BUZZER, false); buzSisaBip = 0; buzSedangNyala = false; alarmPintuAktif = false; alarmPintuStartedMs = 0; alarmRemAktif = false; alarmRemBunyi = false; if (!hazardAktif) { seinSisaKedip = 0; seinSedangNyala = false; setRelayPin(PIN_SEIN, false); } broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("pencarian/bunyi") || cmd.equalsIgnoreCase("pencarian/sirine/on")) { aksiCariMobil(); } // "sirine/on" dari aplikasi lama
+  else if (cmd.equalsIgnoreCase("pencarian/sirine/off"))    { aksiHentikanAlarm(); }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/on"))        { aksiModeBengkel(true); }
   else if (cmd.equalsIgnoreCase("fitur/bengkel/off"))       { aksiModeBengkel(false); }
   else if (cmd.equalsIgnoreCase("fitur/anti_begal/on"))     { antiBegalAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }
@@ -1158,8 +1249,10 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   }
   else if (cmd.equalsIgnoreCase("fitur/remote_start/on"))   { remoteStartAllowed = true; saveConfig(); flushConfigNow(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/remote_start/off"))  { remoteStartAllowed = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("fitur/alarm_rem/on"))      { alarmRemAktif = true; broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("fitur/alarm_rem/off"))     { alarmRemAktif = false; alarmRemBunyi = false; siapAlarmRem = true; buzSisaBip = 0; broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("fitur/alarm_rem/on"))      { alarmRemAktif = true; saveConfig(); flushConfigNow(); bip(2); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("fitur/alarm_rem/off"))     { if (alarmRemBunyi) aksiHentikanAlarm(); alarmRemAktif = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("fitur/getar/on"))          { vibSensorOn = true; saveConfig(); flushConfigNow(); bip(2); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("fitur/getar/off"))         { vibSensorOn = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/senyap/on"))         { cfg.modeSilent = true; saveConfig(); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/senyap/off"))        { cfg.modeSilent = false; saveConfig(); bip(1, 120, 0, true); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/kunci_otomatis/on")) { cfg.autoLockRem = true; saveConfig(); broadcastStatusAll(); }
@@ -1177,17 +1270,13 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/on"))      { cfg.remoteRFAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/off"))     { cfg.remoteRFAktif = false; saveConfig(); bip(1); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))    { setRfNoPhoneHours(PASS_DEFAULT_HOURS); rfAllowNoPhone = true; saveConfig(); flushConfigNow(); bip(2); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))   { setRfNoPhoneHours(0); rfAllowNoPhone = false; saveConfig(); flushConfigNow(); bip(1); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))     { aturRemoteTanpaHp(PASS_DEFAULT_HOURS); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { aturRemoteTanpaHp(PASS_SELALU); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))    { aturRemoteTanpaHp(0); }
   else if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
     const long hours = cmd.substring(21).toInt();
     if (!validPassHours(hours)) return CAR_CMD_INVALID;
-    setRfNoPhoneHours((uint16_t)hours);
-    rfAllowNoPhone = true;
-    saveConfig();
-    flushConfigNow();
-    bip(2);
-    broadcastStatusAll();
+    aturRemoteTanpaHp((uint16_t)hours);
   }
   else if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
     if (!setLoanHours(cmd.substring(13).c_str())) return CAR_CMD_INVALID;
@@ -1219,6 +1308,7 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     }
     memcpy(emergencyPin, parsed, 4);
     if (memcmp(accessPass.pin, parsed, 4) == 0) clearGuestPin();
+    pertahankanRemoteTanpaHp();
     emergencyPinEnabled = true;
     clearPinFailures();
     saveConfig();
@@ -1245,10 +1335,31 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   else if (cmd.equalsIgnoreCase("fitur/proximity/off"))     { cfg.modeProximity = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))   { cfg.rssiBuka = -60; cfg.rssiKunci = -68; saveConfig(); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))    { cfg.rssiBuka = -65; cfg.rssiKunci = -78; saveConfig(); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/kunci"))   { startCarRfLearnSlot(RF_LEARN_KUNCI); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/buka"))    { startCarRfLearnSlot(RF_LEARN_BUKA); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { startCarRfLearnSlot(RF_LEARN_MESIN); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { startCarRfLearnSlot(RF_LEARN_AMAN); }
+  else if (startsWithIgnoreCase(cmd, "rflearn/")) {
+    // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin
+    RfLearnSlot target = RF_LEARN_NONE;
+    switch (cmd.substring(8).toInt()) {
+      case 1: target = RF_LEARN_KUNCI; break;
+      case 2: target = RF_LEARN_BUKA;  break;
+      case 3: target = RF_LEARN_AMAN;  break; // Tombol 3 = Cari Mobil (nama lama dipertahankan)
+      case 4: target = RF_LEARN_MESIN; break;
+      default: break;
+    }
+    if (target == RF_LEARN_NONE || !startCarRfLearnSlot(target)) {
+      rfLearnSlot = RF_LEARN_NONE;
+      return CAR_CMD_INVALID;
+    }
+  }
+  else if (cmd.equalsIgnoreCase("rfcancel"))                { rfLearnSlot = RF_LEARN_NONE; broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("rfclear")) {
+    if (cfg.modeAman || kontakHidup || mesinHidup) return CAR_CMD_INVALID;
+    rfLearnSlot = RF_LEARN_NONE;
+    cfg.rfKunci = cfg.rfBuka = cfg.rfMesin = cfg.rfModeAman = 0;
+    saveConfig();
+    flushConfigNow();
+    bip(1, 350, 0, true);
+    broadcastStatusAll();
+  }
   else if (startsWithIgnoreCase(cmd, "startercal/") || startsWithIgnoreCase(cmd, "startercal ")) {
     if (startState != START_IDLE) {
       return CAR_CMD_STARTER_BUSY;

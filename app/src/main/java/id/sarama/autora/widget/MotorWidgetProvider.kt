@@ -47,7 +47,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
                     appWidgetManager = appWidgetManager,
                     appWidgetIds = appWidgetIds,
                     title = title,
-                    ipLabel = ipLabel,
                     showSeatButton = showSeat,
                     snapshot = snap,
                     isCarMode = isCarMode
@@ -85,7 +84,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
         fun updateAllWidgetsNow(
             context: Context,
             title: String,
-            ipLabel: String,
             showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
             isCarMode: Boolean = false,
@@ -103,7 +101,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 appWidgetManager = manager,
                 appWidgetIds = ids,
                 title = title,
-                ipLabel = ipLabel,
                 showSeatButton = showSeatButton,
                 snapshot = snapshot,
                 isCarMode = isCarMode,
@@ -117,7 +114,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetIds: IntArray,
             title: String,
-            ipLabel: String,
             showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
             isCarMode: Boolean = false,

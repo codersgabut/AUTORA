@@ -31,7 +31,7 @@ class MultiVehicleThemeSystemTest {
     }
 
     @Test
-    fun heroDrawablesAndLexiconAdaptToVehicleAndLightDarkMode() {
+    fun heroDrawablesAdaptToVehicleAndLightDarkMode() {
         val motorExpectedDark = mapOf(
             MotorCockpitTheme.MOTOSPORT_CYAN to id.sarama.autora.core.designsystem.R.drawable.hero_motor_quadrant,
             MotorCockpitTheme.BIKORA_RACING_AMBER to id.sarama.autora.core.designsystem.R.drawable.hero_motor_turbine,
@@ -86,11 +86,5 @@ class MultiVehicleThemeSystemTest {
         }
 
         assertEquals(24, resolvedDrawables.size)
-
-        val motorSample = buildCockpitDesignTokens(false, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-        val carSample = buildCockpitDesignTokens(true, true, MotorCockpitTheme.MOTOSPORT_CYAN, CarCockpitTheme.EXECUTIVE_CHAMPAGNE)
-        assertEquals("Buka Jok", motorSample.lexicon.secondaryUtilityLabel)
-        assertEquals("Mode Aman", motorSample.lexicon.securityLockLabel)
-        assertEquals("AC & Audio", carSample.lexicon.secondaryUtilityLabel)
     }
 }

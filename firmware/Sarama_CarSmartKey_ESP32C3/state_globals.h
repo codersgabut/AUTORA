@@ -115,9 +115,10 @@ uint8_t  alarmVibCycleCount         = 0;
 unsigned long vibWarnAwayAtMs       = 0;
 unsigned long vibLastFullAlarmMs    = 0;
 unsigned long vibLastAudioOrRelayMs = 0;
-bool     alarmRemAktif           = false;
+bool     alarmRemAktif           = false; // Setelan "Alarm Rem Parkir", tersimpan di NVS
 bool     alarmRemBunyi           = false;
-bool     siapAlarmRem            = true;
+unsigned long remDiinjakTerkunciMs = 0;   // Rem diinjak selagi mobil terkunci: alarm rem berbunyi setelah jeda singkat
+bool     vibSensorOn             = true;  // Sakelar Sensor Getar dari aplikasi, tersimpan di NVS
 bool     bengkelModeActive       = false;
 unsigned long bengkelModeStartedMs = 0;
 bool     antiBegalAktif          = true;   // Disimpan terpisah di EEPROM offset 256 agar tidak merusak struct lama saat OTA
@@ -152,8 +153,10 @@ unsigned long hijackStopHoldStartMs      = 0;
 unsigned long hijackDoorClosedMs         = 0; // Pintu ditutup lagi selagi HP pemilik masih terjangkau
 unsigned long hijackCutMs                = 0; // Saat bahan bakar/ECU diputus
 uint8_t       cutoffBegalSec             = 0;  // Bawaan mati; 0/30/60/120/180 detik setelah sirine
-bool     remoteStartActive       = false;
-unsigned long remoteStartEndAtMs = 0;
+bool     remoteStartActive       = false; // Mesin dihidupkan dari luar (aplikasi / tombol 4) dan belum ada yang mengemudikan
+unsigned long remoteStartEndAtMs = 0;     // Batas waktu Panaskan; 0 = start biasa, mesin tidak mati sendiri
+bool     amanSebelumStartLuar    = false; // Mobil sedang terkunci saat dihidupkan dari luar: bila dimatikan lagi tanpa dipakai, kembali terkunci
+bool     terakhirTanpaHp         = false; // Mobil terakhir dibuka / dihidupkan dengan remote atau PIN, tanpa HP di dekatnya
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
 unsigned long carAutoRelockStartedMs = 0;
 static const unsigned long CAR_AUTO_RELOCK_IDLE_MS = 45000UL;
@@ -188,12 +191,14 @@ bool          buzSedangNyala         = false;
 unsigned long buzTimer               = 0;
 Ticker        buzCutoffTicker;
 volatile bool buzHardwareCutoffFired = false;
-bool          sirineManualAktif      = false;
-unsigned long sirineManualStartMs    = 0;
 
 int           seinSisaKedip   = 0;
 bool          seinSedangNyala = false;
 unsigned long seinTimer       = 0;
+unsigned long seinOnMs        = 240;
+unsigned long seinOffMs       = 220;
+
+uint8_t       cariSisaSet     = 0;     // Set bunyi Cari Mobil yang belum selesai (termasuk yang sedang berbunyi). 0 = tidak mencari
 
 // Debounce Input Fisik Mobil
 bool          remLastRaw               = false;
@@ -229,7 +234,8 @@ static inline void setStateSource(const char* src) {
 
 // "Remote ditolak" / "tanpa pemilik" adalah kejadian sekali: status berkala sesudahnya tidak boleh mengulang peringatannya di HP
 static inline void sumberStatusBerkala() {
-  if (strcmp(lastStateSource, "rf_blocked") == 0 || strcmp(lastStateSource, "no_owner") == 0) setStateSource("auto");
+  static const char* const SEKALI[] = {"rf_blocked", "rf_brake", "rf_door", "rf_tolak", "no_owner"};
+  for (const char* s : SEKALI) if (strcmp(lastStateSource, s) == 0) { setStateSource("auto"); return; }
 }
 static inline void bumpStateSeq(const char* src = nullptr) {
   if (src != nullptr) setStateSource(src);
@@ -240,6 +246,7 @@ static inline void bumpStateSeq(const char* src = nullptr) {
 // RF Learning & Hold Timer
 enum RfLearnSlot { RF_LEARN_NONE = 0, RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_MESIN = 3, RF_LEARN_AMAN = 4 };
 RfLearnSlot   rfLearnSlot       = RF_LEARN_NONE;
+uint8_t       rfSaveSeq         = 0; // Naik setiap kode remote tersimpan, supaya aplikasi tahu perekaman berhasil
 unsigned long rfLearnStartMs    = 0;
 unsigned long rfMesinHoldStart  = 0;
 unsigned long rfMesinLastPkt    = 0;
@@ -292,7 +299,7 @@ void flushConfigNow();
 void setModeAman(bool aktif);
 void aksiKunciPintu(bool olehMenjauh = false);
 void aksiBukaPintu();
-void aksiStartMesin(bool isRemoteStart = false, unsigned long cutoffMs = REMOTE_START_CUTOFF_MS, bool disarmModeAman = false);
+void aksiStartMesin(bool dariLuar = false, unsigned long batasMs = 0, bool disarmModeAman = false);
 void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
 void aksiKontakOn();
 void aksiAcOn();
@@ -318,3 +325,4 @@ void          persistGuardState();
 // Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
 static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
 bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
+static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }

@@ -40,6 +40,8 @@ static void writeCarAllToNvs() {
   carPrefs.putBytes("cfg", &cfg, sizeof(MobilConfig));
   carPrefs.putUChar("ab", antiBegalAktif ? 1 : 0);
   carPrefs.putUChar("vib", vibSensitivityLevel);
+  carPrefs.putUChar("vibon", vibSensorOn ? 1 : 0);
+  carPrefs.putUChar("arem", alarmRemAktif ? 1 : 0);
   carPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
   carPrefs.putUChar("rsok", remoteStartAllowed ? 1 : 0);
   carPrefs.putUChar("epen", emergencyPinEnabled ? 1 : 0);
@@ -236,6 +238,8 @@ void loadConfig() {
   // Unit lama (belum punya catatan ini) dianggap sudah punya pemilik; unit pabrik baru belum
   if (carNvsReady) {
     remoteStartAllowed = (carPrefs.getUChar("rsok", 1) == 1);
+    vibSensorOn     = (carPrefs.getUChar("vibon", 1) == 1);
+    alarmRemAktif   = (carPrefs.getUChar("arem", 0) == 1);
     ownerPaired     = (carPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
     hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
     pinFailTotal    = carPrefs.getUChar("epf", 0);

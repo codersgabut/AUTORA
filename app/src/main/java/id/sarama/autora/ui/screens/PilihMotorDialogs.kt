@@ -1,5 +1,7 @@
 package id.sarama.autora.ui.screens
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
@@ -356,16 +359,35 @@ internal fun MotorEditorDialog(
                         )
                     },
                     trailingIcon = {
-                        IconButton(
-                            onClick = { showSerial = !showSerial },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("btn_toggle_motor_serial_visibility")
-                        ) {
-                            Icon(
-                                imageVector = if (showSerial) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (showSerial) "Sembunyikan Kode Perangkat" else "Tampilkan Kode Perangkat"
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    val pasted = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+                                        ?.coerceToText(context)?.toString().orEmpty()
+                                        .filter { ch -> ch.isLetterOrDigit() }.uppercase().take(20)
+                                    if (pasted.isNotEmpty()) serialNumber = pasted
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("btn_paste_motor_serial")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ContentPaste,
+                                    contentDescription = "Tempel Kode Perangkat"
+                                )
+                            }
+                            IconButton(
+                                onClick = { showSerial = !showSerial },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("btn_toggle_motor_serial_visibility")
+                            ) {
+                                Icon(
+                                    imageVector = if (showSerial) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (showSerial) "Sembunyikan Kode Perangkat" else "Tampilkan Kode Perangkat"
+                                )
+                            }
                         }
                     },
                     visualTransformation = if (showSerial) {

@@ -634,6 +634,7 @@ bool actionSetEmergencyPin(const char* digits4) {
   }
   if (memcmp(accessPass.pin, parsed, 4) == 0) clearGuestPin();
   memcpy(emergencyPin, parsed, 4);
+  if (pertahankanRemoteTanpaHp()) rfAllowNoPhoneDirty = true;
   emergencyPinEnabled = true;
   emergencyPinDirty = true;
   emergPinFailCount = 0;

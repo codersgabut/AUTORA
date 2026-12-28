@@ -74,8 +74,7 @@ data class IpScanProgress(
     val scannedCount: Int,
     val totalCount: Int,
     val discoveredHosts: List<DiscoveredHost>,
-    val isFinished: Boolean,
-    val subnetLabel: String
+    val isFinished: Boolean
 )
 
 class LocalIpScanner(private val context: Context) {
@@ -301,8 +300,7 @@ class LocalIpScanner(private val context: Context) {
                     scannedCount = 0,
                     totalCount = 0,
                     discoveredHosts = emptyList(),
-                    isFinished = true,
-                    subnetLabel = cleanPrefix
+                    isFinished = true
                 )
             )
             return@flow
@@ -333,8 +331,7 @@ class LocalIpScanner(private val context: Context) {
                 scannedCount = 0,
                 totalCount = total,
                 discoveredHosts = emptyList(),
-                isFinished = false,
-                subnetLabel = "$cleanPrefix.*"
+                isFinished = false
             )
         )
 
@@ -368,8 +365,7 @@ class LocalIpScanner(private val context: Context) {
                     scannedCount = scannedSoFar,
                     totalCount = total,
                     discoveredHosts = sortedHits,
-                    isFinished = sweepTargets.isEmpty(),
-                    subnetLabel = "$cleanPrefix.*"
+                    isFinished = sweepTargets.isEmpty()
                 )
             )
             if (sweepTargets.isEmpty()) return@flow
@@ -405,8 +401,7 @@ class LocalIpScanner(private val context: Context) {
                     totalCount = total,
                     discoveredHosts = accumulatedHits.values
                         .sortedWith(compareByDescending<DiscoveredHost> { it.isLastConnected }.thenBy { it.latencyMs }),
-                    isFinished = isLast,
-                    subnetLabel = "$cleanPrefix.*"
+                    isFinished = isLast
                 )
             )
         }

@@ -15,7 +15,6 @@ internal data class ResolvedBackgroundContext(
     val activePort: Int,
     val snapshot: LiveMotorButtonSnapshot,
     val isCarMode: Boolean,
-    val isBleAuthed: Boolean,
     val isWsConnected: Boolean,
     val appLockEnforced: Boolean
 )
@@ -39,7 +38,6 @@ internal object BackgroundCommandGuard {
             liveVehicleType = snap.detectedVehicleType,
             deviceSerialFallback = settings.deviceSerial
         ) == VehicleMode.CAR
-        val bleAuthed = repo.isBleConnectedAndAuthed()
         val wsConnected = activeIp.isNotBlank() && repo.isWebSocketConnectedTo(activeIp)
         val appLockEnforced = settings.requireAppPin && settings.hasAnyAppLockCredential
         return ResolvedBackgroundContext(
@@ -50,7 +48,6 @@ internal object BackgroundCommandGuard {
             activePort = activePort,
             snapshot = snap,
             isCarMode = isCarMode,
-            isBleAuthed = bleAuthed,
             isWsConnected = wsConnected,
             appLockEnforced = appLockEnforced
         )

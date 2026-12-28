@@ -46,7 +46,6 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
                     it.copy(
                         hotspotProvisionState = HotspotProvisionUiState(
                             isCheckingSetupAp = false,
-                            setupApDetected = true,
                             detectedApInfo = info,
                             statusMessage = msg,
                             isError = false,
@@ -60,7 +59,6 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
                     it.copy(
                         hotspotProvisionState = it.hotspotProvisionState.copy(
                             isCheckingSetupAp = false,
-                            setupApDetected = false,
                             detectedApInfo = null,
                             statusMessage = err.message
                                 ?: "Perangkat belum ditemukan. Pastikan WiFi HP tersambung ke $setupSsidHint.",
@@ -159,7 +157,6 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
                     it.copy(
                         hotspotProvisionState = HotspotProvisionUiState(
                             isSubmitting = false,
-                            setupApDetected = false,
                             detectedApInfo = null,
                             statusMessage = result.message,
                             isError = false,
@@ -293,7 +290,6 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
                     it.copy(
                         hotspotProvisionState = HotspotProvisionUiState(
                             isResettingWifi = false,
-                            setupApDetected = false,
                             detectedApInfo = null,
                             statusMessage = successMsg,
                             isError = false,

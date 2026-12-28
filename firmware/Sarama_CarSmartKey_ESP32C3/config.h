@@ -8,8 +8,9 @@
 #define REQUIRE_SERIAL_LOCK         true
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
-#define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.31"
+#define RF_STATIC_SAMA_ROLLING      true    // Remote biasa berhak sama dengan rolling code, seperti di motor (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
+#define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
+#define FIRMWARE_VERSION            "3.0.35"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -103,7 +104,8 @@ static const unsigned long RF_LEARN_TIMEOUT_MS = 15000UL;
 static const unsigned long AUTH_LOCKOUT_MS      = 20000UL;
 static const uint8_t       AUTH_MAX_FAILS       = 6;
 #define REQUIRE_HANDBRAKE_REMOTE_START true  // Keselamatan OEM: Remote Start wajib Rem Tangan/Netral (PIN_HBK) aktif
-static const unsigned long SIRINE_MANUAL_MAX_MS      = 20000UL;  // Pengaman auto-off sirine manual 20 dtk agar aki aman
+static const unsigned long FINDER_BURST_GAP_MS       = 3000UL;   // Cari Mobil sama dengan Cari Motor: 3 bunyi pendek, jeda 3 dtk, diulang 3 kali
+static const uint8_t       FINDER_TOTAL_BURSTS       = 3;
 static const unsigned long ALARM_MAX_DURATION_MS     = 35000UL;  // Standar OEM: alarm pintu/getar auto-stop 35 dtk (tetap re-armed) agar aki tidak tekor
 static const uint8_t       ALARM_VIB_MAX_CYCLES      = 3;        // Batas maks 3 siklus pemicu sensor getar per sesi kunci (pintu paksa tetap selalu bunyi)
 static const unsigned long PUSH_EMERGENCY_STOP_HOLD_MS = 2000UL; // Saat rem tangan turun (melaju), matikan mesin via tombol wajib tahan 2 dtk
@@ -114,13 +116,18 @@ static const unsigned long HIJACK_DOOR_MEMORY_MS     = 120000UL; // Pelaku menut
 static const unsigned long HIJACK_COAST_MS           = 60000UL;  // Setelah bahan bakar diputus, kontak tetap ON agar setir & rem tetap dibantu
 static const unsigned long HIJACK_OVERRIDE_WINDOW_MS = 5000UL;   // Batas waktu 5x klik tombol + rem + rem tangan untuk pembatalan darurat oleh pemilik
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
-static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // OEM Remote-Start auto-cutoff 10 menit bila tanpa takeover
+static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // Hanya fitur Panaskan: mesin mati sendiri setelah 10 menit bila tidak ada yang mengemudi
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
 static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
 static const unsigned long CRANK_RETRY_WINDOW_MS       = 60000UL;   // Rem tangan turun: starter ulang via tombol hanya boleh <= 60 dtk setelah crank terakhir (mesin mungkin sudah hidup)
 static const unsigned long KONTAK_IDLE_AUTO_OFF_MS      = 180000UL;  // Auto-OFF kontak IG1/ON idle 3 menit jika mesin tidak hidup (ACC-only tetap 20 menit)
 static const unsigned long VIBRATION_WARNAWAY_WINDOW_MS = 10000UL;   // Jendela 10 dtk: getaran ke-1 peringatan singkat, getaran ke-2 picu sirine penuh
 static const unsigned long VIBRATION_POST_QUIET_MS      = 1200UL;    // Jeda tenang 1.2 dtk setelah bunyi/relay agar SW-420 tidak self-trigger
+static const unsigned long VIBRATION_IDLE_SETTLE_MS     = 350UL;     // Sensor wajib diam dulu sebelum siaga (cegah alarm terus bila trimpot terlalu peka)
+static const unsigned long VIBRATION_PULSE_WINDOW_MS    = 900UL;     // Sentakan dihitung dalam jendela ini
+static const uint32_t      VIBRATION_MIN_PULSE_US       = 1000UL;    // Pulsa lebih pendek dianggap derau kabel
+static const unsigned long BRAKE_ALARM_DELAY_MS         = 1500UL;    // Beri waktu menekan tombol start untuk PIN Darurat sebelum alarm rem berbunyi
+static const unsigned long RF_HOLD_RELEASE_MS           = 1000UL;    // Setelah aksi tahan, tombol mesin baru dianggap dilepas bila sinyal hilang selama ini
 static const unsigned long VIBRATION_CYCLE_RESET_MS     = 1800000UL; // Reset batas siklus alarm getar setelah 30 menit tenang
 static const unsigned long RF_WIFI_RESET_SEQ_GAP_MS     = 2200UL;    // Jeda antar klik cepat tombol mesin RF (3x klik + tahan 2 dtk -> Setup AP)
 static const float         MODULE_TEMP_WARN_C           = 80.0f;     // Ambang peringatan suhu modul tinggi (warning saja, tidak memutus mesin)

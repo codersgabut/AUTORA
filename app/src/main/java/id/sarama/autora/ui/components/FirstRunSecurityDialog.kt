@@ -10,8 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,18 +27,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -71,22 +64,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Pengaturan pertama: Kode Perangkat lalu PIN aplikasi. Setelan lain (pengaman tahan tombol, notifikasi)
+ * sudah menyala bawaan dan hanya diubah di menu Setelan.
+ */
 @Composable
 fun FirstRunSecuritySetupDialog(
-    initialSafeHoldEnabled: Boolean,
-    initialAlarmNotifEnabled: Boolean,
-    onSaveSetup: (
-        serial: String,
-        pin: String,
-        pinConfirm: String,
-        requirePinOnLaunch: Boolean,
-        safeHoldEnabled: Boolean,
-        alarmNotifEnabled: Boolean
-    ) -> String?,
+    onSaveSetup: (serial: String, pin: String, pinConfirm: String) -> String?,
     onSkip: () -> Unit,
-    onCompleted: (alarmNotifEnabled: Boolean) -> Unit,
-    onOpenWifiProvisioning: (() -> Unit)? = null
+    onCompleted: () -> Unit,
+    onOpenWifiProvisioning: () -> Unit
 ) {
     var currentStep by remember { mutableIntStateOf(0) }
     var serialInput by remember { mutableStateOf("") }
@@ -95,12 +82,9 @@ fun FirstRunSecuritySetupDialog(
     var showPin by remember { mutableStateOf(false) }
     var pinConfirmInput by remember { mutableStateOf("") }
     var showPinConfirm by remember { mutableStateOf(false) }
-    var requirePinOnLaunch by remember { mutableStateOf(true) }
-    var safeHoldEnabled by remember(initialSafeHoldEnabled) { mutableStateOf(initialSafeHoldEnabled) }
-    var alarmNotifEnabled by remember(initialAlarmNotifEnabled) { mutableStateOf(initialAlarmNotifEnabled) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    val stepTitles = listOf("1. Kode", "2. PIN", "3. Proteksi")
+    val stepTitles = listOf("1. Kode", "2. PIN")
 
     fun validateStep(step: Int): String? {
         return when (step) {
@@ -119,6 +103,17 @@ fun FirstRunSecuritySetupDialog(
             }
             else -> null
         }
+    }
+
+    fun saveSetup(thenOpenPairing: Boolean) {
+        val validationError = onSaveSetup(serialInput, pinInput, pinConfirmInput)
+        if (validationError != null) {
+            errorMessage = validationError
+            currentStep = if (validationError.contains("Kode", ignoreCase = true)) 0 else 1
+            return
+        }
+        onCompleted()
+        if (thenOpenPairing) onOpenWifiProvisioning()
     }
 
     Dialog(
@@ -171,7 +166,7 @@ fun FirstRunSecuritySetupDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Langkah ${currentStep + 1} dari 3 • Siapkan kunci & proteksi kokpit.",
+                            text = "Langkah ${currentStep + 1} dari ${stepTitles.size} • Hubungkan kendaraan & kunci aplikasi.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -180,7 +175,7 @@ fun FirstRunSecuritySetupDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LinearProgressIndicator(
-                        progress = { (currentStep + 1) / 3f },
+                        progress = { (currentStep + 1) / stepTitles.size.toFloat() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
@@ -301,7 +296,7 @@ fun FirstRunSecuritySetupDialog(
                                                 val len = serialInput.trim().length
                                                 Text(
                                                     when {
-                                                        len == 0 -> "Opsional sekarang, bisa diisi nanti di menu Setelan"
+                                                        len == 0 -> "Opsional sekarang, bisa diisi nanti di menu Garasi"
                                                         len < 6 -> "Kurang ${6 - len} karakter ($len/6)"
                                                         else -> "Valid ($len karakter siap digunakan)"
                                                     }
@@ -334,136 +329,6 @@ fun FirstRunSecuritySetupDialog(
                                 }
                             }
 
-                            1 -> {
-                                Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Lock,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Text(
-                                                    text = "PIN Aplikasi (4 Digit)",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                repeat(4) { idx ->
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(8.dp)
-                                                            .clip(CircleShape)
-                                                            .background(
-                                                                if (idx < pinInput.length) {
-                                                                    MaterialTheme.colorScheme.primary
-                                                                } else {
-                                                                    MaterialTheme.colorScheme.outlineVariant
-                                                                }
-                                                            )
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        Text(
-                                            text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang HP tidak dapat menyalakan kendaraan.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        OutlinedTextField(
-                                            value = pinInput,
-                                            onValueChange = {
-                                                pinInput = it.filter { ch -> ch.isDigit() }.take(4)
-                                                errorMessage = null
-                                            },
-                                            label = { Text("Buat PIN 4 digit (opsional)") },
-                                            trailingIcon = {
-                                                IconButton(
-                                                    onClick = { showPin = !showPin },
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("btn_first_run_toggle_pin")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (showPin) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                                        contentDescription = if (showPin) "Sembunyikan PIN" else "Tampilkan PIN"
-                                                    )
-                                                }
-                                            },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                            visualTransformation = if (showPin) VisualTransformation.None else PasswordVisualTransformation(),
-                                            singleLine = true,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("input_first_run_pin")
-                                        )
-                                        if (pinInput.isNotEmpty()) {
-                                            OutlinedTextField(
-                                                value = pinConfirmInput,
-                                                onValueChange = {
-                                                    pinConfirmInput = it.filter { ch -> ch.isDigit() }.take(4)
-                                                    errorMessage = null
-                                                },
-                                                label = { Text("Ulangi PIN 4 digit") },
-                                                trailingIcon = {
-                                                    IconButton(
-                                                        onClick = { showPinConfirm = !showPinConfirm },
-                                                        modifier = Modifier
-                                                            .minimumInteractiveComponentSize()
-                                                            .testTag("btn_first_run_toggle_pin_confirm")
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (showPinConfirm) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                                            contentDescription = if (showPinConfirm) "Sembunyikan konfirmasi PIN" else "Tampilkan konfirmasi PIN"
-                                                        )
-                                                    }
-                                                },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                                visualTransformation = if (showPinConfirm) VisualTransformation.None else PasswordVisualTransformation(),
-                                                singleLine = true,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("input_first_run_pin_confirm")
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "Kunci saat aplikasi dibuka",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                Switch(
-                                                    checked = requirePinOnLaunch,
-                                                    onCheckedChange = { requirePinOnLaunch = it },
-                                                    modifier = Modifier.testTag("switch_first_run_require_pin")
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
                             else -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Surface(
@@ -476,151 +341,145 @@ fun FirstRunSecuritySetupDialog(
                                                 .padding(14.dp),
                                             verticalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Text(
-                                                text = "Proteksi Bawaan",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.TouchApp,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = "Pengaman Tahan Tombol",
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.Medium
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Lock,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp)
                                                     )
                                                     Text(
-                                                        text = "Tahan 1 detik untuk mematikan Kontak agar tidak tertekan tidak sengaja",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        text = "PIN Aplikasi (4 Digit)",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.Bold
                                                     )
                                                 }
-                                                Switch(
-                                                    checked = safeHoldEnabled,
-                                                    onCheckedChange = { safeHoldEnabled = it },
-                                                    modifier = Modifier.testTag("switch_first_run_safe_hold")
-                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    repeat(4) { idx ->
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(8.dp)
+                                                                .clip(CircleShape)
+                                                                .background(
+                                                                    if (idx < pinInput.length) {
+                                                                        MaterialTheme.colorScheme.primary
+                                                                    } else {
+                                                                        MaterialTheme.colorScheme.outlineVariant
+                                                                    }
+                                                                )
+                                                        )
+                                                    }
+                                                }
                                             }
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.NotificationsActive,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = "Notifikasi Peringatan Mode Aman",
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.Medium
-                                                    )
-                                                    Text(
-                                                        text = "Kirim notifikasi saat kunci kontak dipaksa ON di Mode Aman",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                                Switch(
-                                                    checked = alarmNotifEnabled,
-                                                    onCheckedChange = { alarmNotifEnabled = it },
-                                                    modifier = Modifier.testTag("switch_first_run_alarm_notif")
+                                            Text(
+                                                text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang HP tidak dapat menyalakan kendaraan.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            OutlinedTextField(
+                                                value = pinInput,
+                                                onValueChange = {
+                                                    pinInput = it.filter { ch -> ch.isDigit() }.take(4)
+                                                    errorMessage = null
+                                                },
+                                                label = { Text("Buat PIN 4 digit (opsional)") },
+                                                trailingIcon = {
+                                                    IconButton(
+                                                        onClick = { showPin = !showPin },
+                                                        modifier = Modifier
+                                                            .minimumInteractiveComponentSize()
+                                                            .testTag("btn_first_run_toggle_pin")
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (showPin) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                                            contentDescription = if (showPin) "Sembunyikan PIN" else "Tampilkan PIN"
+                                                        )
+                                                    }
+                                                },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                                visualTransformation = if (showPin) VisualTransformation.None else PasswordVisualTransformation(),
+                                                singleLine = true,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("input_first_run_pin")
+                                            )
+                                            if (pinInput.isNotEmpty()) {
+                                                OutlinedTextField(
+                                                    value = pinConfirmInput,
+                                                    onValueChange = {
+                                                        pinConfirmInput = it.filter { ch -> ch.isDigit() }.take(4)
+                                                        errorMessage = null
+                                                    },
+                                                    label = { Text("Ulangi PIN 4 digit") },
+                                                    trailingIcon = {
+                                                        IconButton(
+                                                            onClick = { showPinConfirm = !showPinConfirm },
+                                                            modifier = Modifier
+                                                                .minimumInteractiveComponentSize()
+                                                                .testTag("btn_first_run_toggle_pin_confirm")
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = if (showPinConfirm) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                                                contentDescription = if (showPinConfirm) "Sembunyikan konfirmasi PIN" else "Tampilkan konfirmasi PIN"
+                                                            )
+                                                        }
+                                                    },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                                    visualTransformation = if (showPinConfirm) VisualTransformation.None else PasswordVisualTransformation(),
+                                                    singleLine = true,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("input_first_run_pin_confirm")
                                                 )
                                             }
                                         }
                                     }
 
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    Surface(
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        ReadinessSummaryChip(
-                                            label = if (serialInput.trim().length >= 6) "Kode Siap" else "Kode Nanti",
-                                            active = serialInput.trim().length >= 6
-                                        )
-                                        ReadinessSummaryChip(
-                                            label = if (pinInput.length == 4) "PIN Aktif" else "Tanpa PIN",
-                                            active = pinInput.length == 4
-                                        )
-                                        ReadinessSummaryChip(
-                                            label = if (safeHoldEnabled) "Pengaman Tahan Tombol Aktif" else "Sentuh Cepat",
-                                            active = safeHoldEnabled
-                                        )
-                                    }
-
-                                    if (onOpenWifiProvisioning != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(18.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                            modifier = Modifier.fillMaxWidth()
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Column(
+                                            Text(
+                                                text = "Unit baru atau ganti HP?",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Kode Perangkat terbaca otomatis saat unit dipasangkan ke Hotspot HP Anda.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            FilledTonalButton(
+                                                onClick = { saveSetup(thenOpenPairing = true) },
+                                                shape = RoundedCornerShape(12.dp),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                    .height(48.dp)
+                                                    .testTag("btn_first_run_save_and_provision")
                                             ) {
-                                                Text(
-                                                    text = "Unit baru atau ganti HP?",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                Icon(
+                                                    imageVector = Icons.Filled.WifiTethering,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
                                                 )
-                                                Text(
-                                                    text = "Setelah menyimpan setelan awal, Anda dapat langsung memasangkan perangkat kendaraan ke Hotspot HP Anda.",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                FilledTonalButton(
-                                                    onClick = {
-                                                        val validationError = onSaveSetup(
-                                                            serialInput,
-                                                            pinInput,
-                                                            pinConfirmInput,
-                                                            requirePinOnLaunch,
-                                                            safeHoldEnabled,
-                                                            alarmNotifEnabled
-                                                        )
-                                                        if (validationError != null) {
-                                                            errorMessage = validationError
-                                                            when {
-                                                                validationError.contains("Kode", ignoreCase = true) ||
-                                                                    validationError.contains("Serial", ignoreCase = true) -> currentStep = 0
-                                                                validationError.contains("PIN", ignoreCase = true) -> currentStep = 1
-                                                            }
-                                                        } else {
-                                                            onCompleted(alarmNotifEnabled)
-                                                            onOpenWifiProvisioning()
-                                                        }
-                                                    },
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(48.dp)
-                                                        .testTag("btn_first_run_save_and_provision")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.WifiTethering,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text("Simpan & Pasangkan Perangkat")
-                                                }
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text("Simpan & Pasangkan Perangkat")
                                             }
                                         }
                                     }
@@ -682,7 +541,7 @@ fun FirstRunSecuritySetupDialog(
                         }
                     }
 
-                    if (currentStep < 2) {
+                    if (currentStep < stepTitles.lastIndex) {
                         Button(
                             onClick = {
                                 val err = validateStep(currentStep)
@@ -708,26 +567,7 @@ fun FirstRunSecuritySetupDialog(
                         }
                     } else {
                         Button(
-                            onClick = {
-                                val validationError = onSaveSetup(
-                                    serialInput,
-                                    pinInput,
-                                    pinConfirmInput,
-                                    requirePinOnLaunch,
-                                    safeHoldEnabled,
-                                    alarmNotifEnabled
-                                )
-                                if (validationError != null) {
-                                    errorMessage = validationError
-                                    when {
-                                        validationError.contains("Kode", ignoreCase = true) ||
-                                            validationError.contains("Serial", ignoreCase = true) -> currentStep = 0
-                                        validationError.contains("PIN", ignoreCase = true) -> currentStep = 1
-                                    }
-                                } else {
-                                    onCompleted(alarmNotifEnabled)
-                                }
-                            },
+                            onClick = { saveSetup(thenOpenPairing = false) },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -747,38 +587,3 @@ fun FirstRunSecuritySetupDialog(
     }
 }
 
-@Composable
-private fun ReadinessSummaryChip(
-    label: String,
-    active: Boolean
-) {
-    Surface(
-        color = if (active) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        shape = RoundedCornerShape(999.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (active) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(12.dp)
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}

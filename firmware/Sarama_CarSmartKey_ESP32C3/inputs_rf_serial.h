@@ -7,6 +7,83 @@
 #include "car_storage.h"
 #include "car_actions.h"
 
+// Sensor SW-420 mengeluarkan pulsa pendek yang terputus-putus saat mobil terbentur, bukan sinyal yang menyala terus.
+// Interrupt menghitung pulsanya supaya tidak ada yang terlewat saat loop sibuk mengurus Wi-Fi/Bluetooth.
+static volatile uint32_t vibRiseUs = 0;
+static volatile uint8_t  vibPulses = 0;
+static void IRAM_ATTR vibEdgeIsr() {
+  const uint32_t t = micros();
+  if (digitalRead(PIN_VIB) == HIGH) {
+    vibRiseUs = (t == 0) ? 1 : t;
+  } else {
+    if (vibRiseUs != 0 && (uint32_t)(t - vibRiseUs) >= VIBRATION_MIN_PULSE_US && vibPulses < 255) vibPulses = vibPulses + 1;
+    vibRiseUs = 0;
+  }
+}
+
+// true = satu benturan nyata. Kepekaan: Rendah 3, Normal 2, Tinggi 1 sentakan dalam 0,9 detik, atau guncangan yang menetap.
+static bool getarTerdeteksi(unsigned long now, bool pantau, bool levelAktif) {
+  static bool          siaga = false;
+  static uint8_t       jumlah = 0;
+  static unsigned long diamSejakMs = 0, guncangSejakMs = 0, jendelaMs = 0;
+  noInterrupts();
+  const uint8_t baru = vibPulses;
+  vibPulses = 0;
+  interrupts();
+  if (!pantau) {
+    siaga = false;
+    diamSejakMs = 0;
+    return false;
+  }
+  if (!siaga) {
+    if (levelAktif) diamSejakMs = 0;
+    else if (diamSejakMs == 0) diamSejakMs = (now == 0) ? 1 : now;
+    else if (elapsedSince(now, diamSejakMs) >= VIBRATION_IDLE_SETTLE_MS) {
+      siaga = true;
+      jumlah = 0;
+      guncangSejakMs = 0;
+    }
+    return false;
+  }
+  if (jumlah != 0 && elapsedSince(now, jendelaMs) > VIBRATION_PULSE_WINDOW_MS) jumlah = 0;
+  if (baru != 0) {
+    if (jumlah == 0) jendelaMs = now;
+    jumlah = (baru >= 100 || jumlah >= 100) ? 100 : (uint8_t)(jumlah + baru);
+  }
+  if (!levelAktif) guncangSejakMs = 0;
+  else if (guncangSejakMs == 0) guncangSejakMs = (now == 0) ? 1 : now;
+  const uint8_t       perluPulsa = (vibSensitivityLevel == 1) ? 3 : ((vibSensitivityLevel == 3) ? 1 : 2);
+  const unsigned long perluMs    = (vibSensitivityLevel == 1) ? 220UL : ((vibSensitivityLevel == 3) ? 60UL : 120UL);
+  if (jumlah < perluPulsa && !(guncangSejakMs != 0 && elapsedSince(now, guncangSejakMs) >= perluMs)) return false;
+  siaga = false;
+  diamSejakMs = 0;
+  return true;
+}
+
+// Rem diinjak atau rem tangan dilepas pada mobil yang dihidupkan dari luar: ada yang mulai mengemudi. Sah bila HP pemilik ada, kunci
+// dibuka dengan sah, atau mobil dihidupkan oleh remote yang berhak. Selain itu pasti pembobol: mesin dimatikan selagi mobil masih diam.
+// false = ditolak. Pintu yang dibuka paksa ditangani terpisah, jadi remote tidak perlu ditekan lagi setelah masuk.
+static bool pengemudiMengambilAlih(unsigned long now) {
+  if (!remoteStartActive || !(kontakHidup || startState != START_IDLE)) return true;
+  if ((bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient() || carStartAuthorized(now)) {
+    remoteStartActive    = false;
+    remoteStartEndAtMs   = 0;
+    amanSebelumStartLuar = false;
+    driveAuthorized      = true;
+    bip(1, 90, 0);
+    SARAMA_LOGLN(F("[JALAN] Pengemudi mengambil alih -> mode berkendara."));
+    broadcastStatusAll();
+    return true;
+  }
+  SARAMA_LOGLN(F("[ANTI-HIJACK] Mobil dipakai tanpa HP, tanpa buka kunci, dan tanpa remote -> matikan mesin & kunci!"));
+  setCarLastAlarmReason("anti_hijack");
+  aksiMatikanMesin(false);
+  setModeAman(true);
+  aksiKunciPintu();
+  bip(10, 140, 140, true);
+  return false;
+}
+
 void prosesInputFisikMobil(unsigned long now) {
   // 0. Tombol RESET Fisik (SW1 di GPIO9, tahan 5 detik = Reset Wi-Fi & masuk Setup AP)
   //    Keamanan: Ditolak saat Mode Aman atau saat kontak/mesin/AC/starter aktif agar aman saat berkendara.
@@ -42,6 +119,7 @@ void prosesInputFisikMobil(unsigned long now) {
   if (elapsedSince(now, handbrakeChangedMs) >= DEBOUNCE_INPUT_MS && rawHandbrake != handbrakeStable) {
     handbrakeStable = rawHandbrake;
     broadcastStatusAll();
+    if (!handbrakeStable && startState != START_WAIT_ECU && !pengemudiMengambilAlih(now)) return; // Mobil manual bisa berangkat tanpa menginjak rem
   }
 
   if (rawIgnSense != ignSenseLastRaw) {
@@ -109,33 +187,9 @@ void prosesInputFisikMobil(unsigned long now) {
     remStable = rawRem;
     kontakOnSinceMs = kontakHidup ? now : 0; // Pedal rem bergerak = ada pengemudi -> mulai ulang hitungan auto-OFF kontak
     if (remStable) {
-      // OEM Keyless Takeover / Anti-Hijack saat mesin menyala dari Remote Start
-      if (remoteStartActive && (kontakHidup || startState != START_IDLE)) {
-        const bool ownerPresent = (bleClientConnected && bleClientAuthed) ||
-                                  hasAuthenticatedWsClient() ||
-                                  bengkelModeActive;
-        if (ownerPresent) {
-          remoteStartActive  = false;
-          remoteStartEndAtMs = 0;
-          driveAuthorized    = true;
-          bip(1, 90, 0);
-          SARAMA_LOGLN(F("[TAKEOVER] Rem diinjak dengan HP terautentikasi -> berpindah mulus ke mode berkendara!"));
-          broadcastStatusAll();
-        } else {
-          SARAMA_LOGLN(F("[ANTI-HIJACK] Rem diinjak saat Remote Start TANPA HP terautentikasi -> matikan mesin & kunci!"));
-          setCarLastAlarmReason("anti_hijack");
-          aksiMatikanMesin(false);
-          setModeAman(true);
-          aksiKunciPintu();
-          bip(10, 140, 140, true);
-          return;
-        }
-      }
-      if (alarmRemAktif && siapAlarmRem && !bengkelModeActive) {
-        alarmRemBunyi = true;
-        siapAlarmRem  = false;
-        bip(30, 100, 150, true);
-        broadcastStatusAll();
+      if (!pengemudiMengambilAlih(now)) return;
+      if (alarmRemAktif && (cfg.modeAman || pintuTerkunci) && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
+        remDiinjakTerkunciMs = (now == 0) ? 1 : now;
       }
       if (mesinHidup) {
         countInjakRem++;
@@ -148,6 +202,21 @@ void prosesInputFisikMobil(unsigned long now) {
       }
     }
   }
+
+  // Alarm Rem Parkir: rem diinjak saat mobil terkunci. Ditahan sebentar supaya pemilik yang akan mengetuk PIN Darurat tidak kena alarm.
+  if (remDiinjakTerkunciMs != 0) {
+    if (!alarmRemAktif || tombolStable || emergPinEntryActive || alarmPintuAktif || kontakHidup || bengkelModeActive || !(cfg.modeAman || pintuTerkunci)) {
+      remDiinjakTerkunciMs = 0;
+    } else if (elapsedSince(now, remDiinjakTerkunciMs) >= BRAKE_ALARM_DELAY_MS) {
+      remDiinjakTerkunciMs = 0;
+      alarmRemBunyi = true;
+      setCarLastAlarmReason("brake");
+      bip(30, 100, 150, true);
+      kedipSein(8);
+      broadcastStatusAll();
+    }
+  }
+  if (alarmRemBunyi && buzSisaBip <= 0) alarmRemBunyi = false;
 
   // 2. Debounce Tombol Push Start/Stop (GPIO1 ADC1_CH1, Active-LOW ke GND)
   //    Keselamatan OEM:
@@ -311,6 +380,7 @@ void prosesInputFisikMobil(unsigned long now) {
               if (guestTrip) setStateSource("guest_pin");
               clearPinFailures();
               emergencyPinTripActive = true;
+              terakhirTanpaHp = true;
               setModeAman(false);
               aksiBukaPintu();
               bip(2, 120, 90, true);
@@ -345,7 +415,6 @@ void prosesInputFisikMobil(unsigned long now) {
   }
 
   // 3. Sensor Pintu (U5 PC817C, GPIO4 Active-LOW) & Sensor Getar SW-420 (GPIO6 HIGH)
-  static unsigned long vibStartMs = 0;
   static unsigned long doorStartMs = 0;
   static unsigned long remoteDoorStartMs = 0;
   static unsigned long driveDoorStartMs = 0;
@@ -416,12 +485,20 @@ void prosesInputFisikMobil(unsigned long now) {
     broadcastStatusAll();
   }
 
-  // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri
+  // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri.
+  // Bila terakhir dipakai dengan remote/PIN saja, remote bisa tertinggal di kabin atau pengemudinya masih duduk di dalam. Karena itu
+  // hitungannya menunggu pintu dibuka-tutup sesudah mesin mati, dan yang diaktifkan hanya alarm + pemutus mesin, pintu tidak dikunci.
   static unsigned long unattendedSinceMs = 0;
+  static bool pernahKontak = false, sudahKeluar = false, pintuSebelumnya = false;
+  if (kontakHidup) { pernahKontak = true; sudahKeluar = false; }
+  else if (cfg.modeAman) pernahKontak = sudahKeluar = false;
+  else if (pintuSebelumnya && !pintuBuka && pernahKontak) sudahKeluar = true;
+  pintuSebelumnya = pintuBuka;
   const bool ownerConnected = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
   const bool ownerNear = carOwnerNear();
   if (ownerNear) setRobberyLock(false); // Sesudah perampasan, HP harus benar-benar di dekat mobil
   if (ownerNear) lastOwnerNearMs = (now == 0) ? 1 : now;
+  if (ownerConnected) terakhirTanpaHp = false;
   if (ownerConnected && !ownerPaired) {
     ownerPaired = true;
     persistGuardState();
@@ -430,11 +507,18 @@ void prosesInputFisikMobil(unsigned long now) {
       !pintuBuka && !bengkelModeActive && !inSetupApMode && !emergPinRearmAfterExit && rfLearnSlot == RF_LEARN_NONE && !otaUpdateAuth) {
     if (unattendedSinceMs == 0) {
       unattendedSinceMs = (now == 0) ? 1 : now;
-    } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
+    } else if (elapsedSince(now, unattendedSinceMs) >= ((terakhirTanpaHp && !sudahKeluar) ? UNATTENDED_DUDUK_MS : UNATTENDED_LOCK_MS)) {
       unattendedSinceMs = 0;
       setModeAman(true);
-      aksiKunciPintu(true);
-      SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal tanpa HP pemilik -> terkunci otomatis."));
+      if (terakhirTanpaHp) {
+        bip(1, 180, 0);
+        kedipSein(1);
+        broadcastStatusAll();
+        SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal (dipakai tanpa HP) -> alarm & pemutus mesin aktif, pintu tidak dikunci."));
+      } else {
+        aksiKunciPintu(true);
+        SARAMA_LOGLN(F("[AUTO-LOCK] Mobil ditinggal tanpa HP pemilik -> terkunci otomatis."));
+      }
     }
   } else {
     unattendedSinceMs = 0;
@@ -551,7 +635,7 @@ void prosesInputFisikMobil(unsigned long now) {
   }
 
   // Anti-echo relay/sirine: hindari bunyi bip/sein/central lock memicu sensor getar SW-420
-  bool audioOrRelayBusy = buzSedangNyala || seinSedangNyala || sirineManualAktif ||
+  bool audioOrRelayBusy = buzSedangNyala || seinSedangNyala || cariSisaSet > 0 ||
                           alarmPintuAktif || (pinPulsaAktif != 255);
   if (audioOrRelayBusy) {
     vibLastAudioOrRelayMs = now;
@@ -570,48 +654,38 @@ void prosesInputFisikMobil(unsigned long now) {
 
   // Keselamatan: selama kontak ON mobil mungkin sedang melaju. Alarm di sini mengaktifkan Mode Aman (memutus IMMO_CUT),
   // jadi tidak boleh pernah terpicu saat kontak/starter aktif. Pembukaan paksa saat Remote Start ditangani blok Anti-Hijack di atas.
-  if ((pintuTerkunci || cfg.modeAman) && !kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif && !bengkelModeActive) {
-    if (pintuBuka) {
-      // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa warn-away / tanpa quiet period)
-      vibStartMs = 0;
-      if (doorStartMs == 0) doorStartMs = now;
-      else if (elapsedSince(now, doorStartMs) >= DEBOUNCE_INPUT_MS) {
-        doorStartMs = 0;
-        triggerAlarmPintu(now, false, "door");
-      }
-    } else if (getarAktif && !inAudioQuiet && !emergPinEntryActive && alarmVibCycleCount < ALARM_VIB_MAX_CYCLES) {
+  const bool alarmSiaga = (pintuTerkunci || cfg.modeAman) && !kontakHidup && !mesinHidup && startState == START_IDLE &&
+                          !alarmPintuAktif && !bengkelModeActive;
+  if (alarmSiaga && pintuBuka) {
+    // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa peringatan singkat / tanpa masa tenang)
+    if (doorStartMs == 0) doorStartMs = now;
+    else if (elapsedSince(now, doorStartMs) >= DEBOUNCE_INPUT_MS) {
       doorStartMs = 0;
-      const unsigned long vibHoldMs = (vibSensitivityLevel == 1) ? 160UL : ((vibSensitivityLevel == 3) ? 25UL : 60UL);
-      if (vibStartMs == 0) vibStartMs = now;
-      else if (elapsedSince(now, vibStartMs) >= vibHoldMs) {
-        vibStartMs = 0;
-        const bool isFollowUpHit = (vibWarnAwayAtMs != 0) &&
-                                   (elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
-        if (isFollowUpHit) {
-          vibWarnAwayAtMs    = 0;
-          vibLastFullAlarmMs = now;
-          SARAMA_LOGLN(F("[ALARM] Getaran ke-2 dalam 10 dtk -> sirine penuh aktif!"));
-          triggerAlarmPintu(now, true, "vibration");
-        } else {
-          vibWarnAwayAtMs       = now;
-          vibLastAudioOrRelayMs = now;
-          bip(2, 90, 90, true);
-          kedipSein(2);
-          SARAMA_LOGLN(F("[ALARM] Getaran ke-1 -> peringatan singkat (warn-away)."));
-        }
-      }
-    } else {
-      doorStartMs = 0;
-      vibStartMs = 0;
+      triggerAlarmPintu(now, false, "door");
     }
   } else {
     doorStartMs = 0;
-    vibStartMs = 0;
+  }
+
+  const bool pantauGetar = alarmSiaga && !pintuBuka && vibSensorOn && !inAudioQuiet && !emergPinEntryActive &&
+                           alarmVibCycleCount < ALARM_VIB_MAX_CYCLES;
+  if (getarTerdeteksi(now, pantauGetar, getarAktif)) {
+    const bool isFollowUpHit = (vibWarnAwayAtMs != 0) && (elapsedSince(now, vibWarnAwayAtMs) <= VIBRATION_WARNAWAY_WINDOW_MS);
+    if (isFollowUpHit) {
+      SARAMA_LOGLN(F("[ALARM] Benturan ke-2 dalam 10 dtk -> sirine penuh aktif!"));
+      triggerAlarmPintu(now, true, "vibration");
+    } else {
+      vibWarnAwayAtMs = now;
+      bip(2, 90, 90, true);
+      kedipSein(2);
+      SARAMA_LOGLN(F("[ALARM] Benturan ke-1 -> peringatan singkat."));
+    }
   }
 }
 
 void prosesRemoteRF(unsigned long now) {
-  if (rfMesinLastPkt != 0 && elapsedSince(now, rfMesinLastPkt) > RF_PACKET_GAP_MS) {
+  // Sinyal remote bisa terputus sesaat walau tombol masih ditahan: setelah mesin dinyalakan, jangan langsung dianggap tekan baru
+  if (rfMesinLastPkt != 0 && elapsedSince(now, rfMesinLastPkt) > (rfMesinFired ? RF_HOLD_RELEASE_MS : RF_PACKET_GAP_MS)) {
     // Jika tekan sebelumnya sudah memicu aksi tahan atau ditahan >1.1 dtk (bukan klik cepat), reset urutan kombinasi WiFi
     if (rfMesinFired || (rfMesinHoldStart != 0 && elapsedSince(now, rfMesinHoldStart) > 1100UL)) {
       rfMesinSeqCount  = 0;
@@ -672,6 +746,7 @@ void prosesRemoteRF(unsigned long now) {
     if (rfLearnSlot == RF_LEARN_MESIN) cfg.rfMesin    = learned;
     if (rfLearnSlot == RF_LEARN_AMAN)  cfg.rfModeAman = learned;
     rfLearnSlot = RF_LEARN_NONE;
+    rfSaveSeq++;
     saveConfig();
     flushConfigNow();
     bip(2, 120, 120, true);
@@ -684,7 +759,7 @@ void prosesRemoteRF(unsigned long now) {
 
   // Wajib dengan HP: remote apa pun hanya boleh unlock/start bila HP pemilik dekat, ATAU rfTanpaHpBoleh() mengizinkan,
   // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
-  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear());
+  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || carOwnerNear());
 
   if (val == (rfPacketRolling ? rollCode(4) : cfg.rfMesin)) {
     if (rfMesinLastPkt == 0) {
@@ -714,18 +789,30 @@ void prosesRemoteRF(unsigned long now) {
           enterCarSetupApMode(true);
         } else {
           SARAMA_LOGLN(F("[RF] Buka Setup AP via RF ditolak: pastikan Mode Normal & kontak/mesin OFF."));
+          bip(2, 60, 60, true);
         }
-      } else if (completedSeq == 1) {
-        if (mesinHidup || kontakHidup) {
+      } else { // Ketukan sebelum menahan tidak membatalkan perintah
+        if (mesinHidup || kontakHidup || startState != START_IDLE) {
           // Hanya saat mobil terbukti diam. Berlaku sama untuk remote biasa dan rolling code.
           if (bolehMatikanDariLuar()) {
+            setStateSource("rf");
             aksiMatikanMesin(false);
           } else {
             SARAMA_LOGLN(F("[RF] Matikan mesin ditolak: rem tangan belum aktif."));
             bip(2, 60, 60, true);
+            setStateSource("rf_brake");
+            broadcastStatusAll();
           }
         } else if (rfSensitiveAllowed) {
-          aksiStartMesin(true, REMOTE_START_CUTOFF_MS, true);
+          setStateSource("rf");
+          aksiStartMesin(true, 0, true);
+          if (carStartRejectReason != nullptr) {
+            setStateSource(!handbrakeStable ? "rf_brake" : (digitalRead(PIN_SENSOR) == LOW ? "rf_door" : "rf_tolak"));
+            broadcastStatusAll();
+          } else {
+            driveAuthorized = rfTanpaHpBoleh(rfHakPenuh()); // Pemegang remote boleh langsung mengemudi walau HP tidak ada
+            terakhirTanpaHp = !carOwnerNear();
+          }
         } else {
           SARAMA_LOGLN(F("[RF] Remote Start ditolak: wajib HP pemilik di dekat mobil atau PIN."));
           bip(2, 60, 60, true);
@@ -745,21 +832,16 @@ void prosesRemoteRF(unsigned long now) {
 
   // Tombol 3 = Cari mobil. Kode statisnya disimpan di cfg.rfModeAman (nama lama, dipertahankan agar data tersimpan tetap terbaca).
   if (rfPacketRolling ? val == rollCode(3) : (cfg.rfModeAman != 0 && val == cfg.rfModeAman)) {
-    bip(3, 120, 180, true);
-    kedipSein(4);
+    setStateSource("rf");
+    aksiCariMobil();
   } else if (val == (rfPacketRolling ? rollCode(1) : cfg.rfKunci)) {
-    // Keselamatan: saat mesin/kontak hidup, hanya kunci pintu tanpa memutus IMMO_CUT di jalan!
-    if (!kontakHidup && !mesinHidup && startState == START_IDLE) {
-      setModeAman(true);
-    } else {
-      SARAMA_LOGLN(F("[RF] Kunci pintu saat mesin hidup -> Mode Aman/IMMO_CUT ditahan demi keselamatan."));
-    }
-    aksiKunciPintu();
+    setStateSource("rf");
+    aksiKunciMobil();
   } else if (val == (rfPacketRolling ? rollCode(2) : cfg.rfBuka)) {
     if (rfSensitiveAllowed) {
-      setModeAman(false);
-      aksiBukaPintu();
-      grantCarStart(START_GRANT_MS);
+      setStateSource("rf");
+      aksiBukaMobil();
+      terakhirTanpaHp = !carOwnerNear();
     } else {
       SARAMA_LOGLN(F("[RF] Unlock ditolak: wajib HP pemilik di dekat mobil atau PIN."));
       bip(2, 60, 60, true);
@@ -774,7 +856,7 @@ void prosesProximityWiFi() {
   static uint8_t wifiNearTicks = 0;
   static uint8_t wifiAwayTicks = 0;
   if (!cfg.modeProximity || (bleClientConnected && bleClientAuthed) || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
-      kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive) {
+      ((kontakHidup || mesinHidup) && !remoteStartActive) || startState != START_IDLE || bengkelModeActive) {
     wifiNearTicks = 0;
     wifiAwayTicks = 0;
     return;
@@ -795,7 +877,7 @@ void prosesProximityWiFi() {
       setModeAman(false);
       aksiBukaPintu();
     }
-  } else if (siapKunciProximity && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
+  } else if (siapKunciProximity && !kontakHidup && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
     wifiNearTicks = 0;
     if (++wifiAwayTicks >= 3) {
       wifiAwayTicks = 0;

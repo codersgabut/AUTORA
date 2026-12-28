@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.39"
+#define FIRMWARE_VERSION         "3.0.41"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -149,6 +149,7 @@ const unsigned long RF_STARTSTOP_HOLD_MS       = 2400UL;
 const unsigned long RF_HOLD_PACKET_GAP_MS      = 900UL;
 const unsigned long RF_BTN4_PRESS_GAP_MS       = 320UL;
 const unsigned long RF_BTN4_SEQ_TIMEOUT_MS     = 2200UL;
+const unsigned long RF_HOLD_RELEASE_MS         = 1000UL;      // Setelah aksi tahan Tombol 4, tombol baru dianggap dilepas bila sinyal hilang selama ini
 const unsigned long RF_LEARN_TIMEOUT_MS        = 15000UL;
 const uint8_t       RF_TOLERANCE_NORMAL        = 78;
 const uint8_t       RF_TOLERANCE_LEARN         = 70;

@@ -22,7 +22,7 @@ typedef char __FlashStringHelper;
 #define strlen_P strlen
 #define FPSTR(x) x
 #define CHANGE 3
-extern void(*gIsr)(); inline void attachInterrupt(int,void(*f)(),int){gIsr=f;}
+extern void(*gIsr)(); extern void(*gIsrVib)(); inline void attachInterrupt(int p,void(*f)(),int){(p==6?gIsrVib:gIsr)=f;} inline void noInterrupts(){} inline void interrupts(){}
 #define pgm_read_byte(p) (*(const char*)(p))
 #define HIGH 1
 #define LOW 0

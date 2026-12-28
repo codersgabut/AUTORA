@@ -357,7 +357,7 @@ void updateBleService(unsigned long now) {
     bleLastActivityMs = now;
   }
   const bool carVehicleActive = bleConnectedSnap || kontakHidup || mesinHidup || (startState != START_IDLE) ||
-                                alarmPintuAktif || alarmRemAktif || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
+                                alarmPintuAktif || alarmRemBunyi || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
   if (carVehicleActive) {
     bleLastActivityMs = now;
     if (bleAdvEcoMode && !bleConnectedSnap) {
@@ -380,7 +380,8 @@ void updateBleService(unsigned long now) {
     nearTicks = awayTicks = 0;
     return;
   }
-  const bool proximityActive = cfg.modeProximity && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive;
+  // Mobil yang dihidupkan dari luar tetap terbuka saat pemilik mendekat, tetapi tidak pernah dikunci oleh jarak selagi mesin hidup
+  const bool proximityActive = cfg.modeProximity && ((!kontakHidup && !mesinHidup) || remoteStartActive) && startState == START_IDLE && !bengkelModeActive;
   if (!proximityActive) {
     nearTicks = awayTicks = 0;
   }
@@ -405,7 +406,7 @@ void updateBleService(unsigned long now) {
             setModeAman(false);
             aksiBukaPintu();
           }
-        } else if (!pintuTerkunci && rssi <= bleLockRssi) {
+        } else if (!pintuTerkunci && !kontakHidup && rssi <= bleLockRssi) {
           nearTicks = 0;
           if (digitalRead(PIN_SENSOR) == LOW) {
             awayTicks = 0; // Tunda auto-lock selama pintu masih terbuka

@@ -54,7 +54,6 @@ class GitHubReleaseCheckerTest {
         assertEquals("v3.3.13-release", info.tagName)
         assertEquals("3.3.13", info.normalizedVersion)
         assertEquals("Bikora v3.3.13-release", info.title)
-        assertEquals("https://github.com/codersgabut-smartkey/Autora-Releases/releases/tag/v3.3.13-release", info.releaseUrl)
         assertEquals("Bikora-v3.3.13-release.apk", info.apkAssetName)
         assertEquals("Sarama_SmartKey-v3.3.13-release-ota.bin", info.firmwareAssetName)
     }

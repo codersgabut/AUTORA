@@ -477,11 +477,7 @@ class WarmUpTimerService : Service() {
 
         private val isStartPendingOrRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        @Volatile
-        private var lastIsCarMode: Boolean = false
-
         fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean): Boolean {
-            lastIsCarMode = isCarMode
             isStartPendingOrRunning.set(true)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_START
@@ -515,19 +511,6 @@ class WarmUpTimerService : Service() {
             isStartPendingOrRunning.set(false)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_CANCEL_KEEP_RUNNING
-            }
-            try {
-                context.startService(intent)
-            } catch (_: Exception) {
-            }
-        }
-
-        fun stopAndShutdown(context: Context) {
-            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
-            isStartPendingOrRunning.set(false)
-            val intent = Intent(context, WarmUpTimerService::class.java).apply {
-                action = ACTION_STOP_AND_SHUTDOWN
-                putExtra(EXTRA_IS_CAR_MODE, lastIsCarMode)
             }
             try {
                 context.startService(intent)

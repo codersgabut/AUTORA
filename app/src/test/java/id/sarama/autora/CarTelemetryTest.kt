@@ -23,8 +23,6 @@ class CarTelemetryTest {
               "mode_aman": false,
               "handbrake": true,
               "auto_lock_rem": true,
-              "aux1On": true,
-              "aux2On": false,
               "battV": 13.85
             }
         """.trimIndent()
@@ -39,8 +37,6 @@ class CarTelemetryTest {
         assertTrue(parsed.engineRunning)
         assertTrue(parsed.handbrakeOn)
         assertTrue(parsed.autoLockRemOn)
-        assertTrue(parsed.aux1On)
-        assertFalse(parsed.aux2On)
         assertEquals(13.85f, parsed.batteryVolts, 0.01f)
     }
 
@@ -142,13 +138,57 @@ class CarTelemetryTest {
             "Tombol Panic Anti-Begal",
             id.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason("panic")
         )
-        assertEquals(
-            "Remote RF Ditolak",
-            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf_blocked")
+    }
+
+    @Test
+    fun `shared vehicle actions are not blocked in car mode`() {
+        val shared = listOf(
+            id.sarama.autora.data.MotorAction.FIND_VEHICLE,
+            id.sarama.autora.data.MotorAction.VIBRATION_SENSOR_ON,
+            id.sarama.autora.data.MotorAction.VIBRATION_SENSOR_OFF,
+            id.sarama.autora.data.MotorAction.VIBRATION_LEVEL_HIGH,
+            id.sarama.autora.data.MotorAction.REMOTE_OFF
         )
-        assertEquals(
-            "Remote RF",
-            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf")
-        )
+        shared.forEach {
+            assertFalse(it.name, it.isMotorOnlyAction)
+            assertFalse(it.name, it.isCarOnlyAction)
+        }
+    }
+
+    @Test
+    fun `armed brake alarm is not reported as ringing`() {
+        fun parse(ringing: Boolean) = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(
+            """{"type":"status","vehicleType":"car","kontak":false,"terkunci":true,"alarm_rem":true,"alarm_rem_bunyi":$ringing,"vibrationSensor":false}"""
+        )!!
+        assertTrue(parse(false).alarmBrake)
+        assertFalse(parse(false).alarmBrakeRinging)
+        assertFalse(parse(false).triggerAlertVibration)
+        assertTrue(parse(true).alarmBrakeRinging)
+        assertTrue(parse(true).triggerAlertVibration)
+    }
+
+    @Test
+    fun `remote pairing state is read from the Bluetooth status`() {
+        val motor = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
+            """{"type":"status","kontak":false,"modeAman":true,"remot":false,"rfMask":10,"rfLearn":3,"rfSaveSeq":4}"""
+        )!!
+        assertTrue(motor.modeAman)
+        assertFalse(motor.remoteOn)
+        assertEquals(3, motor.learningSlot)
+        assertEquals(listOf(0L, 5L, 0L, 5L), listOf(motor.codeLockAman, motor.codeUnlockNormal, motor.codeFinderBeep, motor.codeStartStop))
+        val car = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
+            """{"type":"status","kontak":true,"mode_aman":false,"rf_aktif":true,"rfMask":15,"rfLearn":0,"rfSaveSeq":0}"""
+        )!!
+        assertTrue(car.kontakOn && car.remoteOn && car.codeLockAman > 0L)
+        assertEquals(null, id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson("""{"type":"status","kontak":true}"""))
+    }
+
+    @Test
+    fun `only an unknown command counts as old firmware`() {
+        fun failure(code: Int, message: String) = id.sarama.autora.network.MotorCommandResult.Failure(message, code)
+        assertTrue(failure(404, "Kode ditolak").isUnknownCommand)
+        assertTrue(failure(400, "Perintah tidak dikenali.").isUnknownCommand)
+        assertFalse(failure(0, "Waktu habis").isUnknownCommand)
+        assertFalse(failure(409, "Mode Aman aktif").isUnknownCommand)
     }
 }

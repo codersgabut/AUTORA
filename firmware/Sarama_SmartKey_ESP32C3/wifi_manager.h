@@ -282,14 +282,13 @@ void updateWifiStation(unsigned long now) {
     lastWifiActiveOrEngagedMs = now;
   }
 
-  // 12 jam idle tanpa aktivitas (Kontak OFF, BLE & WiFi tidak terhubung, bukan Mode Bengkel, & RF UNLOCK sudah dipairing)
+  // 12 jam idle tanpa aktivitas (Kontak OFF, BLE & WiFi tidak terhubung, & bukan Mode Bengkel)
   // Dicek sebelum guard wifiRadioParkedOff/batteryLowActive agar tetap terpicu walau radio WiFi sudah diparkir di menit ke-3.
   if (!engineBusy &&
       !bleAuthedActive &&
       !alarmTriggered &&
       !bengkelModeActive &&
       !wifiConnectedNow &&
-      cfg.rfNormal != 0 &&
       (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
     const bool siapAutoStart = autoStartLockedAway; // Tidur sendiri bukan kunci manual
     enterPowerSaveSleep();

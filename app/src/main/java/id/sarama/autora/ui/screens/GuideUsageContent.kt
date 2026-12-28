@@ -45,7 +45,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Garasi Multi-Kendaraan",
-                detail = "Ketuk nama motor di pojok kiri atas untuk menambah kendaraan, berpindah profil, atau mengganti foto motor."
+                detail = "Ketuk nama motor di pojok kiri atas untuk menambah kendaraan, berpindah profil, mengganti foto, atau mengisi Kode Perangkat."
             )
         )
     ),
@@ -95,15 +95,15 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Remote Fisik 4 Tombol",
-                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirene 10 detik, mesin tidak diputus; tahan 2–3 detik saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan koneksi HP) • T3: Cari Motor • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. T2 dan T4 untuk menghidupkan butuh HP di dekat motor, kecuali Anda memilih Tanpa HP atau baru memasukkan PIN Darurat. Remote biasa dan rolling code berfungsi sama pada perangkat versi terbaru. Bedanya, sinyal remote biasa bisa direkam orang lain, jadi buat PIN Darurat."
+                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirene 10 detik, mesin tidak diputus; tahan 2–3 detik saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan koneksi HP) • T3: Cari Motor • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. Remote menggantikan HP: motor bisa dibuka, dihidupkan, dan dibawa jalan tanpa HP. Remote biasa dan rolling code berfungsi sama; bedanya, sinyal remote biasa bisa direkam orang lain."
             ),
             GuideTopic(
-                title = "Daftarkan Remote Fisik",
-                detail = "Tambah atau atur ulang 4 tombol remote tanpa kabel lewat Setelan → Daftarkan 4 Tombol Remote."
+                title = "Daftarkan Remote",
+                detail = "Semua urusan remote ada di Setelan → Perangkat → Remote: daftarkan 4 tombol remote biasa, atau remote rolling code dengan kunci 16 karakter dari kartunya."
             ),
             GuideTopic(
-                title = "Remote: Wajib dengan HP atau Tanpa HP (Anti-Replay)",
-                detail = "Bawaannya Wajib dengan HP: Buka dan Start dari remote hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Pilihan Tanpa HP (6 jam, 1 hari, atau 3 hari) ada di Setelan → Akses Remote Fisik."
+                title = "Akses Remote: Tanpa HP atau Wajib dengan HP (Anti-Replay)",
+                detail = "Bawaannya Tanpa HP. Bila khawatir remote hilang atau sinyalnya direkam, pilih Wajib dengan HP di Setelan → Perangkat → Remote → Akses Remote: tombol Buka dan Mesin hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Setelah PIN dibuat, tersedia juga Tanpa HP sementara (6 jam, 1 hari, atau 3 hari)."
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
@@ -140,7 +140,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
-                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Setelan Starter & Pompa."
+                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Setelan Starter & Pompa."
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
@@ -152,7 +152,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
-                detail = "Kode Perangkat terkunci otomatis. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V agar modul aman."
+                detail = "Kode Perangkat terkunci otomatis. Di tab Tentang, ketuk Periksa Pembaruan, lalu Perbarui Aplikasi atau Perbarui Firmware Perangkat. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V agar modul aman."
             )
         )
     )
@@ -169,7 +169,7 @@ internal val carGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Hubungkan Wi-Fi HP ke \"Car_Setup_XXXX\" (sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+                detail = "Hubungkan Wi-Fi HP ke \"Car_Setup_XXXX\" (sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
@@ -181,7 +181,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Garasi Multi-Kendaraan",
-                detail = "Ketuk nama mobil di pojok kiri atas untuk menambah kendaraan, berpindah profil, atau mengganti foto mobil."
+                detail = "Ketuk nama mobil di pojok kiri atas untuk menambah kendaraan, berpindah profil, mengganti foto, atau mengisi Kode Perangkat."
             )
         )
     ),
@@ -193,8 +193,8 @@ internal val carGuideCategories = listOf(
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
-                title = "AC/ACC, Kontak ON & Starter",
-                detail = "Nyalakan AC/ACC atau Kontak ON terpisah, lalu tekan & tahan tombol Starter hingga mesin hidup (wajib rem tangan aktif & semua pintu tertutup)."
+                title = "Tombol Mesin, Kontak & AC/ACC",
+                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin tidak mati sendiri; pakai Panaskan bila ingin mati otomatis sesuai timer. Jangan menghidupkan mesin di garasi tertutup."
             ),
             GuideTopic(
                 title = "Kunci Sentral, Mode Aman & Hazard",
@@ -202,7 +202,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
@@ -219,15 +219,15 @@ internal val carGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "True Immobilizer & Anti-Begal",
-                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat Anti-Begal menyala di Setelan → Keamanan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila HP pemilik di dekat mobil atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol atau aplikasi harus dimatikan dengan cara yang sama. Mobil yang ditinggal tanpa HP terkunci sendiri setelah 2 menit."
+                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat Anti-Begal menyala di Setelan → Keamanan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila HP pemilik di dekat mobil, mobil dibuka dengan remote, atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol, remote, atau aplikasi dimatikan lewat salah satunya, bukan dengan kunci putar. Mobil yang ditinggal tanpa HP terkunci sendiri setelah 2 menit; bila Anda hanya membawa remote, alarm dan pemutus mesin tetap aktif sendiri, tetapi pintu tidak dikunci karena remote bisa tertinggal di dalam."
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
-                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Rekam lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Remote menggantikan HP: mobil bisa dibuka, dihidupkan, dan dibawa jalan tanpa HP. Daftarkan remote biasa atau rolling code di Setelan → Perangkat → Remote. Bila khawatir remote hilang atau sinyalnya direkam, pilih Wajib dengan HP di Akses Remote."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",
-                detail = "Alarm otomatis berbunyi jika pintu dibuka paksa, rem diinjak, atau bodi bergetar saat Mode Aman aktif. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
+                detail = "Saat mobil terkunci: pintu dibuka paksa langsung membunyikan sirene. Benturan pertama memberi 2 bunyi pendek, benturan berikutnya dalam 10 detik membunyikan sirene penuh. Rem diinjak hanya berbunyi bila Alarm Rem Parkir dinyalakan di Setelan → Keamanan. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
             ),
             GuideTopic(
                 title = "PIN Darurat Push Start",
@@ -260,7 +260,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
-                detail = "Kode Perangkat terkunci otomatis setelah terhubung. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan; OTA otomatis ditahan jika tegangan aki di bawah 11,6 V."
+                detail = "Kode Perangkat terkunci otomatis setelah terhubung. Di tab Tentang, ketuk Periksa Pembaruan, lalu Perbarui Aplikasi atau Perbarui Firmware Perangkat. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V."
             )
         )
     )

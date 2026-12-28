@@ -85,7 +85,6 @@ data class AppSettings(
     val appPattern: String = "",
     val preferredLockMethod: AppLockMethod = AppLockMethod.PIN,
     val requireAppPin: Boolean = false,
-    val biometricUnlockEnabled: Boolean = false,
     val fingerprintUnlockEnabled: Boolean = false,
     val fingerprintMotorControlEnabled: Boolean = false,
     val autoLockDelay: AutoLockDelay = AutoLockDelay.SECONDS_30,
@@ -100,7 +99,6 @@ data class AppSettings(
     val darkTheme: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val navMenuPosition: NavMenuPosition = NavMenuPosition.BOTTOM,
-    val menuLayoutStyle: MenuLayoutStyle = MenuLayoutStyle.CLASSIC,
     val accentTheme: AccentTheme = AccentTheme.DYNAMIC,
     val motorTheme: id.sarama.autora.ui.theme.MotorCockpitTheme = id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN,
     val carTheme: id.sarama.autora.ui.theme.CarCockpitTheme = id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
@@ -152,9 +150,6 @@ data class AppSettings(
             hasAppPattern -> AppLockMethod.PATTERN
             else -> AppLockMethod.PIN
         }
-
-    val anyBiometricEnabled: Boolean
-        get() = fingerprintUnlockEnabled
 
     companion object {
         const val DEFAULT_STARTER_CRANK_MS = 1000
@@ -218,7 +213,6 @@ class SettingsDataStore(private val context: Context) {
         val APP_PATTERN = stringPreferencesKey("app_pattern")
         val PREFERRED_LOCK_METHOD = stringPreferencesKey("preferred_lock_method")
         val REQUIRE_APP_PIN = booleanPreferencesKey("require_app_pin")
-        val BIOMETRIC_UNLOCK = booleanPreferencesKey("biometric_unlock")
         val FINGERPRINT_UNLOCK = booleanPreferencesKey("fingerprint_unlock")
         val AUTO_LOCK_DELAY = stringPreferencesKey("auto_lock_delay")
         val SAFE_HOLD_BUTTONS = booleanPreferencesKey("safe_hold_buttons")
@@ -233,7 +227,6 @@ class SettingsDataStore(private val context: Context) {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val NAV_MENU_POSITION = stringPreferencesKey("nav_menu_position")
-        val MENU_LAYOUT_STYLE = stringPreferencesKey("menu_layout_style")
         val VEHICLE_MODE = stringPreferencesKey("vehicle_mode")
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
         val MOTOR_THEME = stringPreferencesKey("motor_cockpit_theme")
@@ -328,7 +321,6 @@ class SettingsDataStore(private val context: Context) {
             appPattern = storedPattern,
             preferredLockMethod = AppLockMethod.fromStored(prefs[Keys.PREFERRED_LOCK_METHOD]),
             requireAppPin = prefs[Keys.REQUIRE_APP_PIN] ?: false,
-            biometricUnlockEnabled = fingerprintEnabled,
             fingerprintUnlockEnabled = fingerprintEnabled,
             fingerprintMotorControlEnabled = prefs[Keys.FINGERPRINT_MOTOR_CONTROL_ENABLED] ?: false,
             autoLockDelay = AutoLockDelay.fromStored(prefs[Keys.AUTO_LOCK_DELAY]),
@@ -349,7 +341,6 @@ class SettingsDataStore(private val context: Context) {
                     null -> AppThemeMode.SYSTEM
                 },
             navMenuPosition = NavMenuPosition.fromStored(prefs[Keys.NAV_MENU_POSITION]),
-            menuLayoutStyle = MenuLayoutStyle.fromStored(prefs[Keys.MENU_LAYOUT_STYLE]),
             vehicleMode = VehicleMode.fromStored(prefs[Keys.VEHICLE_MODE]),
             accentTheme = AccentTheme.fromStored(prefs[Keys.ACCENT_THEME]),
             motorTheme = prefs[Keys.MOTOR_THEME]?.let { id.sarama.autora.ui.theme.MotorCockpitTheme.fromStored(it) }
@@ -475,12 +466,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updatePreferredLockMethod(method: AppLockMethod) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.PREFERRED_LOCK_METHOD] = method.name
-        }
-    }
-
     suspend fun updateRequireAppPin(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.REQUIRE_APP_PIN] = enabled
@@ -490,7 +475,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateFingerprintUnlock(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FINGERPRINT_UNLOCK] = enabled
-            prefs[Keys.BIOMETRIC_UNLOCK] = enabled
             if (!enabled) {
                 val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
                 val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")
@@ -555,13 +539,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateDarkTheme(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.DARK_THEME] = enabled
-            prefs[Keys.THEME_MODE] = if (enabled) AppThemeMode.DARK.name else AppThemeMode.LIGHT.name
-        }
-    }
-
     suspend fun updateThemeMode(mode: AppThemeMode) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
@@ -579,11 +556,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateMenuLayoutStyle(style: MenuLayoutStyle) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.MENU_LAYOUT_STYLE] = style.name
-        }
-    }
 
     suspend fun updateVehicleMode(mode: VehicleMode) {
         context.wifiMotorDataStore.edit { prefs ->
@@ -599,12 +571,6 @@ class SettingsDataStore(private val context: Context) {
             } else {
                 prefs[Keys.LAST_MOTOR_PROFILE_ID] = vehicleId
             }
-        }
-    }
-
-    suspend fun updateAccentTheme(accent: AccentTheme) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.ACCENT_THEME] = accent.name
         }
     }
 

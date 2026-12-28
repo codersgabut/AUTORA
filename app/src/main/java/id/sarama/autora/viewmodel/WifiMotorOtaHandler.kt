@@ -17,7 +17,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Perangkat $vehicleLower belum terhubung ke Hotspot HP. Pastikan sudah terhubung sebelum memperbarui.",
                     isError = true
                 )
@@ -29,7 +28,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot HP (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot HP terlebih dahulu.",
                     isError = true
                 )
@@ -41,7 +39,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Matikan Mode Aman (pindah ke Mode Normal) terlebih dahulu sebelum memperbarui perangkat.",
                     isError = true
                 )
@@ -53,7 +50,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Matikan kontak dan mesin $vehicleLower terlebih dahulu sebelum memperbarui perangkat.",
                     isError = true
                 )
@@ -67,7 +63,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Tegangan aki terlalu rendah ($vLabel < 11.6V). Isi aki terlebih dahulu agar pembaruan aman.",
                     isError = true
                 )
@@ -80,7 +75,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             transientState.update {
                 it.copy(
                     otaState = OtaUpdateUiState(
-                        selectedFileName = fileName,
                         statusMessage = validation.reason,
                         isError = true
                     )
@@ -94,7 +88,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                 transientState.update {
                     it.copy(
                         otaState = OtaUpdateUiState(
-                            selectedFileName = fileName,
                             statusMessage = "Ditolak demi keamanan: berkas ini untuk ${validation.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}.",
                             isError = true
                         )
@@ -110,7 +103,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             otaState = OtaUpdateUiState(
                 isUploading = true,
                 progress = 0f,
-                selectedFileName = fileName,
                 statusMessage = "Mengirim pembaruan ke perangkat... Jangan matikan Hotspot.",
                 isError = false,
                 succeeded = false
@@ -165,7 +157,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                             otaState = OtaUpdateUiState(
                                 isUploading = false,
                                 progress = 1f,
-                                selectedFileName = fileName,
                                 statusMessage = result.message,
                                 isError = false,
                                 succeeded = true
@@ -188,7 +179,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                             otaState = OtaUpdateUiState(
                                 isUploading = false,
                                 progress = 0f,
-                                selectedFileName = fileName,
                                 statusMessage = result.message,
                                 isError = true,
                                 succeeded = false
@@ -218,7 +208,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     otaState = OtaUpdateUiState(
                         isUploading = false,
                         progress = 0f,
-                        selectedFileName = fileName,
                         statusMessage = errMsg,
                         isError = true,
                         succeeded = false
@@ -250,7 +239,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                 it.copy(
                     rfPairingState = it.rfPairingState.copy(
                         isLoading = false,
-                        statusMessage = "Perangkat motor belum terhubung. Sambungkan terlebih dahulu untuk membaca remote fisik.",
+                        statusMessage = "Kendaraan belum terhubung. Sambungkan terlebih dahulu untuk membaca remote fisik.",
                         isError = true
                     )
                 )
@@ -304,7 +293,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                 val slotLabel = when (prevLearning) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> "Tombol 3 (Cari Motor)"
+                    3 -> "Tombol 3 (Cari Kendaraan)"
                     4 -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                     else -> "Tombol Remote"
                 }
@@ -400,7 +389,7 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                 val label = when (slot) {
                     1 -> "Tombol 1 (Kunci / Mode Aman)"
                     2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Motor)"
+                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Kendaraan)"
                     else -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
                 }
                 transientState.update {
@@ -486,7 +475,7 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
         transientState.update {
             it.copy(
                 rfPairingState = it.rfPairingState.copy(
-                    statusMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum menghapus kode remote.",
+                    statusMessage = "Matikan kontak dan mesin terlebih dahulu sebelum menghapus kode remote.",
                     isError = true
                 )
             )

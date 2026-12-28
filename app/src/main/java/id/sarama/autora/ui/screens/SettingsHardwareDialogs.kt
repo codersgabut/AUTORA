@@ -72,7 +72,6 @@ internal fun RfRemotePairingDialog(
     isModuleConnected: Boolean,
     lockModeAman: Boolean,
     ignitionOn: Boolean,
-    activeIp: String,
     rfState: RfPairingUiState,
     isCarMode: Boolean = false,
     onRefreshState: (Boolean) -> Unit,
@@ -275,7 +274,7 @@ internal fun RfRemotePairingDialog(
                             slotNumber = 4,
                             title = "4. Hidup / Matikan Mesin",
                             subtitle = if (isCarMode) {
-                                "Tahan 2–3 dtk = Hidupkan atau matikan mesin"
+                                "Tahan 2–3 dtk = Hidup/Mati mesin\nRem tangan harus aktif"
                             } else {
                                 "Tahan 2–3 dtk = Hidup/Mati mesin\n3× cepat + 1× tahan = Ganti HP"
                             },

@@ -171,18 +171,12 @@ class SaramaSecurityProtocolTest {
     }
 
     @Test
-    fun `MenuLayoutStyle supports Classic plus 3 new layouts and maps 4-tab vs 5-tab destinations`() {
-        assertEquals(4, id.sarama.autora.data.MenuLayoutStyle.entries.size)
-        assertEquals(id.sarama.autora.data.MenuLayoutStyle.CLASSIC, id.sarama.autora.data.MenuLayoutStyle.fromStored(null))
-        assertEquals(id.sarama.autora.data.MenuLayoutStyle.CLASSIC, id.sarama.autora.data.MenuLayoutStyle.fromStored("UNKNOWN"))
-        assertEquals(id.sarama.autora.data.MenuLayoutStyle.MODERN_COMPACT, id.sarama.autora.data.MenuLayoutStyle.fromStored("MODERN_COMPACT"))
-        assertEquals(id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD, id.sarama.autora.data.MenuLayoutStyle.fromStored("SPORT_HUD"))
-        assertEquals(id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN, id.sarama.autora.data.MenuLayoutStyle.fromStored("MINIMAL_ZEN"))
-
-        assertEquals(5, id.sarama.autora.ui.navigation.destinationsForMenuLayout(id.sarama.autora.data.MenuLayoutStyle.CLASSIC).size)
-        assertEquals(4, id.sarama.autora.ui.navigation.destinationsForMenuLayout(id.sarama.autora.data.MenuLayoutStyle.MODERN_COMPACT).size)
-        assertEquals(4, id.sarama.autora.ui.navigation.destinationsForMenuLayout(id.sarama.autora.data.MenuLayoutStyle.SPORT_HUD).size)
-        assertEquals(4, id.sarama.autora.ui.navigation.destinationsForMenuLayout(id.sarama.autora.data.MenuLayoutStyle.MINIMAL_ZEN).size)
+    fun `navigation shows the same five tabs and names the garage tab after the vehicle`() {
+        val motor = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = false)
+        val car = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = true)
+        assertEquals(listOf("Kokpit", "Motor", "Jaringan", "Setelan", "Panduan"), motor.map { it.label })
+        assertEquals(listOf("Kokpit", "Mobil", "Jaringan", "Setelan", "Panduan"), car.map { it.label })
+        assertEquals(motor.map { it.route }, car.map { it.route })
     }
 
     @Test
@@ -293,12 +287,8 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.14"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_CAR, explicitCar.target)
-        assertEquals("V4.3_X3", explicitCar.pcb.code)
         assertFalse(explicitCar.hasSeatOpen)
-        assertTrue(explicitCar.hasTrunkOpen)
-        assertTrue(explicitCar.hasAntiHijack)
         assertTrue(explicitCar.hasHandbrakeSensor)
-        assertFalse(explicitCar.hasWifiOnDemandWindow)
 
         val fallbackMotorC3 = id.sarama.autora.data.DeviceCapabilities.resolve(
             deviceNameOrSsid = "Bikora_12AB",
@@ -306,20 +296,14 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.20"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR, fallbackMotorC3.target)
-        assertEquals("V4.0_X1", fallbackMotorC3.pcb.code)
-        assertTrue(fallbackMotorC3.hasWifiOnDemandWindow)
         assertFalse(fallbackMotorC3.hasSeatOpen)
-        assertFalse(fallbackMotorC3.hasTrunkOpen)
 
         val fallbackEsp8266 = id.sarama.autora.data.DeviceCapabilities.resolve(
             board = "Wemos D1 Mini",
             firmwareVersion = "3.0.18"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP8266_MOTOR, fallbackEsp8266.target)
-        assertEquals("V3.1_X1", fallbackEsp8266.pcb.code)
         assertFalse(fallbackEsp8266.hasBle)
-        assertFalse(fallbackEsp8266.hasWifiOnDemandWindow)
-        assertEquals(1_048_576, fallbackEsp8266.maxOtaBytes)
 
         id.sarama.autora.data.DeviceCapabilityCache.put("SER123", fallbackEsp8266)
         assertEquals(

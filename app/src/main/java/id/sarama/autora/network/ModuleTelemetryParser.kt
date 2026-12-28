@@ -87,7 +87,7 @@ internal object ModuleTelemetryParser {
             ?.trim()
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
-        val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 600)
+        val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 900)
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -151,18 +151,9 @@ internal object ModuleTelemetryParser {
         else -> false
     }
 
-    fun formatStateSource(raw: String?): String? = when (raw?.trim()?.lowercase()) {
-        "rf" -> "Remote RF"
-        "key" -> "Kunci Fisik"
-        "rf_blocked" -> "Remote RF Ditolak"
-        "auto" -> "Otomatis Modul"
-        "ble" -> "Bluetooth"
-        "ws" -> "Wi-Fi"
-        else -> null
-    }
-
     fun formatLastAlarmReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
         "door" -> "Pintu dibuka paksa"
+        "brake" -> "Pedal rem diinjak saat terkunci"
         "vibration" -> "Getaran berulang"
         "tamper_ig1" -> "Jumper paksa +12V IG1"
         "tamper_key" -> "Paksa kunci fisik"
@@ -193,3 +184,17 @@ data class LendingStatus(
     val rollBattLow: Boolean = false,
     val basicRemoteEqual: Boolean = false
 )
+
+/** Nilai `rfNoPhoneMin` dari modul untuk "tanpa HP, selalu" (PASS_SELALU di access_pass.h). */
+const val RF_NO_PHONE_ALWAYS_MIN = 65535
+
+/** Kapan remote RF boleh membuka dan menghidupkan kendaraan. */
+enum class RemoteAccess { ALWAYS, TEMPORARY, PHONE_REQUIRED }
+
+/** Sama dengan aturan `rfTanpaHpBoleh` di modul: tanpa PIN Darurat, remote tidak pernah dibatasi supaya pemilik tidak terkunci di luar. */
+fun remoteAccess(rfAllowNoPhone: Boolean, emergencyPinSet: Boolean, lending: LendingStatus?): RemoteAccess = when {
+    rfAllowNoPhone && lending?.supportsPasses == true && lending.rfNoPhoneMin < RF_NO_PHONE_ALWAYS_MIN -> RemoteAccess.TEMPORARY
+    rfAllowNoPhone -> RemoteAccess.ALWAYS
+    !emergencyPinSet && lending?.basicRemoteEqual == true -> RemoteAccess.ALWAYS
+    else -> RemoteAccess.PHONE_REQUIRED
+}

@@ -66,7 +66,6 @@ data class ScanUiState(
     val isScanning: Boolean = false,
     val scannedCount: Int = 0,
     val totalCount: Int = 1,
-    val subnetLabel: String = "192.168.43.*",
     val discoveredHosts: List<DiscoveredHost> = emptyList(),
     val statusNote: String? = null,
     val autoSavedIp: String? = null
@@ -94,7 +93,6 @@ data class WarmUpTimerState(
 data class OtaUpdateUiState(
     val isUploading: Boolean = false,
     val progress: Float = 0f,
-    val selectedFileName: String = "",
     val statusMessage: String? = null,
     val isError: Boolean = false,
     val succeeded: Boolean = false
@@ -121,7 +119,6 @@ data class HotspotProvisionUiState(
     val isCheckingSetupAp: Boolean = false,
     val isSubmitting: Boolean = false,
     val isResettingWifi: Boolean = false,
-    val setupApDetected: Boolean = false,
     val detectedApInfo: ProvisioningApInfo? = null,
     val statusMessage: String? = null,
     val isError: Boolean = false,
@@ -207,6 +204,7 @@ data class WifiMotorUiState(
     val carHazardOn: Boolean = false,
     val carAlarmDoor: Boolean = false,
     val carAlarmBrake: Boolean = false,
+    val carAlarmBrakeRinging: Boolean = false,
     val carHandbrakeOn: Boolean = false,
     val carAutoLockRemOn: Boolean = false,
     val carAntiBegalOn: Boolean = true,
@@ -216,9 +214,9 @@ data class WifiMotorUiState(
     val carIgnTamperActive: Boolean = false,
     val detectedVehicleType: String = "",
     val availableAppUpdate: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false,
+    val appUpdateDismissed: Boolean = false,
     val latestOnlineRelease: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val firmwareUpdateBannerDismissed: Boolean = false
+    val firmwareUpdateDismissed: Boolean = false
 ) {
     val availableFirmwareUpdate: AvailableFirmwareUpdate?
         get() {
@@ -246,13 +244,13 @@ data class WifiMotorUiState(
             }
         }
 
-    val isAppUpdateBannerDismissed: Boolean
-        get() = appUpdateBannerDismissed ||
+    val isAppUpdateDismissed: Boolean
+        get() = appUpdateDismissed ||
             (availableAppUpdate != null && settings.dismissedAppUpdateTag.equals(availableAppUpdate.tagName, ignoreCase = true))
 
-    val isFirmwareUpdateBannerDismissed: Boolean
+    val isFirmwareUpdateDismissed: Boolean
         get() {
-            if (firmwareUpdateBannerDismissed) return true
+            if (firmwareUpdateDismissed) return true
             val fw = availableFirmwareUpdate ?: return false
             return settings.dismissedFirmwareUpdateKey == "${fw.variant.name}:${fw.targetVersion}"
         }
@@ -278,6 +276,13 @@ data class WifiMotorUiState(
             id.sarama.autora.data.GarageAutoSelector.isCarProfile(it) == isCarMode
         }
 
+    /** Modul ESP8266 (tidak punya Bluetooth) menurut data perangkat yang terakhir terbaca. */
+    val isEsp8266Board: Boolean
+        get() {
+            val board = espHandshakeConfig?.board.orEmpty()
+            return listOf("wemos", "esp8266", "d1 mini").any { board.contains(it, ignoreCase = true) }
+        }
+
     /**
      * Resolves whether the currently connected physical hardware is a Car module (`true`),
      * a Motor module (`false`), or unknown/disconnected (`null`).
@@ -291,9 +296,7 @@ data class WifiMotorUiState(
                 liveType.equals("car", ignoreCase = true) ||
                     board.contains("car", ignoreCase = true) -> true
                 liveType.equals("motor", ignoreCase = true) ||
-                    board.contains("wemos", ignoreCase = true) ||
-                    board.contains("esp8266", ignoreCase = true) ||
-                    board.contains("d1 mini", ignoreCase = true) ||
+                    isEsp8266Board ||
                     board.contains("motor", ignoreCase = true) -> false
                 else -> null
             }
@@ -326,10 +329,7 @@ data class WifiMotorUiState(
             if (isExplicitCarHardware) {
                 return id.sarama.autora.network.FirmwareHardwareVariant.ESP32C3_CAR
             }
-            val isExplicitEsp8266 = board.contains("wemos", ignoreCase = true) ||
-                board.contains("esp8266", ignoreCase = true) ||
-                board.contains("d1 mini", ignoreCase = true)
-            if (isExplicitEsp8266) {
+            if (isEsp8266Board) {
                 return id.sarama.autora.network.FirmwareHardwareVariant.ESP8266_MOTOR
             }
             val isEsp32Hardware = isBleActive ||
@@ -504,9 +504,9 @@ internal data class TransientState(
     val commandFeedback: CommandFeedbackToast? = null,
     val connectionToast: ConnectionStatusToast? = null,
     val availableAppUpdate: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false,
+    val appUpdateDismissed: Boolean = false,
     val latestOnlineRelease: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val firmwareUpdateBannerDismissed: Boolean = false
+    val firmwareUpdateDismissed: Boolean = false
 )
 
 @Immutable

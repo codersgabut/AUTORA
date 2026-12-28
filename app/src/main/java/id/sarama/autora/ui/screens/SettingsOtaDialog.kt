@@ -98,7 +98,6 @@ internal fun OtaFirmwareDialog(
     isModuleConnected: Boolean,
     ignitionOn: Boolean,
     lockModeAman: Boolean = false,
-    activeIp: String,
     otaState: OtaUpdateUiState,
     connectedVariant: id.sarama.autora.network.FirmwareHardwareVariant? = null,
     currentFirmwareVersion: String? = null,

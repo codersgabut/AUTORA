@@ -12,8 +12,7 @@ enum MotorCmdStatus : uint8_t {
   MOTOR_CMD_UNKNOWN,       // Perintah tidak ada di firmware ini
   MOTOR_CMD_INVALID,       // Perintah ada, tetapi isian atau kondisinya tidak memenuhi syarat
   MOTOR_CMD_STARTER_BUSY,
-  MOTOR_CMD_SLEEP_REJECTED,
-  MOTOR_CMD_SLEEP_NO_RF
+  MOTOR_CMD_SLEEP_REJECTED
 };
 
 // Balasan penolakan yang sama untuk semua jalur
@@ -22,7 +21,6 @@ static const char* motorCmdErrorJson(MotorCmdStatus status) {
     case MOTOR_CMD_INVALID:        return "{\"type\":\"error\",\"ok\":false,\"code\":\"INVALID_VALUE\",\"message\":\"Isian tidak sesuai, atau motor belum dalam Mode Normal dengan kontak OFF.\"}";
     case MOTOR_CMD_STARTER_BUSY:   return "{\"type\":\"error\",\"ok\":false,\"code\":\"STARTER_BUSY\",\"message\":\"Tunggu proses starter selesai terlebih dahulu.\"}";
     case MOTOR_CMD_SLEEP_REJECTED: return "{\"type\":\"error\",\"ok\":false,\"code\":\"SLEEP_REJECTED\",\"message\":\"Matikan kontak dan mesin motor terlebih dahulu.\"}";
-    case MOTOR_CMD_SLEEP_NO_RF:    return "{\"type\":\"error\",\"ok\":false,\"code\":\"SLEEP_NO_RF\",\"message\":\"Remote fisik belum didaftarkan. Mode Hemat Daya tidak dapat diaktifkan.\"}";
     default:                       return "{\"type\":\"error\",\"ok\":false,\"code\":\"UNKNOWN_CMD\",\"message\":\"Perintah tidak dikenali.\"}";
   }
 }
@@ -129,6 +127,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   // --- Akses sementara dan remote ---
   if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { actionSetRfAllowNoPhone(true, PASS_SELALU); return MOTOR_CMD_OK; }
   if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
     const long hours = cmd.substring(21).toInt();
     if (!validPassHours(hours)) return MOTOR_CMD_INVALID;
@@ -159,6 +158,26 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     broadcastWsStatus();
     return MOTOR_CMD_OK;
   }
+  // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin
+  if (startsWithIgnoreCase(cmd, "rflearn/")) {
+    static const RfLearnTarget SLOT[] = {RF_LEARN_NONE, RF_LEARN_AMAN, RF_LEARN_NORMAL, RF_LEARN_BEEP, RF_LEARN_STARTSTOP};
+    const long slot = cmd.substring(8).toInt();
+    const bool boleh = slot >= 1 && slot <= 4 && !cfg.modeAman && !kontakOn && !starterOn;
+    setRfLearnMode(boleh ? SLOT[slot] : RF_LEARN_NONE, now);
+    broadcastWsStatus();
+    return hasilIsian(boleh);
+  }
+  if (cmd.equalsIgnoreCase("rfcancel"))               { setRfLearnMode(RF_LEARN_NONE, now); broadcastWsStatus(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("rfclear")) {
+    if (cfg.modeAman || kontakOn || starterOn) return MOTOR_CMD_INVALID;
+    setRfLearnMode(RF_LEARN_NONE, now);
+    cfg.rfNormal = cfg.rfAman = cfg.rfBeep = cfg.rfStartStop = 0;
+    saveConfig();
+    flushConfigNow();
+    forceLongBeepCount(1);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
   if (cmd.equalsIgnoreCase("rolling/batal"))          { rollLearnStep = 0; broadcastWsStatus(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("rolling/hapus"))          { rollEraseAll(); queueBeep(1); broadcastWsStatus(); return MOTOR_CMD_OK; }
 
@@ -179,9 +198,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   }
   if (cmd.equalsIgnoreCase("daya/hemat")) {
     if (kontakOn || starterOn || isStarterSequenceBusy()) return MOTOR_CMD_SLEEP_REJECTED;
-#if defined(ESP32)
-    if (cfg.rfNormal == 0) return MOTOR_CMD_SLEEP_NO_RF; // ESP8266 selalu bisa dibangunkan dengan kunci kontak
-#endif
+    // Tidak perlu remote terdaftar: ESP32-C3 bangun lewat Bluetooth, ESP8266 lewat kunci kontak atau tombol starter
     if (!cfg.modeAman) {
       cfg.modeAman = true;
       saveConfig();

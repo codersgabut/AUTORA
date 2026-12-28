@@ -38,15 +38,6 @@ enum class FirmwareHardwareVariant(
         ESP32C3_MOTOR -> id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
         ESP32C3_CAR -> id.sarama.autora.data.HardwareTarget.ESP32C3_CAR
     }
-
-    companion object {
-        fun fromHardwareTarget(target: id.sarama.autora.data.HardwareTarget): FirmwareHardwareVariant? = when (target) {
-            id.sarama.autora.data.HardwareTarget.ESP8266_MOTOR -> ESP8266_MOTOR
-            id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR -> ESP32C3_MOTOR
-            id.sarama.autora.data.HardwareTarget.ESP32C3_CAR -> ESP32C3_CAR
-            id.sarama.autora.data.HardwareTarget.UNKNOWN -> null
-        }
-    }
 }
 
 sealed interface OtaFirmwareValidationResult {

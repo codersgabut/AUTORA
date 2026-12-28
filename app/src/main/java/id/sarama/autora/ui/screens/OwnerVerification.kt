@@ -21,7 +21,7 @@ internal class OwnerVerificationRequest(
 )
 
 /**
- * Pintu verifikasi pemilik yang sama untuk Kokpit, Setelan, dan Kode Perangkat: sidik jari, kunci HP,
+ * Pintu verifikasi pemilik yang sama untuk Kokpit, Garasi, Setelan, dan pembaruan firmware: sidik jari, kunci HP,
  * atau PIN/Pola aplikasi. Hasilnya fungsi yang dipanggil saat pengguna meminta tindakan terlindungi.
  */
 @Composable
@@ -82,7 +82,7 @@ internal fun rememberOwnerVerification(
     }
 }
 
-/** Ganti Kode Perangkat dari Garasi maupun dari menu Kode Perangkat memakai syarat yang sama. */
+/** Syarat mengganti Kode Perangkat pada formulir kendaraan di Garasi. */
 internal fun serialChangeVerification(
     onDismiss: () -> Unit = {},
     onVerified: () -> Unit

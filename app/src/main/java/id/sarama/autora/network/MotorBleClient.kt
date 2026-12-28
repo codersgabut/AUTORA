@@ -690,12 +690,6 @@ class MotorBleClient(private val context: Context) {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    fun sendCommand(command: String): Boolean {
-        if (!isConnected || !isAuthenticated) return false
-        return writeRaw(decodeBleCommand(command))
-    }
-
     /**
      * Mengirim perintah kendali via BLE 5.0 GATT dan menunggu push status balasan dari ESP32-C3.
      */

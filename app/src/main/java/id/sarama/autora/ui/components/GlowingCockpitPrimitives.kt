@@ -296,7 +296,6 @@ internal fun CockpitHeroStageCard(
             isModuleConnected = uiState.isModuleConnected,
             isReconnecting = uiState.isQuickReconnecting || uiState.isAutoReconnecting || uiState.isWebSocketReconnecting,
             moduleRssi = uiState.moduleRssi,
-            latencyMs = null,
             isScanning = uiState.scanState.isScanning
         )
     }
@@ -1154,7 +1153,7 @@ internal fun CockpitHeroStageCard(
             if (!useBundledMotorHero) {
                 val ambientFloorColor by animateColorAsState(
                     targetValue = when {
-                        uiState.alarmVibrationAlert != null || uiState.carAlarmDoor || uiState.carAlarmBrake -> palette.neonRed
+                        uiState.alarmVibrationAlert != null || uiState.carAlarmDoor || uiState.carAlarmBrakeRinging -> palette.neonRed
                         isEngineRunning -> palette.neonGreen
                         uiState.lockModeAman || (isCar && uiState.carDoorsLocked) -> palette.neonGreen
                         else -> palette.neonCyan

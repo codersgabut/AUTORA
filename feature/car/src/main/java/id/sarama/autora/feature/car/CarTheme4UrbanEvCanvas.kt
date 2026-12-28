@@ -39,7 +39,6 @@ internal fun CarUrbanEvCockpit(
 ) {
     val isDark = palette.isDark
     val iceBlue = if (isDark) Color(0xFF4FD8FF) else Color(0xFF0284C7)
-    val teal = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488)
     val amber = if (isDark) Color(0xFFF59E0B) else Color(0xFFD97706)
     val surfTop = if (isDark) Color(0xFF233240) else Color(0xFFF6F9FC)
     val surfBot = if (isDark) Color(0xFF15202B) else Color(0xFFE6EEF6)
@@ -226,7 +225,7 @@ internal fun CarUrbanEvCockpit(
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
                 fontSize = 8.5f,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                 modifier = Modifier.weight(1f).height(38.dp)
             )
             CarRefTile(

@@ -6,7 +6,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
 import id.sarama.autora.network.DiscoveredHost
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.EspHandshakeFetchResult
 import id.sarama.autora.network.HapticHelper
@@ -82,9 +81,6 @@ class WifiMotorRepository(
     val liveSnapshot: StateFlow<LiveMotorButtonSnapshot> = _liveSnapshot.asStateFlow()
 
     @Volatile
-    private var cachedSilenceMode: Boolean = false
-
-    @Volatile
     private var cachedHapticEnabled: Boolean = true
 
     @Volatile
@@ -133,11 +129,6 @@ class WifiMotorRepository(
         commandEvents = _commandEvents,
         resolveTarget = ::resolveTarget,
         triggerInstantActionFeedback = ::triggerInstantActionFeedback,
-        triggerSoftHaptic = {
-            if (cachedHapticEnabled) {
-                HapticHelper.vibrateTick(context, strong = false)
-            }
-        },
         discoverUdpModule = { timeout -> discoverUdpModule(snapshot = null, timeoutMs = timeout) },
         discoverMdnsModule = ::discoverMdnsModule,
         updateActiveIpAndPort = ::updateActiveIpAndPort,
@@ -155,7 +146,6 @@ class WifiMotorRepository(
         bookkeepingScope.launch {
             settingsFlow.collect { latest ->
                 cachedSettings = latest
-                cachedSilenceMode = latest.silenceMode
                 cachedHapticEnabled = latest.hapticEnabled
                 HapticHelper.isHapticEnabled = latest.hapticEnabled
             }
@@ -208,7 +198,7 @@ class WifiMotorRepository(
                             ?: runCatching { getSelectedMotorOnce()?.name }.getOrNull()
                             ?: context.getString(id.sarama.autora.R.string.widget_title)
                         if (settings != null) {
-                            triggerVibrationAlertNotification(settings, motorName, event.ip)
+                            triggerVibrationAlertNotification(settings, motorName)
                         }
                         refreshWidgets(
                             overrideStatusText = "ALARM!",
@@ -273,6 +263,7 @@ class WifiMotorRepository(
         }
         val nextAlarmDoor = carPayload?.alarmDoor ?: prev.alarmDoor
         val nextAlarmBrake = carPayload?.alarmBrake ?: prev.alarmBrake
+        val nextAlarmBrakeRinging = carPayload?.alarmBrakeRinging ?: prev.alarmBrakeRinging
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
         val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
@@ -294,6 +285,7 @@ class WifiMotorRepository(
             prev.hazardOn == nextHazardOn &&
             prev.alarmDoor == nextAlarmDoor &&
             prev.alarmBrake == nextAlarmBrake &&
+            prev.alarmBrakeRinging == nextAlarmBrakeRinging &&
             prev.handbrakeOn == nextHandbrakeOn &&
             prev.autoLockRemOn == nextAutoLockRemOn &&
             prev.antiBegalOn == nextAntiBegalOn &&
@@ -316,6 +308,7 @@ class WifiMotorRepository(
             hazardOn = nextHazardOn,
             alarmDoor = nextAlarmDoor,
             alarmBrake = nextAlarmBrake,
+            alarmBrakeRinging = nextAlarmBrakeRinging,
             handbrakeOn = nextHandbrakeOn,
             autoLockRemOn = nextAutoLockRemOn,
             antiBegalOn = nextAntiBegalOn,
@@ -568,21 +561,13 @@ class WifiMotorRepository(
         settingsStore.updateAppPattern(storedPattern, requireOnLaunch)
     }
 
-    suspend fun updatePreferredLockMethod(method: AppLockMethod) {
-        cachedSettings = cachedSettings?.copy(preferredLockMethod = method)
-        settingsStore.updatePreferredLockMethod(method)
-    }
-
     suspend fun updateRequireAppPin(enabled: Boolean) {
         cachedSettings = cachedSettings?.copy(requireAppPin = enabled)
         settingsStore.updateRequireAppPin(enabled)
     }
 
     suspend fun updateFingerprintUnlock(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(
-            fingerprintUnlockEnabled = enabled,
-            biometricUnlockEnabled = enabled
-        )
+        cachedSettings = cachedSettings?.copy(fingerprintUnlockEnabled = enabled)
         settingsStore.updateFingerprintUnlock(enabled)
     }
 
@@ -623,7 +608,6 @@ class WifiMotorRepository(
     }
 
     suspend fun updateSilenceMode(enabled: Boolean) {
-        cachedSilenceMode = enabled
         if (cachedSettings?.silenceMode == enabled) return
         cachedSettings = cachedSettings?.copy(silenceMode = enabled)
         settingsStore.updateSilenceMode(enabled)
@@ -651,12 +635,6 @@ class WifiMotorRepository(
             android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
-    suspend fun updateDarkTheme(enabled: Boolean) {
-        val mode = if (enabled) AppThemeMode.DARK else AppThemeMode.LIGHT
-        cachedSettings = cachedSettings?.copy(darkTheme = enabled, themeMode = mode)
-        settingsStore.updateDarkTheme(enabled)
-    }
-
     suspend fun updateThemeMode(mode: AppThemeMode) {
         cachedSettings = cachedSettings?.copy(
             themeMode = mode,
@@ -674,10 +652,6 @@ class WifiMotorRepository(
         settingsStore.updateNavMenuPosition(position)
     }
 
-    suspend fun updateMenuLayoutStyle(style: MenuLayoutStyle) {
-        cachedSettings = cachedSettings?.copy(menuLayoutStyle = style)
-        settingsStore.updateMenuLayoutStyle(style)
-    }
 
     suspend fun updateVehicleMode(mode: VehicleMode): VehicleModeSwitchOutcome {
         val currentSelected = getSelectedMotorOnce()
@@ -712,11 +686,6 @@ class WifiMotorRepository(
             missingTargetProfile = selection.missingTargetProfile,
             targetIsCar = mode == VehicleMode.CAR
         )
-    }
-
-    suspend fun updateAccentTheme(accent: AccentTheme) {
-        cachedSettings = cachedSettings?.copy(accentTheme = accent)
-        settingsStore.updateAccentTheme(accent)
     }
 
     suspend fun updateMotorTheme(theme: id.sarama.autora.ui.theme.MotorCockpitTheme) {
@@ -1024,14 +993,12 @@ class WifiMotorRepository(
 
     fun triggerVibrationAlertNotification(
         settings: AppSettings,
-        motorName: String,
-        ipAddress: String
+        motorName: String
     ) {
         if (settings.alarmNotificationEnabled) {
             MotorAlertNotifier.notifyVibrationAlert(
                 context = context,
-                motorName = motorName,
-                ipAddress = ipAddress
+                motorName = motorName
             )
         } else {
             val now = System.currentTimeMillis()
@@ -1078,8 +1045,37 @@ class WifiMotorRepository(
         }
     }
 
+    /** Hanya Bluetooth yang tersambung: perintah yang biasanya lewat Wi-Fi harus dikirim lewat jalur itu. */
+    private fun usesBluetoothOnly(target: ResolvedModuleTarget): Boolean =
+        isBleConnectedAndAuthed() && !webSocketClient.isConnectedTo(target.ip)
+
+    private fun MotorCommandResult.Failure.asBluetoothFailure(): Throwable = IllegalStateException(
+        if (isUnknownCommand) OLD_FIRMWARE_BLUETOOTH_MESSAGE else message
+    )
+
+    private var rfLearnSeenSlot = 0
+    private var rfLearnSeenAtMs = 0L
+
+    private fun rfLearnRemainingSec(slot: Int): Int {
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (slot != rfLearnSeenSlot) {
+            rfLearnSeenSlot = slot
+            rfLearnSeenAtMs = nowMs
+        }
+        return if (slot == 0) 0 else (15 - ((nowMs - rfLearnSeenAtMs) / 1000L).toInt()).coerceIn(0, 15)
+    }
+
     suspend fun fetchRfRemoteState(): Result<RfRemoteStateSnapshot> {
         val target = resolveTarget()
+        if (usesBluetoothOnly(target)) {
+            return when (val res = sendRawCommand("sistem/status")) {
+                is MotorCommandResult.Success ->
+                    RfRemoteStateSnapshot.fromStatusJson(res.rawBody, ::rfLearnRemainingSec)
+                        ?.let { Result.success(it) }
+                        ?: Result.failure(IllegalStateException(OLD_FIRMWARE_BLUETOOTH_MESSAGE))
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        }
         return httpClient.fetchRfRemoteState(
             ip = target.ip,
             port = target.port,
@@ -1087,36 +1083,28 @@ class WifiMotorRepository(
         )
     }
 
-    suspend fun startRfLearnSlot(slot: Int): Result<Unit> {
+    private suspend fun sendRfPairing(subCommand: String, slot: Int? = null): Result<Unit> {
         val target = resolveTarget()
+        if (usesBluetoothOnly(target)) {
+            return when (val res = sendRawCommand(if (slot != null) "$subCommand/$slot" else subCommand)) {
+                is MotorCommandResult.Success -> Result.success(Unit)
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        }
         return httpClient.sendRfPairingAction(
             ip = target.ip,
             port = target.port,
             serialNumber = target.serial,
-            subCommand = "rflearn",
+            subCommand = subCommand,
             slot = slot
         )
     }
 
-    suspend fun cancelRfLearn(): Result<Unit> {
-        val target = resolveTarget()
-        return httpClient.sendRfPairingAction(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            subCommand = "rfcancel"
-        )
-    }
+    suspend fun startRfLearnSlot(slot: Int): Result<Unit> = sendRfPairing("rflearn", slot)
 
-    suspend fun clearRfRemoteCodes(): Result<Unit> {
-        val target = resolveTarget()
-        return httpClient.sendRfPairingAction(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            subCommand = "rfclear"
-        )
-    }
+    suspend fun cancelRfLearn(): Result<Unit> = sendRfPairing("rfcancel")
+
+    suspend fun clearRfRemoteCodes(): Result<Unit> = sendRfPairing("rfclear")
 
     suspend fun saveStarterCalibrationToModule(
         crankMs: Int,
@@ -1125,13 +1113,20 @@ class WifiMotorRepository(
         val safeCrank = crankMs.coerceIn(AppSettings.MIN_STARTER_CRANK_MS, AppSettings.MAX_STARTER_CRANK_MS)
         val safePump = pumpDelayMs.coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS)
         val target = resolveTarget()
-        val result = httpClient.saveStarterCalibration(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            crankMs = safeCrank,
-            pumpDelayMs = safePump
-        )
+        val result = if (usesBluetoothOnly(target)) {
+            when (val res = sendRawCommand("startercal/$safeCrank/$safePump")) {
+                is MotorCommandResult.Success -> Result.success(safeCrank to safePump)
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        } else {
+            httpClient.saveStarterCalibration(
+                ip = target.ip,
+                port = target.port,
+                serialNumber = target.serial,
+                crankMs = safeCrank,
+                pumpDelayMs = safePump
+            )
+        }
         result.onSuccess { (confirmedCrank, confirmedPump) ->
             cachedSettings = (cachedSettings ?: getSettingsOnce()).copy(
                 starterCrankMs = confirmedCrank,
@@ -1222,16 +1217,6 @@ class WifiMotorRepository(
         }
     }
 
-    suspend fun executeDynamicSwitch(
-        item: DynamicFeatureItem,
-        targetState: Boolean
-    ): MotorCommandResult = commandRunner.executeDynamicSwitch(item, targetState)
-
-    suspend fun executeDynamicSlider(
-        item: DynamicFeatureItem,
-        newValue: Float
-    ): MotorCommandResult = commandRunner.executeDynamicSlider(item, newValue)
-
     suspend fun getSelectedMotorOnce(): MotorEntity? {
         if (hasCachedSelectedMotor) return cachedSelectedMotor
         return dao.getSelectedMotorOnce()?.withDecryptedSerial().also {
@@ -1256,7 +1241,6 @@ class WifiMotorRepository(
         cachedSettings?.let { return it }
         return settingsStore.getSettingsOnce().also {
             cachedSettings = it
-            cachedSilenceMode = it.silenceMode
             cachedHapticEnabled = it.hapticEnabled
             HapticHelper.isHapticEnabled = it.hapticEnabled
         }
@@ -1287,11 +1271,10 @@ class WifiMotorRepository(
         settingsStore.updateAppLockoutState(failedAttempts, lockoutUntilWallMs, lockoutUntilElapsedMs)
     }
 
-    fun notifyLowBatterySafeguard(motorName: String, batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {
+    fun notifyLowBatterySafeguard(batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {
         val lockActive = cachedSettings?.let { it.requireAppPin && it.hasAnyAppLockCredential } ?: false
         MotorAlertNotifier.notifyLowBatterySafeguard(
             context = context,
-            motorName = motorName,
             batteryPct = batteryPct,
             hasSeatActuator = hasSeat,
             requireAppLock = lockActive,
@@ -1324,9 +1307,6 @@ class WifiMotorRepository(
         val motor = cachedSelectedMotor
         val settings = cachedSettings
         val title = motor?.name ?: context.getString(id.sarama.autora.R.string.widget_title)
-        val ipLabel = motor?.ipAddress?.takeIf { it.isNotBlank() }
-            ?: settings?.activeIp
-            ?: DEFAULT_SETUP_AP_IP
         val isCarMode = VehicleMode.resolveEffective(
             preferred = settings?.vehicleMode ?: VehicleMode.MOTOR,
             motor = motor,
@@ -1337,7 +1317,6 @@ class WifiMotorRepository(
         MotorWidgetProvider.updateAllWidgetsNow(
             context = context,
             title = title,
-            ipLabel = ipLabel,
             showSeatButton = showSeat,
             snapshot = _liveSnapshot.value,
             isCarMode = isCarMode,
@@ -1366,5 +1345,7 @@ class WifiMotorRepository(
 
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
+        private const val OLD_FIRMWARE_BLUETOOTH_MESSAGE =
+            "Firmware perangkat belum mendukung ini lewat Bluetooth. Perbarui firmware, atau sambungkan lewat Hotspot HP."
     }
 }

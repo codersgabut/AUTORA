@@ -33,7 +33,6 @@ internal fun CarMidnightLoungeCockpit(
     val emerald = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
     val amber = if (isDark) Color(0xFFFF9800) else Color(0xFFD97706)
     val red = if (isDark) Color(0xFFF43F5E) else Color(0xFFDC2626)
-    val yellow = if (isDark) Color(0xFFFACC15) else Color(0xFFCA8A04)
     val surfTop = if (isDark) Color(0xFF122330) else Color(0xFFF5FAFC)
     val surfBot = if (isDark) Color(0xFF0B1822) else Color(0xFFE6F1F5)
     val borderIdle = if (isDark) Color(0xFF28485A) else Color(0xFFB5CFDC)
@@ -181,7 +180,7 @@ internal fun CarMidnightLoungeCockpit(
                 isGlassMode = palette.isGlassMode,
                 iconSize = 15.dp,
                 fontSize = 8.6f,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                 modifier = Modifier.weight(1f).height(44.dp)
             )
             CarRefTile(

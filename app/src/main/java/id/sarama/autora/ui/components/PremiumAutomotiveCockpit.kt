@@ -31,9 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,7 +56,6 @@ import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.theme.LocalCockpitDesignTokens
 import id.sarama.autora.viewmodel.WifiMotorUiState
-import kotlinx.coroutines.delay
 
 /**
  * Multi-Vehicle 6-Theme Glowing Automotive Cockpit:
@@ -86,19 +83,9 @@ fun PremiumAutomotiveCockpit(
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
-    onOpenMotorsScreen: () -> Unit = {},
     viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
 ) {
-    var manualSirenActive by remember { mutableStateOf(false) }
-    LaunchedEffect(manualSirenActive, uiState.isModuleConnected, uiState.isCarMode) {
-        if (!uiState.isModuleConnected || !uiState.isCarMode) {
-            manualSirenActive = false
-        } else if (manualSirenActive) {
-            delay(20_000L) // Sinkron dengan SIRINE_MANUAL_MAX_MS = 20000UL di firmware Mobil
-            manualSirenActive = false
-        }
-    }
     val tokens = LocalCockpitDesignTokens.current
     val palette = rememberGlowingCockpitPalette()
     val heroStageHeight = if (!uiState.isCarMode) {
@@ -278,7 +265,7 @@ fun PremiumAutomotiveCockpit(
                                 onModeNormal = { onExecuteAction(MotorAction.MODE_NORMAL) },
                                 onToggleIgnition = onToggleIgnition,
                                 onIgnitionOff = { onExecuteAction(MotorAction.IGNITION_OFF) },
-                                onFindMotor = { onExecuteAction(MotorAction.FIND_MOTOR) },
+                                onFindMotor = { onExecuteAction(MotorAction.FIND_VEHICLE) },
                                 onOpenWarmUp = onOpenWarmUpSheet,
                                 onToggleVibration = onToggleVibrationSensor,
                                 onToggleSilence = onToggleSilence,
@@ -298,7 +285,6 @@ fun PremiumAutomotiveCockpit(
                             isConnected = uiState.isModuleConnected,
                             isWebSocketConnected = uiState.isWebSocketConnected,
                             isBleActive = uiState.isBleActive,
-                            staConnected = uiState.isWebSocketConnected,
                             ignitionOn = uiState.ignitionOn,
                             engineStartedInCycle = uiState.engineStartedInCycle,
                             acOn = uiState.carAcOn,
@@ -307,8 +293,7 @@ fun PremiumAutomotiveCockpit(
                             lockModeAman = uiState.lockModeAman,
                             handbrakeOn = uiState.carHandbrakeOn,
                             autoLockRemOn = uiState.carAutoLockRemOn,
-                            alarmBrakeOn = uiState.carAlarmBrake,
-                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrake || uiState.carIgnTamperActive || uiState.carHijackStage >= 2 || manualSirenActive,
+                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrakeRinging,
                             antiBegalOn = uiState.carAntiBegalOn,
                             hijackStage = uiState.carHijackStage,
                             immoCutActive = uiState.carImmoCutActive,
@@ -348,27 +333,14 @@ fun PremiumAutomotiveCockpit(
                             onToggleKontakOn = {
                                 onExecuteAction(if (uiState.ignitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
                             },
-                            onKontakOff = { onExecuteAction(MotorAction.CAR_KONTAK_OFF) },
                             onStartEngine = { onExecuteAction(MotorAction.CAR_ENGINE_START) },
                             onStopEngine = { onExecuteAction(MotorAction.CAR_ENGINE_STOP) },
                             onToggleHazard = { onExecuteAction(MotorAction.CAR_HAZARD_TOGGLE) },
-                            onSirenOn = {
-                                if (!uiState.isVehicleModeHardwareMismatch && (uiState.isModuleConnected || uiState.isWebSocketConnected)) {
-                                    manualSirenActive = true
-                                }
-                                onExecuteAction(MotorAction.CAR_SIRINE_ON)
-                            },
-                            onSirenOff = {
-                                manualSirenActive = false
-                                onExecuteAction(MotorAction.CAR_SIRINE_OFF)
-                            },
-                            onToggleModeAman = {
-                                onExecuteAction(if (uiState.lockModeAman) MotorAction.CAR_MODE_NORMAL else MotorAction.CAR_MODE_AMAN)
-                            },
+                            onFindCar = { onExecuteAction(MotorAction.FIND_VEHICLE) },
+                            onStopAlarm = { onExecuteAction(MotorAction.CAR_ALARM_STOP) },
                             onOpenWarmUp = onOpenWarmUpSheet,
                             onToggleSilence = onToggleSilence,
                             onToggleVibration = onToggleVibrationSensor,
-                            onToggleKeyless = onToggleAutoStart,
                             onToggleRemoteRf = onToggleRemoteFisik,
                             onToggleValetMode = onToggleValetMode,
                             onStarterPressDown = onStarterPressDown,

@@ -2,16 +2,14 @@ package id.sarama.autora.data
 
 import androidx.compose.runtime.Immutable
 
-enum class AccentTheme(
-    val label: String,
-    val previewColorHex: Long
-) {
-    DYNAMIC("Dinamis", 0xFF6750A4),
-    AMBER("Oranye Sport", 0xFFFF6D00),
-    RED("Merah Racing", 0xFFFF3B30),
-    BLUE("Biru Elektrik", 0xFF2979FF),
-    GREEN("Hijau Sport", 0xFF00E676),
-    CYAN("Cyan Neon", 0xFF00E5FF);
+/** Pilihan warna dari versi lama; hanya dibaca untuk memindahkan pengguna lama ke tema kokpit yang sepadan. */
+enum class AccentTheme {
+    DYNAMIC,
+    AMBER,
+    RED,
+    BLUE,
+    GREEN,
+    CYAN;
 
     companion object {
         fun fromStored(value: String?): AccentTheme =
@@ -91,39 +89,3 @@ enum class NavMenuPosition(
             entries.firstOrNull { it.name == value } ?: BOTTOM
     }
 }
-
-enum class MenuLayoutStyle(
-    val label: String,
-    val badge: String,
-    val description: String
-) {
-    CLASSIC(
-        label = "Kokpit Utama",
-        badge = "Standar",
-        description = "Kokpit utama dengan tampilan kendaraan, tombol hidup/mati cincin LED, dan panel kendali lengkap"
-    ),
-    MODERN_COMPACT(
-        label = "Kaca Melayang",
-        badge = "Ringkas",
-        description = "Tampilan minimalis melayang dengan bilah Kunci | Hidupkan | Buka dan kartu status cepat"
-    ),
-    SPORT_HUD(
-        label = "Panel Informasi",
-        badge = "Sport",
-        description = "Panel informasi 3 kolom (Aki, Sinyal, Status), tampilan siku tegas, dan geser untuk menghidupkan mesin"
-    ),
-    MINIMAL_ZEN(
-        label = "Satu Tangan",
-        badge = "1 Jempol",
-        description = "Tata letak ergonomis satu jempol: tampilan kendaraan bersih di atas, semua tombol utama di bawah"
-    );
-
-    val usesCompactFourTabs: Boolean
-        get() = this != CLASSIC
-
-    companion object {
-        fun fromStored(value: String?): MenuLayoutStyle =
-            entries.firstOrNull { it.name == value } ?: CLASSIC
-    }
-}
-

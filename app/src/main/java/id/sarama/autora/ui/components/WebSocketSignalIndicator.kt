@@ -46,23 +46,13 @@ import id.sarama.autora.ui.theme.StatusWarningLight
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import kotlin.math.abs
 
-enum class WsSignalTier(val label: String) {
-    STRONG("Kuat"),
-    WEAK("Lemah"),
-    DISCONNECTED("Terputus")
-}
+enum class WsSignalTier { STRONG, WEAK, DISCONNECTED }
 
 @Immutable
 data class WsSignalStatus(
     val tier: WsSignalTier,
-    val bars: Int,
-    val isWebSocketLive: Boolean,
     val isReconnecting: Boolean,
-    val isScanning: Boolean = false,
-    val rssiDbm: Int?,
-    val latencyMs: Long?,
-    val statusLabel: String,
-    val detailLabel: String
+    val isScanning: Boolean = false
 )
 
 fun resolveWsSignalStatus(
@@ -70,118 +60,15 @@ fun resolveWsSignalStatus(
     isModuleConnected: Boolean,
     isReconnecting: Boolean,
     moduleRssi: Int?,
-    latencyMs: Long?,
-    isScanning: Boolean = false
-): WsSignalStatus {
-    if (isScanning) {
-        return WsSignalStatus(
-            tier = WsSignalTier.DISCONNECTED,
-            bars = 0,
-            isWebSocketLive = false,
-            isReconnecting = true,
-            isScanning = true,
-            rssiDbm = moduleRssi,
-            latencyMs = latencyMs,
-            statusLabel = "Mencari",
-            detailLabel = "Mencari perangkat motor..."
-        )
-    }
-
-    if (isWebSocketConnected) {
-        if (moduleRssi != null) {
-            return when {
-                moduleRssi >= -63 -> WsSignalStatus(
-                    tier = WsSignalTier.STRONG,
-                    bars = 4,
-                    isWebSocketLive = true,
-                    isReconnecting = false,
-                    rssiDbm = moduleRssi,
-                    latencyMs = latencyMs,
-                    statusLabel = WsSignalTier.STRONG.label,
-                    detailLabel = "Sinyal Kuat"
-                )
-                moduleRssi >= -75 -> WsSignalStatus(
-                    tier = WsSignalTier.STRONG,
-                    bars = 3,
-                    isWebSocketLive = true,
-                    isReconnecting = false,
-                    rssiDbm = moduleRssi,
-                    latencyMs = latencyMs,
-                    statusLabel = WsSignalTier.STRONG.label,
-                    detailLabel = "Sinyal Kuat"
-                )
-                moduleRssi >= -84 -> WsSignalStatus(
-                    tier = WsSignalTier.WEAK,
-                    bars = 2,
-                    isWebSocketLive = true,
-                    isReconnecting = false,
-                    rssiDbm = moduleRssi,
-                    latencyMs = latencyMs,
-                    statusLabel = WsSignalTier.WEAK.label,
-                    detailLabel = "Sinyal Lemah • Jarak Sedang"
-                )
-                else -> WsSignalStatus(
-                    tier = WsSignalTier.WEAK,
-                    bars = 1,
-                    isWebSocketLive = true,
-                    isReconnecting = false,
-                    rssiDbm = moduleRssi,
-                    latencyMs = latencyMs,
-                    statusLabel = WsSignalTier.WEAK.label,
-                    detailLabel = "Sinyal Lemah • Jauh"
-                )
-            }
-        }
-
-        val highLatency = latencyMs != null && latencyMs >= 180L
-        return if (highLatency) {
-            WsSignalStatus(
-                tier = WsSignalTier.WEAK,
-                bars = 2,
-                isWebSocketLive = true,
-                isReconnecting = false,
-                rssiDbm = null,
-                latencyMs = latencyMs,
-                statusLabel = WsSignalTier.WEAK.label,
-                detailLabel = "Sinyal Lemah"
-            )
-        } else {
-            WsSignalStatus(
-                tier = WsSignalTier.STRONG,
-                bars = 4,
-                isWebSocketLive = true,
-                isReconnecting = false,
-                rssiDbm = null,
-                latencyMs = latencyMs,
-                statusLabel = WsSignalTier.STRONG.label,
-                detailLabel = "Sinyal Kuat"
-            )
-        }
-    }
-
-    if (isModuleConnected) {
-        return WsSignalStatus(
-            tier = WsSignalTier.WEAK,
-            bars = 1,
-            isWebSocketLive = false,
-            isReconnecting = isReconnecting,
-            rssiDbm = moduleRssi,
-            latencyMs = latencyMs,
-            statusLabel = WsSignalTier.WEAK.label,
-            detailLabel = "Mode Cadangan"
-        )
-    }
-
-    return WsSignalStatus(
-        tier = WsSignalTier.DISCONNECTED,
-        bars = 0,
-        isWebSocketLive = false,
-        isReconnecting = isReconnecting,
-        rssiDbm = null,
-        latencyMs = null,
-        statusLabel = WsSignalTier.DISCONNECTED.label,
-        detailLabel = if (isReconnecting) "Menyambung..." else "Koneksi Terputus"
+    isScanning: Boolean
+): WsSignalStatus = when {
+    isScanning -> WsSignalStatus(tier = WsSignalTier.DISCONNECTED, isReconnecting = true, isScanning = true)
+    isWebSocketConnected -> WsSignalStatus(
+        tier = if (moduleRssi != null && moduleRssi < -75) WsSignalTier.WEAK else WsSignalTier.STRONG,
+        isReconnecting = false
     )
+    isModuleConnected -> WsSignalStatus(tier = WsSignalTier.WEAK, isReconnecting = isReconnecting)
+    else -> WsSignalStatus(tier = WsSignalTier.DISCONNECTED, isReconnecting = isReconnecting)
 }
 
 @Composable

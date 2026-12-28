@@ -228,6 +228,7 @@ void setup() {
 
   startBleService();
   rfAttachReceiver();
+  attachInterrupt(digitalPinToInterrupt(PIN_VIB), vibEdgeIsr, CHANGE);
 
   if (tripFlags & TRIP_KONTAK) {
     bip(3, 90, 90, true); // Modul restart di perjalanan & kontak dipulihkan
@@ -312,7 +313,7 @@ void loop() {
   // Optimasi OEM: turunkan CPU ke 80 MHz saat parkir diam (tetap mendukung penuh WiFi, BLE 5.0 & RF433) dan naik ke 160 MHz saat aktif
   {
     bool needFullCpu = kontakHidup || mesinHidup || (startState != START_IDLE) ||
-                       alarmPintuAktif || alarmRemAktif || sirineManualAktif ||
+                       alarmPintuAktif || alarmRemBunyi ||
                        inSetupApMode || otaUpdateAuth || otaUploadSeen ||
                        (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0);
     uint8_t targetMhz = needFullCpu ? 160 : 80;
@@ -348,8 +349,7 @@ void loop() {
       !mesinHidup &&
       startState == START_IDLE &&
       !alarmPintuAktif &&
-      !alarmRemAktif &&
-      !sirineManualAktif &&
+      !alarmRemBunyi &&
       !bengkelModeActive &&
       !otaUpdateAuth &&
       !otaUploadSeen &&
@@ -460,7 +460,9 @@ void loop() {
       // Auto-OFF Kontak IG1/ON idle 3 menit jika mesin belum/tidak hidup (dikecualikan saat Mode Bengkel untuk scan OBD2; ACC-only tetap 20 menit).
       // Keselamatan: bila starter pernah berputar, voltase saja TIDAK membuktikan mesin mati (alternator lemah/smart charging),
       // jadi kontak hanya boleh diputus bila rem tangan/Netral aktif terus-menerus selama 3 menit (mobil pasti berhenti).
-      if (!mesinHidup && !engineDetectedByVolt && !bengkelModeActive && !originalKeyActive && startState == START_IDLE &&
+      // Voltase yang tetap di atas voltase istirahat padahal kontak ON berarti aki sedang diisi, jadi mesin kemungkinan hidup.
+      const bool mungkinMengisi = engineCrankedThisCycle && preCrankRestVolts > 9.0f && cachedBatteryVolts >= preCrankRestVolts;
+      if (!mesinHidup && !engineDetectedByVolt && !mungkinMengisi && !bengkelModeActive && !originalKeyActive && startState == START_IDLE &&
           (!engineCrankedThisCycle || handbrakeStable)) {
         if (kontakOnSinceMs == 0) {
           kontakOnSinceMs = now;

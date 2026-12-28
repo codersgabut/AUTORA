@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
-import id.sarama.autora.network.DynamicFeatureItem
 import id.sarama.autora.ui.components.GloveCockpitView
 import id.sarama.autora.ui.components.InAppUpdateSheet
 import id.sarama.autora.ui.components.LowBatterySafeguardBanner
@@ -81,13 +80,8 @@ fun DashboardScreen(
     onToggleFloating: () -> Unit,
     onToggleGloveMode: () -> Unit,
     onExitGloveMode: () -> Unit,
-    onOpenNetworkScreen: () -> Unit,
     onOpenMotorsScreen: () -> Unit,
-    onOpenSerialScreen: () -> Unit,
-    onToggleDynamicSwitch: (DynamicFeatureItem, Boolean) -> Unit,
-    onPreviewDynamicSlider: (String, Float) -> Unit,
-    onCommitDynamicSlider: (DynamicFeatureItem, Float) -> Unit,
-    onAutoScanAndSave: () -> Unit = {},
+    onOpenVehicleEditor: () -> Unit,
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (id.sarama.autora.data.VehicleMode) -> Unit = {},
     onCycleThemeStyle: () -> Unit = {},
@@ -96,9 +90,9 @@ fun DashboardScreen(
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onOpenPasswordScreen: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
-    onDismissAppUpdateBanner: () -> Unit = {},
+    onDismissAppUpdate: () -> Unit = {},
     onOpenFirmwareUpdate: () -> Unit = {},
-    onDismissFirmwareUpdateBanner: () -> Unit = {},
+    onDismissFirmwareUpdate: () -> Unit = {},
     onOpenMapsWithFloating: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -258,10 +252,6 @@ fun DashboardScreen(
                 onStarterRelease = onStarterRelease,
                 onExecuteAction = guardedExecuteAction,
                 onQuickReconnect = onQuickReconnect,
-                onRefreshStatus = {
-                    onRefreshNetwork()
-                    onExecuteAction(MotorAction.STATUS)
-                },
                 onExitGloveMode = onExitGloveMode,
                 onOpenGoogleMaps = onOpenMapsWithFloating,
                 modifier = Modifier.fillMaxSize()
@@ -297,9 +287,7 @@ fun DashboardScreen(
                     if (uiState.lowBatteryAlertMessage != null) {
                         LowBatterySafeguardBanner(
                             message = uiState.lowBatteryAlertMessage,
-                            onOpenSeat = { onExecuteAction(MotorAction.SEAT) },
-                            onDismiss = onDismissLowBatteryAlert,
-                            hasSeat = uiState.effectiveHasSeatActuator
+                            onDismiss = onDismissLowBatteryAlert
                         )
                     }
                 }
@@ -414,7 +402,6 @@ fun DashboardScreen(
                                 onQuickReconnect()
                             }
                         },
-                        onOpenMotorsScreen = onOpenMotorsScreen,
                         viewportHeight = viewportHeight,
                         modifier = Modifier
                             .padding(horizontal = 8.dp)
@@ -430,10 +417,6 @@ fun DashboardScreen(
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         showParkingSheet = true
                     },
-                    onToggleFloating = {
-                        if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
-                        onToggleFloating()
-                    },
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)
                 )
             }
@@ -447,12 +430,7 @@ fun DashboardScreen(
             onStopWarmUpAndKill = onStopWarmUpAndKill,
             onCancelWarmUpKeepRunning = onCancelWarmUpKeepRunning,
             onSelectVehicleMode = onUpdateVehicleMode,
-            onOpenMotorsScreen = onOpenMotorsScreen,
-            onOpenSerialScreen = onOpenSerialScreen,
-            onOpenAppUpdateSheet = { showAppUpdateSheet = true },
-            onDismissAppUpdateBanner = onDismissAppUpdateBanner,
-            onOpenFirmwareUpdate = onOpenFirmwareUpdate,
-            onDismissFirmwareUpdateBanner = onDismissFirmwareUpdateBanner,
+            onOpenVehicleEditor = onOpenVehicleEditor,
             onDismissLowBatteryAlert = onDismissLowBatteryAlert,
             onDismissWalkAwayAlert = onDismissWalkAwayAlert,
             onDismissAlarmAlert = onDismissAlarmAlert,
@@ -514,7 +492,7 @@ fun DashboardScreen(
         uiState.settings.firstRunSetupCompleted,
         uiState.gloveModeActive,
         uiState.alarmVibrationAlert,
-        uiState.isAppUpdateBannerDismissed
+        uiState.isAppUpdateDismissed
     ) {
         val rel = updateReleaseForSheet
         if (rel == null) {
@@ -525,7 +503,7 @@ fun DashboardScreen(
             uiState.settings.firstRunSetupCompleted &&
             !uiState.gloveModeActive &&
             uiState.alarmVibrationAlert == null &&
-            !uiState.isAppUpdateBannerDismissed &&
+            !uiState.isAppUpdateDismissed &&
             autoShownAppUpdateTag != rel.tagName
         ) {
             autoShownAppUpdateTag = rel.tagName
@@ -542,7 +520,7 @@ fun DashboardScreen(
         uiState.alarmVibrationAlert,
         uiState.ignitionOn,
         showAppUpdateSheet,
-        uiState.isFirmwareUpdateBannerDismissed
+        uiState.isFirmwareUpdateDismissed
     ) {
         val fw = availableFwUpdate
         if (fw == null) {
@@ -556,7 +534,7 @@ fun DashboardScreen(
             uiState.alarmVibrationAlert == null &&
             !uiState.ignitionOn &&
             !showAppUpdateSheet &&
-            !uiState.isFirmwareUpdateBannerDismissed &&
+            !uiState.isFirmwareUpdateDismissed &&
             autoShownFwUpdateKey != key
         ) {
             autoShownFwUpdateKey = key
@@ -570,7 +548,7 @@ fun DashboardScreen(
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = {
                 showAppUpdateSheet = false
-                onDismissAppUpdateBanner()
+                onDismissAppUpdate()
             }
         )
     }
@@ -579,7 +557,7 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = {
                 showFirmwareUpdatePrompt = false
-                onDismissFirmwareUpdateBanner()
+                onDismissFirmwareUpdate()
             },
             icon = {
                 Icon(
@@ -606,7 +584,7 @@ fun DashboardScreen(
                 Button(
                     onClick = {
                         showFirmwareUpdatePrompt = false
-                        onDismissFirmwareUpdateBanner()
+                        onDismissFirmwareUpdate()
                         onOpenFirmwareUpdate()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
@@ -618,7 +596,7 @@ fun DashboardScreen(
                 TextButton(
                     onClick = {
                         showFirmwareUpdatePrompt = false
-                        onDismissFirmwareUpdateBanner()
+                        onDismissFirmwareUpdate()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
