@@ -85,7 +85,6 @@ data class AppSettings(
     val appPattern: String = "",
     val preferredLockMethod: AppLockMethod = AppLockMethod.PIN,
     val requireAppPin: Boolean = false,
-    val biometricUnlockEnabled: Boolean = false,
     val fingerprintUnlockEnabled: Boolean = false,
     val fingerprintMotorControlEnabled: Boolean = false,
     val autoLockDelay: AutoLockDelay = AutoLockDelay.SECONDS_30,
@@ -214,7 +213,6 @@ class SettingsDataStore(private val context: Context) {
         val APP_PATTERN = stringPreferencesKey("app_pattern")
         val PREFERRED_LOCK_METHOD = stringPreferencesKey("preferred_lock_method")
         val REQUIRE_APP_PIN = booleanPreferencesKey("require_app_pin")
-        val BIOMETRIC_UNLOCK = booleanPreferencesKey("biometric_unlock")
         val FINGERPRINT_UNLOCK = booleanPreferencesKey("fingerprint_unlock")
         val AUTO_LOCK_DELAY = stringPreferencesKey("auto_lock_delay")
         val SAFE_HOLD_BUTTONS = booleanPreferencesKey("safe_hold_buttons")
@@ -323,7 +321,6 @@ class SettingsDataStore(private val context: Context) {
             appPattern = storedPattern,
             preferredLockMethod = AppLockMethod.fromStored(prefs[Keys.PREFERRED_LOCK_METHOD]),
             requireAppPin = prefs[Keys.REQUIRE_APP_PIN] ?: false,
-            biometricUnlockEnabled = fingerprintEnabled,
             fingerprintUnlockEnabled = fingerprintEnabled,
             fingerprintMotorControlEnabled = prefs[Keys.FINGERPRINT_MOTOR_CONTROL_ENABLED] ?: false,
             autoLockDelay = AutoLockDelay.fromStored(prefs[Keys.AUTO_LOCK_DELAY]),
@@ -478,7 +475,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateFingerprintUnlock(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FINGERPRINT_UNLOCK] = enabled
-            prefs[Keys.BIOMETRIC_UNLOCK] = enabled
             if (!enabled) {
                 val hasPin = LocalCryptoHelper.isValidStoredPin(prefs[Keys.APP_PIN] ?: "")
                 val hasPattern = LocalCryptoHelper.isValidStoredPattern(prefs[Keys.APP_PATTERN] ?: "")

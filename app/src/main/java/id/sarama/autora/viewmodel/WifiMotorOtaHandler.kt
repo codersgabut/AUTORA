@@ -17,7 +17,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Perangkat $vehicleLower belum terhubung ke Hotspot HP. Pastikan sudah terhubung sebelum memperbarui.",
                     isError = true
                 )
@@ -29,7 +28,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot HP (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot HP terlebih dahulu.",
                     isError = true
                 )
@@ -41,7 +39,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Matikan Mode Aman (pindah ke Mode Normal) terlebih dahulu sebelum memperbarui perangkat.",
                     isError = true
                 )
@@ -53,7 +50,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Matikan kontak dan mesin $vehicleLower terlebih dahulu sebelum memperbarui perangkat.",
                     isError = true
                 )
@@ -67,7 +63,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    selectedFileName = fileName,
                     statusMessage = "Tegangan aki terlalu rendah ($vLabel < 11.6V). Isi aki terlebih dahulu agar pembaruan aman.",
                     isError = true
                 )
@@ -80,7 +75,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             transientState.update {
                 it.copy(
                     otaState = OtaUpdateUiState(
-                        selectedFileName = fileName,
                         statusMessage = validation.reason,
                         isError = true
                     )
@@ -94,7 +88,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                 transientState.update {
                     it.copy(
                         otaState = OtaUpdateUiState(
-                            selectedFileName = fileName,
                             statusMessage = "Ditolak demi keamanan: berkas ini untuk ${validation.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}.",
                             isError = true
                         )
@@ -110,7 +103,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
             otaState = OtaUpdateUiState(
                 isUploading = true,
                 progress = 0f,
-                selectedFileName = fileName,
                 statusMessage = "Mengirim pembaruan ke perangkat... Jangan matikan Hotspot.",
                 isError = false,
                 succeeded = false
@@ -165,7 +157,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                             otaState = OtaUpdateUiState(
                                 isUploading = false,
                                 progress = 1f,
-                                selectedFileName = fileName,
                                 statusMessage = result.message,
                                 isError = false,
                                 succeeded = true
@@ -188,7 +179,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                             otaState = OtaUpdateUiState(
                                 isUploading = false,
                                 progress = 0f,
-                                selectedFileName = fileName,
                                 statusMessage = result.message,
                                 isError = true,
                                 succeeded = false
@@ -218,7 +208,6 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     otaState = OtaUpdateUiState(
                         isUploading = false,
                         progress = 0f,
-                        selectedFileName = fileName,
                         statusMessage = errMsg,
                         isError = true,
                         succeeded = false

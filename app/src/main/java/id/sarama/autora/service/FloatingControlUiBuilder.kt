@@ -65,7 +65,6 @@ internal data class FloatingMaterialPalette(
     val activeStartBg: Int,
     val activeStartInk: Int,
     val activeStopBg: Int,
-    val activeStopInk: Int,
     val activeKontakBg: Int,
     val activeKontakInk: Int
 )
@@ -129,7 +128,6 @@ internal fun resolveFloatingMaterialPalette(
         activeStartBg = emeraldGlow,
         activeStartInk = emeraldOnGlow,
         activeStopBg = Color.argb(if (darkTheme) 84 else 42, 239, 68, 68),
-        activeStopInk = if (darkTheme) Color.parseColor("#FCA5A5") else Color.parseColor("#B91C1C"),
         activeKontakBg = emeraldGlow,
         activeKontakInk = emeraldOnGlow
     )

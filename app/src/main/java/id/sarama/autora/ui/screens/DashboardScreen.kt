@@ -90,9 +90,9 @@ fun DashboardScreen(
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onOpenPasswordScreen: () -> Unit = {},
     onSuppressNextBackgroundLock: () -> Unit = {},
-    onDismissAppUpdateBanner: () -> Unit = {},
+    onDismissAppUpdate: () -> Unit = {},
     onOpenFirmwareUpdate: () -> Unit = {},
-    onDismissFirmwareUpdateBanner: () -> Unit = {},
+    onDismissFirmwareUpdate: () -> Unit = {},
     onOpenMapsWithFloating: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -431,10 +431,6 @@ fun DashboardScreen(
             onCancelWarmUpKeepRunning = onCancelWarmUpKeepRunning,
             onSelectVehicleMode = onUpdateVehicleMode,
             onOpenVehicleEditor = onOpenVehicleEditor,
-            onOpenAppUpdateSheet = { showAppUpdateSheet = true },
-            onDismissAppUpdateBanner = onDismissAppUpdateBanner,
-            onOpenFirmwareUpdate = onOpenFirmwareUpdate,
-            onDismissFirmwareUpdateBanner = onDismissFirmwareUpdateBanner,
             onDismissLowBatteryAlert = onDismissLowBatteryAlert,
             onDismissWalkAwayAlert = onDismissWalkAwayAlert,
             onDismissAlarmAlert = onDismissAlarmAlert,
@@ -496,7 +492,7 @@ fun DashboardScreen(
         uiState.settings.firstRunSetupCompleted,
         uiState.gloveModeActive,
         uiState.alarmVibrationAlert,
-        uiState.isAppUpdateBannerDismissed
+        uiState.isAppUpdateDismissed
     ) {
         val rel = updateReleaseForSheet
         if (rel == null) {
@@ -507,7 +503,7 @@ fun DashboardScreen(
             uiState.settings.firstRunSetupCompleted &&
             !uiState.gloveModeActive &&
             uiState.alarmVibrationAlert == null &&
-            !uiState.isAppUpdateBannerDismissed &&
+            !uiState.isAppUpdateDismissed &&
             autoShownAppUpdateTag != rel.tagName
         ) {
             autoShownAppUpdateTag = rel.tagName
@@ -524,7 +520,7 @@ fun DashboardScreen(
         uiState.alarmVibrationAlert,
         uiState.ignitionOn,
         showAppUpdateSheet,
-        uiState.isFirmwareUpdateBannerDismissed
+        uiState.isFirmwareUpdateDismissed
     ) {
         val fw = availableFwUpdate
         if (fw == null) {
@@ -538,7 +534,7 @@ fun DashboardScreen(
             uiState.alarmVibrationAlert == null &&
             !uiState.ignitionOn &&
             !showAppUpdateSheet &&
-            !uiState.isFirmwareUpdateBannerDismissed &&
+            !uiState.isFirmwareUpdateDismissed &&
             autoShownFwUpdateKey != key
         ) {
             autoShownFwUpdateKey = key
@@ -552,7 +548,7 @@ fun DashboardScreen(
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = {
                 showAppUpdateSheet = false
-                onDismissAppUpdateBanner()
+                onDismissAppUpdate()
             }
         )
     }
@@ -561,7 +557,7 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = {
                 showFirmwareUpdatePrompt = false
-                onDismissFirmwareUpdateBanner()
+                onDismissFirmwareUpdate()
             },
             icon = {
                 Icon(
@@ -588,7 +584,7 @@ fun DashboardScreen(
                 Button(
                     onClick = {
                         showFirmwareUpdatePrompt = false
-                        onDismissFirmwareUpdateBanner()
+                        onDismissFirmwareUpdate()
                         onOpenFirmwareUpdate()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
@@ -600,7 +596,7 @@ fun DashboardScreen(
                 TextButton(
                     onClick = {
                         showFirmwareUpdatePrompt = false
-                        onDismissFirmwareUpdateBanner()
+                        onDismissFirmwareUpdate()
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {

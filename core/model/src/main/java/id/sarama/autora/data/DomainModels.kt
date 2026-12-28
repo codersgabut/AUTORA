@@ -2,16 +2,14 @@ package id.sarama.autora.data
 
 import androidx.compose.runtime.Immutable
 
-enum class AccentTheme(
-    val label: String,
-    val previewColorHex: Long
-) {
-    DYNAMIC("Dinamis", 0xFF6750A4),
-    AMBER("Oranye Sport", 0xFFFF6D00),
-    RED("Merah Racing", 0xFFFF3B30),
-    BLUE("Biru Elektrik", 0xFF2979FF),
-    GREEN("Hijau Sport", 0xFF00E676),
-    CYAN("Cyan Neon", 0xFF00E5FF);
+/** Pilihan warna dari versi lama; hanya dibaca untuk memindahkan pengguna lama ke tema kokpit yang sepadan. */
+enum class AccentTheme {
+    DYNAMIC,
+    AMBER,
+    RED,
+    BLUE,
+    GREEN,
+    CYAN;
 
     companion object {
         fun fromStored(value: String?): AccentTheme =

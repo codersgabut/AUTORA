@@ -253,9 +253,9 @@ class WifiMotorViewModel(
             carIgnTamperActive = liveSnap.ignTamperActive,
             detectedVehicleType = liveSnap.detectedVehicleType,
             availableAppUpdate = local.availableAppUpdate,
-            appUpdateBannerDismissed = local.appUpdateBannerDismissed,
+            appUpdateDismissed = local.appUpdateDismissed,
             latestOnlineRelease = local.latestOnlineRelease,
-            firmwareUpdateBannerDismissed = local.firmwareUpdateBannerDismissed
+            firmwareUpdateDismissed = local.firmwareUpdateDismissed
         )
         if (local.isModuleConnected) {
             val deviceKey = activeMotor?.serialNumber?.takeIf { it.isNotBlank() }
@@ -627,7 +627,6 @@ class WifiMotorViewModel(
     }
 
     private var smartClickTimeoutJob: Job? = null
-    internal var lastActionDispatchAtMs: Long = 0L
     internal val lastActionDispatchByActionMs = mutableMapOf<MotorAction, Long>()
 
     fun registerSmartStarterClick(count: Int, processing: Boolean = false) {
@@ -1791,9 +1790,9 @@ class WifiMotorViewModel(
     @Volatile
     private var lastAppUpdateCheckAtMs: Long = 0L
 
-    fun dismissAppUpdateBanner() {
+    fun dismissAppUpdate() {
         val tag = transientState.value.availableAppUpdate?.tagName.orEmpty()
-        transientState.update { it.copy(appUpdateBannerDismissed = true) }
+        transientState.update { it.copy(appUpdateDismissed = true) }
         if (tag.isNotBlank()) {
             viewModelScope.launch {
                 repository.updateDismissedAppUpdateTag(tag)
@@ -1801,10 +1800,10 @@ class WifiMotorViewModel(
         }
     }
 
-    fun dismissFirmwareUpdateBanner() {
+    fun dismissFirmwareUpdate() {
         val fw = uiState.value.availableFirmwareUpdate
         val key = fw?.let { "${it.variant.name}:${it.targetVersion}" }.orEmpty()
-        transientState.update { it.copy(firmwareUpdateBannerDismissed = true) }
+        transientState.update { it.copy(firmwareUpdateDismissed = true) }
         if (key.isNotBlank()) {
             viewModelScope.launch {
                 repository.updateDismissedFirmwareUpdateKey(key)
@@ -1848,12 +1847,12 @@ class WifiMotorViewModel(
                         it.copy(
                             latestOnlineRelease = mergedLatest,
                             availableAppUpdate = if (hasTrustedApk) res.release else null,
-                            appUpdateBannerDismissed = when {
+                            appUpdateDismissed = when {
                                 !hasTrustedApk -> true
                                 isNewTag -> false
-                                else -> it.appUpdateBannerDismissed
+                                else -> it.appUpdateDismissed
                             },
-                            firmwareUpdateBannerDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateBannerDismissed
+                            firmwareUpdateDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateDismissed
                         )
                     }
                 }
@@ -1874,8 +1873,8 @@ class WifiMotorViewModel(
                         it.copy(
                             latestOnlineRelease = mergedLatest,
                             availableAppUpdate = null,
-                            appUpdateBannerDismissed = true,
-                            firmwareUpdateBannerDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateBannerDismissed
+                            appUpdateDismissed = true,
+                            firmwareUpdateDismissed = if (hasNewerFwOnline) false else it.firmwareUpdateDismissed
                         )
                     }
                 }

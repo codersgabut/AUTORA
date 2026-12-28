@@ -296,7 +296,6 @@ internal fun CockpitHeroStageCard(
             isModuleConnected = uiState.isModuleConnected,
             isReconnecting = uiState.isQuickReconnecting || uiState.isAutoReconnecting || uiState.isWebSocketReconnecting,
             moduleRssi = uiState.moduleRssi,
-            latencyMs = null,
             isScanning = uiState.scanState.isScanning
         )
     }

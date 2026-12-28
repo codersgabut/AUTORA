@@ -1021,9 +1021,9 @@ internal fun WifiMotorAppRoot(
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onOpenPasswordScreen = openPasswordRoute,
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
-                                onDismissAppUpdateBanner = viewModel::dismissAppUpdateBanner,
+                                onDismissAppUpdate = viewModel::dismissAppUpdate,
                                 onOpenFirmwareUpdate = openFirmwareUpdate,
-                                onDismissFirmwareUpdateBanner = viewModel::dismissFirmwareUpdateBanner
+                                onDismissFirmwareUpdate = viewModel::dismissFirmwareUpdate
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {

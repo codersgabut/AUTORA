@@ -66,7 +66,6 @@ data class ScanUiState(
     val isScanning: Boolean = false,
     val scannedCount: Int = 0,
     val totalCount: Int = 1,
-    val subnetLabel: String = "192.168.43.*",
     val discoveredHosts: List<DiscoveredHost> = emptyList(),
     val statusNote: String? = null,
     val autoSavedIp: String? = null
@@ -94,7 +93,6 @@ data class WarmUpTimerState(
 data class OtaUpdateUiState(
     val isUploading: Boolean = false,
     val progress: Float = 0f,
-    val selectedFileName: String = "",
     val statusMessage: String? = null,
     val isError: Boolean = false,
     val succeeded: Boolean = false
@@ -121,7 +119,6 @@ data class HotspotProvisionUiState(
     val isCheckingSetupAp: Boolean = false,
     val isSubmitting: Boolean = false,
     val isResettingWifi: Boolean = false,
-    val setupApDetected: Boolean = false,
     val detectedApInfo: ProvisioningApInfo? = null,
     val statusMessage: String? = null,
     val isError: Boolean = false,
@@ -217,9 +214,9 @@ data class WifiMotorUiState(
     val carIgnTamperActive: Boolean = false,
     val detectedVehicleType: String = "",
     val availableAppUpdate: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false,
+    val appUpdateDismissed: Boolean = false,
     val latestOnlineRelease: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val firmwareUpdateBannerDismissed: Boolean = false
+    val firmwareUpdateDismissed: Boolean = false
 ) {
     val availableFirmwareUpdate: AvailableFirmwareUpdate?
         get() {
@@ -247,13 +244,13 @@ data class WifiMotorUiState(
             }
         }
 
-    val isAppUpdateBannerDismissed: Boolean
-        get() = appUpdateBannerDismissed ||
+    val isAppUpdateDismissed: Boolean
+        get() = appUpdateDismissed ||
             (availableAppUpdate != null && settings.dismissedAppUpdateTag.equals(availableAppUpdate.tagName, ignoreCase = true))
 
-    val isFirmwareUpdateBannerDismissed: Boolean
+    val isFirmwareUpdateDismissed: Boolean
         get() {
-            if (firmwareUpdateBannerDismissed) return true
+            if (firmwareUpdateDismissed) return true
             val fw = availableFirmwareUpdate ?: return false
             return settings.dismissedFirmwareUpdateKey == "${fw.variant.name}:${fw.targetVersion}"
         }
@@ -507,9 +504,9 @@ internal data class TransientState(
     val commandFeedback: CommandFeedbackToast? = null,
     val connectionToast: ConnectionStatusToast? = null,
     val availableAppUpdate: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val appUpdateBannerDismissed: Boolean = false,
+    val appUpdateDismissed: Boolean = false,
     val latestOnlineRelease: id.sarama.autora.network.GitHubReleaseInfo? = null,
-    val firmwareUpdateBannerDismissed: Boolean = false
+    val firmwareUpdateDismissed: Boolean = false
 )
 
 @Immutable

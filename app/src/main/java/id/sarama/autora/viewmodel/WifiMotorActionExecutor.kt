@@ -118,7 +118,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
         return
     }
     if (!isSafetyBypass) {
-        lastActionDispatchAtMs = nowMs
         lastActionDispatchByActionMs[action] = nowMs
     }
 

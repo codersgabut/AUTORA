@@ -33,10 +33,4 @@ data class MotorEntity(
     val endpointHazard: String = "/hazard",
     val lastHandshakeJson: String = "",
     val createdAt: Long = System.currentTimeMillis()
-) {
-    val nextOilChangeKm: Int
-        get() = if (lastOilChangeKm > 0) lastOilChangeKm + oilIntervalKm.coerceAtLeast(500) else 0
-
-    val hasServiceRecord: Boolean
-        get() = lastOilChangeDate.isNotBlank() || lastOilChangeKm > 0 || serviceNotes.isNotBlank()
-}
+)

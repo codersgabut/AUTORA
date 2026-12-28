@@ -46,7 +46,6 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
         if (targetThreshold > 0 && (lastAlertedThreshold == 0 || targetThreshold < lastAlertedThreshold)) {
             lastAlertedThreshold = targetThreshold
             val motor = repository.getSelectedMotorOnce()
-            val motorName = motor?.name ?: "Autora"
             val hasSeat = motor?.hasSeatActuator ?: false
             val isIgnition = current.ignitionOn
 

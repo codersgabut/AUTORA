@@ -28,54 +28,14 @@ val StatusDangerLight = Color(0xFFDC2626)
 // 2. MULTI-VEHICLE 6-THEME ADAPTIVE PALETTE ENUMS (6 MOTOR + 6 CAR)
 // ============================================================================
 enum class MotorCockpitTheme(
-    val title: String,
-    val subtitle: String,
-    val previewHex: Long,
-    val secondaryHex: Long,
-    val defaultDensity: CockpitDensity
+    val title: String
 ) {
-    MOTOSPORT_CYAN(
-        title = "Cyber Halo",
-        subtitle = "Busur ganda Mode Aman/Normal, sayap Cari/Panaskan, dial neon 1-tombol & kartu Auto-Start",
-        previewHex = 0xFF00E5FF,
-        secondaryHex = 0xFFFF9800,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    BIKORA_RACING_AMBER(
-        title = "Turbine Wing",
-        subtitle = "Konsol sayap metalik 3-pod + jembatan carbon, 6 tombol utama & kartu Auto-Start",
-        previewHex = 0xFFFF9800,
-        secondaryHex = 0xFF00E5FF,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    NMAX_TOURING_SLATE(
-        title = "Quadrant Gauge",
-        subtitle = "4 kuadran berlekuk mengelilingi dial tick-mark amber/cyan + grid utilitas 2×2",
-        previewHex = 0xFF00E5FF,
-        secondaryHex = 0xFFFF9800,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    STEALTH_NIGHT_OPS(
-        title = "Carbon Console",
-        subtitle = "Dek carbon-fiber ber-LED bar, sayap diagonal, dial metalik + kartu Mode Sistem",
-        previewHex = 0xFF00D8FF,
-        secondaryHex = 0xFF10E88A,
-        defaultDensity = CockpitDensity.ESSENTIAL
-    ),
-    GLOVE_TACTILE_HIGH_VIS(
-        title = "Tactical Crown",
-        subtitle = "Mahkota 6 tombol neon biru/cyan dengan busur pengapit dial + kartu perisai besar",
-        previewHex = 0xFF2979FF,
-        secondaryHex = 0xFFFF9800,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    RETRO_STREET_VOLT(
-        title = "Stealth Hex",
-        subtitle = "Konsol heksagonal titanium dengan dial reaktor oktagonal + panel taktis simetris",
-        previewHex = 0xFFFACC15,
-        secondaryHex = 0xFF00E5FF,
-        defaultDensity = CockpitDensity.FULL_TACTICAL
-    );
+    MOTOSPORT_CYAN("Cyber Halo"),
+    BIKORA_RACING_AMBER("Turbine Wing"),
+    NMAX_TOURING_SLATE("Quadrant Gauge"),
+    STEALTH_NIGHT_OPS("Carbon Console"),
+    GLOVE_TACTILE_HIGH_VIS("Tactical Crown"),
+    RETRO_STREET_VOLT("Stealth Hex");
 
     companion object {
         fun fromStored(value: String?): MotorCockpitTheme =
@@ -84,68 +44,19 @@ enum class MotorCockpitTheme(
 }
 
 enum class CarCockpitTheme(
-    val title: String,
-    val subtitle: String,
-    val previewHex: Long,
-    val secondaryHex: Long,
-    val defaultDensity: CockpitDensity
+    val title: String
 ) {
-    EXECUTIVE_CHAMPAGNE(
-        title = "Executive Champagne",
-        subtitle = "Kabin obsidian mewah dengan dial kronograf emas champagne & trim hairline",
-        previewHex = 0xFFE5C07B,
-        secondaryHex = 0xFFC59B5F,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    NORDIC_CABIN_MIST(
-        title = "Blueprint Radial",
-        subtitle = "Wireframe blueprint cyan dengan dial radial multi-tick & 5 satelit",
-        previewHex = 0xFF00D8FF,
-        secondaryHex = 0xFFFF9800,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    GT_GRAND_TOURER(
-        title = "Copper Armor",
-        subtitle = "Plat armor berpaku keling dengan aksen tembaga & dial gear",
-        previewHex = 0xFFE08E55,
-        secondaryHex = 0xFFFF9E4F,
-        defaultDensity = CockpitDensity.FULL_TACTICAL
-    ),
-    MIDNIGHT_LOUNGE(
-        title = "Cyan Quadrant",
-        subtitle = "4 kuadran berlekuk memeluk dial cyan & deck oktagonal",
-        previewHex = 0xFF00E5FF,
-        secondaryHex = 0xFF10E88A,
-        defaultDensity = CockpitDensity.ESSENTIAL
-    ),
-    DAYLIGHT_CRYSTAL(
-        title = "Emerald Armor",
-        subtitle = "Plat armor berpaku keling dengan aksen emerald & dial gear",
-        previewHex = 0xFF34E89E,
-        secondaryHex = 0xFF10E88A,
-        defaultDensity = CockpitDensity.STANDARD
-    ),
-    URBAN_EV_MINIMAL(
-        title = "Steel Blue Console",
-        subtitle = "Dock baja-biru & dial krom dengan bar lengkung minimalis",
-        previewHex = 0xFF4FD8FF,
-        secondaryHex = 0xFF2DD4BF,
-        defaultDensity = CockpitDensity.ESSENTIAL
-    );
+    EXECUTIVE_CHAMPAGNE("Executive Champagne"),
+    NORDIC_CABIN_MIST("Blueprint Radial"),
+    GT_GRAND_TOURER("Copper Armor"),
+    MIDNIGHT_LOUNGE("Cyan Quadrant"),
+    DAYLIGHT_CRYSTAL("Emerald Armor"),
+    URBAN_EV_MINIMAL("Steel Blue Console");
 
     companion object {
         fun fromStored(value: String?): CarCockpitTheme =
             entries.firstOrNull { it.name == value } ?: EXECUTIVE_CHAMPAGNE
     }
-}
-
-enum class CockpitDensity(
-    val label: String,
-    val description: String
-) {
-    ESSENTIAL("Ringkas (Essential)", "Hanya tombol inti terpenting agar layar bersih & cepat"),
-    STANDARD("Standar Kokpit", "Tombol utama + utilitas harian kendaraan"),
-    FULL_TACTICAL("Lengkap / Taktis", "Seluruh kontrol aktif dengan target sentuh lega");
 }
 
 @Immutable

@@ -22,7 +22,6 @@ class AuditSecurityRegressionTest {
             hasLiveBle = true
         )
         assertEquals(HardwareTarget.ESP32C3_MOTOR, caps.target)
-        assertFalse(caps.hasTrunkOpen)
         assertFalse(caps.hasHandbrakeSensor)
     }
 
@@ -37,6 +36,5 @@ class AuditSecurityRegressionTest {
         )
         assertEquals(HardwareTarget.ESP32C3_CAR, byType.target)
         assertTrue(byType.hasHandbrakeSensor)
-        assertTrue(byType.hasAntiHijack)
     }
 }

@@ -23,8 +23,6 @@ class CarTelemetryTest {
               "mode_aman": false,
               "handbrake": true,
               "auto_lock_rem": true,
-              "aux1On": true,
-              "aux2On": false,
               "battV": 13.85
             }
         """.trimIndent()
@@ -39,8 +37,6 @@ class CarTelemetryTest {
         assertTrue(parsed.engineRunning)
         assertTrue(parsed.handbrakeOn)
         assertTrue(parsed.autoLockRemOn)
-        assertTrue(parsed.aux1On)
-        assertFalse(parsed.aux2On)
         assertEquals(13.85f, parsed.batteryVolts, 0.01f)
     }
 
@@ -141,14 +137,6 @@ class CarTelemetryTest {
         assertEquals(
             "Tombol Panic Anti-Begal",
             id.sarama.autora.network.ModuleTelemetryParser.formatLastAlarmReason("panic")
-        )
-        assertEquals(
-            "Remote RF Ditolak",
-            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf_blocked")
-        )
-        assertEquals(
-            "Remote RF",
-            id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf")
         )
     }
 

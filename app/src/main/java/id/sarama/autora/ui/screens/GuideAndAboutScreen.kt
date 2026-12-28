@@ -84,8 +84,7 @@ private data class ReleaseCheckDisplay(
     val boxBg: Color,
     val statusColor: Color,
     val statusTitle: String,
-    val statusDetail: String,
-    val openUrl: String?
+    val statusDetail: String
 )
 
 
@@ -603,8 +602,7 @@ fun GuideAndAboutScreen(
                                                     boxBg = infoAccent.copy(alpha = 0.12f),
                                                     statusColor = infoAccent,
                                                     statusTitle = "Tersedia Versi Baru v${result.release.normalizedVersion}",
-                                                    statusDetail = "Siap diunduh dan dipasang (saat ini v${BuildConfig.VERSION_NAME}).",
-                                                    openUrl = result.release.releaseUrl
+                                                    statusDetail = "Siap diunduh dan dipasang (saat ini v${BuildConfig.VERSION_NAME})."
                                                 )
                                             }
                                             is ReleaseCheckResult.UpToDate -> {
@@ -612,8 +610,7 @@ fun GuideAndAboutScreen(
                                                     boxBg = okAccent.copy(alpha = 0.12f),
                                                     statusColor = okAccent,
                                                     statusTitle = "Sudah Versi Terbaru",
-                                                    statusDetail = "Autora v${BuildConfig.VERSION_NAME} adalah versi terkini.",
-                                                    openUrl = result.release.releaseUrl
+                                                    statusDetail = "Autora v${BuildConfig.VERSION_NAME} adalah versi terkini."
                                                 )
                                             }
                                             is ReleaseCheckResult.Error -> {
@@ -621,8 +618,7 @@ fun GuideAndAboutScreen(
                                                     boxBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
                                                     statusColor = MaterialTheme.colorScheme.error,
                                                     statusTitle = "Gagal Memeriksa",
-                                                    statusDetail = result.message,
-                                                    openUrl = null
+                                                    statusDetail = result.message
                                                 )
                                             }
                                         }

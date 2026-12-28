@@ -508,7 +508,6 @@ class MotorDiscoveryService : Service() {
                     val ignitionSnapshot = lastKnownIgnitionOn
                     serviceScope.launch {
                         val motor = repository.getSelectedMotorOnce()
-                        val motorName = motor?.name ?: "Autora"
                         val hasSeat = motor?.hasSeatActuator ?: false
                         repository.notifyLowBatterySafeguard(
                             batteryPct = batteryPct,

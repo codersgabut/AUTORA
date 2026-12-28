@@ -36,14 +36,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -102,7 +99,7 @@ private fun overlayExitTransition() =
 
 /**
  * Modular floating overlay stack positioned on top of the cockpit with spring entrance/exit
- * animations so alert, warm-up, update, and setup banners NEVER push cockpit buttons or bottom dock.
+ * animations so alert, warm-up, and setup banners NEVER push cockpit buttons or bottom dock.
  */
 @Composable
 internal fun CockpitFloatingOverlayStack(
@@ -114,19 +111,12 @@ internal fun CockpitFloatingOverlayStack(
     onCancelWarmUpKeepRunning: () -> Unit,
     onSelectVehicleMode: (VehicleMode) -> Unit,
     onOpenVehicleEditor: () -> Unit,
-    onOpenAppUpdateSheet: () -> Unit,
-    onDismissAppUpdateBanner: () -> Unit,
-    onOpenFirmwareUpdate: () -> Unit = {},
-    onDismissFirmwareUpdateBanner: () -> Unit = {},
     onDismissLowBatteryAlert: () -> Unit,
     onDismissWalkAwayAlert: () -> Unit,
     onDismissAlarmAlert: () -> Unit,
     onExecuteAction: (MotorAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeMotor = uiState.matchingSelectedMotor ?: uiState.selectedMotor
-    val availableUpdate = uiState.availableAppUpdate
-    val availableFirmware = uiState.availableFirmwareUpdate
     val showWarmUp = uiState.warmUpTimer.isRunning && !warmUpPopupHidden
     val showHardwareMismatch = uiState.isVehicleModeHardwareMismatch
     val showMissingProfile = !showHardwareMismatch && uiState.hasMissingProfileForActiveMode
@@ -138,8 +128,6 @@ internal fun CockpitFloatingOverlayStack(
         uiState.firmwareCapabilities.hasRfNoPhone &&
         // Izin sementara saja; "Selalu" adalah pilihan tetap pemilik
         remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, uiState.lending) == RemoteAccess.TEMPORARY
-    val showAppUpdate = availableUpdate != null && !uiState.isAppUpdateBannerDismissed
-    val showFirmwareUpdate = !showAppUpdate && availableFirmware != null && !uiState.isFirmwareUpdateBannerDismissed
     val showMissingSerial = !showMissingProfile && !uiState.settings.isSerialConfigured // Belum ada profil: satu ajakan saja
 
     var lastAlarmAlert by remember { mutableStateOf("") }
@@ -148,15 +136,9 @@ internal fun CockpitFloatingOverlayStack(
     if (uiState.lowBatteryAlertMessage != null) lastLowBatteryAlert = uiState.lowBatteryAlertMessage
     var lastWalkAwayAlert by remember { mutableStateOf("") }
     if (uiState.walkAwayAlertMessage != null) lastWalkAwayAlert = uiState.walkAwayAlertMessage
-    var lastUpdateVersion by remember { mutableStateOf("") }
-    if (availableUpdate != null) lastUpdateVersion = availableUpdate.normalizedVersion
-    var lastFirmwareVersionLabel by remember { mutableStateOf("") }
-    if (availableFirmware != null) {
-        lastFirmwareVersionLabel = "v${availableFirmware.currentVersion} → v${availableFirmware.targetVersion}"
-    }
 
     val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showRfNoPhoneWarning || showWarmUp || showHardwareMismatch ||
-        showMissingProfile || showLowBattery || showWalkAway || showAppUpdate || showFirmwareUpdate || showMissingSerial
+        showMissingProfile || showLowBattery || showWalkAway || showMissingSerial
 
     Column(
         modifier = modifier
@@ -270,32 +252,6 @@ internal fun CockpitFloatingOverlayStack(
             WalkAwayAlertBanner(
                 message = lastWalkAwayAlert,
                 onDismiss = onDismissWalkAwayAlert
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showAppUpdate,
-            enter = overlayEnterTransition(),
-            exit = overlayExitTransition(),
-            label = "overlay_app_update"
-        ) {
-            AppUpdateOverlayBanner(
-                normalizedVersion = lastUpdateVersion,
-                onOpenSheet = onOpenAppUpdateSheet,
-                onDismiss = onDismissAppUpdateBanner
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showFirmwareUpdate,
-            enter = overlayEnterTransition(),
-            exit = overlayExitTransition(),
-            label = "overlay_firmware_update"
-        ) {
-            FirmwareUpdateOverlayBanner(
-                versionTransition = lastFirmwareVersionLabel,
-                onOpenOta = onOpenFirmwareUpdate,
-                onDismiss = onDismissFirmwareUpdateBanner
             )
         }
 
@@ -455,170 +411,6 @@ internal fun MissingGarageProfileOverlayBanner(
     }
 }
 
-@Composable
-internal fun FirmwareUpdateOverlayBanner(
-    versionTransition: String,
-    onOpenOta: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = isCockpitDarkTheme()
-    val accent = if (isDark) id.sarama.autora.ui.theme.StatusOnline else id.sarama.autora.ui.theme.StatusOnlineLight
-    val bgBrush = if (isDark) {
-        Brush.horizontalGradient(listOf(Color(0xF50B201A), Color(0xF5091814)))
-    } else {
-        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAEBFBF4)))
-    }
-    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
-
-    Surface(
-        shape = OverlayBannerShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.52f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("banner_firmware_update")
-            .clickable(onClick = onOpenOta)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bgBrush)
-                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Pembaruan Perangkat Tersedia",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (versionTransition.isNotBlank()) {
-                    Text(
-                        text = versionTransition,
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(accent)
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    text = "Perbarui",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(30.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Tutup notifikasi pembaruan perangkat",
-                    tint = inkPrimary.copy(alpha = 0.65f),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AppUpdateOverlayBanner(
-    normalizedVersion: String,
-    onOpenSheet: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = isCockpitDarkTheme()
-    val accent = MaterialTheme.colorScheme.secondary
-    val bgBrush = if (isDark) {
-        Brush.horizontalGradient(listOf(Color(0xF5101D2D), Color(0xF50B1522)))
-    } else {
-        Brush.horizontalGradient(listOf(Color(0xFAFFFFFF), Color(0xFAF2F8FC)))
-    }
-    val inkPrimary = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
-    val inkMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-
-    Surface(
-        shape = OverlayBannerShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.50f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clickable(onClick = onOpenSheet)
-            .testTag("banner_in_app_update")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bgBrush)
-                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f))
-                    .border(1.dp, accent.copy(alpha = 0.42f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Pembaruan Aplikasi",
-                    tint = accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Pembaruan Aplikasi v$normalizedVersion",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = inkPrimary
-                )
-                Text(
-                    text = "Ketuk untuk unduh & pasang langsung di aplikasi",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = inkMuted
-                )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(inkMuted.copy(alpha = if (isDark) 0.14f else 0.10f))
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Tutup info pembaruan",
-                    tint = inkMuted,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun MissingSerialOverlayBanner(

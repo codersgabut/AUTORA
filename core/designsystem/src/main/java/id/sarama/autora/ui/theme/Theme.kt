@@ -14,69 +14,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.data.AccentTheme
 
 // ============================================================================
-// 1. KAMUS ISTILAH KENDARAAN (MOTOR TWO-WHEEL vs MOBIL FOUR-WHEEL CABIN)
-// ============================================================================
-@Immutable
-data class CockpitLexicon(
-    val vehicleBadge: String,
-    val primaryIgnitionLabel: String,
-    val engineStartLabel: String,
-    val engineStopLabel: String,
-    val securityLockLabel: String,
-    val securityUnlockLabel: String,
-    val secondaryUtilityLabel: String,
-    val hazardLabel: String,
-    val hornSirenLabel: String,
-    val locatorLabel: String,
-    val warmUpLabel: String,
-    val batteryGuardLabel: String,
-    val remoteRfLabel: String,
-    val specialModeLabel: String
-)
-
-val MotorCockpitLexicon = CockpitLexicon(
-    vehicleBadge = "MOTOR / SKUTIK",
-    primaryIgnitionLabel = "Kontak ON/OFF",
-    engineStartLabel = "Starter Cepat",
-    engineStopLabel = "Matikan Mesin",
-    securityLockLabel = "Mode Aman",
-    securityUnlockLabel = "Mode Normal",
-    secondaryUtilityLabel = "Buka Jok",
-    hazardLabel = "Mode Senyap",
-    hornSirenLabel = "Sirene / Klakson",
-    locatorLabel = "Cari Motor",
-    warmUpLabel = "Timer Pemanasan",
-    batteryGuardLabel = "Mode Hemat Daya",
-    remoteRfLabel = "Remote Fisik",
-    specialModeLabel = "Mode Stang"
-)
-
-val CarCockpitLexicon = CockpitLexicon(
-    vehicleBadge = "KABIN MOBIL",
-    primaryIgnitionLabel = "Kontak / IGN",
-    engineStartLabel = "Start Mesin",
-    engineStopLabel = "Stop Mesin",
-    securityLockLabel = "Kunci Pintu",
-    securityUnlockLabel = "Buka Pintu",
-    secondaryUtilityLabel = "AC & Audio",
-    hazardLabel = "Lampu Hazard",
-    hornSirenLabel = "Sirene / Cari",
-    locatorLabel = "Matikan Sirene",
-    warmUpLabel = "Timer Pemanasan",
-    batteryGuardLabel = "Mode Aman",
-    remoteRfLabel = "Remote Fisik",
-    specialModeLabel = "Buka Bagasi"
-)
-
-// ============================================================================
-// 3. COMPOSITION LOCAL DESIGN TOKENS
+// COMPOSITION LOCAL DESIGN TOKENS
 // ============================================================================
 @Immutable
 data class CockpitDesignTokens(
@@ -85,12 +28,7 @@ data class CockpitDesignTokens(
     val motorTheme: MotorCockpitTheme,
     val carTheme: CarCockpitTheme,
     val activeThemeTitle: String,
-    val density: CockpitDensity,
-    val lexicon: CockpitLexicon,
     val accentGlow: Color,
-    val borderStrokeDp: Dp,
-    val minTouchTargetDp: Dp,
-    val iconSizeDp: Dp,
     @DrawableRes val heroDrawableRes: Int
 )
 
@@ -158,12 +96,7 @@ fun buildCockpitDesignTokens(
         motorTheme = motorTheme,
         carTheme = carTheme,
         activeThemeTitle = if (isCarMode) carTheme.title else motorTheme.title,
-        density = if (isCarMode) carTheme.defaultDensity else motorTheme.defaultDensity,
-        lexicon = if (isCarMode) CarCockpitLexicon else MotorCockpitLexicon,
         accentGlow = if (darkTheme) pair.accentGlowDark else pair.accentGlowLight,
-        borderStrokeDp = if (isCarMode) 1.dp else 1.25.dp,
-        minTouchTargetDp = if (isCarMode) 52.dp else 56.dp,
-        iconSizeDp = if (isCarMode) 22.dp else 24.dp,
         heroDrawableRes = heroRes
     )
 }
@@ -178,7 +111,7 @@ val LocalCockpitDesignTokens = staticCompositionLocalOf {
 }
 
 // ============================================================================
-// 4. LEGACY ACCENT MIGRATION HELPER & MAIN COMPOSE THEME ENTRY POINT
+// LEGACY ACCENT MIGRATION HELPER & MAIN COMPOSE THEME ENTRY POINT
 // ============================================================================
 fun AccentTheme.toMotorCockpitTheme(): MotorCockpitTheme = when (this) {
     AccentTheme.CYAN, AccentTheme.DYNAMIC -> MotorCockpitTheme.MOTOSPORT_CYAN

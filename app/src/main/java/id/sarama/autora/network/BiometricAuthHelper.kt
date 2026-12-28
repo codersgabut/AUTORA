@@ -27,9 +27,7 @@ enum class BiometricPromptMode {
 }
 
 data class BiometricCapabilities(
-    val availability: BiometricAvailability,
-    val hasFingerprintHardware: Boolean,
-    val hasFaceHardware: Boolean
+    val availability: BiometricAvailability
 ) {
     val canUseAnyBiometric: Boolean
         get() = availability == BiometricAvailability.READY ||
@@ -47,20 +45,8 @@ object BiometricAuthHelper {
         return context
     }
 
-    fun getCapabilities(context: Context): BiometricCapabilities {
-        val pm = context.packageManager
-        val hasFingerprint = pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
-        val hasFace = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            pm.hasSystemFeature(PackageManager.FEATURE_FACE)
-        } else {
-            false
-        }
-        return BiometricCapabilities(
-            availability = checkAvailability(context),
-            hasFingerprintHardware = hasFingerprint,
-            hasFaceHardware = hasFace
-        )
-    }
+    fun getCapabilities(context: Context): BiometricCapabilities =
+        BiometricCapabilities(availability = checkAvailability(context))
 
     fun checkAvailability(context: Context): BiometricAvailability {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {

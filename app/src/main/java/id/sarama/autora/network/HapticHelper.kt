@@ -22,10 +22,6 @@ object HapticHelper {
     var isHapticEnabled: Boolean = true
 
     @Volatile
-    var lastVibrationDurationMs: Long = 0L
-        private set
-
-    @Volatile
     private var lastVibrationTriggerAtMs: Long = 0L
 
     @Volatile
@@ -87,7 +83,6 @@ object HapticHelper {
             return
         }
         lastVibrationTriggerAtMs = nowMs
-        lastVibrationDurationMs = duration
 
         val activeCtx = resolveActiveContext(context)
         val vibrator = resolveVibrator(activeCtx)

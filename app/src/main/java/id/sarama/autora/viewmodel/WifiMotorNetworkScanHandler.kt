@@ -158,8 +158,6 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
             }
         }.distinct()
 
-        val primaryPrefix = subnetsToScan.firstOrNull() ?: "192.168.43"
-
         val priorityIps = buildList {
             // 1. Klien ARP aktif di Hotspot HP (MAC Espressif ESP8266 diurutkan paling atas)
             addAll(snapshot.arpCandidateIps)
@@ -182,7 +180,6 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
                     isScanning = true,
                     scannedCount = 0,
                     totalCount = priorityIps.size.coerceAtLeast(1),
-                    subnetLabel = "$primaryPrefix.*",
                     discoveredHosts = emptyList(),
                     statusNote = "Memindai paralel UDP, ARP & mDNS di Hotspot HP...",
                     autoSavedIp = null
@@ -320,7 +317,6 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
                 transientState.update {
                     it.copy(
                         scanState = it.scanState.copy(
-                            subnetLabel = "$targetPrefix.*",
                             statusNote = "Memindai cepat subnet Hotspot ($targetPrefix.*)..."
                         )
                     )

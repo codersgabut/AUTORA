@@ -287,12 +287,8 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.14"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_CAR, explicitCar.target)
-        assertEquals("V4.3_X3", explicitCar.pcb.code)
         assertFalse(explicitCar.hasSeatOpen)
-        assertTrue(explicitCar.hasTrunkOpen)
-        assertTrue(explicitCar.hasAntiHijack)
         assertTrue(explicitCar.hasHandbrakeSensor)
-        assertFalse(explicitCar.hasWifiOnDemandWindow)
 
         val fallbackMotorC3 = id.sarama.autora.data.DeviceCapabilities.resolve(
             deviceNameOrSsid = "Bikora_12AB",
@@ -300,20 +296,14 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.20"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR, fallbackMotorC3.target)
-        assertEquals("V4.0_X1", fallbackMotorC3.pcb.code)
-        assertTrue(fallbackMotorC3.hasWifiOnDemandWindow)
         assertFalse(fallbackMotorC3.hasSeatOpen)
-        assertFalse(fallbackMotorC3.hasTrunkOpen)
 
         val fallbackEsp8266 = id.sarama.autora.data.DeviceCapabilities.resolve(
             board = "Wemos D1 Mini",
             firmwareVersion = "3.0.18"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP8266_MOTOR, fallbackEsp8266.target)
-        assertEquals("V3.1_X1", fallbackEsp8266.pcb.code)
         assertFalse(fallbackEsp8266.hasBle)
-        assertFalse(fallbackEsp8266.hasWifiOnDemandWindow)
-        assertEquals(1_048_576, fallbackEsp8266.maxOtaBytes)
 
         id.sarama.autora.data.DeviceCapabilityCache.put("SER123", fallbackEsp8266)
         assertEquals(

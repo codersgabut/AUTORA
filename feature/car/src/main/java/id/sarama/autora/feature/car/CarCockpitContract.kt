@@ -12,8 +12,6 @@ data class CarCockpitState(
     val isConnected: Boolean = false,
     val isWebSocketConnected: Boolean = false,
     val isBleActive: Boolean = false,
-    val staConnected: Boolean = false,
-    val rssiDbm: Int? = null,
     val ignitionOn: Boolean = false,
     val engineStartedInCycle: Boolean = false,
     val acOn: Boolean = false,

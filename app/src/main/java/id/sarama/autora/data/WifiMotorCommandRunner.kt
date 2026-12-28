@@ -268,7 +268,6 @@ internal class WifiMotorCommandRunner(
     private val commandEvents: MutableSharedFlow<MotorCommandEvent>,
     private val resolveTarget: suspend (String?, Int?) -> ResolvedModuleTarget,
     private val triggerInstantActionFeedback: (MotorAction) -> Unit,
-    private val triggerSoftHaptic: () -> Unit,
     private val discoverUdpModule: suspend (Long) -> DiscoveredHost? = { null },
     private val discoverMdnsModule: suspend (Long) -> DiscoveredHost?,
     private val updateActiveIpAndPort: suspend (String, Int) -> Unit,

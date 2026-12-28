@@ -477,11 +477,7 @@ class WarmUpTimerService : Service() {
 
         private val isStartPendingOrRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        @Volatile
-        private var lastIsCarMode: Boolean = false
-
         fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean): Boolean {
-            lastIsCarMode = isCarMode
             isStartPendingOrRunning.set(true)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_START

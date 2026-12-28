@@ -81,9 +81,6 @@ class WifiMotorRepository(
     val liveSnapshot: StateFlow<LiveMotorButtonSnapshot> = _liveSnapshot.asStateFlow()
 
     @Volatile
-    private var cachedSilenceMode: Boolean = false
-
-    @Volatile
     private var cachedHapticEnabled: Boolean = true
 
     @Volatile
@@ -132,11 +129,6 @@ class WifiMotorRepository(
         commandEvents = _commandEvents,
         resolveTarget = ::resolveTarget,
         triggerInstantActionFeedback = ::triggerInstantActionFeedback,
-        triggerSoftHaptic = {
-            if (cachedHapticEnabled) {
-                HapticHelper.vibrateTick(context, strong = false)
-            }
-        },
         discoverUdpModule = { timeout -> discoverUdpModule(snapshot = null, timeoutMs = timeout) },
         discoverMdnsModule = ::discoverMdnsModule,
         updateActiveIpAndPort = ::updateActiveIpAndPort,
@@ -154,7 +146,6 @@ class WifiMotorRepository(
         bookkeepingScope.launch {
             settingsFlow.collect { latest ->
                 cachedSettings = latest
-                cachedSilenceMode = latest.silenceMode
                 cachedHapticEnabled = latest.hapticEnabled
                 HapticHelper.isHapticEnabled = latest.hapticEnabled
             }
@@ -576,10 +567,7 @@ class WifiMotorRepository(
     }
 
     suspend fun updateFingerprintUnlock(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(
-            fingerprintUnlockEnabled = enabled,
-            biometricUnlockEnabled = enabled
-        )
+        cachedSettings = cachedSettings?.copy(fingerprintUnlockEnabled = enabled)
         settingsStore.updateFingerprintUnlock(enabled)
     }
 
@@ -620,7 +608,6 @@ class WifiMotorRepository(
     }
 
     suspend fun updateSilenceMode(enabled: Boolean) {
-        cachedSilenceMode = enabled
         if (cachedSettings?.silenceMode == enabled) return
         cachedSettings = cachedSettings?.copy(silenceMode = enabled)
         settingsStore.updateSilenceMode(enabled)
@@ -1254,7 +1241,6 @@ class WifiMotorRepository(
         cachedSettings?.let { return it }
         return settingsStore.getSettingsOnce().also {
             cachedSettings = it
-            cachedSilenceMode = it.silenceMode
             cachedHapticEnabled = it.hapticEnabled
             HapticHelper.isHapticEnabled = it.hapticEnabled
         }

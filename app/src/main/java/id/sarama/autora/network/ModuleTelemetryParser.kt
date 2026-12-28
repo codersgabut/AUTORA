@@ -151,16 +151,6 @@ internal object ModuleTelemetryParser {
         else -> false
     }
 
-    fun formatStateSource(raw: String?): String? = when (raw?.trim()?.lowercase()) {
-        "rf" -> "Remote RF"
-        "key" -> "Kunci Fisik"
-        "rf_blocked", "rf_brake", "rf_door", "rf_tolak" -> "Remote RF Ditolak"
-        "auto" -> "Otomatis Modul"
-        "ble" -> "Bluetooth"
-        "ws" -> "Wi-Fi"
-        else -> null
-    }
-
     fun formatLastAlarmReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
         "door" -> "Pintu dibuka paksa"
         "brake" -> "Pedal rem diinjak saat terkunci"

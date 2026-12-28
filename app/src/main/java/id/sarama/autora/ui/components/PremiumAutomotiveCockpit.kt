@@ -285,7 +285,6 @@ fun PremiumAutomotiveCockpit(
                             isConnected = uiState.isModuleConnected,
                             isWebSocketConnected = uiState.isWebSocketConnected,
                             isBleActive = uiState.isBleActive,
-                            staConnected = uiState.isWebSocketConnected,
                             ignitionOn = uiState.ignitionOn,
                             engineStartedInCycle = uiState.engineStartedInCycle,
                             acOn = uiState.carAcOn,
