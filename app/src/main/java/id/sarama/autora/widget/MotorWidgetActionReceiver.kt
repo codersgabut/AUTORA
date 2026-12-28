@@ -181,7 +181,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                                 } else {
                                     val calibratedCrankMs = settings.starterCrankMs.coerceIn(400, 2200).toLong()
                                     val holdBudgetMs = (WIDGET_PRE_STARTER_DELAY_MS + calibratedCrankMs).coerceAtMost(2400L)
-                                    pushWidgetStatus("Menstarter…", ContextCompat.getColor(context, R.color.widget_warning))
+                                    pushWidgetStatus("Menghidupkan…", ContextCompat.getColor(context, R.color.widget_warning))
                                     var releaseSucceeded = false
                                     try {
                                         kotlinx.coroutines.withTimeoutOrNull(holdBudgetMs) {

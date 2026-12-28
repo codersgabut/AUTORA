@@ -75,11 +75,23 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+internal fun sanitizeLegacyVehicleName(raw: String): String {
+    val trimmed = raw.trim()
+    return when {
+        trimmed.equals("Bikora SmartKey", ignoreCase = true) -> "Autora"
+        trimmed.startsWith("Bikora ", ignoreCase = true) -> "Autora " + trimmed.substring(7)
+        trimmed.equals("Bikora", ignoreCase = true) -> "Autora"
+        else -> trimmed
+    }
+}
+
 @Composable
 fun WalkAwayAlertBanner(
     message: String,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String = "PERINGATAN ANTI-LUPA",
+    showDismissButton: Boolean = true
 ) {
     val isDark = isCockpitDarkTheme()
     val warningAccent = if (isDark) StatusWarning else StatusWarningLight
@@ -110,12 +122,12 @@ fun WalkAwayAlertBanner(
             ) {
                 Icon(
                     imageVector = Icons.Filled.WarningAmber,
-                    contentDescription = "Peringatan anti-lupa",
+                    contentDescription = title,
                     tint = warningAccent,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "PERINGATAN ANTI-LUPA",
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
@@ -129,23 +141,25 @@ fun WalkAwayAlertBanner(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = warningAccent,
-                    contentColor = buttonContentColor
-                ),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("btn_dismiss_walkaway")
-            ) {
-                Text(
-                    text = "Mengerti",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
+            if (showDismissButton) {
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = warningAccent,
+                        contentColor = buttonContentColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("btn_dismiss_walkaway")
+                ) {
+                    Text(
+                        text = "Mengerti",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
@@ -338,13 +352,16 @@ fun SmartParkingCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val cleanMotorName = remember(parkingSpot?.motorName) {
+                            sanitizeLegacyVehicleName(parkingSpot?.motorName.orEmpty())
+                        }
                         Text(
                             text = when {
                                 !parkingCaptureStatus.isNullOrBlank() -> parkingCaptureStatus
                                 parkingSpot != null && parkingSpot.note.isNotBlank() ->
-                                    "${parkingSpot.motorName} • ${parkingSpot.note}"
+                                    "$cleanMotorName • ${parkingSpot.note}"
                                 parkingSpot != null ->
-                                    "${parkingSpot.motorName} • Ketuk Detail untuk patokan"
+                                    "$cleanMotorName • Ketuk Detail untuk patokan"
                                 hasLocationPermission ->
                                     "Ketuk tombol di bawah untuk simpan titik parkir (<10m)"
                                 else ->
@@ -401,7 +418,7 @@ fun SmartParkingCard(
                                     context = context,
                                     latitude = parkingSpot.latitude,
                                     longitude = parkingSpot.longitude,
-                                    label = parkingSpot.motorName
+                                    label = sanitizeLegacyVehicleName(parkingSpot.motorName)
                                 )
                             },
                             shape = RoundedCornerShape(14.dp),
@@ -418,7 +435,7 @@ fun SmartParkingCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Ke Lokasi",
+                                text = "Navigasi",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
@@ -543,7 +560,7 @@ fun SmartParkingCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "${parkingSpot.motorName} • $savedTimeLabel",
+                        text = "${sanitizeLegacyVehicleName(parkingSpot.motorName)} • $savedTimeLabel",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,

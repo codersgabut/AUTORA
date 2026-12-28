@@ -1113,7 +1113,7 @@ internal fun CyberHaloRadialControlCluster(
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         )
         Text(
-            text = "MODE SIAGA",
+            text = "MODE NORMAL",
             fontFamily = ChakraPetchFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -1146,7 +1146,7 @@ internal fun CyberHaloRadialControlCluster(
         val rightIconPos = polarPoint(cx, cy, arcMidR, 304.5f)
         Icon(
             painter = painterResource(id = R.drawable.ic_motor_ignition),
-            contentDescription = "Mode Siaga",
+            contentDescription = "Mode Normal",
             tint = if (rightArcActive) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
             modifier = Modifier
                 .offset { IntOffset((rightIconPos.x - iconHalf).roundToInt(), (rightIconPos.y - iconHalf).roundToInt()) }

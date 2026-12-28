@@ -103,7 +103,7 @@ class MotorQuickTileService : TileService() {
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             tile.subtitle = when {
-                                isAlarmTriggered -> "Terkunci Aman"
+                                isAlarmTriggered -> "Periksa Kendaraan!"
                                 isIgnitionOn -> "Ketuk: Matikan"
                                 isLockedAman -> "Terkunci Aman"
                                 else -> "Ketuk: Hidupkan"
@@ -228,7 +228,7 @@ class MotorQuickTileService : TileService() {
                         tile.state = previousState
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             tile.subtitle = if (settings.fingerprintMotorControlEnabled) {
-                                "Gunakan Sidik Jari di App"
+                                "Gunakan Sidik Jari di Aplikasi"
                             } else {
                                 "Buka Kunci di Aplikasi"
                             }

@@ -207,7 +207,7 @@ fun PilihMotorScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Garasi masih kosong (0 kendaraan). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(uiState.isCarMode)} Anda untuk menyimpan nama, nomor plat, dan kode perangkat.",
+                                text = "Garasi masih kosong (0 kendaraan). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(uiState.isCarMode)} Anda untuk menyimpan nama, nomor polisi, dan kode perangkat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -227,7 +227,7 @@ fun PilihMotorScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Tambah Profil Kendaraan")
+                                Text(if (uiState.isCarMode) "Tambah Mobil" else "Tambah Motor")
                             }
                         }
                     }
@@ -255,33 +255,35 @@ fun PilihMotorScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = {
-                editingMotor = null
-                showEditorDialog = true
-            },
-            expanded = fabExpanded && uiState.motors.isNotEmpty(),
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Tambah profil kendaraan"
-                )
-            },
-            text = {
-                Text(
-                    text = if (uiState.isCarMode) "Tambah Mobil" else "Tambah Motor",
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .testTag("fab_add_motor")
-        )
+        if (uiState.motors.isNotEmpty()) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    editingMotor = null
+                    showEditorDialog = true
+                },
+                expanded = fabExpanded,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Tambah profil kendaraan"
+                    )
+                },
+                text = {
+                    Text(
+                        text = if (uiState.isCarMode) "Tambah Mobil" else "Tambah Motor",
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(20.dp)
+                    .testTag("fab_add_motor")
+            )
+        }
     }
 
     if (showEditorDialog) {
@@ -594,33 +596,6 @@ private fun MotorProfileCard(
                                 }
                             }
                         }
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = motor.isSelected,
-                            enter = scaleIn(
-                                initialScale = 0.5f,
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-                            ) + fadeIn(tween(180)),
-                            exit = scaleOut(targetScale = 0.5f) + fadeOut(tween(120)),
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(2.dp)
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isLiveConnected) onlineTint else primaryColor,
-                                border = BorderStroke(1.5.dp, cardContainerColor),
-                                modifier = Modifier.size(18.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.CheckCircle,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     Column(
@@ -823,49 +798,17 @@ private fun MotorProfileCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AnimatedContent(
-                        targetState = motor.isSelected,
-                        transitionSpec = {
-                            (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
-                                scaleIn(initialScale = 0.96f, animationSpec = tween(200, easing = FastOutSlowInEasing))) togetherWith
-                                (fadeOut(tween(120)) + scaleOut(targetScale = 0.96f, animationSpec = tween(120)))
-                        },
-                        modifier = Modifier.weight(1f),
-                        label = "select_motor_action_transition"
-                    ) { selected ->
-                        if (selected) {
-                            FilledTonalButton(
-                                onClick = onSelect,
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Sedang Aktif",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        } else {
-                            Button(
-                                onClick = onSelect,
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                            ) {
+                    if (motor.isSelected) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    } else {
+                        Button(
+                            onClick = onSelect,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                        ) {
                                 Icon(
                                     imageVector = if (isCarProfile) SaramaCarFilledIcon else Icons.Filled.TwoWheeler,
                                     contentDescription = null,
@@ -881,7 +824,6 @@ private fun MotorProfileCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        }
                     }
 
                     OutlinedButton(

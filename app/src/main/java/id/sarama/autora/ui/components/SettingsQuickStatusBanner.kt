@@ -97,7 +97,7 @@ fun SettingsQuickStatusBanner(
                 )
                 StatusChipPill(
                     icon = Icons.Filled.Shield,
-                    text = if (hasSecurityLock) "Kunci ON" else "Tanpa Kunci",
+                    text = if (hasSecurityLock) "Kunci Aktif" else "Tanpa Kunci",
                     tint = if (hasSecurityLock) onlineColor else warnColor
                 )
                 StatusChipPill(

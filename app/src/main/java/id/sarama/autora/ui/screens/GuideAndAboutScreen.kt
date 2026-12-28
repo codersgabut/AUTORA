@@ -334,7 +334,7 @@ fun GuideAndAboutScreen(
                                         expandedCategoryId = if (isExpanded) null else category.id
                                     },
                                     actionLabel = if (category.showWifiAction && onOpenWifiProvisioning != null) {
-                                        "Buka Pengaturan Wi-Fi"
+                                        "Pasangkan Perangkat"
                                     } else {
                                         null
                                     },
@@ -432,23 +432,6 @@ fun GuideAndAboutScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = accent.copy(alpha = if (isDark) 0.18f else 0.12f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                accent.copy(alpha = if (isDark) 0.42f else 0.30f)
-                                            )
-                                        ) {
-                                            Text(
-                                                text = "v${BuildConfig.VERSION_NAME}",
-                                                fontFamily = JetBrainsMonoFamily,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = accent,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
                                         Surface(
                                             shape = CircleShape,
                                             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (isDark) 0.65f else 0.85f)
@@ -999,7 +982,7 @@ fun GuideAndAboutScreen(
                                                         maxLines = 1
                                                     )
                                                     Text(
-                                                        text = "Respon cepat",
+                                                        text = "Respons cepat",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = waAccent,
                                                         maxLines = 1
@@ -1071,7 +1054,7 @@ fun GuideAndAboutScreen(
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                                     CreatorDetailRow(
                                         icon = Icons.Filled.Email,
-                                        label = "Surel",
+                                        label = "Email",
                                         value = creatorEmail,
                                         monospace = true,
                                         testTagName = "btn_creator_email",

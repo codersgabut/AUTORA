@@ -115,7 +115,7 @@ internal fun MotorSecuritySystemBar(
             val activePills = buildList {
                 if (actions.valetOn) add("BENGKEL" to palette.neonGold)
                 if (actions.silentOn) add("SENYAP" to accent)
-                if (!actions.remoteRfOn) add("RF OFF" to palette.neonAmber)
+                if (!actions.remoteRfOn) add("REMOTE OFF" to palette.neonAmber)
             }
             if (activePills.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -141,7 +141,7 @@ internal fun MotorSecuritySystemBar(
                 }
             } else {
                 Text(
-                    text = "Getar, Senyap, Hemat Daya, RF, Bengkel",
+                    text = "Getar, Senyap, Hemat Daya, Remote, Bengkel",
                     fontSize = 9.5.sp,
                     lineHeight = 11.sp,
                     color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
@@ -209,7 +209,7 @@ internal fun MotorSecuritySystemSheet(
                     color = titleInk
                 )
                 Text(
-                    text = "Pengaturan lanjutan agar kokpit utama tetap ringkas & lega.",
+                    text = "Kontrol keamanan dan sistem tambahan agar kokpit utama tetap ringkas.",
                     fontSize = 12.sp,
                     color = subInk
                 )
@@ -229,7 +229,7 @@ internal fun MotorSecuritySystemSheet(
             MotorSheetToggleRow(
                 iconRes = R.drawable.ic_act_silent,
                 title = "Mode Senyap",
-                subtitle = if (actions.silentOn) "Tanpa bunyi konfirmasi buzzer/sirine" else "Bunyi konfirmasi normal",
+                subtitle = if (actions.silentOn) "Tanpa bunyi konfirmasi sirene" else "Bunyi konfirmasi normal",
                 isActive = actions.silentOn,
                 accent = palette.neonCyan,
                 isDark = isDark,
@@ -239,7 +239,7 @@ internal fun MotorSecuritySystemSheet(
                 iconRes = R.drawable.ic_act_batt_saver,
                 title = "Hemat Daya",
                 subtitle = if (powerSaveAllowed) {
-                    "Masuk mode siaga hemat aki untuk parkir lama"
+                    "Masuk mode hemat aki untuk parkir lama"
                 } else {
                     "Matikan kontak & mesin terlebih dahulu"
                 },
@@ -255,7 +255,7 @@ internal fun MotorSecuritySystemSheet(
             )
             MotorSheetToggleRow(
                 iconRes = R.drawable.ic_util_rf,
-                title = "Remote Fisik 433 MHz",
+                title = "Remote Fisik",
                 subtitle = if (actions.remoteRfOn) "Diizinkan mengontrol motor" else "Diblokir sementara",
                 isActive = actions.remoteRfOn,
                 accent = palette.neonAmber,
@@ -352,7 +352,7 @@ private fun MotorSheetToggleRow(
             )
         }
         Spacer(modifier = Modifier.width(2.dp))
-        val pillText = actionLabel ?: if (isActive) "ON" else "OFF"
+        val pillText = actionLabel ?: if (isActive) "Aktif" else "Nonaktif"
         val pillBg = when {
             actionLabel != null -> accent.copy(alpha = if (isDark) 0.22f else 0.14f)
             isActive -> accent

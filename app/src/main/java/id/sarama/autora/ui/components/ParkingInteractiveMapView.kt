@@ -74,12 +74,13 @@ fun ParkingInteractiveMapView(
     seamlessContainer: Boolean = false,
     mapHeight: Dp = 195.dp,
     radarAccentOverride: Color? = null,
+    showFooterOverlay: Boolean = true,
     onTapMap: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isDark = isCockpitDarkTheme()
     val safeLabel = remember(label) {
-        label.trim().ifBlank { "Lokasi Parkir" }.take(32)
+        sanitizeLegacyVehicleName(label).ifBlank { "Lokasi Parkir" }.take(32)
     }
     val coordText = remember(latitude, longitude) {
         String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
@@ -213,42 +214,44 @@ fun ParkingInteractiveMapView(
             )
         }
 
-        // Top-right dynamic accuracy pill (compact value in mini mode, full label in interactive mode)
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(
-                    horizontal = if (interactive) 10.dp else 4.dp,
-                    vertical = if (interactive) 9.dp else 4.dp
-                )
-                .clip(RoundedCornerShape(999.dp))
-                .background(glassBg)
-                .border(1.dp, accuracyColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                .padding(horizontal = if (interactive) 8.dp else 7.dp, vertical = if (interactive) 3.5.dp else 2.5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Box(
+        // Top-right dynamic accuracy pill (hidden when SmartParkingCard below already displays accuracy)
+        if (showFooterOverlay) {
+            Row(
                 modifier = Modifier
-                    .size(5.5.dp)
-                    .clip(CircleShape)
-                    .background(accuracyColor)
-            )
-            Text(
-                text = if (interactive) accuracyLabel else "±${accInt}m",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = accuracyColor,
-                maxLines = 1,
-                softWrap = false
-            )
+                    .align(Alignment.TopEnd)
+                    .padding(
+                        horizontal = if (interactive) 10.dp else 4.dp,
+                        vertical = if (interactive) 9.dp else 4.dp
+                    )
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(glassBg)
+                    .border(1.dp, accuracyColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = if (interactive) 8.dp else 7.dp, vertical = if (interactive) 3.5.dp else 2.5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(5.5.dp)
+                        .clip(CircleShape)
+                        .background(accuracyColor)
+                )
+                Text(
+                    text = if (interactive) accuracyLabel else "±${accInt}m",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accuracyColor,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
 
         // Center GPS pin
         Box(
             modifier = Modifier
-                .align(if (interactive) Alignment.TopCenter else Alignment.Center)
-                .then(if (interactive) Modifier.padding(top = 44.dp) else Modifier)
+                .align(if (interactive && showFooterOverlay) Alignment.TopCenter else Alignment.Center)
+                .then(if (interactive && showFooterOverlay) Modifier.padding(top = 44.dp) else Modifier)
                 .size(if (interactive) 44.dp else 38.dp)
                 .clip(CircleShape)
                 .background(radarColor.copy(alpha = if (isDark) 0.24f else 0.16f))
@@ -263,8 +266,8 @@ fun ParkingInteractiveMapView(
             )
         }
 
-        // Bottom floating glass info sheet (only shown in full interactive view to avoid duplication in dock mini card)
-        if (interactive) {
+        // Bottom floating glass info sheet (only shown when interactive && showFooterOverlay)
+        if (interactive && showFooterOverlay) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

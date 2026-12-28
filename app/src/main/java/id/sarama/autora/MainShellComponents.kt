@@ -111,7 +111,7 @@ internal fun OverlayPermissionDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Izin Kontrol Melayang",
+                text = "Izin Tombol Melayang",
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )

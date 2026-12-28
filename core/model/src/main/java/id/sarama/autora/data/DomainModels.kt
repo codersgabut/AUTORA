@@ -141,7 +141,7 @@ enum class AuxOutputMode(val code: Int, val label: String, val shortLabel: Strin
     PULSE_MED(2, "Pulsa 1,5 dtk", "Pulsa 1,5 dtk"),
     TIMER_15S(3, "Timer 15 dtk", "Timer 15 dtk"),
     TIMER_30S(4, "Timer 30 dtk", "Timer 30 dtk"),
-    TOGGLE(5, "Saklar ON/OFF", "Saklar ON/OFF");
+    TOGGLE(5, "Sakelar ON/OFF", "Sakelar ON/OFF");
 
     companion object {
         fun fromCode(code: Int): AuxOutputMode = entries.firstOrNull { it.code == code } ?: OFF

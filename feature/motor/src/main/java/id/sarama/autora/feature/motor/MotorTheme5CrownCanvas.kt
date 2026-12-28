@@ -52,19 +52,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -72,13 +68,12 @@ import kotlin.math.roundToInt
 
 // ============================================================================
 // TEMA 5: TACTICAL CROWN (Ref: 1796769202075.jpg — Replaces Orbital Petal)
-// Centered Bold Status Header + 6-Button Starburst Crown (2 Rounded Top Wedges,
-// 2 Pointed Electric-Blue & Cyan Shield-Wings, 2 TRUE Concave Lower Blocks) +
-// Glowing Inner Neon Bracket Arcs + Dual-Ring Center Dial + 2 Large Cards
-// (glowing red shield siren) + 2 Slim Uniform Bottom Buttons
+// 4-Button Starburst Crown (2 Rounded Top Wedges, 2 Pointed Electric-Blue &
+// Cyan Shield-Wings) + Glowing Inner Neon Bracket Arcs + Dual-Ring Center Dial
+// + Full-Width AUTO-START + Keamanan & Sistem Bar
 // ============================================================================
 
-private enum class CrownClusterButton { AMAN, NORMAL, REMOTE, SILENT, FIND, WARMUP }
+private enum class CrownClusterButton { AMAN, NORMAL, FIND, WARMUP }
 
 @Composable
 internal fun TacticalCrownMotorCockpit(
@@ -91,77 +86,31 @@ internal fun TacticalCrownMotorCockpit(
     val haptic = LocalHapticFeedback.current
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
     val electricBlue = if (isDark) Color(0xFF2979FF) else Color(0xFF1D4ED8)
     val green = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
     val amber = if (isDark) Color(0xFFFF9800) else Color(0xFFD97706)
-    val red = if (isDark) Color(0xFFFF4D5A) else Color(0xFFDC2626)
-
-    val tempText = actions.tempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
-    val battText = actions.batteryVolts?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.1fV", it) } ?: "--V"
 
     var pressedButton by remember { mutableStateOf<CrownClusterButton?>(null) }
     val latestAman by rememberUpdatedState(actions.callbacks.onModeAman)
     val latestNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
-    val latestRemote by rememberUpdatedState(actions.onToggleRemoteRf)
-    val latestSilent by rememberUpdatedState(actions.onToggleSilence)
     val latestFind by rememberUpdatedState(actions.callbacks.onFindMotor)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // 1. Centered Bold Status & Real Telemetry Line
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            val statusLabel = when {
-                actions.ignitionOn -> "MESIN HIDUP"
-                actions.lockAman -> "TERKUNCI & AMAN"
-                else -> "SISTEM SIAGA"
-            }
-            val statusColor = when {
-                actions.ignitionOn -> green
-                actions.lockAman -> cyan
-                else -> amber
-            }
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A), fontWeight = FontWeight.ExtraBold)) {
-                        append("STATUS: ")
-                    }
-                    withStyle(SpanStyle(color = statusColor, fontWeight = FontWeight.ExtraBold)) {
-                        append(statusLabel)
-                    }
-                },
-                fontFamily = ChakraPetchFamily,
-                fontSize = 11.5.sp,
-                lineHeight = 13.sp,
-                maxLines = 1
-            )
-            Text(
-                text = "Suhu: $tempText  •  Aki: $battText",
-                fontSize = 8.5.sp,
-                lineHeight = 10.sp,
-                color = if (isDark) Color(0xFF94A8BD) else Color(0xFF475569),
-                maxLines = 1
-            )
-        }
-
-        // 2. 6-Button Starburst Crown + Glowing Inner Neon Bracket Arcs + Central Dual-Ring Dial
+        // 1. 4-Button Starburst Crown + Glowing Inner Neon Bracket Arcs + Central Dual-Ring Dial
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(206.dp)
+                .height(176.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
-            val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
-            val cy = with(density) { 114.dp.toPx() }
+            val cy = with(density) { 104.dp.toPx() }
 
             val dialSize = 90.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
@@ -173,13 +122,6 @@ internal fun TacticalCrownMotorCockpit(
             val topCornerR = with(density) { 10.dp.toPx() }
 
             val padX = with(density) { 16.dp.toPx() }
-            val lowTop = cy + with(density) { 23.dp.toPx() }
-            val lowBot = h - with(density) { 4.dp.toPx() }
-            val lowLeftRight = cx - with(density) { 38.dp.toPx() }
-            val lowRightLeft = cx + with(density) { 38.dp.toPx() }
-            val lowOuterR = with(density) { 12.dp.toPx() }
-            val lowTipR = with(density) { 8.dp.toPx() }
-
             val peakOffset = minOf(w * 0.29f, with(density) { 100.dp.toPx() })
             val peakY = cy - with(density) { 44.dp.toPx() }
             val wingBotY = cy + with(density) { 18.dp.toPx() }
@@ -195,7 +137,7 @@ internal fun TacticalCrownMotorCockpit(
             val normalPath = remember(cx, cy, topInR, topOutR, topCornerR) {
                 buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 274f, 48f, topCornerR)
             }
-            val remoteWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
+            val leftWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
                 buildCrownShieldWingPath(
                     cx = cx, cy = cy, cutR = cutR, outerX = padX,
                     peakOffset = peakOffset, peakY = peakY,
@@ -204,7 +146,7 @@ internal fun TacticalCrownMotorCockpit(
                     isLeft = true
                 )
             }
-            val silentWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
+            val rightWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
                 buildCrownShieldWingPath(
                     cx = cx, cy = cy, cutR = cutR, outerX = w - padX,
                     peakOffset = peakOffset, peakY = peakY,
@@ -213,29 +155,18 @@ internal fun TacticalCrownMotorCockpit(
                     isLeft = false
                 )
             }
-            val findBlockPath = remember(w, h, cx, cy, cutR, padX, lowTop, lowBot, lowLeftRight) {
-                buildRoundedConcaveRectPath(padX, lowTop, lowLeftRight, lowBot, cx, cy, cutR, lowOuterR, lowTipR, CutoutCorner.TOP_END)
-            }
-            val warmBlockPath = remember(w, h, cx, cy, cutR, padX, lowTop, lowBot, lowRightLeft) {
-                buildRoundedConcaveRectPath(lowRightLeft, lowTop, w - padX, lowBot, cx, cy, cutR, lowOuterR, lowTipR, CutoutCorner.TOP_START)
-            }
 
             fun hitTestCrown(offset: Offset): CrownClusterButton? {
                 val dx = offset.x - cx
                 val dy = offset.y - cy
                 val dist = hypot(dx, dy)
                 if (dist < cutR - 2f) return null
-                // Lower 2 concave blocks checked first in their vertical range
-                if (offset.y in lowTop..lowBot) {
-                    if (offset.x in padX..lowLeftRight) return CrownClusterButton.FIND
-                    if (offset.x in lowRightLeft..(w - padX)) return CrownClusterButton.WARMUP
-                }
                 val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
                 return when {
                     dist <= topOutR + 6f && deg in 218f..266f -> CrownClusterButton.AMAN
                     dist <= topOutR + 6f && deg in 274f..322f -> CrownClusterButton.NORMAL
-                    offset.x < cx && offset.y in (peakY - 6f)..(wingBotY + 4f) && offset.x >= padX - 4f -> CrownClusterButton.REMOTE
-                    offset.x > cx && offset.y in (peakY - 6f)..(wingBotY + 4f) && offset.x <= w - padX + 4f -> CrownClusterButton.SILENT
+                    offset.x < cx && offset.y in (peakY - 6f)..(wingBotY + 10f) && offset.x >= padX - 4f -> CrownClusterButton.FIND
+                    offset.x > cx && offset.y in (peakY - 6f)..(wingBotY + 10f) && offset.x <= w - padX + 4f -> CrownClusterButton.WARMUP
                     else -> null
                 }
             }
@@ -243,7 +174,7 @@ internal fun TacticalCrownMotorCockpit(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(w, h, cx, cy, cutR) {
+                    .pointerInput(w, cx, cy, cutR) {
                         detectTapGestures(
                             onPress = { offset ->
                                 pressedButton = hitTestCrown(offset)
@@ -257,8 +188,6 @@ internal fun TacticalCrownMotorCockpit(
                                 when (hitTestCrown(offset)) {
                                     CrownClusterButton.AMAN -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestAman() }
                                     CrownClusterButton.NORMAL -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestNormal() }
-                                    CrownClusterButton.REMOTE -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestRemote() }
-                                    CrownClusterButton.SILENT -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestSilent() }
                                     CrownClusterButton.FIND -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestFind() }
                                     CrownClusterButton.WARMUP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestWarmUp() }
                                     null -> Unit
@@ -292,7 +221,7 @@ internal fun TacticalCrownMotorCockpit(
                     style = Stroke(width = 7.5.dp.toPx(), cap = StrokeCap.Round)
                 )
                 drawArc(
-                    color = if (actions.remoteRfOn) Color(0xFF60A5FA) else electricBlue.copy(alpha = 0.85f),
+                    color = if (pressedButton == CrownClusterButton.FIND) Color(0xFF60A5FA) else electricBlue.copy(alpha = 0.85f),
                     startAngle = 160f,
                     sweepAngle = 44f,
                     useCenter = false,
@@ -300,9 +229,10 @@ internal fun TacticalCrownMotorCockpit(
                     size = brRect,
                     style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
                 )
-                // Right vibrant cyan glowing bracket arc (-24..20 deg)
+                // Right vibrant cyan/amber glowing bracket arc (-24..20 deg)
+                val rightBracketColor = if (actions.warmUpRunning) amber else cyan
                 drawArc(
-                    color = cyan.copy(alpha = if (isDark) 0.38f else 0.22f),
+                    color = rightBracketColor.copy(alpha = if (isDark) 0.38f else 0.22f),
                     startAngle = -24f,
                     sweepAngle = 44f,
                     useCenter = false,
@@ -311,7 +241,7 @@ internal fun TacticalCrownMotorCockpit(
                     style = Stroke(width = 7.5.dp.toPx(), cap = StrokeCap.Round)
                 )
                 drawArc(
-                    color = if (actions.silentOn) Color(0xFF67E8F9) else cyan.copy(alpha = 0.85f),
+                    color = rightBracketColor.copy(alpha = if (actions.warmUpRunning) 0.96f else 0.85f),
                     startAngle = -24f,
                     sweepAngle = 44f,
                     useCenter = false,
@@ -319,41 +249,17 @@ internal fun TacticalCrownMotorCockpit(
                     size = brRect,
                     style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
                 )
-                // Subtle lower-left & lower-right slate-blue curved bracket arcs
-                val lowBracketColor = if (isDark) Color(0xFF456684) else Color(0xFF94A3B8)
-                drawArc(
-                    color = lowBracketColor,
-                    startAngle = 122f,
-                    sweepAngle = 26f,
-                    useCenter = false,
-                    topLeft = brTopLeft,
-                    size = brRect,
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = lowBracketColor,
-                    startAngle = 32f,
-                    sweepAngle = 26f,
-                    useCenter = false,
-                    topLeft = brTopLeft,
-                    size = brRect,
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                )
 
                 // Top 2 rounded trapezoid wedges
                 drawCrownShape(amanPath, cyan, actions.lockAman, pressedButton == CrownClusterButton.AMAN, isDark, luminousAlways = false)
                 drawCrownShape(normalPath, green, !actions.lockAman, pressedButton == CrownClusterButton.NORMAL, isDark, luminousAlways = false)
 
-                // Middle 2 density-independent curved shield-wings (signature electric-blue left & cyan-teal right glow)
-                drawCrownShape(remoteWingPath, electricBlue, actions.remoteRfOn, pressedButton == CrownClusterButton.REMOTE, isDark, luminousAlways = true)
-                drawCrownShape(silentWingPath, cyan, actions.silentOn, pressedButton == CrownClusterButton.SILENT, isDark, luminousAlways = true)
-
-                // Lower 2 TRUE concave blocks
-                drawCrownShape(findBlockPath, cyan, false, pressedButton == CrownClusterButton.FIND, isDark, luminousAlways = false)
-                drawCrownShape(warmBlockPath, amber, actions.warmUpRunning, pressedButton == CrownClusterButton.WARMUP, isDark, luminousAlways = false)
+                // Middle 2 density-independent curved shield-wings: CARI MOTOR & PANASKAN
+                drawCrownShape(leftWingPath, electricBlue, false, pressedButton == CrownClusterButton.FIND, isDark, luminousAlways = true)
+                drawCrownShape(rightWingPath, if (actions.warmUpRunning) amber else cyan, actions.warmUpRunning, pressedButton == CrownClusterButton.WARMUP, isDark, luminousAlways = true)
             }
 
-            // Labels & Icons inside all 6 buttons (centered, icon on top, zero definitions)
+            // Labels & Icons inside all 4 buttons
             CrownClusterLabel(
                 pos = polarPoint(cx, cy, topMidR, 242f),
                 title = "MODE AMAN",
@@ -364,7 +270,7 @@ internal fun TacticalCrownMotorCockpit(
             )
             CrownClusterLabel(
                 pos = polarPoint(cx, cy, topMidR, 298f),
-                title = "MODE SIAGA",
+                title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
                 isDark = isDark,
@@ -372,37 +278,21 @@ internal fun TacticalCrownMotorCockpit(
             )
             CrownClusterLabel(
                 pos = Offset(cx - peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
-                title = "REMOTE\nFISIK",
-                iconRes = R.drawable.ic_util_rf,
-                tint = if (actions.remoteRfOn) Color(0xFF93C5FD) else if (isDark) Color(0xFF60A5FA) else electricBlue,
+                title = "CARI\nMOTOR",
+                iconRes = R.drawable.ic_act_find_bike,
+                tint = if (pressedButton == CrownClusterButton.FIND) Color(0xFF93C5FD) else if (isDark) Color(0xFF60A5FA) else electricBlue,
                 isDark = isDark,
                 widthDp = 62.dp,
                 maxLines = 2
             )
             CrownClusterLabel(
                 pos = Offset(cx + peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
-                title = "MODE\nSENYAP",
-                iconRes = R.drawable.ic_act_silent,
-                tint = if (actions.silentOn) Color(0xFF67E8F9) else cyan,
-                isDark = isDark,
-                widthDp = 62.dp,
-                maxLines = 2
-            )
-            CrownClusterLabel(
-                pos = Offset(padX + (lowLeftRight - padX) * 0.44f, lowTop + (lowBot - lowTop) * 0.56f),
-                title = "CARI MOTOR",
-                iconRes = R.drawable.ic_act_find_bike,
-                tint = if (pressedButton == CrownClusterButton.FIND) cyan else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
-                isDark = isDark,
-                widthDp = 76.dp
-            )
-            CrownClusterLabel(
-                pos = Offset(lowRightLeft + (w - padX - lowRightLeft) * 0.56f, lowTop + (lowBot - lowTop) * 0.56f),
                 title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
-                tint = if (actions.warmUpRunning) amber else if (isDark) Color(0xFFD5E3F0) else Color(0xFF334E68),
+                tint = if (actions.warmUpRunning) amber else cyan,
                 isDark = isDark,
-                widthDp = 76.dp
+                widthDp = 66.dp,
+                maxLines = 1
             )
 
             // Center Dual-Ring Circular Dial (1-Button Multi-Status)
@@ -416,7 +306,7 @@ internal fun TacticalCrownMotorCockpit(
             )
         }
 
-        // 3. Full-width AUTO-START + Opsi B Security System drawer bar
+        // 2. Full-width AUTO-START + Keamanan & Sistem bar
         val botShape = RoundedCornerShape(14.dp)
         val botBgAlpha = if (palette.isGlassMode) (if (isDark) 0.78f else 0.84f) else 1f
         Row(
@@ -454,7 +344,7 @@ internal fun TacticalCrownMotorCockpit(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (autoStartLit) "AUTO-START • AKTIF" else "AUTO-START",
+                text = "AUTO-START",
                 fontFamily = ChakraPetchFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,

@@ -196,7 +196,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 setOnClickPendingIntent(R.id.widget_header, launchIntent)
-                setOnClickPendingIntent(R.id.widget_motor_name, launchIntent)
 
                 setOnClickPendingIntent(
                     R.id.widget_btn_on,

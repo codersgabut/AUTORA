@@ -259,7 +259,7 @@ fun PinLockOverlay(
                     HapticHelper.vibrateTick(context, strong = true)
                     val nextCount = failedAttempts + 1
                     val remaining = (maxAttempts - nextCount).coerceAtLeast(0)
-                    errorText = if (remaining > 0) "PIN salah ($remaining)" else "Coba lagi nanti"
+                    errorText = if (remaining > 0) "PIN salah • Sisa $remaining percobaan" else "Coba lagi nanti"
                     errorShakeNonce++
                     entered = ""
                 } else {
@@ -292,7 +292,7 @@ fun PinLockOverlay(
                 HapticHelper.vibrateTick(context, strong = true)
                 val nextCount = failedAttempts + 1
                 val remaining = (maxAttempts - nextCount).coerceAtLeast(0)
-                errorText = if (remaining > 0) "Pola salah ($remaining)" else "Coba lagi nanti"
+                errorText = if (remaining > 0) "Pola salah • Sisa $remaining percobaan" else "Coba lagi nanti"
                 patternFeedback = PatternPadFeedback.ERROR
                 patternResetNonce++
             }
@@ -418,7 +418,7 @@ fun PinLockOverlay(
                 if (!hasLocalCredential) {
                     if (!deviceAuthReady) {
                         Text(
-                            text = "Keamanan layar HP tidak aktif. Aktifkan kembali kunci layar/biometrik di Pengaturan HP untuk membuka aplikasi.",
+                            text = "Keamanan layar HP tidak aktif. Aktifkan kembali kunci layar/biometrik di Setelan HP untuk membuka aplikasi.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
@@ -442,7 +442,7 @@ fun PinLockOverlay(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Buka Pengaturan Keamanan HP",
+                                text = "Buka Setelan Keamanan HP",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )

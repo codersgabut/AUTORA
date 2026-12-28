@@ -740,9 +740,9 @@ fun DashboardScreen(
                         "• Remote Fisik (Tombol 1–4) tetap aktif seperti biasa. Kunci kontak fisik tetap terlindungi alarm selama Mode Aman dan dapat digunakan kembali setelah dibuka ke Mode Normal (Tombol 2).\n" +
                         when {
                             uiState.firmwareCapabilities.hasBle ->
-                                "• Bluetooth tetap aktif, jadi HP Anda tersambung lagi sendiri saat mendekat. Wi-Fi menyala lagi dengan menahan Tombol 2 Remote Fisik selama 2–3 detik."
+                                "• Bluetooth tetap aktif, jadi HP Anda terhubung lagi sendiri saat mendekat. Wi-Fi menyala lagi dengan menahan Tombol 2 Remote Fisik selama 2–3 detik."
                             uiState.lending?.supportsPasses == true ->
-                                "• Untuk menyalakan koneksi HP kembali: putar kunci kontak ke ON atau tekan tombol starter sekali (motor tetap terkunci), atau tahan Tombol 2 Remote Fisik selama 2–3 detik."
+                                "• Untuk menyalakan koneksi HP kembali: putar kunci kontak ke ON atau tekan tombol starter sekali (${vehicleWord.lowercase()} tetap terkunci), atau tahan Tombol 2 Remote Fisik selama 2–3 detik."
                             else ->
                                 "• Untuk menyalakan koneksi HP kembali: tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 2× bunyi pendek. Remote harus sudah terdaftar."
                         },

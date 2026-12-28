@@ -196,13 +196,13 @@ fun IpNetworkScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "WiFi Autora (Hemat Daya)",
+                                text = "Wi-Fi Autora (Hemat Daya)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Bluetooth aktif untuk pemakaian harian. Bangunkan WiFi selama 3 menit saat menyambung Hotspot HP atau memperbarui perangkat.",
+                                text = "Bluetooth aktif untuk pemakaian harian. Bangunkan Wi-Fi selama 3 menit saat menyambung Hotspot HP atau memperbarui perangkat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -221,11 +221,11 @@ fun IpNetworkScreen(
                                     painter = androidx.compose.ui.res.painterResource(
                                         id = id.sarama.autora.ui.icons.AutoraUtilityIcons.WifiOta
                                     ),
-                                    contentDescription = "Bangunkan WiFi",
+                                    contentDescription = "Bangunkan Wi-Fi",
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Bangunkan WiFi", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Bangunkan Wi-Fi", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
                                 onClick = { onExecuteAction(id.sarama.autora.data.MotorAction.WIFI_OFF) },
@@ -233,7 +233,7 @@ fun IpNetworkScreen(
                                     .weight(0.75f)
                                     .testTag("btn_bikora_pro_wifi_off")
                             ) {
-                                Text("Matikan WiFi", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Matikan Wi-Fi", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -445,7 +445,7 @@ fun IpNetworkScreen(
                             )
                             Text(
                                 text = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
-                                    "Perangkat $vehicleLower sudah terhubung dan aktif."
+                                    "Gunakan Pindai Ulang bila Anda mengganti Hotspot HP atau perangkat."
                                 } else {
                                     "Otomatis menemukan perangkat $vehicleLower di Hotspot HP Anda dan langsung menyimpannya."
                                 },
@@ -554,13 +554,12 @@ fun IpNetworkScreen(
                                 stepLabel = "1. Hotspot HP",
                                 done = hotspotReady,
                                 doneTint = onlineTint,
-                                onClick = { openAndroidHotspotSettings(context) },
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("chip_checklist_hotspot")
                             )
                             SetupStepChip(
-                                stepLabel = "2. Modul Siap",
+                                stepLabel = "2. Perangkat Siap",
                                 done = false,
                                 doneTint = onlineTint,
                                 modifier = Modifier.weight(1f)
@@ -569,10 +568,6 @@ fun IpNetworkScreen(
                                 stepLabel = "3. Cari $vehicleLabel",
                                 done = false,
                                 doneTint = onlineTint,
-                                onClick = {
-                                    val port = portInput.toIntOrNull()?.coerceIn(1, 65535) ?: 80
-                                    onAutoScanAndSave("", port)
-                                },
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("chip_checklist_autoscan")
@@ -637,7 +632,7 @@ fun IpNetworkScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchRow(
-                        title = "Tetap Tersambung di Latar Belakang",
+                        title = "Tetap Terhubung di Latar Belakang",
                         subtitle = if (settings.backgroundDiscoveryEnabled && bgState.isRunning) {
                             bgState.statusText
                         } else {

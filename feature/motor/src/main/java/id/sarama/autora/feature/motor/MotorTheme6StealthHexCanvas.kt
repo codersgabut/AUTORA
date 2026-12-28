@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
-import java.util.Locale
 
 // ============================================================================
 // TEMA 6: STEALTH HEX (Obsidian & Titanium Motorsport Cockpit)
@@ -63,55 +62,17 @@ internal fun StealthHexMotorCockpit(
     val haptic = LocalHapticFeedback.current
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
-    val voltGold = if (isDark) Color(0xFFFACC15) else Color(0xFFCA8A04)
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
     val emerald = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
     val amber = if (isDark) Color(0xFFFF9800) else Color(0xFFD97706)
-    val red = if (isDark) Color(0xFFFF4D5A) else Color(0xFFDC2626)
-
-    val battText = actions.batteryVolts?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.1fV", it) } ?: "--V"
-    val tempText = actions.tempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
-    val connText = when {
-        actions.isOnline && actions.isBleActive -> "WiFi & BT"
-        actions.isOnline -> "WiFi"
-        else -> "Terputus"
-    }
 
     val isGlass = palette.isGlassMode
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // 1. Slim Real Telemetry Header Strip
-        val hexStripShape = rememberChamferedShape(cutDp = 8.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .clip(hexStripShape)
-                .background(
-                    when {
-                        isGlass && isDark -> Color(0x880D131A)
-                        isGlass -> Color(0xC8FFFFFF)
-                        isDark -> Color(0xFF0D131A)
-                        else -> Color(0xFFFFFFFF)
-                    }
-                )
-                .border(1.dp, if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1), hexStripShape)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = "Aki: $battText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFFE2E8F0) else Color(0xFF0F172A), maxLines = 1)
-            Text(text = "◆", fontSize = 7.sp, color = voltGold.copy(alpha = 0.72f))
-            Text(text = "Suhu: $tempText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = cyan, maxLines = 1)
-            Text(text = "◆", fontSize = 7.sp, color = voltGold.copy(alpha = 0.72f))
-            Text(text = connText, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (actions.isOnline) emerald else red, maxLines = 1)
-        }
-
-        // 2. Top 2 Chamfered Wing Headers (MODE AMAN & MODE NORMAL) with corner LED ticks
+        // 1. Top 2 Chamfered Wing Headers (MODE AMAN & MODE NORMAL) with corner LED ticks
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -131,7 +92,7 @@ internal fun StealthHexMotorCockpit(
                 modifier = Modifier.weight(1f)
             )
             StealthHexHeaderButton(
-                title = "MODE SIAGA",
+                title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 accent = emerald,
                 isActive = !actions.lockAman,
@@ -146,37 +107,23 @@ internal fun StealthHexMotorCockpit(
             )
         }
 
-        // 3. Center 3-Column Tactical Stage (Left Stack | Octagonal Reactor Dial | Right Stack)
+        // 2. Center 3-Column Tactical Stage (CARI MOTOR | Octagonal Reactor Dial | PANASKAN)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                StealthHexActionTile(
-                    title = "CARI MOTOR",
-                    iconRes = R.drawable.ic_act_find_bike,
-                    accent = cyan,
-                    isActive = false,
-                    isDark = isDark,
-                    isGlass = isGlass,
-                    height = 50.dp,
-                    onClick = { actions.callbacks.onFindMotor() }
-                )
-                StealthHexActionTile(
-                    title = "REMOTE FISIK",
-                    iconRes = R.drawable.ic_util_rf,
-                    accent = voltGold,
-                    isActive = actions.remoteRfOn,
-                    isDark = isDark,
-                    isGlass = isGlass,
-                    height = 50.dp,
-                    onClick = actions.onToggleRemoteRf
-                )
-            }
+            StealthHexActionTile(
+                title = "CARI MOTOR",
+                iconRes = R.drawable.ic_act_find_bike,
+                accent = cyan,
+                isActive = false,
+                isDark = isDark,
+                isGlass = isGlass,
+                height = 84.dp,
+                onClick = { actions.callbacks.onFindMotor() },
+                modifier = Modifier.weight(1f)
+            )
 
             // Center Octagonal-Framed Reactor Dial (1-Button Multi-Status)
             StealthHexReactorDial(
@@ -185,63 +132,32 @@ internal fun StealthHexMotorCockpit(
                 dialSize = 102.dp
             )
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                StealthHexActionTile(
-                    title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
-                    iconRes = R.drawable.ic_quick_warmup,
-                    accent = amber,
-                    isActive = actions.warmUpRunning,
-                    isDark = isDark,
-                    isGlass = isGlass,
-                    height = 50.dp,
-                    onClick = actions.onOpenWarmUpSheet
-                )
-                StealthHexActionTile(
-                    title = "MODE SENYAP",
-                    iconRes = R.drawable.ic_act_silent,
-                    accent = cyan,
-                    isActive = actions.silentOn,
-                    isDark = isDark,
-                    isGlass = isGlass,
-                    height = 50.dp,
-                    onClick = actions.onToggleSilence
-                )
-            }
+            StealthHexActionTile(
+                title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
+                iconRes = R.drawable.ic_quick_warmup,
+                accent = amber,
+                isActive = actions.warmUpRunning,
+                isDark = isDark,
+                isGlass = isGlass,
+                height = 84.dp,
+                onClick = actions.onOpenWarmUpSheet,
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        // 4. Bottom 2x2 Uniform Chamfered Action Grid
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StealthHexActionTile(
-                title = "AUTO-START",
-                iconRes = R.drawable.ic_act_autostart,
-                accent = cyan,
-                isActive = autoStartLit,
-                isDark = isDark,
-                isGlass = isGlass,
-                height = 44.dp,
-                enabled = autoStartEditable,
-                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
-                modifier = Modifier.weight(1f)
-            )
-            StealthHexActionTile(
-                title = "SENSOR GETAR",
-                iconRes = R.drawable.ic_act_shock,
-                accent = red,
-                isActive = actions.vibOn,
-                isDark = isDark,
-                isGlass = isGlass,
-                height = 44.dp,
-                isCrimson = true,
-                onClick = actions.onToggleVibrationSensor,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        // 3. Full-width AUTO-START + Keamanan & Sistem bar
+        StealthHexActionTile(
+            title = "AUTO-START",
+            iconRes = R.drawable.ic_act_autostart,
+            accent = cyan,
+            isActive = autoStartLit,
+            isDark = isDark,
+            isGlass = isGlass,
+            height = 46.dp,
+            enabled = autoStartEditable,
+            onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+            modifier = Modifier.fillMaxWidth()
+        )
         MotorSecuritySystemBar(
             actions = actions,
             palette = palette,

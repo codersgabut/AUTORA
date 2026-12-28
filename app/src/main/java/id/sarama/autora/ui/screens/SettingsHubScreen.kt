@@ -125,11 +125,6 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum mengubah durasi starter & jeda pompa",
         actionButtonLabel = "Verifikasi & Buka"
     ),
-    OTA_UPDATE(
-        featureName = "Pembaruan Perangkat",
-        promptSubtitle = "Konfirmasi pemilik sebelum memperbarui sistem perangkat kendaraan",
-        actionButtonLabel = "Lanjutkan"
-    ),
     DISABLE_APP_PIN_LOCK(
         featureName = "Kunci Aplikasi",
         promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan kunci saat aplikasi dibuka",
@@ -141,13 +136,13 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Nonaktifkan"
     ),
     EMERGENCY_PIN_CONFIG(
-        featureName = "PIN Darurat Starter",
-        promptSubtitle = "Konfirmasi pemilik sebelum mengatur atau mengubah PIN darurat starter",
+        featureName = "PIN Darurat",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengatur atau mengubah PIN darurat",
         actionButtonLabel = "Lanjutkan"
     ),
     EMERGENCY_PIN_DISABLE(
         featureName = "Nonaktifkan PIN Darurat",
-        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan PIN darurat starter",
+        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan PIN darurat",
         actionButtonLabel = "Verifikasi & Nonaktifkan"
     ),
     DISABLE_VIBRATION_SENSOR(
@@ -291,7 +286,6 @@ fun SettingsHubScreen(
     val settings = uiState.settings
     var bioCaps by remember { mutableStateOf(BiometricAuthHelper.getCapabilities(context)) }
     val biometricAvailability = bioCaps.availability
-    var showOtaDialog by remember { mutableStateOf(false) }
     var pendingAuthAction by remember { mutableStateOf<ProtectedSettingsAction?>(null) }
     var pendingAutoLockDelay by remember { mutableStateOf<AutoLockDelay?>(null) }
     var showRfPairingDialog by remember { mutableStateOf(false) }
@@ -366,10 +360,6 @@ fun SettingsHubScreen(
                 onClearStarterCalibrationStatus()
                 showStarterCalDialog = true
             }
-            ProtectedSettingsAction.OTA_UPDATE -> {
-                onResetOtaState()
-                showOtaDialog = true
-            }
             ProtectedSettingsAction.DISABLE_APP_PIN_LOCK -> {
                 onToggleRequirePin(false)
             }
@@ -402,8 +392,8 @@ fun SettingsHubScreen(
             ProtectedSettingsAction.CHANGE_CUTOFF -> {
                 onSendLendingCommand(
                     "fitur/cutoff_begal/$pendingCutoffSec",
-                    if (pendingCutoffSec == 0) "Matikan mesin otomatis: Mati."
-                    else "Mesin mati otomatis $pendingCutoffSec detik setelah sirine anti-begal."
+                    if (pendingCutoffSec == 0) "Matikan mesin otomatis: Nonaktif."
+                    else "Mesin mati otomatis ${formatCutoffDuration(pendingCutoffSec)} setelah sirene anti-begal."
                 )
             }
             ProtectedSettingsAction.ENABLE_CAR_REMOTE_START -> {
@@ -605,7 +595,7 @@ fun SettingsHubScreen(
                                 subtitle = if (uiState.isModuleConnected) {
                                     "Dilindungi verifikasi pemilik • Pastikan Mode Normal & Kontak mati"
                                 } else {
-                                    "Hubungkan $vehicleLower dulu • Dilindungi verifikasi pemilik"
+                                    "Sambungkan $vehicleLower dulu • Dilindungi verifikasi pemilik"
                                 },
                                 icon = Icons.Filled.SettingsRemote,
                                 iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
@@ -759,7 +749,7 @@ fun SettingsHubScreen(
                                             title = "KEAMANAN BAWAAN HP",
                                             status = when {
                                                 deviceAuthActive -> "Aktif (Sidik Jari / Wajah / Kunci HP)"
-                                                biometricAvailability == BiometricAvailability.NOT_ENROLLED -> "Atur di Pengaturan HP"
+                                                biometricAvailability == BiometricAvailability.NOT_ENROLLED -> "Atur di Setelan HP"
                                                 biometricAvailability == BiometricAvailability.UNAVAILABLE -> "Tidak Tersedia"
                                                 else -> "Nonaktif"
                                             },
@@ -883,9 +873,9 @@ fun SettingsHubScreen(
                                         canUseFingerprintForMotor ->
                                             "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol pengapian disembunyikan saat mesin mati"
                                         settings.fingerprintMotorControlEnabled ->
-                                            "Sensor sidik jari HP nonaktif — matikan saklar ini atau daftarkan ulang sidik jari di Pengaturan HP"
+                                            "Sensor sidik jari HP nonaktif — matikan sakelar ini atau daftarkan ulang sidik jari di Setelan HP"
                                         else ->
-                                            "Sensor sidik jari belum aktif di pengaturan keamanan HP Anda"
+                                            "Sensor sidik jari belum aktif di setelan keamanan HP Anda"
                                     },
                                     icon = Icons.Filled.Fingerprint,
                                     iconTint = securityTint,
@@ -896,7 +886,7 @@ fun SettingsHubScreen(
                                             if (!canUseFingerprintForMotor) {
                                                 Toast.makeText(
                                                     context,
-                                                    "Aktifkan sidik jari terlebih dahulu di pengaturan keamanan HP Anda.",
+                                                    "Aktifkan sidik jari terlebih dahulu di setelan keamanan HP Anda.",
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             } else {
@@ -974,35 +964,37 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                SettingsSwitchRow(
-                                    title = if (isCar) "Sensor Getar Mobil" else "Sensor Getar Motor",
-                                    subtitle = when {
-                                        !uiState.isModuleConnected ->
-                                            "Sambungkan ke perangkat $vehicleLower untuk mengubah pengaturan ini."
-                                        settings.vibrationSensorEnabled ->
-                                            "Aktif di Mode Aman — matikan sementara saat parkir di tempat ramai"
-                                        else ->
-                                            "Sensor getar dimatikan — alarm Mode Aman hanya aktif jika kunci dipaksa ON"
-                                    },
-                                    icon = Icons.Filled.Vibration,
-                                    iconTint = when {
-                                        !uiState.isModuleConnected -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        settings.vibrationSensorEnabled -> securityTint
-                                        else -> warningTint
-                                    },
-                                    checked = settings.vibrationSensorEnabled,
-                                    hardwareLocked = !uiState.isModuleConnected,
-                                    testTag = "switch_vibration_sensor",
-                                    onCheckedChange = { enabled ->
-                                        if (!enabled && settings.vibrationSensorEnabled) {
-                                            requestProtectedAccess(ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR)
-                                        } else {
-                                            onToggleVibrationSensor(enabled)
+                                if (isCar) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Sensor Getar Mobil",
+                                        subtitle = when {
+                                            !uiState.isModuleConnected ->
+                                                "Sambungkan ke perangkat $vehicleLower untuk mengubah setelan ini."
+                                            settings.vibrationSensorEnabled ->
+                                                "Aktif di Mode Aman — matikan sementara saat parkir di tempat ramai"
+                                            else ->
+                                                "Sensor getar dimatikan — alarm Mode Aman hanya aktif jika kunci dipaksa ON"
+                                        },
+                                        icon = Icons.Filled.Vibration,
+                                        iconTint = when {
+                                            !uiState.isModuleConnected -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            settings.vibrationSensorEnabled -> securityTint
+                                            else -> warningTint
+                                        },
+                                        checked = settings.vibrationSensorEnabled,
+                                        hardwareLocked = !uiState.isModuleConnected,
+                                        testTag = "switch_vibration_sensor",
+                                        onCheckedChange = { enabled ->
+                                            if (!enabled && settings.vibrationSensorEnabled) {
+                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR)
+                                            } else {
+                                                onToggleVibrationSensor(enabled)
+                                            }
                                         }
-                                    }
-                                )
-                                if (settings.vibrationSensorEnabled) {
+                                    )
+                                }
+                                if (!isCar || settings.vibrationSensorEnabled) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val vibLevelName = when (uiState.vibrationSensitivityLevel) {
                                         1 -> "Rendah"
@@ -1038,10 +1030,11 @@ fun SettingsHubScreen(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
-                                                    text = when (uiState.vibrationSensitivityLevel) {
-                                                        1 -> "Saat ini: Rendah • Dilindungi verifikasi"
-                                                        3 -> "Saat ini: Tinggi • Dilindungi verifikasi"
-                                                        else -> "Saat ini: Normal • Dilindungi verifikasi"
+                                                    text = if (!isCar) {
+                                                        val sensorStateLabel = if (settings.vibrationSensorEnabled) "Aktif" else "Nonaktif"
+                                                        "Saat ini: $vibLevelName • Sensor $sensorStateLabel (ubah di Kokpit → Keamanan & Sistem)"
+                                                    } else {
+                                                        "Saat ini: $vibLevelName • Dilindungi verifikasi"
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1099,9 +1092,9 @@ fun SettingsHubScreen(
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val antiBegalSummary = when (uiState.antiBegalKeySec) {
                                         10 -> "10 dtk (Cepat)"
-                                        15 -> "15 dtk (Ideal)"
+                                        15 -> "15 dtk (Disarankan)"
                                         20 -> "20 dtk (Toleran)"
-                                        else -> "Mati"
+                                        else -> "Nonaktif"
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(
@@ -1126,7 +1119,7 @@ fun SettingsHubScreen(
                                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                                             ) {
                                                 Text(
-                                                    text = "Anti-Begal Kunci Fisik & Kunci Tertinggal",
+                                                    text = "Anti-Begal & Kunci Tertinggal",
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.onSurface
@@ -1139,7 +1132,7 @@ fun SettingsHubScreen(
                                             }
                                             Icon(
                                                 imageVector = if (antiBegalExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                                contentDescription = if (antiBegalExpanded) "Tutup pengaturan Anti-Begal $antiBegalSummary" else "Buka pengaturan Anti-Begal $antiBegalSummary",
+                                                contentDescription = if (antiBegalExpanded) "Tutup setelan Anti-Begal $antiBegalSummary" else "Buka setelan Anti-Begal $antiBegalSummary",
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(22.dp)
                                             )
@@ -1148,16 +1141,16 @@ fun SettingsHubScreen(
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Text(
                                                     text = when (uiState.antiBegalKeySec) {
-                                                        10 -> "10 Detik (Cepat): sirine menyala bila HP Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
-                                                        15 -> "15 Detik (Disarankan): lebih tahan sinyal putus sesaat. Sirine menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis."
-                                                        20 -> "20 Detik (Toleran): untuk HP yang Bluetooth-nya sering putus. Sirine menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
-                                                        else -> "Nonaktif: kunci fisik tetap menyala walau sinyal HP putus (standar pabrik, cocok saat motor dipinjam keluarga)."
+                                                        10 -> "10 Detik (Cepat): sirene menyala bila HP Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
+                                                        15 -> "15 Detik (Disarankan): lebih tahan sinyal putus sesaat. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis."
+                                                        20 -> "20 Detik (Toleran): untuk HP yang Bluetooth-nya sering putus. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
+                                                        else -> "Nonaktif: kontak dari kunci fisik tetap menyala walau sinyal HP putus (standar pabrik, cocok saat motor dipinjam keluarga)."
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 val antiBegalOptions = listOf(
-                                                    0 to "Mati",
+                                                    0 to "Nonaktif",
                                                     10 to "10 dtk",
                                                     15 to "15 dtk",
                                                     20 to "20 dtk"
@@ -1202,7 +1195,7 @@ fun SettingsHubScreen(
                                                 }
                                                 if (uiState.antiBegalKeySec > 0) {
                                                     Text(
-                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, dan Sedang Dipinjamkan saat dibawa orang lain, agar sirine tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila HP mati.",
+                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila HP mati.",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
@@ -1576,30 +1569,14 @@ fun SettingsHubScreen(
         }
     }
 
-    if (showOtaDialog) {
-        OtaFirmwareDialog(
-            isModuleConnected = uiState.isModuleConnected,
-            ignitionOn = uiState.ignitionOn,
-            lockModeAman = uiState.lockModeAman,
-            activeIp = uiState.selectedMotor?.ipAddress ?: settings.activeIp,
-            otaState = uiState.otaState,
-            connectedVariant = uiState.resolvedConnectedOtaVariant,
-            currentFirmwareVersion = uiState.espHandshakeConfig?.firmwareVersion,
-            batteryVolts = uiState.moduleBatteryVolts,
-            onStartOtaUpdate = onStartOtaUpdate,
-            onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
-            onDismiss = {
-                if (!uiState.otaState.isUploading) {
-                    onResetOtaState()
-                    showOtaDialog = false
-                }
-            }
-        )
-    }
-
     pendingAuthAction?.let { action ->
+        val resolvedFeatureName = if (action == ProtectedSettingsAction.EMERGENCY_PIN_CONFIG) {
+            if (uiState.isCarMode) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter"
+        } else {
+            action.featureName
+        }
         OwnerSecurityAuthGateDialog(
-            featureName = action.featureName,
+            featureName = resolvedFeatureName,
             actionButtonLabel = action.actionButtonLabel,
             expectedPin = settings.appPin,
             expectedPattern = settings.appPattern,

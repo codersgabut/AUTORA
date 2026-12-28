@@ -346,7 +346,7 @@ class FloatingControlService : Service() {
     private fun updateStopPodSubtitle(ignitionOn: Boolean) {
         val sub = podRefs[HudPodId.MATI]?.subtitleView ?: return
         if (ignitionOn) {
-            sub.text = "Tahan 1d"
+            sub.text = "Tahan 1 dtk"
             sub.visibility = View.VISIBLE
         } else {
             sub.text = ""
@@ -671,7 +671,7 @@ class FloatingControlService : Service() {
         val matiPod = createMaterialYouPod(
             id = HudPodId.MATI,
             label = if (isCarInit) "MATI" else "MATIKAN",
-            subtitle = if (initialSnapshot.ignitionOn) "Tahan 1d" else "",
+            subtitle = if (initialSnapshot.ignitionOn) "Tahan 1 dtk" else "",
             iconRes = id.sarama.autora.core.designsystem.R.drawable.ic_hud_power_off,
             weight = 1f,
             marginEndDp = 8
@@ -695,7 +695,7 @@ class FloatingControlService : Service() {
                         isStopHeld = true
                         applyPodVisualState(activePod, force = true)
                         updateFeedbackBar(
-                            tag = "TAHAN 1D",
+                            tag = "TAHAN 1 DTK",
                             detail = "Tahan untuk mematikan mesin...",
                             kind = FeedbackKind.INFO,
                             isProcessing = false,
@@ -730,7 +730,7 @@ class FloatingControlService : Service() {
                         applyPodVisualState(activePod, force = true)
                         if (event.actionMasked == MotionEvent.ACTION_UP) {
                             updateFeedbackBar(
-                                tag = "AMAN",
+                                tag = "TAHAN",
                                 detail = "Tahan 1 detik untuk mematikan",
                                 kind = FeedbackKind.INFO,
                                 isProcessing = false,
@@ -1119,7 +1119,7 @@ class FloatingControlService : Service() {
             floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "KONTAK OFF",
-                detail = "Nyalakan KONTAK dulu sebelum Starter",
+                detail = "Nyalakan Kontak ON terlebih dahulu sebelum Starter",
                 kind = FeedbackKind.FAILURE,
                 isProcessing = false,
                 autoReturnToReady = true

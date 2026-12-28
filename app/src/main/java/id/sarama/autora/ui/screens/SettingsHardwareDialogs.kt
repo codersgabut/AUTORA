@@ -175,14 +175,14 @@ internal fun RfRemotePairingDialog(
                             )
                         } else if (allPrereqsReady) {
                             Text(
-                                text = "✓ Siap merekam • Terhubung • Normal • Kontak Mati",
+                                text = "✓ Siap merekam • Terhubung • Mode Normal • Kontak OFF",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = onlineTint
                             )
                         } else {
                             Text(
-                                text = if (isModuleConnected) "• Koneksi Perangkat: Terhubung" else "• Koneksi Perangkat: Terputus (hubungkan perangkat dulu)",
+                                text = if (isModuleConnected) "• Koneksi Perangkat: Terhubung" else "• Koneksi Perangkat: Terputus (sambungkan perangkat dulu)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isModuleConnected) onlineTint else dangerTint
@@ -194,14 +194,14 @@ internal fun RfRemotePairingDialog(
                                 color = if (!effectiveModeAman) onlineTint else dangerTint
                             )
                             Text(
-                                text = if (!effectiveKontakOn) "• Kontak $vehicleLabel: Mati (Siap)" else "• Kontak $vehicleLabel: Menyala (Matikan mesin/kontak dulu)",
+                                text = if (!effectiveKontakOn) "• Kontak $vehicleLabel: OFF (Siap)" else "• Kontak $vehicleLabel: ON (Matikan mesin/kontak dulu)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (!effectiveKontakOn) onlineTint else dangerTint
                             )
                             if (isModuleConnected) {
                                 Text(
-                                    text = if (snap.remoteOn) "• Remote Fisik: Aktif" else "• Remote Fisik: Nonaktif (aktifkan di Beranda)",
+                                    text = if (snap.remoteOn) "• Remote Fisik: Aktif" else "• Remote Fisik: Nonaktif (aktifkan di Kokpit → Keamanan & Sistem)",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (snap.remoteOn) onlineTint else warningTint
@@ -229,7 +229,7 @@ internal fun RfRemotePairingDialog(
                             subtitle = if (isCarMode) {
                                 "Kunci pintu & aktifkan Mode Aman"
                             } else {
-                                "1x = Kunci Aman • 2x cepat = Anti-Begal\nTahan 2–3 dtk = Hemat Daya"
+                                "1× = Mode Aman • 2× cepat = Sirene Anti-Begal\nTahan 2–3 dtk = Hemat Daya"
                             },
                             isRecorded = snap.codeLockAman > 0L,
                             isLearningThis = snap.learningSlot == 1,
@@ -245,7 +245,7 @@ internal fun RfRemotePairingDialog(
                             subtitle = if (isCarMode) {
                                 "Buka pintu & aktifkan Mode Normal mobil"
                             } else {
-                                "1x = Mode Normal\nTahan 2–3 dtk = Aktifkan Koneksi HP"
+                                "1× = Mode Normal\nTahan 2–3 dtk = Aktifkan Koneksi HP"
                             },
                             isRecorded = snap.codeUnlockNormal > 0L,
                             isLearningThis = snap.learningSlot == 2,
@@ -259,7 +259,7 @@ internal fun RfRemotePairingDialog(
                             slotNumber = 3,
                             title = if (isCarMode) "3. Cari Mobil" else "3. Cari Motor",
                             subtitle = if (isCarMode) {
-                                "Bunyi 3x dan lampu sein berkedip"
+                                "Bunyi 3× dan lampu sein berkedip"
                             } else {
                                 "Bunyikan sirene penanda posisi motor di parkiran"
                             },
@@ -277,7 +277,7 @@ internal fun RfRemotePairingDialog(
                             subtitle = if (isCarMode) {
                                 "Tahan 2–3 dtk = Hidupkan atau matikan mesin"
                             } else {
-                                "Tahan 2–3 dtk = Hidup/Mati mesin\n3x cepat + 1x tahan = Ganti HP"
+                                "Tahan 2–3 dtk = Hidup/Mati mesin\n3× cepat + 1× tahan = Ganti HP"
                             },
                             isRecorded = snap.codeStartStop > 0L,
                             isLearningThis = snap.learningSlot == 4,

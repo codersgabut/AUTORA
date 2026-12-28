@@ -171,7 +171,7 @@ internal fun OtaFirmwareDialog(
                     pickedFileName = fileName
                     pickedBytes = null
                     validatedInfo = null
-                    localReadError = "Ditolak demi keamanan: file ini untuk ${check.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}."
+                    localReadError = "Ditolak demi keamanan: berkas ini untuk ${check.targetVariant.displayLabel}, sedangkan perangkat terhubung adalah ${connectedVariant.displayLabel}."
                 } else {
                     pickedFileName = fileName
                     pickedBytes = bytes
@@ -242,7 +242,7 @@ internal fun OtaFirmwareDialog(
                 }
             }
             if (loaded == null) {
-                localReadError = "Gagal membuka file pembaruan dari penyimpanan HP."
+                localReadError = "Gagal membuka berkas pembaruan dari penyimpanan HP."
             } else {
                 val (name, bytes, tooLarge) = loaded
                 when {
@@ -438,7 +438,7 @@ internal fun OtaFirmwareDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Tegangan aki $vText terlalu rendah (< 11.6V). Isi aki dulu sebelum OTA.",
+                                        text = "Tegangan aki $vText terlalu rendah (< 11,6 V). Isi aki dulu sebelum OTA.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = dangerTint,
                                         fontWeight = FontWeight.SemiBold,
@@ -516,14 +516,14 @@ internal fun OtaFirmwareDialog(
                                 )
                                 Text(
                                     text = otaState.statusMessage
-                                        ?: "Perangkat berhasil diperbarui & sedang restart otomatis.",
+                                        ?: "Perangkat berhasil diperbarui & sedang memulai ulang otomatis.",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = onlineTint,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Perangkat berbunyi 3x beep lalu tersambung kembali secara otomatis.",
+                                    text = "Perangkat berbunyi 3× beep lalu terhubung kembali secara otomatis.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -770,19 +770,19 @@ internal fun OtaFirmwareDialog(
                                                                 }
                                                                 when {
                                                                     expectedSize == null || expectedSha.isNullOrBlank() -> {
-                                                                        localReadError = "Ditolak demi keamanan: manifest resmi tidak menyertakan ukuran/checksum SHA-256 untuk varian ini. Gunakan file OTA lokal yang terverifikasi."
-                                                                        onlineStatusNote = localReadError
-                                                                        onlineStatusIsError = true
+                                                                        localReadError = "Ditolak demi keamanan: informasi resmi tidak menyertakan ukuran/checksum SHA-256 untuk varian ini. Gunakan berkas pembaruan lokal yang terverifikasi."
+                                                                        onlineStatusNote = null
+                                                                        onlineStatusIsError = false
                                                                     }
                                                                     bytes.size != expectedSize -> {
-                                                                        localReadError = "Ditolak demi keamanan: ukuran file firmware (${bytes.size} B) tidak sesuai manifest resmi ($expectedSize B)."
-                                                                        onlineStatusNote = localReadError
-                                                                        onlineStatusIsError = true
+                                                                        localReadError = "Ditolak demi keamanan: ukuran berkas firmware (${bytes.size} B) tidak sesuai informasi resmi ($expectedSize B)."
+                                                                        onlineStatusNote = null
+                                                                        onlineStatusIsError = false
                                                                     }
                                                                     actualSha == null || !actualSha.equals(expectedSha, ignoreCase = true) -> {
-                                                                        localReadError = "Ditolak demi keamanan: checksum SHA-256 tidak cocok dengan manifest resmi. Coba unduh ulang."
-                                                                        onlineStatusNote = localReadError
-                                                                        onlineStatusIsError = true
+                                                                        localReadError = "Ditolak demi keamanan: checksum SHA-256 tidak cocok dengan informasi resmi. Coba unduh ulang."
+                                                                        onlineStatusNote = null
+                                                                        onlineStatusIsError = false
                                                                     }
                                                                     else -> {
                                                                         applyValidatedFirmware(assetName, bytes)

@@ -213,7 +213,7 @@ internal fun RfNoPhoneSettingsSection(
             }
             Icon(
                 imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Tutup pengaturan Akses Remote Fisik $rfModeSummary" else "Buka pengaturan Akses Remote Fisik $rfModeSummary",
+                contentDescription = if (expanded) "Tutup setelan Akses Remote Fisik $rfModeSummary" else "Buka setelan Akses Remote Fisik $rfModeSummary",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
@@ -224,7 +224,7 @@ internal fun RfNoPhoneSettingsSection(
                     text = if (rfAllowNoPhone) {
                         "Remote bisa membuka dan menyalakan kendaraan tanpa HP. Siapa pun yang memegang remote bisa membawanya. Sinyal remote biasa juga bisa disalin orang lain. Pilihan ini berakhir sendiri."
                     } else {
-                        "Tombol Buka dan Start hanya bekerja saat HP Anda tersambung dan dekat kendaraan. Tombol Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat; setelah itu remote bisa dipakai sampai kendaraan terkunci lagi."
+                        "Tombol Buka dan Start hanya bekerja saat HP Anda terhubung dan dekat kendaraan. Tombol Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat; setelah itu remote bisa dipakai sampai kendaraan terkunci lagi."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (rfAllowNoPhone) {
@@ -236,18 +236,13 @@ internal fun RfNoPhoneSettingsSection(
                 if (!emergencyPinSet) {
                     Text(
                         text = if (basicRemoteEqual) {
-                            "Buat PIN Darurat dulu. Tanpa PIN, semua remote bisa membuka dan menyalakan motor tanpa HP supaya Anda tidak terkunci di luar."
+                            "Buat PIN Darurat dulu. Tanpa PIN, semua remote bisa membuka dan menyalakan ${if (isCar) "mobil" else "motor"} tanpa HP supaya Anda tidak terkunci di luar. Atur PIN Darurat di bagian atas terlebih dahulu."
                         } else {
-                            "Buat PIN Darurat dulu. Tanpa PIN, remote biasa tidak bisa membuka kendaraan saat HP mati, dan remote rolling code belum dibatasi supaya Anda tidak terkunci di luar."
+                            "Buat PIN Darurat dulu. Tanpa PIN, remote biasa tidak bisa membuka kendaraan saat HP mati, dan remote rolling code belum dibatasi supaya Anda tidak terkunci di luar. Atur PIN Darurat di bagian atas terlebih dahulu."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
-                    TextButton(
-                        onClick = onCreatePin,
-                        enabled = isModuleConnected,
-                        modifier = Modifier.testTag("rf_no_phone_create_pin")
-                    ) { Text("Buat PIN Darurat") }
                 }
                 if (remainingMinutes != null && !rfAllowNoPhone) {
                     LendingHoursRow(selectedHours = selectedHours, onSelect = onSelectHours)
@@ -477,7 +472,7 @@ internal fun BatteryCalibrationSettingsSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Sesuaikan offset jika pembacaan tegangan aki berbeda tipis dari avometer (-0.50 V s/d +0.50 V). Disimpan permanen di EEPROM modul ESP32-C3.",
+                    text = "Sesuaikan offset jika pembacaan tegangan aki berbeda tipis dari avometer (−0,50 V s.d. +0,50 V). Disimpan permanen di memori perangkat.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

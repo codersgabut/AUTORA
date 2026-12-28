@@ -33,11 +33,11 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Hubungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pengaturan Wi-Fi, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+                detail = "Sambungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
-                detail = "Cukup aktifkan Hotspot HP atau Bluetooth (\"Autora_XXXX\") di dekat motor. Aplikasi tersambung otomatis dalam 3–5 detik lewat jalur tercepat (Wi-Fi atau Bluetooth)."
+                detail = "Cukup aktifkan Hotspot HP atau Bluetooth (\"Autora_XXXX\") di dekat motor. Aplikasi terhubung otomatis dalam 3–5 detik lewat jalur tercepat (Wi-Fi atau Bluetooth)."
             ),
             GuideTopic(
                 title = "Ganti HP atau Hotspot",
@@ -95,7 +95,7 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Remote Fisik 4 Tombol",
-                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirine 10 detik, mesin tidak diputus; tahan 2–3 dtk saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan HP) • T3: Cari Motor • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. T2 dan T4 untuk menghidupkan butuh HP di dekat motor, kecuali Anda memilih Tanpa HP atau baru memasukkan PIN Darurat. Remote biasa dan rolling code berfungsi sama pada perangkat versi terbaru. Bedanya, sinyal remote biasa bisa direkam orang lain, jadi buat PIN Darurat."
+                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirene 10 detik, mesin tidak diputus; tahan 2–3 detik saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan koneksi HP) • T3: Cari Motor • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. T2 dan T4 untuk menghidupkan butuh HP di dekat motor, kecuali Anda memilih Tanpa HP atau baru memasukkan PIN Darurat. Remote biasa dan rolling code berfungsi sama pada perangkat versi terbaru. Bedanya, sinyal remote biasa bisa direkam orang lain, jadi buat PIN Darurat."
             ),
             GuideTopic(
                 title = "Daftarkan Remote Fisik",
@@ -107,11 +107,11 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
-                detail = "Atur sensitivitas getar di Setelan. Jika Mode Normal tidak dinyalakan selama 45 detik, sistem mengunci kembali ke Mode Aman."
+                detail = "Aktifkan/nonaktifkan Sensor Getar di Kokpit → Keamanan & Sistem, dan atur sensitivitasnya di Setelan. Jika kontak tidak dinyalakan selama 45 detik setelah Mode Normal, sistem otomatis mengunci kembali ke Mode Aman."
             ),
             GuideTopic(
                 title = "Anti-Begal & Peringatan Anti-Lupa",
-                detail = "Jika HP Anda hilang dari jangkauan saat mesin hidup, sirine menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirine berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu sambungkan HP atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Sedang Dipinjamkan. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
+                detail = "Jika HP Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu sambungkan HP atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan HP",
@@ -132,11 +132,11 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Aktifkan Mode Hemat Daya",
-                detail = "Ketuk Hemat Daya di kokpit, tahan Tombol 1 Remote 2–3 detik (kontak mati). Wi-Fi perangkat dimatikan, alarm tetap berjaga. Setelah lama diparkir, motor juga menghemat aki sendiri."
+                detail = "Ketuk Hemat Daya di Kokpit → Keamanan & Sistem, atau tahan Tombol 1 Remote 2–3 detik saat Kontak OFF. Wi-Fi perangkat dimatikan, alarm tetap berjaga. Setelah lama diparkir, motor juga menghemat aki sendiri."
             ),
             GuideTopic(
                 title = "Bangunkan dari Hemat Daya",
-                detail = "Perangkat dengan Bluetooth: cukup mendekat, HP tersambung sendiri. Perangkat tanpa Bluetooth: putar kunci kontak ke ON atau tekan tombol starter sekali, lalu tunggu HP tersambung (motor tetap terkunci, mulai versi 3.1.0). Keduanya juga bisa dengan menahan Tombol 2 remote 2–3 detik."
+                detail = "Perangkat dengan Bluetooth: cukup mendekat, HP terhubung sendiri. Perangkat tanpa Bluetooth: putar kunci kontak ke ON atau tekan tombol starter sekali, lalu tunggu HP terhubung (motor tetap terkunci, mulai versi 3.1.0). Keduanya juga bisa dibangunkan dengan menahan Tombol 2 Remote selama 2–3 detik."
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
@@ -144,7 +144,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
-                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s/d +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
+                detail = "Tegangan aki dan suhu modul tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s.d. +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
             ),
             GuideTopic(
                 title = "Diagnostik & Riwayat Modul",
@@ -152,7 +152,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel (OTA) & Proteksi Aki",
-                detail = "Kode Perangkat terkunci otomatis. Periksa update firmware & aplikasi di tab Tentang → Periksa Pembaruan. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V agar modul aman."
+                detail = "Kode Perangkat terkunci otomatis. Periksa pembaruan firmware & aplikasi di tab Tentang → Periksa Pembaruan. OTA otomatis ditahan jika tegangan aki di bawah 11,6 V agar modul aman."
             )
         )
     )

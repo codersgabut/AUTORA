@@ -172,11 +172,13 @@ internal fun CockpitFloatingOverlayStack(
             label = "overlay_physical_key_left_on"
         ) {
             WalkAwayAlertBanner(
+                title = "KUNCI KONTAK MASIH ON",
                 message = if (uiState.lockModeAman) {
                     "Kunci kontak fisik masih di posisi ON saat Mode Aman. Putar ke OFF agar aman saat parkir."
                 } else {
                     "Kunci kontak fisik masih di posisi ON (pengaman). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
                 },
+                showDismissButton = false,
                 onDismiss = {}
             )
         }
@@ -260,7 +262,7 @@ internal fun CockpitFloatingOverlayStack(
         }
 
         AnimatedVisibility(
-            visible = showWalkAway,
+            visible = showWalkAway && !showPhysicalKeyLeftOn,
             enter = overlayEnterTransition(),
             exit = overlayExitTransition(),
             label = "overlay_walk_away"

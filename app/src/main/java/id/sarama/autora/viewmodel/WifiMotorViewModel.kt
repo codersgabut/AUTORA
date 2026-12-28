@@ -397,7 +397,7 @@ class WifiMotorViewModel(
                         } else if (event.shutdownSucceeded) {
                             "Pemanasan mesin selesai, kendaraan sudah dimatikan otomatis."
                         } else {
-                            "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan anda."
+                            "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan Anda."
                         }
                     )
                 }

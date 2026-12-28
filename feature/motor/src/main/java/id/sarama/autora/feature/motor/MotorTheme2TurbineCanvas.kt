@@ -73,12 +73,10 @@ internal fun TurbineWingMotorCockpit(
     val haptic = LocalHapticFeedback.current
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
     val green = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
     val amber = if (isDark) Color(0xFFFF9800) else Color(0xFFD97706)
-    val red = if (isDark) Color(0xFFE74C3C) else Color(0xFFDC2626)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -88,7 +86,7 @@ internal fun TurbineWingMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(292.dp)
+                .height(234.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val cx = w * 0.50f
@@ -96,7 +94,7 @@ internal fun TurbineWingMotorCockpit(
             val dialR = with(density) { (dialSize / 2f).toPx() }
             val dialCy = with(density) { 60.dp.toPx() }
             val shieldTop = with(density) { 118.dp.toPx() }
-            val shieldBot = with(density) { 258.dp.toPx() }
+            val shieldBot = with(density) { 196.dp.toPx() }
 
             // Background Sculpted Metallic Canvas: 4 layered metallic structures
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -409,13 +407,13 @@ internal fun TurbineWingMotorCockpit(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_motor_ignition),
-                    contentDescription = "Mode Siaga",
+                    contentDescription = "Mode Normal",
                     tint = if (!actions.lockAman) green else if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "MODE SIAGA",
+                    text = "MODE NORMAL",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -435,124 +433,93 @@ internal fun TurbineWingMotorCockpit(
                 }
             )
 
-            // 2x2 Flat Action Cards inside Lower Shield Panel (no card-inside-card)
-            Column(
+            // 1x2 Flat Action Cards inside Lower Shield Panel (no duplicates)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 130.dp, start = 12.dp, end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(top = 128.dp, start = 12.dp, end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Top-Left: AUTO-START (uniform button, no toggle switch)
-                    TurbineInsetCard(
-                        title = "AUTO-START",
-                        iconRes = R.drawable.ic_act_autostart,
-                        accent = cyan,
-                        isActive = autoStartLit,
-                        enabled = autoStartEditable,
-                        palette = palette,
-                        onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
-                        modifier = Modifier.weight(1f)
-                    )
-                    // Top-Right: CARI MOTOR
-                    TurbineInsetCard(
-                        title = "CARI MOTOR",
-                        iconRes = R.drawable.ic_act_find_bike,
-                        accent = cyan,
-                        isActive = false,
-                        palette = palette,
-                        onClick = { actions.callbacks.onFindMotor() },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Bottom-Left: PANASKAN
-                    TurbineInsetCard(
-                        title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
-                        iconRes = R.drawable.ic_quick_warmup,
-                        accent = amber,
-                        isActive = actions.warmUpRunning,
-                        palette = palette,
-                        onClick = actions.onOpenWarmUpSheet,
-                        modifier = Modifier.weight(1f)
-                    )
-                    // Bottom-Right (User Decision #2): REMOTE FISIK
-                    TurbineInsetCard(
-                        title = "REMOTE FISIK",
-                        iconRes = R.drawable.ic_util_rf,
-                        accent = amber,
-                        isActive = actions.remoteRfOn,
-                        palette = palette,
-                        onClick = actions.onToggleRemoteRf,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                TurbineInsetCard(
+                    title = "CARI MOTOR",
+                    iconRes = R.drawable.ic_act_find_bike,
+                    accent = cyan,
+                    isActive = false,
+                    palette = palette,
+                    onClick = { actions.callbacks.onFindMotor() },
+                    modifier = Modifier.weight(1f)
+                )
+                TurbineInsetCard(
+                    title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
+                    iconRes = R.drawable.ic_quick_warmup,
+                    accent = amber,
+                    isActive = actions.warmUpRunning,
+                    palette = palette,
+                    onClick = actions.onOpenWarmUpSheet,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            // Wide Protruding Luminous Crimson-Red Center-Bottom Button: SENSOR GETAR (single flat button, no nested box)
-            val vibActive = actions.vibOn
-            val vibShape = RoundedCornerShape(14.dp)
+            // Wide Center-Bottom Cradle Button: AUTO-START
+            val autoStartShape = RoundedCornerShape(14.dp)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 2.dp)
-                    .width(156.dp)
+                    .width(172.dp)
                     .height(42.dp)
+                    .alpha(if (autoStartEditable) 1f else 0.45f)
                     .then(
-                        if (isDark) {
+                        if (isDark && autoStartLit) {
                             Modifier.shadow(
-                                elevation = if (vibActive) 14.dp else 6.dp,
-                                shape = vibShape,
-                                ambientColor = red.copy(alpha = if (vibActive) 0.72f else 0.38f),
-                                spotColor = red.copy(alpha = if (vibActive) 0.72f else 0.38f)
+                                elevation = 12.dp,
+                                shape = autoStartShape,
+                                ambientColor = cyan.copy(alpha = 0.60f),
+                                spotColor = cyan.copy(alpha = 0.60f)
                             )
                         } else Modifier
                     )
-                    .clip(vibShape)
+                    .clip(autoStartShape)
                     .background(
                         Brush.verticalGradient(
-                            if (vibActive) {
-                                listOf(Color(0xFFE74C3C), Color(0xFFB91C1C), Color(0xFF991B1B))
+                            if (autoStartLit && isDark) {
+                                listOf(cyan.copy(alpha = 0.28f), Color(0xFF0A2433))
+                            } else if (autoStartLit) {
+                                listOf(cyan.copy(alpha = 0.18f), Color(0xFFE0F2FE))
                             } else if (isDark) {
-                                listOf(Color(0xFF4E121A), Color(0xFF2A0A0F))
+                                listOf(Color(0xFF132230), Color(0xFF0A141E))
                             } else {
-                                listOf(Color(0xFFFEE2E2), Color(0xFFFECACA))
+                                listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9))
                             }
                         )
                     )
                     .border(
-                        width = 1.4.dp,
-                        color = if (vibActive) Color(0xFFFF8A80) else red.copy(alpha = 0.72f),
-                        shape = vibShape
+                        width = if (autoStartLit) 1.4.dp else 1.1.dp,
+                        color = if (autoStartLit) cyan else if (isDark) Color(0xFF283A4E) else Color(0xFFCBD5E1),
+                        shape = autoStartShape
                     )
-                    .clickable {
+                    .clickable(enabled = autoStartEditable) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onToggleVibrationSensor()
+                        actions.onToggleAutoStart()
                     }
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_act_shock),
-                    contentDescription = "Sensor Getar",
-                    tint = if (vibActive) Color.White else if (isDark) Color(0xFFFF8A80) else red,
+                    painter = painterResource(id = R.drawable.ic_act_autostart),
+                    contentDescription = "Auto-Start",
+                    tint = if (autoStartLit) cyan else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "SENSOR GETAR",
+                    text = "AUTO-START",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.sp,
                     lineHeight = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (vibActive) Color.White else if (isDark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D),
+                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
                     textAlign = TextAlign.Center,
                     maxLines = 1
                 )

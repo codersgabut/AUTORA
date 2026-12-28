@@ -28,7 +28,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_marginEnd="6dp"
-                android:contentDescription="@string/widget_title"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_widget_motor" />
 
             <TextView
@@ -85,7 +85,7 @@
                     android:id="@+id/widget_security_icon"
                     android:layout_width="17dp"
                     android:layout_height="17dp"
-                    android:contentDescription="@string/widget_mode_normal"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_widget_shield_normal" />
 
                 <TextView
@@ -117,7 +117,7 @@
                 <ImageView
                     android:layout_width="17dp"
                     android:layout_height="17dp"
-                    android:contentDescription="@string/widget_seat"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_widget_seat" />
 
                 <TextView
@@ -148,7 +148,7 @@
                 <ImageView
                     android:layout_width="17dp"
                     android:layout_height="17dp"
-                    android:contentDescription="@string/widget_ignition_off"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_widget_power_off" />
 
                 <TextView
@@ -179,7 +179,7 @@
                 <ImageView
                     android:layout_width="17dp"
                     android:layout_height="17dp"
-                    android:contentDescription="@string/widget_ignition_on"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_widget_key" />
 
                 <TextView
@@ -209,7 +209,7 @@
                 <ImageView
                     android:layout_width="17dp"
                     android:layout_height="17dp"
-                    android:contentDescription="@string/widget_starter"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_widget_starter" />
 
                 <TextView

@@ -391,7 +391,7 @@ internal fun CockpitHeroStageCard(
                     uiState.hasMissingProfileForActiveMode ->
                         "${tokens.activeThemeTitle} • Belum ada profil ${if (isCar) "mobil" else "motor"}"
                     isMotorCanvasStyle ->
-                        "${tokens.activeThemeTitle} • ${if (uiState.firmwareCapabilities.hasBle) "ESP32-C3 Motor" else "Kokpit Motor"}"
+                        "${tokens.activeThemeTitle} • Kokpit Motor"
                     else ->
                         "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}"
                 }
@@ -946,8 +946,8 @@ internal fun CockpitHeroStageCard(
                 val safeText = when {
                     uiState.settings.valetModeEnabled -> "MODE BENGKEL"
                     isCar && uiState.carDoorsLocked -> "PINTU TERKUNCI"
-                    uiState.lockModeAman -> "MODE AMAN AKTIF"
-                    else -> "SISTEM SIAGA"
+                    uiState.lockModeAman -> if (isCar) "MODE AMAN AKTIF" else "MODE AMAN"
+                    else -> if (isCar) "SISTEM SIAGA" else "MODE NORMAL"
                 }
                 val safeStyle = when {
                     uiState.settings.valetModeEnabled -> HeroBadgeStyle.VALET_WARNING
@@ -961,7 +961,11 @@ internal fun CockpitHeroStageCard(
                     isDark = palette.isDark
                 )
 
-                val engineText = if (isEngineRunning) "MESIN HIDUP" else "MESIN MATI • AMAN"
+                val engineText = when {
+                    isEngineRunning -> "MESIN HIDUP"
+                    isCar -> "MESIN MATI • AMAN"
+                    else -> "MESIN MATI"
+                }
                 val engineStyle = if (isEngineRunning) HeroBadgeStyle.ENGINE_RUNNING else HeroBadgeStyle.ENGINE_OFF
                 HeroStatusBadge(
                     text = engineText,
@@ -971,9 +975,13 @@ internal fun CockpitHeroStageCard(
                 )
             }
 
-            // Bottom overlay: Connection status (clickable refresh) + live telemetry chips
+            // Bottom overlay: optional module temperature warning stacked ABOVE connection status + live telemetry chips
             val pillSurface = if (palette.isDark) Color(0xBB08101A) else Color(0xDDF8FAFC)
-            Row(
+            var tempBannerDismissed by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.moduleTempHigh) {
+                if (!uiState.moduleTempHigh) tempBannerDismissed = false
+            }
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -982,191 +990,189 @@ internal fun CockpitHeroStageCard(
                         end = heroPillHorizPad,
                         bottom = heroPillVertPad
                     ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                ConnectionStatusRadarPill(
-                    state = connVisualState,
-                    label = connLabel,
-                    connectedColor = palette.neonGreen,
-                    connectingColor = palette.neonCyan,
-                    disconnectedColor = palette.neonRed,
-                    surfaceColor = pillSurface,
-                    onClick = onRefreshConnection,
-                    modifier = Modifier.padding(end = 6.dp)
-                )
-
-                FitSingleRowChips(
-                    spacing = 4.dp,
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    val caps = uiState.firmwareCapabilities
-                    // 1. Peringatan drop tegangan crank (prioritas tertinggi)
-                    val crankMin = uiState.moduleCrankMinVolts
-                    if (caps.hasBatteryAdc && crankMin != null && crankMin in 4.0f..10.19f) {
-                        val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
-                        Box(
+                if (uiState.firmwareCapabilities.hasTempSensor && isOnline && uiState.moduleTempHigh && !tempBannerDismissed) {
+                    val tempLabel = uiState.moduleTempC?.let {
+                        String.format(Locale.US, " %.0f°C", it)
+                    }.orEmpty()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.neonRed.copy(alpha = if (palette.isDark) 0.24f else 0.16f))
+                            .border(1.dp, palette.neonRed.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = null,
+                            tint = palette.neonRed,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Suhu perangkat tinggi$tempLabel — cek ventilasi (mesin tetap normal)",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (palette.isDark) Color.White else palette.neonRed,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Tutup peringatan suhu",
+                            tint = if (palette.isDark) Color.White.copy(alpha = 0.85f) else palette.neonRed,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, crankColor.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = String.format(Locale.US, "TURUN %.1fV", crankMin),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = crankColor,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    // 2. Tegangan aki utama
-                    if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
-                        val battColor = when {
-                            battVolts >= 12.2f -> palette.neonGreen
-                            battVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
-                            else -> palette.neonRed
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = String.format(Locale.US, "AKI %.1fV", battVolts),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = battColor,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    // 3. Suhu modul
-                    val tempC = uiState.moduleTempC
-                    if (caps.hasTempSensor && isOnline && tempC != null) {
-                        val tempColor = when {
-                            uiState.moduleTempHigh || tempC >= 80f -> palette.neonRed
-                            tempC >= 60f -> palette.neonAmber
-                            else -> palette.neonCyan
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, tempColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = String.format(Locale.US, "%.0f°C", tempC),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tempColor,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    // 4. Status rem tangan (mobil)
-                    if (caps.hasHandbrakeSensor && isOnline) {
-                        val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
-                        val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = hbLabel,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = hbColor,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    // 5. Badge statis transmisi manual
-                    if (uiState.selectedMotor?.isManualTransmission == true) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(pillSurface)
-                                .border(1.dp, palette.neonAmber.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.5.dp)
-                        ) {
-                            Text(
-                                text = "MANUAL",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.neonAmber,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                                .size(16.dp)
+                                .clickable { tempBannerDismissed = true }
+                        )
                     }
                 }
-            }
 
-            // Dismissible module temperature warning strip (strictly ESP32-C3 Motor & Car)
-            var tempBannerDismissed by remember { mutableStateOf(false) }
-            LaunchedEffect(uiState.moduleTempHigh) {
-                if (!uiState.moduleTempHigh) tempBannerDismissed = false
-            }
-            if (uiState.firmwareCapabilities.hasTempSensor && isOnline && uiState.moduleTempHigh && !tempBannerDismissed) {
-                val tempLabel = uiState.moduleTempC?.let {
-                    String.format(Locale.US, " %.0f°C", it)
-                }.orEmpty()
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.neonRed.copy(alpha = if (palette.isDark) 0.24f else 0.16f))
-                        .border(1.dp, palette.neonRed.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.WarningAmber,
-                        contentDescription = null,
-                        tint = palette.neonRed,
-                        modifier = Modifier.size(16.dp)
+                    ConnectionStatusRadarPill(
+                        state = connVisualState,
+                        label = connLabel,
+                        connectedColor = palette.neonGreen,
+                        connectingColor = palette.neonCyan,
+                        disconnectedColor = palette.neonRed,
+                        surfaceColor = pillSurface,
+                        onClick = onRefreshConnection,
+                        modifier = Modifier.padding(end = 6.dp)
                     )
-                    Text(
-                        text = "Suhu modul tinggi$tempLabel — cek ventilasi (mesin tetap normal)",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (palette.isDark) Color.White else palette.neonRed,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Tutup peringatan suhu",
-                        tint = if (palette.isDark) Color.White.copy(alpha = 0.85f) else palette.neonRed,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable { tempBannerDismissed = true }
-                    )
+
+                    FitSingleRowChips(
+                        spacing = 4.dp,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        val caps = uiState.firmwareCapabilities
+                        // 1. Peringatan drop tegangan crank (prioritas tertinggi)
+                        val crankMin = uiState.moduleCrankMinVolts
+                        if (caps.hasBatteryAdc && crankMin != null && crankMin in 4.0f..10.19f) {
+                            val crankColor = if (crankMin < 9.4f) palette.neonRed else palette.neonAmber
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, crankColor.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "TURUN %.1fV", crankMin),
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = crankColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // 2. Tegangan aki utama
+                        if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
+                            val battColor = when {
+                                battVolts >= 12.2f -> palette.neonGreen
+                                battVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
+                                else -> palette.neonRed
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "AKI %.1fV", battVolts),
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = battColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // 3. Suhu modul
+                        val tempC = uiState.moduleTempC
+                        if (caps.hasTempSensor && isOnline && tempC != null) {
+                            val tempColor = when {
+                                uiState.moduleTempHigh || tempC >= 80f -> palette.neonRed
+                                tempC >= 60f -> palette.neonAmber
+                                else -> palette.neonCyan
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, tempColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "%.0f°C", tempC),
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tempColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // 4. Status rem tangan (mobil)
+                        if (caps.hasHandbrakeSensor && isOnline) {
+                            val hbColor = if (uiState.carHandbrakeOn) palette.neonGreen else palette.neonAmber
+                            val hbLabel = if (uiState.carHandbrakeOn) "REM TANGAN" else "REM LEPAS"
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, hbColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = hbLabel,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = hbColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // 5. Badge statis transmisi manual
+                        if (uiState.selectedMotor?.isManualTransmission == true) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, palette.neonAmber.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = "MANUAL",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.neonAmber,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

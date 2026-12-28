@@ -128,7 +128,7 @@ fun QuickMotorPickerSheet(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Pilih unit Motor atau Mobil untuk beralih kontrol secara instan",
+                    text = "Pilih unit Motor atau Mobil untuk beralih kendaraan dengan cepat",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -324,7 +324,7 @@ fun WarmUpDurationSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Pemanas Mesin Otomatis",
+                    text = "Pemanasan Mesin Otomatis",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -452,7 +452,8 @@ fun QuickParkingSheet(
                     latitude = parkingSpot.latitude,
                     longitude = parkingSpot.longitude,
                     accuracyMeters = parkingSpot.accuracyMeters,
-                    label = parkingSpot.motorName
+                    label = parkingSpot.motorName,
+                    showFooterOverlay = false
                 )
             }
 

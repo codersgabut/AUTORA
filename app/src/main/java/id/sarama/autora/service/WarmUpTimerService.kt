@@ -374,7 +374,7 @@ class WarmUpTimerService : Service() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Timer Pemanasan Mesin",
+                "Hitung Mundur Pemanasan Mesin",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Menjaga hitung mundur pemanasan mesin dan mematikan mesin otomatis di latar belakang."
@@ -438,7 +438,7 @@ class WarmUpTimerService : Service() {
             .setProgress(timerState.totalSeconds.coerceAtLeast(1), timerState.remainingSeconds, false)
             .setContentIntent(openPending)
             .addAction(0, "Matikan Mesin", shutdownPending)
-            .addAction(0, "Biarkan Nyala", keepRunningPending)
+            .addAction(0, "Biarkan Menyala", keepRunningPending)
             .build()
     }
 

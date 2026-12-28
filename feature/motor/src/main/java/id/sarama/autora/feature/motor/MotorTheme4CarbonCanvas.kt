@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
-import java.util.Locale
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -85,12 +84,10 @@ internal fun CarbonConsoleMotorCockpit(
     val haptic = LocalHapticFeedback.current
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
     val cyan = if (isDark) Color(0xFF00D8FF) else Color(0xFF0369A1)
     val green = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
     val amber = if (isDark) Color(0xFFFF9500) else Color(0xFFD97706)
-    val red = if (isDark) Color(0xFFF43F5E) else Color(0xFFDC2626)
 
     var pressedButton by remember { mutableStateOf<CarbonDeckButton?>(null) }
     val latestAman by rememberUpdatedState(actions.callbacks.onModeAman)
@@ -279,7 +276,7 @@ internal fun CarbonConsoleMotorCockpit(
                 centerOffset = Offset(padX + (topLeftRight - padX) * 0.37f, topBtnTop + (topBtnBot - topBtnTop) * 0.56f)
             )
             CarbonCanvasOverlayLabel(
-                title = "MODE SIAGA",
+                title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
                 isDark = isDark,
@@ -310,82 +307,23 @@ internal fun CarbonConsoleMotorCockpit(
                 }
             )
 
-            // Bottom 3-Button Row inside Carbon Deck (flat single-border buttons, no nested box)
-            Row(
+            // Full-width AUTO-START inside Carbon Deck (no duplicates)
+            CarbonBottomDoubleBezelButton(
+                title = "AUTO-START",
+                iconRes = R.drawable.ic_act_autostart,
+                accent = cyan,
+                isActive = autoStartLit,
+                isDark = isDark,
+                isGlass = palette.isGlassMode,
+                enabled = autoStartEditable,
+                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CarbonBottomDoubleBezelButton(
-                    title = "AUTO-START",
-                    iconRes = R.drawable.ic_act_autostart,
-                    accent = cyan,
-                    isActive = autoStartLit,
-                    isDark = isDark,
-                    isGlass = palette.isGlassMode,
-                    enabled = autoStartEditable,
-                    onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
-                    modifier = Modifier.weight(1f)
-                )
-                CarbonBottomDoubleBezelButton(
-                    title = "REMOTE FISIK",
-                    iconRes = R.drawable.ic_util_rf,
-                    accent = cyan,
-                    isActive = actions.remoteRfOn,
-                    isDark = isDark,
-                    isGlass = palette.isGlassMode,
-                    onClick = actions.onToggleRemoteRf,
-                    modifier = Modifier.weight(1f)
-                )
-                CarbonBottomDoubleBezelButton(
-                    title = "SENSOR GETAR",
-                    iconRes = R.drawable.ic_act_shock,
-                    accent = red,
-                    isActive = actions.vibOn,
-                    isDark = isDark,
-                    isGlass = palette.isGlassMode,
-                    isDangerStyle = true,
-                    onClick = actions.onToggleVibrationSensor,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                    .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
+            )
         }
 
-        // 2. Slim 1-Line Real Telemetry Strip + 3 Uniform Centered System Buttons
-        val battText = actions.batteryVolts?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.1fV", it) } ?: "--V"
-        val tempText = actions.tempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
-        val connText = when {
-            actions.isOnline && actions.isBleActive -> "WiFi & BT"
-            actions.isOnline -> "WiFi"
-            else -> "Terputus"
-        }
-        val stripShape = RoundedCornerShape(10.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .clip(stripShape)
-                .background(
-                    when {
-                        palette.isGlassMode && isDark -> Color(0x88101922)
-                        palette.isGlassMode -> Color(0xC8FFFFFF)
-                        isDark -> Color(0xFF101922)
-                        else -> Color(0xFFFFFFFF)
-                    }
-                )
-                .border(1.dp, if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1), stripShape)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = "Aki: $battText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A), maxLines = 1)
-            Text(text = "|", fontSize = 8.5.sp, color = if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1))
-            Text(text = "Suhu: $tempText", fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = cyan, maxLines = 1)
-            Text(text = "|", fontSize = 8.5.sp, color = if (isDark) Color(0xFF2B3D4E) else Color(0xFFCBD5E1))
-            Text(text = connText, fontFamily = ChakraPetchFamily, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = if (actions.isOnline) green else red, maxLines = 1)
-        }
         MotorSecuritySystemBar(
             actions = actions,
             palette = palette,

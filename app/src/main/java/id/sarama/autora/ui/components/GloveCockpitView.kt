@@ -802,7 +802,7 @@ private fun GloveActionTilesSection(
                                             isStarterLocked -> "TERKUNCI"
                                             uiState.isStarterPressed -> "AKTIF"
                                             ignitionOn -> "SIAP"
-                                            else -> "SIAGA"
+                                            else -> "KONTAK OFF"
                                         },
                                         containerColor = starterChipBg,
                                         contentColor = if (isModuleConnected && (isStarterLocked || uiState.isStarterPressed || ignitionOn)) {
@@ -942,7 +942,7 @@ private fun GloveActionTilesSection(
                                 label = when {
                                     !isModuleConnected -> "TERPUTUS"
                                     directStartFlashing -> "TERKIRIM"
-                                    directLocked -> "KUNCI"
+                                    directLocked -> "TERKUNCI"
                                     directAlreadyRunning -> "HIDUP"
                                     ignitionOn -> "KONTAK ON"
                                     else -> "SIAP"
@@ -1027,7 +1027,7 @@ private fun GloveActionTilesSection(
                                     if (!isModuleConnected) {
                                         Toast.makeText(
                                             gloveContext,
-                                            "Perangkat belum terhubung — ketuk Sambungkan di atas.",
+                                            "Perangkat belum terhubung — ketuk Sambung di bawah.",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                         return@clickable
@@ -1418,7 +1418,7 @@ private fun GloveActionTilesSection(
                                     Text(
                                         text = when {
                                             isHolding -> "MENGUNCI..."
-                                            showAmanHoldTip -> "TAHAN 1 DETIK"
+                                            showAmanHoldTip -> "TAHAN 1 DTK"
                                             else -> "MODE AMAN"
                                         },
                                         style = MaterialTheme.typography.titleMedium,
@@ -1479,7 +1479,7 @@ private fun GloveActionTilesSection(
                                 )
                                 Column(verticalArrangement = Arrangement.Center) {
                                     Text(
-                                        text = "MODE SIAGA",
+                                        text = "MODE NORMAL",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isModuleConnected && !isLocked) normalInk else MaterialTheme.colorScheme.onSurface,
@@ -1487,7 +1487,7 @@ private fun GloveActionTilesSection(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (!isModuleConnected) "Perangkat terputus" else if (!isLocked) "Aktif • Fungsi pabrik" else "Kembalikan ke normal",
+                                        text = if (!isModuleConnected) "Perangkat terputus" else if (!isLocked) "Aktif • Siap dinyalakan" else "Kembalikan ke normal",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isModuleConnected && !isLocked) normalInk.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -1586,6 +1586,7 @@ private fun GloveBottomUtilityRow(
 ) {
     val isConnected = uiState.isModuleConnected
     val isLocked = uiState.lockModeAman
+    val hasModeCardsAbove = !uiState.isCarMode && !uiState.effectiveHasSeatActuator
     val requireHoldForAman = isConnected && !isLocked && uiState.ignitionOn
     var showAmanHoldTip by remember { mutableStateOf(false) }
     LaunchedEffect(showAmanHoldTip) {
@@ -1602,8 +1603,8 @@ private fun GloveBottomUtilityRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. Kiri: Mode Aman (tahan 1 dtk saat kontak ON agar mustahil tertekan saat jalan) / Mode Normal / Sambung
-        if (isConnected) {
+        // 1. Kiri: Mode Aman / Mode Normal (hanya bila kartu besar tidak tampil di kuadran kanan-bawah) atau Sambung
+        if (isConnected && !hasModeCardsAbove) {
             val amanBg = when {
                 showAmanHoldTip -> dangerTint
                 isLocked -> onlineTint.copy(alpha = 0.16f)
@@ -1669,7 +1670,7 @@ private fun GloveBottomUtilityRow(
                     )
                 }
             }
-        } else {
+        } else if (!isConnected) {
             FilledTonalButton(
                 onClick = onQuickReconnect,
                 enabled = !isTouchLocked,
@@ -1702,7 +1703,7 @@ private fun GloveBottomUtilityRow(
             }
         }
 
-        // 2. Kanan: Google Maps + Panel Mengambang Otomatis
+        // 2. Kanan: Google Maps + Tombol Melayang Otomatis
         val mapsInk = if (onlineTint.luminance() > 0.44f) Color(0xFF061B0E) else Color.White
         FilledTonalButton(
             onClick = onOpenGoogleMaps,
@@ -1720,7 +1721,7 @@ private fun GloveBottomUtilityRow(
         ) {
             Icon(
                 imageVector = Icons.Filled.LocationOn,
-                contentDescription = "Buka Google Maps dengan tombol mengambang",
+                contentDescription = "Buka Google Maps dengan Tombol Melayang",
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))

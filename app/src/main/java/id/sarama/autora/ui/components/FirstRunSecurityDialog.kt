@@ -384,7 +384,7 @@ fun FirstRunSecuritySetupDialog(
                                             }
                                         }
                                         Text(
-                                            text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang HP tidak dapat menyalakan motor.",
+                                            text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang HP tidak dapat menyalakan kendaraan.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -557,7 +557,7 @@ fun FirstRunSecuritySetupDialog(
                                             active = pinInput.length == 4
                                         )
                                         ReadinessSummaryChip(
-                                            label = if (safeHoldEnabled) "Tahan Aman Aktif" else "Sentuh Cepat",
+                                            label = if (safeHoldEnabled) "Pengaman Tahan Tombol Aktif" else "Sentuh Cepat",
                                             active = safeHoldEnabled
                                         )
                                     }
@@ -581,7 +581,7 @@ fun FirstRunSecuritySetupDialog(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
-                                                    text = "Setelah menyimpan pengaturan awal, Anda dapat langsung memasangkan perangkat motor ke Hotspot HP Anda.",
+                                                    text = "Setelah menyimpan setelan awal, Anda dapat langsung memasangkan perangkat kendaraan ke Hotspot HP Anda.",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )

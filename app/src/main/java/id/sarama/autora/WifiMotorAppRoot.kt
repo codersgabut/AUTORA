@@ -491,7 +491,7 @@ internal fun WifiMotorAppRoot(
         } else {
             android.widget.Toast.makeText(
                 context,
-                "Tips: Aktifkan izin Tombol Mengambang agar kendali Autora tampil di atas Google Maps.",
+                "Tips: Aktifkan izin Tombol Melayang agar kendali Autora tampil di atas Google Maps.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -1273,7 +1273,7 @@ internal fun WifiMotorAppRoot(
                     } catch (_: ActivityNotFoundException) {
                         suppressNextBackgroundLock = false
                         viewModel.emitCommandFeedback(
-                            message = "Perangkat ini tidak mendukung izin tampilan overlay melayang.",
+                            message = "Perangkat ini tidak mendukung izin Tombol Melayang.",
                             isError = true
                         )
                     }

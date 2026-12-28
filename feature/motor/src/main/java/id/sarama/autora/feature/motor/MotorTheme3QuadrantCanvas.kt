@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -75,71 +74,15 @@ internal fun QuadrantGaugeMotorCockpit(
     val haptic = LocalHapticFeedback.current
     val autoStartEditable = !actions.engineStarted
     val autoStartLit = actions.keylessOn && autoStartEditable
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
 
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
     val amber = if (isDark) Color(0xFFFF9800) else Color(0xFFD97706)
-    val green = if (isDark) Color(0xFF10E88A) else Color(0xFF059669)
-    val red = if (isDark) Color(0xFFF43F5E) else Color(0xFFDC2626)
-
-    val battText = actions.batteryVolts?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.1fV", it) } ?: "--V"
-    val tempText = actions.tempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
-    val statusText = when {
-        actions.ignitionOn -> "Mesin Aktif"
-        actions.lockAman -> "Aman"
-        else -> "Siaga"
-    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // 1. Slim 3-Column Dark-Glass Telemetry Bar with micro-icons
-        val barShape = RoundedCornerShape(12.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(34.dp)
-                .clip(barShape)
-                .background(
-                    if (palette.isGlassMode && isDark) Color(0x7A0C1E2E)
-                    else if (isDark) Color(0xFF0B1C2B)
-                    else Color(0xFFFFFFFF)
-                )
-                .border(1.dp, if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), barShape)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TelemetryMiniCell(
-                iconRes = R.drawable.ic_act_batt_saver,
-                iconTint = if (isDark) Color(0xFF94AFC7) else Color(0xFF475569),
-                label = "Aki",
-                value = battText,
-                valueColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                modifier = Modifier.weight(1f)
-            )
-            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
-            TelemetryMiniCell(
-                iconRes = R.drawable.ic_quick_warmup,
-                iconTint = cyan,
-                label = "Suhu",
-                value = tempText,
-                valueColor = cyan,
-                modifier = Modifier.weight(1f)
-            )
-            Box(modifier = Modifier.width(1.dp).height(18.dp).background(if (isDark) Color(0xFF203A52) else Color(0xFFD5E1EC)))
-            TelemetryMiniCell(
-                iconRes = R.drawable.ic_motor_antitheft,
-                iconTint = if (actions.lockAman || actions.ignitionOn) green else cyan,
-                label = "Status",
-                value = statusText,
-                valueColor = if (actions.lockAman || actions.ignitionOn) green else cyan,
-                modifier = Modifier.weight(1.1f)
-            )
-        }
-
-        // 2. 4 Rounded Concave Corner Quadrants Hugging Wide 40-Tick Gauge Dial
+        // 1. 4 Rounded Concave Corner Quadrants Hugging Wide 40-Tick Gauge Dial
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,7 +136,7 @@ internal fun QuadrantGaugeMotorCockpit(
                     .padding(end = 26.dp, bottom = 14.dp)
             )
             QuadrantContentOverlay(
-                title = "MODE SIAGA",
+                title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 accent = cyan,
                 isActive = !actions.lockAman,
@@ -249,55 +192,17 @@ internal fun QuadrantGaugeMotorCockpit(
             )
         }
 
-        // 3. 2x2 Utility Cards below quadrants
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            QuadrantUtilityCard(
-                title = "REMOTE FISIK",
-                iconRes = R.drawable.ic_util_rf,
-                accent = cyan,
-                isActive = actions.remoteRfOn,
-                palette = palette,
-                onClick = actions.onToggleRemoteRf,
-                modifier = Modifier.weight(1f)
-            )
-            QuadrantUtilityCard(
-                title = "SENSOR GETAR",
-                iconRes = R.drawable.ic_act_shock,
-                accent = red,
-                isActive = actions.vibOn,
-                palette = palette,
-                onClick = actions.onToggleVibrationSensor,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            QuadrantUtilityCard(
-                title = "AUTO-START",
-                iconRes = R.drawable.ic_act_autostart,
-                accent = cyan,
-                isActive = autoStartLit,
-                palette = palette,
-                enabled = autoStartEditable,
-                onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
-                modifier = Modifier.weight(1f)
-            )
-
-            QuadrantUtilityCard(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_act_silent,
-                accent = cyan,
-                isActive = actions.silentOn,
-                palette = palette,
-                onClick = actions.onToggleSilence,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        // 2. Single full-width AUTO-START card + Keamanan & Sistem bar
+        QuadrantUtilityCard(
+            title = "AUTO-START",
+            iconRes = R.drawable.ic_act_autostart,
+            accent = cyan,
+            isActive = autoStartLit,
+            palette = palette,
+            enabled = autoStartEditable,
+            onClick = { if (autoStartEditable) actions.onToggleAutoStart() },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         MotorSecuritySystemBar(
             actions = actions,
@@ -351,34 +256,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawQuadrantStyle(
         brush = borderBrush,
         style = Stroke(width = if (isActive) 1.5.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Round)
     )
-}
-
-@Composable
-private fun TelemetryMiniCell(
-    @DrawableRes iconRes: Int,
-    iconTint: Color,
-    label: String,
-    value: String,
-    valueColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = label,
-            tint = iconTint,
-            modifier = Modifier.size(14.dp)
-        )
-        Spacer(modifier = Modifier.width(5.dp))
-        Column(verticalArrangement = Arrangement.Center) {
-            Text(text = label, fontSize = 8.5.sp, lineHeight = 9.5.sp, color = Color(0xFF8CA6BD), maxLines = 1)
-            Text(text = value, fontFamily = ChakraPetchFamily, fontSize = 9.5.sp, lineHeight = 10.5.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }
 
 @Composable
@@ -540,29 +417,19 @@ private fun QuadrantUtilityCard(
     val isGlass = palette.isGlassMode
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
-    val isRedActive = isActive && title == "SENSOR GETAR"
     val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
             .height(42.dp)
             .alpha(if (enabled) 1f else 0.45f)
-            .then(
-                if (isRedActive && isDark) {
-                    Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.48f), spotColor = accent.copy(alpha = 0.48f))
-                } else Modifier
-            )
             .clip(shape)
             .background(
-                if (isRedActive && isDark) {
-                    Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.14f), Color(0xFF081520).copy(alpha = alphaBase)))
-                } else {
-                    Brush.verticalGradient(
-                        if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B).copy(alpha = alphaBase))
-                        else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
-                        else if (isDark) listOf(Color(0xFF0C1E2E).copy(alpha = alphaBase), Color(0xFF081520).copy(alpha = alphaBase))
-                        else listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFF4F8FC).copy(alpha = alphaBase))
-                    )
-                }
+                Brush.verticalGradient(
+                    if (isActive && isDark) listOf(accent.copy(alpha = 0.24f), Color(0xFF0B1C2B).copy(alpha = alphaBase))
+                    else if (isActive) listOf(accent.copy(alpha = 0.14f), Color(0xFFFFFFFF).copy(alpha = alphaBase))
+                    else if (isDark) listOf(Color(0xFF0C1E2E).copy(alpha = alphaBase), Color(0xFF081520).copy(alpha = alphaBase))
+                    else listOf(Color(0xFFFFFFFF).copy(alpha = alphaBase), Color(0xFFF4F8FC).copy(alpha = alphaBase))
+                )
             )
             .border(1.dp, if (isActive) accent.copy(alpha = 0.88f) else if (isDark) Color(0xFF213C54) else Color(0xFFCBD8E6), shape)
             .clickable(enabled = enabled) {

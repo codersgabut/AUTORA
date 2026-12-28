@@ -32,9 +32,16 @@ import id.sarama.autora.ui.components.SecureScreenEffect
 
 internal val LENDING_HOUR_OPTIONS = listOf(6 to "6 jam", 24 to "1 hari", 72 to "3 hari")
 
-internal val CUTOFF_OPTIONS = listOf(0 to "Mati", 30 to "30 dtk", 60 to "1 mnt", 120 to "2 mnt", 180 to "3 mnt")
+internal val CUTOFF_OPTIONS = listOf(0 to "Nonaktif", 30 to "30 dtk", 60 to "1 mnt", 120 to "2 mnt", 180 to "3 mnt")
 
-/** Mesin dimatikan otomatis walau kendaraan masih melaju, dihitung sejak sirine anti-begal menyala. */
+internal fun formatCutoffDuration(sec: Int): String = when (sec) {
+    60 -> "1 menit"
+    120 -> "2 menit"
+    180 -> "3 menit"
+    else -> "$sec detik"
+}
+
+/** Mesin dimatikan otomatis walau kendaraan masih melaju, dihitung sejak sirene anti-begal menyala. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CutoffSettingsSection(
@@ -47,10 +54,10 @@ internal fun CutoffSettingsSection(
         SectionTitle("Matikan Mesin Saat Dirampas")
         SectionBody(
             when {
-                cutoffSec <= 0 && isCar -> "Mati: mobil baru terkunci setelah berhenti dan rem tangan aktif."
-                cutoffSec <= 0 -> "Mati: motor baru terkunci setelah kontak dimatikan."
-                isCar -> "Bila pintu dibuka lalu HP Anda hilang: 30 detik peringatan, sirine, lalu mesin mati $cutoffSec detik kemudian walau mobil masih melaju."
-                else -> "Bila HP Anda hilang: sirine menyala, lalu mesin mati $cutoffSec detik kemudian walau motor masih melaju."
+                cutoffSec <= 0 && isCar -> "Nonaktif: mobil baru terkunci setelah berhenti dan rem tangan aktif."
+                cutoffSec <= 0 -> "Nonaktif: motor baru terkunci setelah kontak dimatikan."
+                isCar -> "Bila pintu dibuka lalu HP Anda hilang: 30 detik peringatan, sirene, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau mobil masih melaju."
+                else -> "Bila HP Anda hilang: sirene menyala, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau motor masih melaju."
             }
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -67,9 +74,9 @@ internal fun CutoffSettingsSection(
         if (cutoffSec > 0) {
             Text(
                 text = if (isCar) {
-                    "Bila sirine berbunyi saat Anda sendiri yang menyetir, segera menepi. Sambungkan HP, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
+                    "Bila sirene berbunyi saat Anda sendiri yang menyetir, segera menepi. Sambungkan HP, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
                 } else {
-                    "HP mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirine berbunyi saat Anda berkendara, segera menepi. Sambungkan HP, atau matikan kontak dan masukkan PIN Darurat."
+                    "HP mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirene berbunyi saat Anda berkendara, segera menepi. Sambungkan HP, atau matikan kontak dan masukkan PIN Darurat."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
@@ -98,12 +105,12 @@ private fun LoanSection(
     val vehicle = if (isCar) "Mobil" else "Motor"
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle("Sedang Dipinjamkan")
+        SectionTitle("Mode Peminjaman")
         SectionBody(
             if (loanMin > 0) {
                 "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir."
             } else {
-                "Nyalakan sebelum orang lain membawa ${vehicle.lowercase()} Anda, supaya sirine tidak berbunyi dan mesin tidak mati di jalan. Tidak perlu bila peminjam memakai PIN Tamu."
+                "Nyalakan sebelum orang lain membawa ${vehicle.lowercase()} Anda, supaya sirene tidak berbunyi dan mesin tidak mati di jalan. Tidak perlu bila peminjam memakai PIN Tamu."
             }
         )
         if (loanMin > 0) {
@@ -183,9 +190,9 @@ internal fun LendingSettingsSection(
                 3 -> if (isCar) "Mendaftarkan: tekan tombol CARI MOBIL pada remote." else "Mendaftarkan: tekan tombol CARI MOTOR pada remote."
                 4 -> "Mendaftarkan: tekan tombol START pada remote."
                 else -> if (lending.rollCount > 0) {
-                    "Terdaftar ${lending.rollCount} dari 2. Rekamannya tidak bisa diputar ulang. Perlu HP di dekat kendaraan atau tidak, mengikuti Akses Remote Fisik."
+                    "Terdaftar ${lending.rollCount} dari 2. Sinyalnya tidak bisa disalin atau diputar ulang. Perlu HP di dekat kendaraan atau tidak, mengikuti Akses Remote Fisik."
                 } else {
-                    "Remote HCS301 dengan kode yang selalu berubah. Lebih aman daripada remote biasa. Butuh kunci 16 karakter dari kartu remote."
+                    "Remote kode acak (rolling code) yang kodenya selalu berubah. Lebih aman daripada remote biasa. Butuh kunci 16 karakter dari kartu remote."
                 }
             }
         )

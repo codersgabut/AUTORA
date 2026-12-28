@@ -127,7 +127,7 @@ object MotorAlertNotifier {
 
         val channel = NotificationChannel(
             WARMUP_CHANNEL_ID,
-            "Timer Pemanas Mesin",
+            "Notifikasi Pemanasan Selesai",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Nada pengingat bawaan saat pemanasan mesin selesai dan mesin dimatikan otomatis."
@@ -391,7 +391,7 @@ object MotorAlertNotifier {
             "Pengaman Baterai HP Kritis",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Nada pengingat bawaan sebelum baterai HP habis agar menyiapkan Remote Fisik atau Kunci Kontak Fisik."
+            description = "Nada pengingat bawaan sebelum baterai HP habis agar menyiapkan PIN Darurat."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 350L, 120L, 350L, 120L, 450L)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -420,7 +420,7 @@ object MotorAlertNotifier {
         ensureLowBatteryChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = "Baterai HP $batteryPct%: siapkan PIN Darurat"
+        val title = "Baterai HP $batteryPct%: Siapkan PIN Darurat"
         val body = advice
 
         val builder = NotificationCompat.Builder(context, LOW_BATTERY_CHANNEL_ID)

@@ -385,7 +385,7 @@ fun PremiumAutomotiveCockpit(
                 }
 
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
+                    visible = uiState.isCarMode && isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
                     enter = fadeIn(tween(180)),
                     exit = fadeOut(tween(140)),
                     modifier = Modifier
