@@ -17,12 +17,22 @@ function baru() {
 }
 let u, s;
 
-// --- Cari Mobil ---
-for (const [n, f] of [['aplikasi', () => u.perintah('pencarian/bunyi')], ['aplikasi lama', () => u.perintah('pencarian/sirine/on')], ['remote biasa', () => { u.rf = 3333; u.maju(120); u.rf = 0; }], ['rolling code', () => { u.tekanFob(3); }]]) {
-  u = baru(); f(); u.maju(120); const x0 = u.bunyiX; u.fob = 0; u.maju(5000);
-  cek(`Cari Mobil lewat ${n}: 3 bunyi pendek`, u.maksBunyi <= 140 && u.bunyiX + x0 >= 2 && u.bunyiX <= 3 && (u.pernah & R.SEIN), `${u.bunyiX}x, terpanjang ${u.maksBunyi} ms`);
+// --- Cari Mobil: pola bunyi dan sein harus sama persis dengan Cari Motor ---
+const motorModul = new WebAssembly.Module(fs.readFileSync(path.join(__dirname, 'motor.wasm')));
+const CARI = [['aplikasi', (k) => k.perintah('pencarian/bunyi')], ['remote biasa', (k) => { k.rf = 3333; }], ['rolling code', (k) => k.tekanFob(3)]];
+function polaCari(k, mulai) {
+  const catat = { sirine: [], sein: [] }, dulu = { sirine: false, sein: false }, sejak = {}; k.jalanMs(2000); mulai(k);
+  for (let t = 0; t < 14000; t += 10) { if (t === 200) { k.rf = 0; k.fob = 0; } k.langkah(10); for (const n of ['sirine', 'sein']) if (k[n] !== dulu[n]) { if (sejak[n] !== undefined) catat[n].push(t - sejak[n]); sejak[n] = t; dulu[n] = k[n]; } }
+  return JSON.stringify(catat);
 }
-u = baru(); u.kirim('fitur/senyap/on'); u.kirim('pencarian/bunyi', 3000); cek('Cari Mobil tetap berbunyi saat Mode Senyap', u.bunyiX === 3);
+for (const [n, f] of CARI) { const m = polaCari(new Kendaraan('motor', motorModul), f), c = polaCari(new Kendaraan('mobil', modul), f); cek(`Cari Mobil lewat ${n} = Cari Motor (3 set x 3 bunyi)`, c === m && JSON.parse(c).sirine.length === 17, `motor ${m} mobil ${c}`); }
+u = baru(); u.perintah('pencarian/sirine/on'); u.maju(12000); cek('Cari Mobil dari aplikasi lama: 3 set x 3 bunyi', u.bunyiX === 9 && u.maksBunyi <= 140, `${u.bunyiX}x`);
+u = baru(); u.kirim('fitur/senyap/on'); u.kirim('pencarian/bunyi', 12000); cek('Cari Mobil tetap berbunyi saat Mode Senyap', u.bunyiX === 9, `${u.bunyiX}x`);
+u = baru(); u.kirim('pencarian/bunyi', 1500); u.kirim('pencarian/bunyi', 12000); cek('Cari Mobil ditekan dua kali tidak menumpuk', u.bunyiX === 6, `${u.bunyiX}x`);
+u = baru(); u.kirim('pencarian/bunyi', 1000); s = u.kirim('pintu/kunci', 12000); cek('Mengunci menghentikan Cari Mobil', s.aman && u.bunyiX === 1, `${u.bunyiX}x`);
+u = baru(); u.kirim('pencarian/bunyi', 1000); u.kirim('fitur/senyap/on', 100); u.kirim('pencarian/sirine/off', 12000); cek('Perintah hentikan memutus Cari Mobil', u.bunyiMs === 0, `${u.bunyiMs} ms`);
+u = baru(); u.kirim('pintu/kunci', 4000); u.kirim('pencarian/bunyi', 12000); s = u.maju(2000); cek('Cari Mobil saat terkunci: tetap terkunci, tanpa alarm', s.aman && s.terkunci && !s.alarm);
+u.perintah('pencarian/bunyi'); u.maju(1500); u.pintu = 1; s = u.maju(1000); cek('Pintu dibuka paksa saat Cari Mobil: sirene langsung', s.alarm);
 
 // --- Tombol mesin remote ---
 for (const j of ['biasa', 'rolling']) {

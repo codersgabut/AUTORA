@@ -193,6 +193,10 @@ volatile bool buzHardwareCutoffFired = false;
 int           seinSisaKedip   = 0;
 bool          seinSedangNyala = false;
 unsigned long seinTimer       = 0;
+unsigned long seinOnMs        = 240;
+unsigned long seinOffMs       = 220;
+
+uint8_t       cariSisaSet     = 0;     // Set bunyi Cari Mobil yang belum selesai (termasuk yang sedang berbunyi). 0 = tidak mencari
 
 // Debounce Input Fisik Mobil
 bool          remLastRaw               = false;

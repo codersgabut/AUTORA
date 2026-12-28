@@ -35,7 +35,9 @@ inline void armCarBuzCutoff(int durasiOn) {
   buzCutoffTicker.once_ms(safeMs, onCarBuzCutoffTimer);
 }
 
+// Bunyi lain (kunci, buka, starter, alarm) selalu menghentikan Cari Mobil
 void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false) {
+  cariSisaSet = 0;
   if (jumlah <= 0 || durasiOn <= 0) return;
   bool hijackAlarmActive = (hijackStage >= HIJACK_SIREN);
   if ((!force && cfg.modeSilent) || alarmPintuAktif || hijackAlarmActive) return;
@@ -49,12 +51,21 @@ void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false
   armCarBuzCutoff(buzOnMs);
 }
 
-void kedipSein(int jumlah) {
+void kedipSein(int jumlah, unsigned long durasiOn = 240, unsigned long durasiOff = 220) {
   if (hazardAktif || alarmPintuAktif) return;
+  seinOnMs        = durasiOn;
+  seinOffMs       = durasiOff;
   seinSisaKedip   = jumlah;
   seinSedangNyala = true;
   seinTimer       = millis();
   setRelayPin(PIN_SEIN, true);
+}
+
+// Satu set Cari Mobil: 3 bunyi pendek + 3 kedip sein. Tetap berbunyi di Mode Senyap.
+static void bunyikanSetCari(uint8_t sisaSet) {
+  bip(3, 120, 120, true);
+  kedipSein(3, 180, 180);
+  cariSisaSet = sisaSet;
 }
 
 inline void setCarLastAlarmReason(const char* reason) {
@@ -65,6 +76,7 @@ inline void setCarLastAlarmReason(const char* reason) {
 
 void triggerAlarmPintu(unsigned long now, bool fromVibration, const char* explicitReason = nullptr) {
   disarmCarBuzCutoff();
+  cariSisaSet         = 0;
   buzSisaBip          = 0;
   alarmPintuAktif     = true;
   alarmPintuStartedMs = now;
@@ -124,6 +136,8 @@ void updateBuzzer() {
       buzSedangNyala = false;
     }
     setRelayPin(PIN_BUZZER, false);
+    if (cariSisaSet == 1) cariSisaSet = 0;
+    else if (cariSisaSet > 1 && elapsedSince(now, buzTimer) >= FINDER_BURST_GAP_MS) bunyikanSetCari(cariSisaSet - 1); // buzTimer = akhir bunyi terakhir
     return;
   }
   if (buzSedangNyala && (buzHardwareCutoffFired || elapsedSince(now, buzTimer) >= (unsigned long)buzOnMs)) {
@@ -153,12 +167,12 @@ void updateSein() {
     return;
   }
   if (seinSisaKedip <= 0) return;
-  if (seinSedangNyala && elapsedSince(now, seinTimer) >= 240UL) {
+  if (seinSedangNyala && elapsedSince(now, seinTimer) >= seinOnMs) {
     setRelayPin(PIN_SEIN, false);
     seinSedangNyala = false;
     seinSisaKedip--;
     seinTimer = now;
-  } else if (!seinSedangNyala && seinSisaKedip > 0 && elapsedSince(now, seinTimer) >= 220UL) {
+  } else if (!seinSedangNyala && seinSisaKedip > 0 && elapsedSince(now, seinTimer) >= seinOffMs) {
     setRelayPin(PIN_SEIN, true);
     seinSedangNyala = true;
     seinTimer = now;
@@ -452,14 +466,19 @@ void aksiBukaMobil() {
 }
 
 void aksiCariMobil() {
-  bip(3, 120, 180, true);
-  kedipSein(4);
+  // Sedang berbunyi: tekan kedua diabaikan sampai selesai, sama seperti motor
+  if (cariSisaSet == 0 && !alarmPintuAktif && hijackStage < HIJACK_SIREN) {
+    alarmRemBunyi = false;
+    if (carAutoRelockArmed) carAutoRelockStartedMs = millis();
+    bunyikanSetCari(FINDER_TOTAL_BURSTS);
+  }
   broadcastStatusAll();
 }
 
 void aksiHentikanAlarm() {
   disarmCarBuzCutoff();
   setRelayPin(PIN_BUZZER, false);
+  cariSisaSet         = 0;
   buzSisaBip          = 0;
   buzSedangNyala      = false;
   alarmPintuAktif     = false;

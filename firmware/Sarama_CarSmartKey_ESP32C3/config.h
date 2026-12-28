@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // Anti-replay: RF 433MHz statis hanya boleh LOCK/AMAN kecuali BLE terautentikasi dekat
-#define FIRMWARE_VERSION            "3.0.32"
+#define FIRMWARE_VERSION            "3.0.33"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -103,6 +103,8 @@ static const unsigned long RF_LEARN_TIMEOUT_MS = 15000UL;
 static const unsigned long AUTH_LOCKOUT_MS      = 20000UL;
 static const uint8_t       AUTH_MAX_FAILS       = 6;
 #define REQUIRE_HANDBRAKE_REMOTE_START true  // Keselamatan OEM: Remote Start wajib Rem Tangan/Netral (PIN_HBK) aktif
+static const unsigned long FINDER_BURST_GAP_MS       = 3000UL;   // Cari Mobil sama dengan Cari Motor: 3 bunyi pendek, jeda 3 dtk, diulang 3 kali
+static const uint8_t       FINDER_TOTAL_BURSTS       = 3;
 static const unsigned long ALARM_MAX_DURATION_MS     = 35000UL;  // Standar OEM: alarm pintu/getar auto-stop 35 dtk (tetap re-armed) agar aki tidak tekor
 static const uint8_t       ALARM_VIB_MAX_CYCLES      = 3;        // Batas maks 3 siklus pemicu sensor getar per sesi kunci (pintu paksa tetap selalu bunyi)
 static const unsigned long PUSH_EMERGENCY_STOP_HOLD_MS = 2000UL; // Saat rem tangan turun (melaju), matikan mesin via tombol wajib tahan 2 dtk

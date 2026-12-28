@@ -180,7 +180,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 | **2x Pendek** | Buka Mode Normal / Hotspot HP Terhubung / Kontak Nyala (3x Klik) / Remote atau Hotspot Tersimpan |
 | **3x Pendek** | 3x Klik Ditolak (HP jauh) / Masuk Mode Hemat Daya / Update OTA Selesai |
 | **1x Panjang** | Hotspot Terputus / Mati & Kunci via 3x Klik / Bangun WiFi dari Mode Hemat / Semua Kode RF Dihapus |
-| **3×3 Pendek** *(jeda 3 dtk)* | Cari Motor (Finder) |
+| **3×3 Pendek** *(jeda 3 dtk)* | Cari Motor atau Cari Mobil (Finder) |
 | **4x Pendek** | Masuk Mode Setup AP (Siap Ganti HP / Hotspot) |
 | **Kedip Cepat (4 dtk)** | HP pemilik terputus: sirine segera menyala |
 | **Sirine 10 Detik** | **ALARM!** Kunci kontak dipaksa ON atau Sensor Getar mendeteksi benturan saat Mode Aman |

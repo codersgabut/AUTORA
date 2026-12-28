@@ -232,7 +232,11 @@ check_contains "Mobil menerima kunci asli bila pemilik sah" "firmware/Sarama_Car
 check_contains "Motor C3 tombol 4 rolling bisa mematikan mesin" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "if (rfTombol4BolehMatikan()) {"
 check_contains "Mobil sensor getar menghitung pulsa" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "getarTerdeteksi(now, pantauGetar, getarAktif)"
 check_contains "Mobil sakelar sensor getar" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/getar/off"
-check_contains "Mobil Cari = 3 bunyi pendek (aplikasi & remote)" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "aksiCariMobil();"
+for K in FINDER_BURST_GAP_MS FINDER_TOTAL_BURSTS; do
+  check_eq "${K} (Mobil == Motor C3)" "$(extract_const_num "$CAR_CFG" "$K")" "$(extract_const_num "$MOTOR_CFG" "$K")"
+  check_eq "${K} (ESP8266 == Motor C3)" "$(extract_const_num "$ESP8266_CFG" "$K")" "$(extract_const_num "$MOTOR_CFG" "$K")"
+done
+check_contains "Mobil Cari sama untuk aplikasi & remote" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "aksiCariMobil();"
 check_contains "Mobil tombol 4 hanya saat diam" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "if (bolehMatikanDariLuar()) {"
 check_contains "Mobil anti-begal memutus bahan bakar saat waktu habis" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "hijackStage           = HIJACK_CUT;"
 check_contains "Motor C3 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h" "cutEngineForTheft(now);"

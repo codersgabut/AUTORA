@@ -615,7 +615,7 @@ void prosesInputFisikMobil(unsigned long now) {
   }
 
   // Anti-echo relay/sirine: hindari bunyi bip/sein/central lock memicu sensor getar SW-420
-  bool audioOrRelayBusy = buzSedangNyala || seinSedangNyala ||
+  bool audioOrRelayBusy = buzSedangNyala || seinSedangNyala || cariSisaSet > 0 ||
                           alarmPintuAktif || (pinPulsaAktif != 255);
   if (audioOrRelayBusy) {
     vibLastAudioOrRelayMs = now;
