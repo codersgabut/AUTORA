@@ -148,7 +148,7 @@ void sendBleRawText(const char* text, size_t len) {
     size_t chunkLen = len - offset;
     if (chunkLen > chunkMax) chunkLen = chunkMax;
     bikoraBleStatusChar->setValue(reinterpret_cast<const uint8_t*>(text + offset), chunkLen);
-    bikoraBleStatusChar->notify();
+    for (uint8_t tries = 0; !bikoraBleStatusChar->notify() && tries < 4; tries++) delay(5); // Antrean radio penuh: jangan biarkan potongan status hilang
     offset += chunkLen;
     if (offset < len) {
       delay(5);
@@ -179,6 +179,8 @@ void sendBleChallenge() {
   }
 }
 
+static unsigned long bleStatusSentMs = 0;
+
 void notifyBleStatus(const char* ackId) {
   bool ok = false;
   portENTER_CRITICAL(&bleMux);
@@ -198,7 +200,7 @@ void notifyBleStatus(const char* ackId) {
   int written = snprintf_P(
     bleStatusBuf,
     sizeof(bleStatusBuf),
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"vehicleType\":\"motor\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":true,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     codeBuf,
@@ -240,6 +242,10 @@ void notifyBleStatus(const char* ackId) {
     batteryLowActive ? "true" : "false",
     batteryOverchargeActive ? "true" : "false",
     (unsigned int)getStarterCooldownRemainingSec(nowMs),
+    lastAutoEvent,
+    (unsigned long)autoEventSeq,
+    (int)starterClickCount,
+    (starterClickCount > 0) ? "true" : "false",
     lastResetReasonCode,
     (unsigned long)deviceBootCount
   );
@@ -254,6 +260,7 @@ void notifyBleStatus(const char* ackId) {
       len = (total >= sizeof(bleStatusBuf)) ? (sizeof(bleStatusBuf) - 1) : total;
     }
   }
+  bleStatusSentMs = nowMs;
   sendBleRawText(bleStatusBuf, len);
 }
 
@@ -441,6 +448,12 @@ void updateBleService(unsigned long now) {
     processBleCommand(String(incomingBuf), now);
   }
 
+  // Kiriman Bluetooth bisa hilang di udara: status diulang berkala agar tombol di HP tidak pernah tertinggal dari kondisi motor
+  const unsigned long bleRefreshMs = (kontakOn || starterOn || alarmTriggered) ? BLE_STATUS_REFRESH_ACTIVE_MS : BLE_STATUS_REFRESH_IDLE_MS;
+  if (elapsedSince(millis(), bleStatusSentMs) >= bleRefreshMs) {
+    notifyBleStatus();
+  }
+
   // Auto-Lock bila BLE terputus total >= 5 detik saat parkir (jalan cepat/tembok tebal/BT mati)
   bool discArmed = false;
   bool antiBegalArmed = false;
@@ -471,7 +484,7 @@ void updateBleService(unsigned long now) {
 
   if (discArmed) {
     const bool allowBleAutoLock = cfg.autoStartOn || (antiBegalKeySec > 0);
-    if (bleAuthedNow || !allowBleAutoLock || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleAuthedNow || !allowBleAutoLock || (cfg.modeAman && !autoStartRelocked) || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -479,9 +492,11 @@ void updateBleService(unsigned long now) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
-      applyModeAman(true);
-      flushConfigNow();
-      autoStartLockedAway = cfg.autoStartOn;
+      if (!cfg.modeAman) {
+        applyModeAman(true);
+        flushConfigNow();
+      }
+      markAutoStartAway(now);
       SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
     }
   }
@@ -504,7 +519,7 @@ void updateBleService(unsigned long now) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
-      if (cfg.modeAman) autoStartLockedAway = cfg.autoStartOn;
+      if (cfg.modeAman) markAutoStartAway(now);
       SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine, lalu mesin diputus otomatis."));
     } else if (lostMs >= bleKeylessWarnMs) {
       if (!bleAntiBegalWarnActive) {
@@ -588,18 +603,31 @@ void updateBleService(unsigned long now) {
           bleAwayTicks = 0;
           if (++bleNearTicks >= 2) {
             bleNearTicks = 0;
+            const bool bolehHidup = !alarmTriggered && !autoStartTampered && !robberyLock && !theftLockPending &&
+                                    !physicalKeyStable && !readPhysicalKontakOn() && autoStartAwayMs != 0 &&
+                                    elapsedSince(now, autoStartAwayMs) >= AUTO_START_MIN_AWAY_MS;
             autoStartLockedAway = false;
+            if (sleepModeActive) { // Mode Hemat setelah 12 jam: Bluetooth cukup, radio Wi-Fi tetap mati
+              sleepModeActive = false;
+              if (WiFi.getMode() == WIFI_OFF) wifiRadioParkedOff = true;
+            }
             actionModeNormal();
+            if (bolehHidup && dsPhase == DS_IDLE) { // Sama dengan jalur Hotspot: sekali menyala untuk setiap kedatangan
+              autoStartReady = false;
+              lastAutoEvent = "auto_on";
+              autoEventSeq++;
+              actionLangsungHidup();
+            }
             SARAMA_LOG(F("[BLE PROX] HP dekat (RSSI="));
             SARAMA_LOG((int)rssi);
             SARAMA_LOGLN(F(" dBm) -> Auto-Unlock Mode Normal!"));
           }
-        } else if (!cfg.modeAman && rssi <= bleLockRssi) {
+        } else if ((!cfg.modeAman || autoStartRelocked) && rssi <= bleLockRssi) {
           bleNearTicks = 0;
           if (++bleAwayTicks >= 3) {
             bleAwayTicks = 0;
-            applyModeAman(true);
-            autoStartLockedAway = true;
+            if (!cfg.modeAman) applyModeAman(true);
+            markAutoStartAway(now);
             SARAMA_LOG(F("[BLE PROX] HP menjauh (RSSI="));
             SARAMA_LOG((int)rssi);
             SARAMA_LOGLN(F(" dBm) -> Auto-Lock Mode Aman!"));

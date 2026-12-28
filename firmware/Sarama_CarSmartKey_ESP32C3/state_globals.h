@@ -230,6 +230,10 @@ static inline void setStateSource(const char* src) {
   lastStateSource[sizeof(lastStateSource) - 1] = '\0';
 }
 
+// "Remote ditolak" / "tanpa pemilik" adalah kejadian sekali: status berkala sesudahnya tidak boleh mengulang peringatannya di HP
+static inline void sumberStatusBerkala() {
+  if (strcmp(lastStateSource, "rf_blocked") == 0 || strcmp(lastStateSource, "no_owner") == 0) setStateSource("auto");
+}
 static inline void bumpStateSeq(const char* src = nullptr) {
   if (src != nullptr) setStateSource(src);
   stateSeq++;

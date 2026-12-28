@@ -521,6 +521,7 @@ void loop() {
         lastTelemetryPushMs = now;
         lastPushedBattV = cachedBatteryVolts;
         lastPushedRssi = curRssi;
+        sumberStatusBerkala();
         broadcastStatusAll();
       }
     } else if (pushedThisTick) {
@@ -546,6 +547,15 @@ void loop() {
   prosesProximityWiFi();
   prosesRemoteRF(now);
   prosesInputFisikMobil(now);
+
+  static unsigned long lastGuardMs = 0;
+  if (elapsedSince(now, lastGuardMs) >= 150UL) {
+    lastGuardMs = now;
+    if (stateMark() != lastSentStateMark) {
+      sumberStatusBerkala();
+      broadcastStatusAll();
+    }
+  }
 
   // Auto-nonaktif Mode Bengkel/Valet jika lupa dimatikan setelah 4 jam idle (kontak & mesin OFF)
   if (bengkelModeActive) {

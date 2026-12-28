@@ -172,8 +172,25 @@ String buildHandshakeJson() {
   return json;
 }
 
+// Penjaga tombol di HP: sidik kondisi yang tampil di aplikasi. Bila berubah tanpa ada kiriman status (mis. alarm berhenti sendiri),
+// status dikirim saat itu juga, siapa pun atau apa pun yang mengubahnya.
+static uint32_t lastSentStateMark = 0;
+static uint32_t stateMark() {
+  const uint8_t v[] = {
+    kontakOn, engineStartedInCycle, starterOn, cfg.modeAman, alarmTriggered, warmupActive, physicalKeyStable, bengkelModeActive,
+    cfg.remoteFisikOn, cfg.autoStartOn, cfg.silentMode, cfg.vibrationSensorOn, rfAllowNoPhone, emergencyPinEnabled,
+    vibSensitivityLevel, antiBegalKeySec, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
+    (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
+    rollCount(), rollLearnStep, rollBattLow, (uint8_t)starterClickCount
+  };
+  uint32_t h = 2166136261UL;
+  for (uint8_t i = 0; i < sizeof(v); i++) h = (h ^ v[i]) * 16777619UL;
+  return h;
+}
+
 void broadcastWsStatus() {
   bumpStateSeq();
+  lastSentStateMark = stateMark();
   if (wsServerRunning) {
     bool hasVerifiedClient = false;
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
@@ -590,6 +607,16 @@ void updatePeriodicWsTelemetry(unsigned long now) {
   if (timerDue || deltaSignificant) {
     lastTelemetryPushMs = now;
     lastPushedRssi = currentRssi;
+    sumberStatusBerkala();
     broadcastWsStatus();
   }
+}
+
+void updateStatusGuard(unsigned long now) {
+  static unsigned long lastCheckMs = 0;
+  if (elapsedSince(now, lastCheckMs) < 150UL) return;
+  lastCheckMs = now;
+  if (stateMark() == lastSentStateMark) return;
+  sumberStatusBerkala();
+  broadcastWsStatus();
 }

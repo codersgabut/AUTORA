@@ -81,6 +81,7 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
   3. Tunggu ±1 detik hingga pompa injeksi siap, lalu **tahan tombol starter** sebentar untuk menghidupkan mesin.
   4. Saat mesin sudah hidup, ketukan singkat 1x/2x/3x **tidak akan memutar dinamo starter** (aman untuk gigi starter; tahan lama ≥ 1 detik hanya untuk starter ulang darurat bila mesin mati mendadak).
   5. Untuk mematikan motor & langsung mengunci kembali ke Mode Aman, cukup tekan tombol starter stang **3x cepat** (**1x beep panjang**).
+  6. Aturan 4 dan 5 juga berlaku bila motor dinyalakan dari **aplikasi atau remote** (tombol starter: **tahan** untuk memutar, bukan ketuk). Hanya bila dinyalakan dengan **kunci kontak asli**, tombol starter bekerja seperti pabrik dan motor dimatikan lewat kunci.
   > Jika kontak dinyalakan lewat 3x klik tetapi dalam **60 detik** tidak distarter, modul otomatis mematikan kontak & mengunci kembali agar aki tidak tekor.
 
 ### C. Mode Hemat Daya / Hemat Aki (Sleep) — *3x Beep Pendek*
@@ -142,7 +143,12 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 
 ### B. Auto-Start (Otomatis Hidup Saat Mendekat)
 - Aktifkan tombol **Auto Start** saat di Mode Normal, lalu sesuaikan jarak deteksi dengan tombol **Jarak +/-**.
-- Saat Anda mendekati motor dengan Hotspot HP aktif, motor otomatis menyalakan kontak lalu menghidupkan mesin; saat Anda menjauh, kontak yang mesinnya belum dinyalakan otomatis dimatikan. Demi keselamatan, mesin yang sudah menyala **tidak** dimatikan hanya karena sinyal HP melemah.
+- Saat Anda kembali ke motor lewat Bluetooth (ESP32-C3) atau Hotspot HP, motor otomatis menyalakan kontak lalu menghidupkan mesin; saat Anda menjauh, kontak yang mesinnya belum dinyalakan otomatis dimatikan. Demi keselamatan, mesin yang sudah menyala **tidak** dimatikan hanya karena sinyal HP melemah.
+- **Jangan tekan Kunci sebelum pergi.** Motor terkunci sendiri setelah HP menjauh, dan itu yang membuat Auto-Start siap. Bila Anda mengunci sendiri lewat aplikasi atau remote, mesin tidak akan menyala sendiri sampai Anda membuka kuncinya.
+- **Layanan Autora harus tetap berjalan** di latar belakang (notifikasi Autora terlihat). Izinkan Autora berjalan tanpa batasan baterai.
+- Mesin menyala sekali untuk setiap kedatangan. Lewat Bluetooth, HP harus pergi minimal 30 detik.
+- Mesin tidak menyala sendiri bila kunci kontak sempat diputar orang saat motor terkunci.
+- **Jangan aktifkan Auto-Start bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
 - **Keamanan Jarak:** Jika motor terkunci otomatis karena Anda pergi jauh, **Mode Aman tetap terkunci** walau sinyal WiFi sudah tertangkap di jarak 15–20 meter — kunci baru terbuka saat HP benar-benar mendekat ke jarak yang diatur (dan tidak pernah menimpa kunci manual atau alarm yang sedang berbunyi).
 
 ### C. Perintah Suara Offline (100% Tanpa Internet)

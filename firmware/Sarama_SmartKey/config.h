@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.1.1"
+#define FIRMWARE_VERSION         "3.1.3"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -150,4 +150,5 @@ const unsigned long AUTH_LOCKOUT_MS                  = 20000UL;
 const int8_t        AUTO_START_RSSI_MIN              = -77;     // Batas terjauh (~10 m ON / ~19 m OFF, tetap di atas putus WiFi)
 const int8_t        AUTO_START_RSSI_MAX              = -47;     // Batas terdekat (~0,6 m ON / ~1,2 m OFF)
 const int8_t        AUTO_START_HYSTERESIS_DBM        = 7;       // Jarak histeresis Auto-OFF (threshold - 7 dBm)
+const unsigned long AUTO_START_MIN_AWAY_MS           = 30000UL; // Bluetooth: HP harus pergi minimal 30 dtk sebelum mesin boleh menyala sendiri
 const unsigned long AUTO_START_CHECK_MS              = 750UL;   // Interval filter & evaluasi RSSI Auto-Start

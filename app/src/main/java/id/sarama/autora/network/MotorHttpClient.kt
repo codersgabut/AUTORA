@@ -57,8 +57,12 @@ data class ModuleStatusBits(
     val bootCount: Int? = null,
     val stateSeq: Long? = null,
     val stateSource: String? = null,
-    val warmupRemSec: Int? = null
-)
+    val warmupRemSec: Int? = null,
+    val hasEngineField: Boolean = false
+) {
+    /** Kode alarm singkat "2" tidak membawa kondisi kontak & kunci. Status lengkap membawanya, jadi harus dipakai apa adanya. */
+    val alarmHidesState: Boolean get() = triggerAlertVibration && !hasExtendedRemote
+}
 
 sealed class MotorCommandResult {
     data class Success(
@@ -1347,6 +1351,7 @@ class MotorHttpClient(
                             hazardOn = optBool("sein", false),
                             hasHazardField = map.containsKey("sein"),
                             engineRunning = optBoolOr("mesin", "engineOn", default = false),
+                            hasEngineField = map.containsKey("mesin") || map.containsKey("engineOn"),
                             alarmDoor = alarmDoor,
                             alarmBrake = alarmBrakeArmed,
                             handbrakeOn = optBool("handbrake", false),

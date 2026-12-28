@@ -58,6 +58,7 @@ void actionKontakOn() {
   }
   rfAuthorizedStart = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -174,6 +175,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   rfAuthorizedStart = fromRf;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   starterOn = false;
@@ -204,6 +206,7 @@ void applyModeAman(bool withBeep) {
   setTheftPending(false);
   guestTrip = false;
   stopFinderSequenceCompletely();
+  autoStartRelocked = false;
   autoStartReady = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
@@ -267,6 +270,7 @@ void applyModeAman(bool withBeep) {
 
 void actionModeAman() {
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   applyModeAman(true);
 }
 
@@ -280,6 +284,7 @@ void actionModeNormal() {
   cfg.modeAman = false;
   smartKeyStarterActive = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   clearActiveAlarmIfAny();
   // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
   // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
@@ -314,6 +319,7 @@ void actionKontakOnFromSmartStarter() {
   }
   smartKeyStarterActive = true;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -358,6 +364,7 @@ void wakeFromPowerSaveSleep() {
     autoRelockStartedMs = 0;
   }
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   smartKeyStarterActive = false;
   if (!kontakOn) {
     physicalKeyOwnsKontak = false;
@@ -455,6 +462,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     saveConfig();
   }
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
 
@@ -487,6 +495,7 @@ void actionAutoStartOn() {
   }
   cfg.autoStartOn = true;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -505,6 +514,7 @@ void actionAutoStartOff() {
   }
   cfg.autoStartOn = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -789,6 +799,7 @@ void actionModeBengkelOn() {
   clearActiveAlarmIfAny();
   autoStartReady = false;
   autoStartLockedAway = false;
+  autoStartRelocked = false;
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();
