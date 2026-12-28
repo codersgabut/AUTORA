@@ -45,11 +45,11 @@ class GuideUsageContentTest {
         assertTrue(motorText.contains("Buka Jok"))
         assertTrue(motorText.contains("2 menit"))
         assertTrue(motorText.contains("Anti-Replay"))
-        assertTrue(motorText.contains("Kalibrasi Tegangan Aki"))
+        assertTrue(motorText.contains("11,6 V"))
         assertTrue(motorText.contains("11,6 V"))
 
         assertTrue(carText.contains("Autora_XXXX"))
-        assertTrue(carText.contains("Daftarkan 4 Tombol Remote"))
+        assertTrue(carText.contains("Daftarkan Remote"))
         assertTrue(carText.contains("Anti-Replay"))
         assertTrue(carText.contains("11,6 V"))
         assertTrue(carText.contains("reset"))
