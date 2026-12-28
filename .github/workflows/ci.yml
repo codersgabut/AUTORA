@@ -387,6 +387,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLIC_RELEASE_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+          SOURCE_IS_PRIVATE: ${{ github.event.repository.private }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           FIRMWARE_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.firmware_only }}
           FIRMWARE_VERSION: ${{ needs.firmware-esp8266-compile.outputs.firmware_version }}
@@ -490,6 +491,9 @@ jobs:
           if [ "${GITHUB_REPOSITORY}" != "codersgabut-smartkey/Autora-Releases" ]; then
             if [ -n "$PUBLIC_RELEASE_TOKEN" ]; then
               publish_to_repo "codersgabut-smartkey/Autora-Releases" "${PUBLIC_RELEASE_TOKEN}"
+            elif [ "$SOURCE_IS_PRIVATE" = "true" ]; then
+              echo "::error::Repositori ini privat, jadi pengguna hanya bisa memperbarui dari codersgabut-smartkey/Autora-Releases. Isi secret PUBLIC_RELEASE_TOKEN lalu ulangi job ini."
+              exit 1
             else
               echo "::warning::Secret PUBLIC_RELEASE_TOKEN belum diset; mirror rilis publik ke codersgabut-smartkey/Autora-Releases dilewati."
             fi
