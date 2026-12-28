@@ -9,6 +9,7 @@ for x in "motor Sarama_SmartKey_ESP32C3 MOTOR motor" "car Sarama_CarSmartKey_ESP
     echo "const FIRMWARE_$3 = '$(base64 < "$1.wasm" | tr -d '\n')';"; } > "../firmware-$4.js"
 done
 node test.js
+node fungsi-mobil.js        # setiap fungsi mobil: aplikasi, remote, sensor
 node sinkron.js 400 14      # status di HP = kondisi nyata, urutan perintah acak
 node sinkron.js 100 10 23   # sama, dengan potongan Bluetooth yang hilang
 rm -f motor.wasm car.wasm

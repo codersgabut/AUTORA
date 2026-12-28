@@ -394,7 +394,7 @@ internal fun CarArmoredGearCockpit(
                 isGlassMode = palette.isGlassMode,
                 fontSize = 8.3f,
                 iconSize = 13.5.dp,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                 modifier = Modifier.weight(1f).height(42.dp)
             )
             CarArmorPlateTile(

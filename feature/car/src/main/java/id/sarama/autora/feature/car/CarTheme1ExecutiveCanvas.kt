@@ -103,7 +103,7 @@ internal fun CarExecutiveChampagneCockpit(
                 isGlassMode = palette.isGlassMode,
                 iconSize = 13.dp,
                 fontSize = 8.1f,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                 modifier = Modifier.weight(1f).height(34.dp)
             )
             CarRefTile(

@@ -1220,7 +1220,7 @@ fun SettingsHubScreen(
                                     SettingsSwitchRow(
                                         title = "Alarm Rem Parkir",
                                         subtitle = if (isCarLive) {
-                                            "Membunyikan peringatan jika pedal rem ditekan saat alarm rem aktif"
+                                            "Berbunyi bila pedal rem diinjak saat mobil terkunci"
                                         } else offlineHint,
                                         icon = Icons.Filled.NotificationsActive,
                                         iconTint = if (isCarLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,

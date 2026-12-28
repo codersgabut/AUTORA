@@ -1,6 +1,6 @@
 
 unsigned long gNow=1;int gPin[64];int gAdc[64];float gVolt=12.6f;unsigned long gRf=0;int gRssi=-60;int gRestart=0;int gReset=1;uint8_t gShift=0,gLatch=0;
-unsigned long gUs=0;void(*gIsr)()=nullptr;
+unsigned long gUs=0;void(*gIsr)()=nullptr;void(*gIsrVib)()=nullptr;
 SerialT Serial;WiFiT WiFi;MDNST MDNS;Upd Update;EE EEPROM;Esp ESP;NvsE gNvs[40];
 static char gLog[8192];static int gLogN=0;void logPut(const char*c){int n=strlen(c);if(gLogN+n<(int)sizeof gLog-1){memcpy(gLog+gLogN,c,n+1);gLogN+=n;}}
 void digitalWrite(int p,int v){int was=gPin[p];gPin[p]=v;

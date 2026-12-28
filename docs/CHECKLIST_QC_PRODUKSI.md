@@ -5,7 +5,7 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
 | Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.39` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.31` | `Car_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.32` | `Car_Setup_XXXX` |
 | Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.4` | `Autora_Setup_XXXX` |
 
 ---

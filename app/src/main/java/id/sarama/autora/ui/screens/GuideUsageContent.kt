@@ -223,11 +223,11 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
-                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Rekam lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Tombol Kunci, Buka, dan Cari Mobil di aplikasi bekerja sama seperti T1, T2, dan T3. Rekam lewat Setelan → Daftarkan 4 Tombol Remote. Pengaturan Akses Remote Fisik melindungi dari sinyal duplikat saat HP pemilik tidak terhubung; penolakan RF memberi peringatan bunyi & notifikasi."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",
-                detail = "Alarm otomatis berbunyi jika pintu dibuka paksa, rem diinjak, atau bodi bergetar saat Mode Aman aktif. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
+                detail = "Saat mobil terkunci: pintu dibuka paksa langsung membunyikan sirene. Benturan pertama memberi 2 bunyi pendek, benturan berikutnya dalam 10 detik membunyikan sirene penuh. Rem diinjak hanya berbunyi bila Alarm Rem Parkir dinyalakan di Setelan → Keamanan. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
             ),
             GuideTopic(
                 title = "PIN Darurat Push Start",

@@ -175,7 +175,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_KONTAK_OFF ||
         action == MotorAction.MODE_AMAN ||
         action == MotorAction.CAR_MODE_AMAN ||
-        action == MotorAction.CAR_SIRINE_OFF
+        action == MotorAction.CAR_ALARM_STOP
     val nowMs = System.currentTimeMillis()
     val lastSameActionMs = lastActionDispatchByActionMs[action] ?: 0L
     if (!isSafetyBypass && (nowMs - lastSameActionMs) < 140L) {
@@ -291,13 +291,13 @@ internal fun WifiMotorViewModel.performExecuteAction(
         lastJarakClickAtMs = nowMs
     }
 
-    if (action == MotorAction.FIND_MOTOR) {
+    if (action == MotorAction.FIND_VEHICLE) {
         val nowMs = System.currentTimeMillis()
-        if (nowMs - lastFindMotorClickAtMs < WifiMotorViewModel.FIND_MOTOR_COOLDOWN_MS) {
+        if (nowMs - lastFindVehicleClickAtMs < WifiMotorViewModel.FIND_VEHICLE_COOLDOWN_MS) {
             onFinished?.invoke(true)
             return
         }
-        lastFindMotorClickAtMs = nowMs
+        lastFindVehicleClickAtMs = nowMs
     }
 
     if (action == MotorAction.SEAT) {
@@ -513,9 +513,9 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             val activeDbm = transientState.value.rssiThresholdDbm
                             "Auto Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
                         }
-                        action == MotorAction.FIND_MOTOR -> {
-                            val motorLabel = uiState.value.selectedMotor?.name ?: "motor"
-                            "Cari Motor aktif: bunyi penanda menyala di $motorLabel"
+                        action == MotorAction.FIND_VEHICLE -> {
+                            val vehicleLabel = uiState.value.selectedMotor?.name ?: if (isCarModeActive) "mobil" else "motor"
+                            "Bunyi penanda menyala di $vehicleLabel"
                         }
                         else -> "${action.label} berhasil"
                     }

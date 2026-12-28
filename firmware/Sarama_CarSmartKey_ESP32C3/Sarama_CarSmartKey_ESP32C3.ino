@@ -228,6 +228,7 @@ void setup() {
 
   startBleService();
   rfAttachReceiver();
+  attachInterrupt(digitalPinToInterrupt(PIN_VIB), vibEdgeIsr, CHANGE);
 
   if (tripFlags & TRIP_KONTAK) {
     bip(3, 90, 90, true); // Modul restart di perjalanan & kontak dipulihkan
@@ -312,7 +313,7 @@ void loop() {
   // Optimasi OEM: turunkan CPU ke 80 MHz saat parkir diam (tetap mendukung penuh WiFi, BLE 5.0 & RF433) dan naik ke 160 MHz saat aktif
   {
     bool needFullCpu = kontakHidup || mesinHidup || (startState != START_IDLE) ||
-                       alarmPintuAktif || alarmRemAktif || sirineManualAktif ||
+                       alarmPintuAktif || alarmRemBunyi ||
                        inSetupApMode || otaUpdateAuth || otaUploadSeen ||
                        (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0);
     uint8_t targetMhz = needFullCpu ? 160 : 80;
@@ -348,8 +349,7 @@ void loop() {
       !mesinHidup &&
       startState == START_IDLE &&
       !alarmPintuAktif &&
-      !alarmRemAktif &&
-      !sirineManualAktif &&
+      !alarmRemBunyi &&
       !bengkelModeActive &&
       !otaUpdateAuth &&
       !otaUploadSeen &&

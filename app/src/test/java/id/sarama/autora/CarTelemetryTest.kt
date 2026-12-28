@@ -151,4 +151,31 @@ class CarTelemetryTest {
             id.sarama.autora.network.ModuleTelemetryParser.formatStateSource("rf")
         )
     }
+
+    @Test
+    fun `shared vehicle actions are not blocked in car mode`() {
+        val shared = listOf(
+            id.sarama.autora.data.MotorAction.FIND_VEHICLE,
+            id.sarama.autora.data.MotorAction.VIBRATION_SENSOR_ON,
+            id.sarama.autora.data.MotorAction.VIBRATION_SENSOR_OFF,
+            id.sarama.autora.data.MotorAction.VIBRATION_LEVEL_HIGH,
+            id.sarama.autora.data.MotorAction.REMOTE_OFF
+        )
+        shared.forEach {
+            assertFalse(it.name, it.isMotorOnlyAction)
+            assertFalse(it.name, it.isCarOnlyAction)
+        }
+    }
+
+    @Test
+    fun `armed brake alarm is not reported as ringing`() {
+        fun parse(ringing: Boolean) = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(
+            """{"type":"status","vehicleType":"car","kontak":false,"terkunci":true,"alarm_rem":true,"alarm_rem_bunyi":$ringing,"vibrationSensor":false}"""
+        )!!
+        assertTrue(parse(false).alarmBrake)
+        assertFalse(parse(false).alarmBrakeRinging)
+        assertFalse(parse(false).triggerAlertVibration)
+        assertTrue(parse(true).alarmBrakeRinging)
+        assertTrue(parse(true).triggerAlertVibration)
+    }
 }

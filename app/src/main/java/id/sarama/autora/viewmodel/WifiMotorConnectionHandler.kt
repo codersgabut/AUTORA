@@ -501,6 +501,18 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 repository.appendSecurityEvent(vehicleLogLabel, "Remote ditolak: wajib dengan HP", "WARN")
             }
 
+            val carRemoteRejection = when (incomingStateSource) {
+                "rf_brake" -> "Remote ditolak: tarik rem tangan (atau Netral) dulu, lalu tahan tombol mesin lagi."
+                "rf_door" -> "Remote ditolak: pintu mobil masih terbuka."
+                "rf_tolak" -> "Remote ditolak: mesin belum bisa dinyalakan. Cek Start Jarak Jauh di Setelan, atau tunggu sebentar lalu coba lagi."
+                else -> null
+            }
+            if (carRemoteRejection != null &&
+                (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
+            ) {
+                emitCommandFeedback(message = carRemoteRejection, isError = true)
+            }
+
             if (incomingStateSource == "no_owner" &&
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {

@@ -188,7 +188,7 @@ internal fun CarNordicMistCockpit(
                         isGlassMode = palette.isGlassMode,
                         iconSize = 13.dp,
                         fontSize = 8.2f,
-                        onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                        onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                         modifier = Modifier.weight(1f).height(30.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))

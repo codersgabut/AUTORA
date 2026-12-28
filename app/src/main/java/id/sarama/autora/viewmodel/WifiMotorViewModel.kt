@@ -70,7 +70,7 @@ class WifiMotorViewModel(
     @Volatile internal var inFlightSilenceSeq = 0L
     @Volatile internal var inFlightVibrationSensorSeq = 0L
     @Volatile internal var lastJarakClickAtMs = 0L
-    @Volatile internal var lastFindMotorClickAtMs = 0L
+    @Volatile internal var lastFindVehicleClickAtMs = 0L
     @Volatile internal var lastSeatClickAtMs = 0L
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
@@ -251,6 +251,7 @@ class WifiMotorViewModel(
             carHazardOn = liveSnap.hazardOn,
             carAlarmDoor = liveSnap.alarmDoor,
             carAlarmBrake = liveSnap.alarmBrake,
+            carAlarmBrakeRinging = liveSnap.alarmBrakeRinging,
             carHandbrakeOn = liveSnap.handbrakeOn,
             carAutoLockRemOn = liveSnap.autoLockRemOn,
             carAntiBegalOn = liveSnap.antiBegalOn,
@@ -1965,7 +1966,7 @@ class WifiMotorViewModel(
         const val DEFAULT_RSSI_THRESHOLD_DBM = -65
         const val RSSI_STEP_DBM = 3
         const val JARAK_COOLDOWN_MS = 450L
-        const val FIND_MOTOR_COOLDOWN_MS = 1400L
+        const val FIND_VEHICLE_COOLDOWN_MS = 1400L
         const val SEAT_COOLDOWN_MS = 1300L
         const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
@@ -2005,7 +2006,7 @@ class WifiMotorViewModel(
             MotorAction.SEAT -> "seat"
             MotorAction.JARAK_PLUS -> "jarak_plus"
             MotorAction.JARAK_MIN -> "jarak_min"
-            MotorAction.FIND_MOTOR -> "find_motor"
+            MotorAction.FIND_VEHICLE -> "find_motor"
             MotorAction.DIRECT_START, MotorAction.ENGINE_START, MotorAction.CAR_ENGINE_START -> "direct_start"
             MotorAction.CAR_LOCK -> "car_lock"
             MotorAction.CAR_UNLOCK -> "car_unlock"

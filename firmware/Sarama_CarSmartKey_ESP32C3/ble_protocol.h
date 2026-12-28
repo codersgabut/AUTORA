@@ -357,7 +357,7 @@ void updateBleService(unsigned long now) {
     bleLastActivityMs = now;
   }
   const bool carVehicleActive = bleConnectedSnap || kontakHidup || mesinHidup || (startState != START_IDLE) ||
-                                alarmPintuAktif || alarmRemAktif || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
+                                alarmPintuAktif || alarmRemBunyi || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
   if (carVehicleActive) {
     bleLastActivityMs = now;
     if (bleAdvEcoMode && !bleConnectedSnap) {

@@ -186,7 +186,7 @@ check_contains "Motor C3 OTA rollback deferred 20s" "firmware/Sarama_SmartKey_ES
 check_contains "Car C3 OTA rollback deferred 20s" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "now >= 20000UL"
 check_contains "Motor C3 override verifyRollbackLater (rollback OTA nyata)" "firmware/Sarama_SmartKey_ESP32C3/Sarama_SmartKey_ESP32C3.ino" 'extern "C" bool verifyRollbackLater() { return true; }'
 check_contains "Car C3 override verifyRollbackLater (rollback OTA nyata)" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" 'extern "C" bool verifyRollbackLater() { return true; }'
-check_contains "Car C3 alarm tidak aktif saat kontak ON" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "!kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif"
+check_contains "Car C3 alarm tidak aktif saat kontak ON" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "const bool alarmSiaga = (pintuTerkunci || cfg.modeAman) && !kontakHidup && !mesinHidup && startState == START_IDLE"
 check_contains "Car C3 anti-begal hanya memutus saat rem tangan aktif" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "const bool stopSignal = handbrakeStable;"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
   check_contains "${FW_DIR} pemulihan perjalanan setelah restart" "firmware/${FW_DIR}/${FW_DIR}.ino" "tripSaveLoop(now);"
@@ -230,6 +230,9 @@ if grep -nE 'setRelay\(PIN_RELAY_STARTER, true\)' "${ROOT_DIR}"/firmware/Sarama_
 fi
 check_contains "Mobil menerima kunci asli bila pemilik sah" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "acceptOriginalKey(now);"
 check_contains "Motor C3 tombol 4 rolling bisa mematikan mesin" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "if (rfTombol4BolehMatikan()) {"
+check_contains "Mobil sensor getar menghitung pulsa" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "getarTerdeteksi(now, pantauGetar, getarAktif)"
+check_contains "Mobil sakelar sensor getar" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/getar/off"
+check_contains "Mobil Cari = 3 bunyi pendek (aplikasi & remote)" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "aksiCariMobil();"
 check_contains "Mobil tombol 4 hanya saat diam" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "if (bolehMatikanDariLuar()) {"
 check_contains "Mobil anti-begal memutus bahan bakar saat waktu habis" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "hijackStage           = HIJACK_CUT;"
 check_contains "Motor C3 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h" "cutEngineForTheft(now);"

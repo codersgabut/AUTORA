@@ -31,6 +31,7 @@ data class LiveMotorButtonSnapshot(
     val hazardOn: Boolean = false,
     val alarmDoor: Boolean = false,
     val alarmBrake: Boolean = false,
+    val alarmBrakeRinging: Boolean = false,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
     val antiBegalOn: Boolean = true,
@@ -82,7 +83,7 @@ enum class MotorAction(
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
     JARAK_PLUS("Jarak Auto-Start Jauh", "fitur/proximity/jauh"),
     JARAK_MIN("Jarak Auto-Start Dekat", "fitur/proximity/dekat"),
-    FIND_MOTOR("Cari Motor", "pencarian/bunyi"),
+    FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
     WIFI_ON("Bangunkan WiFi / Hotspot", "wifi/on"),
     WIFI_OFF("Matikan WiFi (Hemat Daya)", "wifi/off"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
@@ -101,8 +102,7 @@ enum class MotorAction(
     CAR_HAZARD_TOGGLE("Lampu Hazard", "lampu/hazard"),
     CAR_MODE_AMAN("Mode Aman Mobil", "keamanan/aman"),
     CAR_MODE_NORMAL("Mode Normal Mobil", "keamanan/normal"),
-    CAR_SIRINE_ON("Sirene Mobil ON", "pencarian/sirine/on"),
-    CAR_SIRINE_OFF("Sirene Mobil OFF", "pencarian/sirine/off"),
+    CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
     CAR_AUTOLOCK_ON("Kunci Otomatis ON", "fitur/kunci_otomatis/on"),
     CAR_AUTOLOCK_OFF("Kunci Otomatis OFF", "fitur/kunci_otomatis/off"),
     CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
@@ -123,7 +123,6 @@ enum class MotorAction(
 
     val isMotorOnlyAction: Boolean
         get() = this == SEAT ||
-            this == FIND_MOTOR ||
             this == SLEEP ||
             this == DIRECT_START ||
             this == ENGINE_START ||
@@ -135,8 +134,6 @@ enum class MotorAction(
             this == AUTO_START_OFF ||
             this == SILENCE ||
             this == SOUND ||
-            this == VIBRATION_SENSOR_ON ||
-            this == VIBRATION_SENSOR_OFF ||
             this == ANTI_BEGAL_KEY_OFF ||
             this == ANTI_BEGAL_KEY_10S ||
             this == ANTI_BEGAL_KEY_15S ||
@@ -217,7 +214,7 @@ internal fun computeUpdatedLiveSnapshot(
     val nextAlarmBrake = when {
         parsed != null -> parsed.alarmBrake
         action == MotorAction.CAR_ALARM_REM_ON -> true
-        action == MotorAction.CAR_ALARM_REM_OFF || action == MotorAction.CAR_SIRINE_OFF -> false
+        action == MotorAction.CAR_ALARM_REM_OFF -> false
         else -> prev.alarmBrake
     }
     val nextAutoLockRem = when {
@@ -236,6 +233,7 @@ internal fun computeUpdatedLiveSnapshot(
         hazardOn = nextHazard,
         alarmDoor = parsed?.alarmDoor ?: prev.alarmDoor,
         alarmBrake = nextAlarmBrake,
+        alarmBrakeRinging = parsed?.alarmBrakeRinging ?: (prev.alarmBrakeRinging && action != MotorAction.CAR_ALARM_STOP),
         handbrakeOn = parsed?.handbrakeOn ?: prev.handbrakeOn,
         autoLockRemOn = nextAutoLockRem,
         antiBegalOn = parsed?.antiBegalOn ?: prev.antiBegalOn,
@@ -478,7 +476,7 @@ internal class WifiMotorCommandRunner(
                 target = effectiveTarget,
                 encodedCommand = wireCommand,
                 isRepeatSafe = action != MotorAction.SEAT &&
-                    action != MotorAction.FIND_MOTOR &&
+                    action != MotorAction.FIND_VEHICLE &&
                     action != MotorAction.JARAK_PLUS &&
                     action != MotorAction.JARAK_MIN,
                 allowWebSocket = overrideIp == null,
@@ -487,7 +485,7 @@ internal class WifiMotorCommandRunner(
             var result = initialResult
 
             val isIdempotentRetryable = action != MotorAction.SEAT &&
-                action != MotorAction.FIND_MOTOR &&
+                action != MotorAction.FIND_VEHICLE &&
                 action != MotorAction.JARAK_PLUS &&
                 action != MotorAction.JARAK_MIN &&
                 action != MotorAction.STARTER_PRESS &&

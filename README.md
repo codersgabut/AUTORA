@@ -2,9 +2,9 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.13`**)
+- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.14`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.39`**)
-- Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.31`**, PCB V4.3 X3)
+- Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.32`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.1.4`**)
 - Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_MOTOR_ESP8266_X1_V3.1`, `PCB_MOTOR_ESP32C3_X1_V4.0`, dan `PCB_MOBIL_ESP32C3_X3_V4.3`)
 
@@ -39,7 +39,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.7.13`)
+## Fitur Utama (`v2.7.14`)
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
@@ -59,7 +59,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik + beep feedback cooldown 5 detik), auto-OFF kontak idle 2 menit (hanya bila starter belum pernah diputar; setelah itu cukup beep pengingat), batas 5 siklus alarm getar penuh (reset 30 menit; alarm kunci D2 tanpa batas), peringatan aki lemah (`<11,6 V`), peringatan overcharge kiprok (`>14,8 V`), peringatan suhu modul (`≥80°C`), `lastAlarmReason`, serta verifikasi boot sehat / auto-rollback OTA.
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
 
-### 3. Firmware Mobil CAR PRO (`Sarama_CarSmartKey_ESP32C3` — `v3.0.31`)
+### 3. Firmware Mobil CAR PRO (`Sarama_CarSmartKey_ESP32C3` — `v3.0.32`)
 - **PCB Flagship `V4.3_CarSmartKey_X3` (`#define PCB_V43_X3 1`):** 8× Relay 15A (`ON/IG1`, `ACC`, `IG2/AC`, `START`, `UNLOCK`, `LOCK`, `SIRINE`, `SEIN`) melalui `74HC595` + `ULN2803A` (0 boot-glitch).
 - **Opsi 1 True Immobilizer:** `GPIO20` didedikasikan sebagai `IMMO_CUT` (*Fail-Secure NO* relay eksternal Fuel Pump/ECU) dan `GPIO21` sebagai `IGN_SENSE` (deteksi jumper paksa `+12V` pada `IG1` melalui optocoupler U8).
 - **Input Sensor Mandiri (0 Shared ADC):** Rem Kaki (`U4`), Pintu (`U5`), Rem Tangan/Netral `HBK` (`U7`), Getar `SW-420` (`GPIO6`), dan `VBAT` (`220k/33k`).
@@ -110,7 +110,7 @@ Membutuhkan **JDK 21** dan **Android SDK 36.1**.
 bash firmware/verify_protocol_sync.sh
 ```
 
-### 3. Firmware ESP32-C3 Motor (`v3.0.39`) & Mobil (`v3.0.31`)
+### 3. Firmware ESP32-C3 Motor (`v3.0.39`) & Mobil (`v3.0.32`)
 Library wajib di Arduino IDE / `arduino-cli`:
 1. `WebSockets` (`2.7.2`, Markus Sattler / Links2004)
 2. `rc-switch` (`2.6.4`, sui77)

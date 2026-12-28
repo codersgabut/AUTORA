@@ -273,6 +273,7 @@ class WifiMotorRepository(
         }
         val nextAlarmDoor = carPayload?.alarmDoor ?: prev.alarmDoor
         val nextAlarmBrake = carPayload?.alarmBrake ?: prev.alarmBrake
+        val nextAlarmBrakeRinging = carPayload?.alarmBrakeRinging ?: prev.alarmBrakeRinging
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
         val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
@@ -294,6 +295,7 @@ class WifiMotorRepository(
             prev.hazardOn == nextHazardOn &&
             prev.alarmDoor == nextAlarmDoor &&
             prev.alarmBrake == nextAlarmBrake &&
+            prev.alarmBrakeRinging == nextAlarmBrakeRinging &&
             prev.handbrakeOn == nextHandbrakeOn &&
             prev.autoLockRemOn == nextAutoLockRemOn &&
             prev.antiBegalOn == nextAntiBegalOn &&
@@ -316,6 +318,7 @@ class WifiMotorRepository(
             hazardOn = nextHazardOn,
             alarmDoor = nextAlarmDoor,
             alarmBrake = nextAlarmBrake,
+            alarmBrakeRinging = nextAlarmBrakeRinging,
             handbrakeOn = nextHandbrakeOn,
             autoLockRemOn = nextAutoLockRemOn,
             antiBegalOn = nextAntiBegalOn,

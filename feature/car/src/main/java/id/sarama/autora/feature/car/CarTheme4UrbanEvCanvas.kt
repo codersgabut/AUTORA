@@ -226,7 +226,7 @@ internal fun CarUrbanEvCockpit(
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
                 fontSize = 8.5f,
-                onClick = { if (state.sirenActive) callbacks.onSirenOff() else callbacks.onSirenOn() },
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
                 modifier = Modifier.weight(1f).height(38.dp)
             )
             CarRefTile(

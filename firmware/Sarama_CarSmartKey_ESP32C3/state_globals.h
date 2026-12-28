@@ -115,9 +115,10 @@ uint8_t  alarmVibCycleCount         = 0;
 unsigned long vibWarnAwayAtMs       = 0;
 unsigned long vibLastFullAlarmMs    = 0;
 unsigned long vibLastAudioOrRelayMs = 0;
-bool     alarmRemAktif           = false;
+bool     alarmRemAktif           = false; // Setelan "Alarm Rem Parkir", tersimpan di NVS
 bool     alarmRemBunyi           = false;
-bool     siapAlarmRem            = true;
+unsigned long remDiinjakTerkunciMs = 0;   // Rem diinjak selagi mobil terkunci: alarm rem berbunyi setelah jeda singkat
+bool     vibSensorOn             = true;  // Sakelar Sensor Getar dari aplikasi, tersimpan di NVS
 bool     bengkelModeActive       = false;
 unsigned long bengkelModeStartedMs = 0;
 bool     antiBegalAktif          = true;   // Disimpan terpisah di EEPROM offset 256 agar tidak merusak struct lama saat OTA
@@ -188,8 +189,6 @@ bool          buzSedangNyala         = false;
 unsigned long buzTimer               = 0;
 Ticker        buzCutoffTicker;
 volatile bool buzHardwareCutoffFired = false;
-bool          sirineManualAktif      = false;
-unsigned long sirineManualStartMs    = 0;
 
 int           seinSisaKedip   = 0;
 bool          seinSedangNyala = false;
@@ -229,7 +228,8 @@ static inline void setStateSource(const char* src) {
 
 // "Remote ditolak" / "tanpa pemilik" adalah kejadian sekali: status berkala sesudahnya tidak boleh mengulang peringatannya di HP
 static inline void sumberStatusBerkala() {
-  if (strcmp(lastStateSource, "rf_blocked") == 0 || strcmp(lastStateSource, "no_owner") == 0) setStateSource("auto");
+  static const char* const SEKALI[] = {"rf_blocked", "rf_brake", "rf_door", "rf_tolak", "no_owner"};
+  for (const char* s : SEKALI) if (strcmp(lastStateSource, s) == 0) { setStateSource("auto"); return; }
 }
 static inline void bumpStateSeq(const char* src = nullptr) {
   if (src != nullptr) setStateSource(src);
