@@ -87,7 +87,7 @@ internal object ModuleTelemetryParser {
             ?.trim()
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
-        val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 600)
+        val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 900)
 
         return ParsedStatusPush(
             statusCode = statusCode,

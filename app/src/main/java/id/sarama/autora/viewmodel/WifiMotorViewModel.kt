@@ -1744,24 +1744,34 @@ class WifiMotorViewModel(
         val isConnectedLive = snapshot.isModuleConnected || snapshot.isWebSocketConnected
         val effectiveAutoStart = transientState.value.optimisticAutoStart ?: snapshot.settings.autoStartEnabled
         val effectiveVib = transientState.value.optimisticVibrationSensor ?: snapshot.settings.vibrationSensorEnabled
+        if (!isConnectedLive) {
+            notifyModuleNotConnected()
+            return
+        }
         viewModelScope.launch {
-            repository.updateValetModeEnabled(next)
-            if (isConnectedLive) {
-                val nativeAction = when {
-                    isCar && next -> MotorAction.CAR_VALET_ON
-                    isCar -> MotorAction.CAR_VALET_OFF
-                    next -> MotorAction.VALET_ON
-                    else -> MotorAction.VALET_OFF
-                }
-                val nativeRes = repository.executeAction(action = nativeAction)
-                if (nativeRes is id.sarama.autora.network.MotorCommandResult.Success) {
+            val nativeAction = when {
+                isCar && next -> MotorAction.CAR_VALET_ON
+                isCar -> MotorAction.CAR_VALET_OFF
+                next -> MotorAction.VALET_ON
+                else -> MotorAction.VALET_OFF
+            }
+            when (val nativeRes = repository.executeAction(action = nativeAction)) {
+                is MotorCommandResult.Success -> {
+                    repository.updateValetModeEnabled(next)
                     applyParsedStatus(
                         nativeRes.parsedStatus,
                         nativeRes.latencyMs,
                         if (next) "Mode Bengkel aktif di modul" else "Mode Bengkel dinonaktifkan"
                     )
-                } else {
-                    // Fallback aman untuk firmware lama yang belum mendukung fitur/bengkel/on|off
+                }
+                is MotorCommandResult.Failure -> {
+                    if (!nativeRes.isUnknownCommand) {
+                        // Sambungan putus atau ditolak: tombol tetap mengikuti kondisi modul
+                        emitCommandFeedback("Mode Bengkel gagal diubah: ${nativeRes.message}", isError = true)
+                        return@launch
+                    }
+                    // Firmware lama yang belum mendukung fitur/bengkel/on|off
+                    repository.updateValetModeEnabled(next)
                     if (next) {
                         executeAction(if (isCar) MotorAction.CAR_MODE_NORMAL else MotorAction.MODE_NORMAL)
                         if (effectiveAutoStart) {

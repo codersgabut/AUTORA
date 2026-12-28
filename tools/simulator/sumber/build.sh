@@ -10,6 +10,7 @@ for x in "motor Sarama_SmartKey_ESP32C3 MOTOR motor" "car Sarama_CarSmartKey_ESP
 done
 node test.js
 node fungsi-mobil.js        # setiap fungsi mobil: aplikasi, remote, sensor
+node fungsi-motor.js        # setiap fungsi motor: aplikasi, remote, kunci, stang, sensor
 node sinkron.js 400 14      # status di HP = kondisi nyata, urutan perintah acak
 node sinkron.js 100 10 23   # sama, dengan potongan Bluetooth yang hilang
 rm -f motor.wasm car.wasm

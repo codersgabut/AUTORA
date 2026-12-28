@@ -195,7 +195,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 | **Motor tidak tersambung ke Hotspot HP** | 1) Pastikan pita Hotspot HP di **2.4 GHz**.<br>2) Pastikan Nama & Sandi Hotspot sama persis (besar/kecil huruf berpengaruh).<br>3) Ketuk **Cari Motor** di aplikasi. Jika sebelumnya masuk **Mode Hemat Daya**, bangunkan dulu dengan memutar **kunci kontak ke ON** atau menahan **Tombol 2 RF ±2,4 dtk**. |
 | **3x klik starter stang bunyi 3x pendek & tidak menyala** | HP pemilik terlalu jauh (> 4 meter) atau Hotspot HP belum menyala. Dekatkan HP ke motor dan pastikan Hotspot aktif, lalu ulangi 3x klik cepat. |
 | **Alarm sensor getar terlalu sensitif** | Putar perlahan sekrup biru (trimpot) pada modul sensor getar **HW-072** berlawanan arah jarum jam hingga lampu LED `DO` padam saat motor diam. Anda juga bisa mematikan sensor getar sementara lewat tombol di aplikasi. |
-| **Tombol "Hemat" ditolak aplikasi** | Matikan kontak dan mesin dulu. Pada firmware ESP8266 sebelum 3.1.0, Tombol 2 Remote Fisik juga harus sudah terdaftar. |
+| **Tombol "Hemat" ditolak aplikasi** | Matikan kontak dan mesin dulu. Pada firmware ESP8266 sebelum 3.1.0 dan ESP32-C3 sebelum 3.0.40, Tombol 2 Remote Fisik juga harus sudah terdaftar. |
 | **Baterai HP hampir habis saat di jalan** | Putar **kunci kontak asli motor ke ON** (fitur Handover) agar kendali pindah ke kunci fisik sehingga motor tetap hidup saat HP mati. |
 | **Pairing Remote RF atau Update OTA ditolak** | Pastikan motor sudah di **Mode Normal (UNLOCK)** dan **Kontak/Mesin OFF** terlebih dahulu. |
 | **Muncul pesan *"Terkunci sementara 20 detik"*** | Kode Perangkat (Serial) salah dimasukkan 6 kali berturut-turut. Tunggu 20 detik lalu periksa kembali Kode Perangkat di menu **Setelan → Kode Perangkat**. |

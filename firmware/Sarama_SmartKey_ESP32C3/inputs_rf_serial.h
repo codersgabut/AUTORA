@@ -119,6 +119,7 @@ void updateRf433Receiver(unsigned long now) {
     rfBtn4SeqCount          = 0;
     saveConfig();
     flushConfigNow();
+    rfSaveSeq++;
     forceBeepCount(2); // 2x Beep Pendek (115ms) tanda kode tombol remote RF berhasil tersimpan
     return;
   }
@@ -142,6 +143,11 @@ void updateRf433Receiver(unsigned long now) {
     if (isNewPress) {
       // Jika setelah aksi tahan selesai tombol baru ditekan lagi dalam jeda <900ms, abaikan pantulan
       if (rfStartStopHoldFired && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
+      // Sinyal bisa terputus sesaat walau tombol masih ditahan: jangan dianggap tekan baru yang membalik mesin lagi
+      if (rfStartStopHoldFired && elapsedSince(now, rfStartStopLastPacketMs) < RF_HOLD_RELEASE_MS) {
+        rfStartStopLastPacketMs = now;
+        return;
+      }
       if (rfStartStopLastPacketMs != 0 && (elapsedSince(now, rfStartStopLastPacketMs) > RF_BTN4_SEQ_TIMEOUT_MS)) {
         rfBtn4SeqCount = 0;
       }
@@ -176,8 +182,9 @@ void updateRf433Receiver(unsigned long now) {
             enterWifiSetupApMode(true, true);
           } else {
             SARAMA_LOGLN(F("[RF] Reset WiFi via Tombol 4 ditolak: pastikan Mode Normal (UNLOCK) & Kontak OFF."));
+            forceFastBeepCount(2, 60UL, 60UL);
           }
-        } else if (completedSeq == 1) {
+        } else { // Ketukan sebelum menahan tidak membatalkan perintah
           SARAMA_LOGLN(F("[RF] Tombol 4 ditahan 2.4 detik -> Eksekusi Start/Stop!"));
           if (kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive) {
             if (rfTombol4BolehMatikan()) {
@@ -287,7 +294,6 @@ void updateRf433Receiver(unsigned long now) {
       if (!rfLockHoldSleepFired &&
           !rfLockHoldStartedKontak &&
           !sleepModeActive &&
-          cfg.rfNormal != 0 &&
           !kontakOn &&
           !starterOn &&
           !starterPreDelayActive &&

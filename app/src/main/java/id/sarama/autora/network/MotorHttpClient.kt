@@ -82,6 +82,15 @@ sealed class MotorCommandResult {
         val latencyMs: Long = 0L,
         val url: String = ""
     ) : MotorCommandResult() {
+        /** Firmware lama yang belum mengenal perintah ini, bukan perintah yang ditolak atau sambungan yang putus. */
+        val isUnknownCommand: Boolean
+            get() = statusCode == 404 || (
+                statusCode == 400 && (
+                    message.contains("tidak dikenal", ignoreCase = true) ||
+                        message.contains("unknown", ignoreCase = true)
+                    )
+                )
+
         val isAuthOrRateLimitRejection: Boolean
             get() = statusCode == 401 || statusCode == 404 || statusCode == 429
 
@@ -131,7 +140,34 @@ data class RfRemoteStateSnapshot(
     val codeUnlockNormal: Long = 0L,
     val codeFinderBeep: Long = 0L,
     val codeStartStop: Long = 0L
-)
+) {
+    companion object {
+        /**
+         * Status biasa sudah memuat tombol yang terdaftar dan yang sedang direkam, jadi pendaftaran remote bisa lewat
+         * Bluetooth. Kodenya sendiri tidak dikirim: nilainya diganti nomor penyimpanan supaya perekaman baru tetap terlihat.
+         * null = firmware lama yang belum mengirimnya.
+         */
+        internal fun fromStatusJson(rawStatus: String, learnRemainingSec: (Int) -> Int = { 0 }): RfRemoteStateSnapshot? {
+            val map = runCatching { SimpleJsonParser.parse(rawStatus) as? Map<*, *> }.getOrNull() ?: return null
+            val mask = (map["rfMask"] as? Number)?.toInt() ?: return null
+            val learning = (map["rfLearn"] as? Number)?.toInt()?.coerceIn(0, 4) ?: 0
+            val savedCode = 1L + ((map["rfSaveSeq"] as? Number)?.toLong() ?: 0L)
+            fun flag(vararg keys: String, default: Boolean) = keys.firstNotNullOfOrNull { map[it] as? Boolean } ?: default
+            fun code(bit: Int) = if (mask and bit != 0) savedCode else 0L
+            return RfRemoteStateSnapshot(
+                remoteOn = flag("remot", "rf_aktif", default = true),
+                modeAman = flag("modeAman", "mode_aman", default = false),
+                kontakOn = flag("kontak", default = false),
+                learningSlot = learning,
+                learnRemainingSec = learnRemainingSec(learning),
+                codeLockAman = code(1),
+                codeUnlockNormal = code(2),
+                codeFinderBeep = code(4),
+                codeStartStop = code(8)
+            )
+        }
+    }
+}
 
 @Immutable
 data class ProvisioningApInfo(
@@ -1389,7 +1425,7 @@ class MotorHttpClient(
                                 ?: (map["stateSeq"] as? String)?.toLongOrNull())?.takeIf { it > 0L },
                             stateSource = optStr("src").trim().lowercase().takeIf { it.isNotEmpty() },
                             warmupRemSec = ((map["warmupRemSec"] as? Number)?.toInt()
-                                ?: (map["warmupRemSec"] as? String)?.toIntOrNull())?.coerceIn(0, 600)
+                                ?: (map["warmupRemSec"] as? String)?.toIntOrNull())?.coerceIn(0, 900)
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

@@ -53,13 +53,7 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                     it.copy(connectionState = ConnectionBannerState.Sending("Menghidupkan mesin untuk pemanasan $safeMinutes menit..."))
                 }
                 val nativeWarmupRes = repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
-                val shouldFallbackToStart = nativeWarmupRes is MotorCommandResult.Failure && (
-                    nativeWarmupRes.statusCode == 404 ||
-                        (nativeWarmupRes.statusCode == 400 && (
-                            nativeWarmupRes.message.contains("tidak dikenal", ignoreCase = true) ||
-                                nativeWarmupRes.message.contains("unknown", ignoreCase = true)
-                            ))
-                    )
+                val shouldFallbackToStart = nativeWarmupRes is MotorCommandResult.Failure && nativeWarmupRes.isUnknownCommand
                 val startResult = if (nativeWarmupRes is MotorCommandResult.Success) {
                     nativeWarmupRes
                 } else if (shouldFallbackToStart) {

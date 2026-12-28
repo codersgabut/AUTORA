@@ -184,6 +184,29 @@ void updateSein() {
 // ============================================================================
 uint8_t getCarStarterCooldownRemainingSec(unsigned long now);
 
+// Tombol remote biasa yang sudah terdaftar: bit 0..3 = tombol 1..4
+uint8_t rfSlotMask() {
+  return (cfg.rfKunci ? 1 : 0) | (cfg.rfBuka ? 2 : 0) | (cfg.rfModeAman ? 4 : 0) | (cfg.rfMesin ? 8 : 0);
+}
+
+// Nomor tombol yang sedang direkam (1..4), 0 = tidak merekam
+uint8_t rfLearnSlotNo() {
+  switch (rfLearnSlot) {
+    case RF_LEARN_KUNCI: return 1;
+    case RF_LEARN_BUKA:  return 2;
+    case RF_LEARN_AMAN:  return 3;
+    case RF_LEARN_MESIN: return 4;
+    default:             return 0;
+  }
+}
+
+// Sisa waktu sebelum mesin yang dihidupkan dari jauh dimatikan sendiri
+static uint16_t sisaPemanasanSec() {
+  if (!remoteStartActive) return 0;
+  const long sisaMs = (long)(remoteStartEndAtMs - millis());
+  return sisaMs <= 0 ? 0 : (uint16_t)((sisaMs + 999L) / 1000L);
+}
+
 String buildStatusJson(const char* ackId) {
   String json;
   json.reserve(1200);
@@ -209,6 +232,9 @@ String buildStatusJson(const char* ackId) {
   json += "\"rollCount\":"       + String((unsigned int)rollCount()) + ",";
   json += "\"rollLearn\":"       + String((unsigned int)rollLearnStep) + ",";
   json += "\"rollBattLow\":"     + String(rollBattLow ? "true" : "false") + ",";
+  json += "\"rfMask\":"          + String((unsigned int)rfSlotMask()) + ",";
+  json += "\"rfLearn\":"         + String((unsigned int)rfLearnSlotNo()) + ",";
+  json += "\"rfSaveSeq\":"       + String((unsigned int)rfSaveSeq) + ",";
   json += "\"alarm_pintu\":"     + String(alarmPintuAktif ? "true" : "false") + ",";
   json += "\"alarm_rem\":"       + String(alarmRemAktif ? "true" : "false") + ",";
   json += "\"alarm_rem_bunyi\":" + String(alarmRemBunyi ? "true" : "false") + ",";
@@ -216,6 +242,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"anti_begal\":"      + String(antiBegalAktif ? "true" : "false") + ",";
   json += "\"hijack_stage\":"    + String((int)hijackStage) + ",";
   json += "\"remote_start\":"    + String(remoteStartActive ? "true" : "false") + ",";
+  json += "\"warmupRemSec\":"    + String((unsigned int)sisaPemanasanSec()) + ",";
   json += "\"handbrake\":"       + String(handbrakeStable ? "true" : "false") + ",";
   json += "\"remote_start_izin\":" + String(remoteStartAllowed ? "true" : "false") + ",";
   json += "\"immo_cut\":"        + String(immoCutActive ? "true" : "false") + ",";
@@ -275,7 +302,7 @@ static uint32_t stateMark() {
     antiBegalAktif, (uint8_t)hijackStage, remoteStartActive, handbrakeStable, remoteStartAllowed, immoCutActive, ignSenseStable, originalKeyActive,
     ignTamperActive, vibSensitivityLevel, vibSensorOn, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
     (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
-    rollCount(), rollLearnStep, rollBattLow
+    rollCount(), rollLearnStep, rollBattLow, rfSlotMask(), rfLearnSlotNo(), rfSaveSeq
   };
   uint32_t h = 2166136261UL;
   for (uint8_t i = 0; i < sizeof(v); i++) h = (h ^ v[i]) * 16777619UL;
@@ -1289,10 +1316,31 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   else if (cmd.equalsIgnoreCase("fitur/proximity/off"))     { cfg.modeProximity = false; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))   { cfg.rssiBuka = -60; cfg.rssiKunci = -68; saveConfig(); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))    { cfg.rssiBuka = -65; cfg.rssiKunci = -78; saveConfig(); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/kunci"))   { startCarRfLearnSlot(RF_LEARN_KUNCI); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/buka"))    { startCarRfLearnSlot(RF_LEARN_BUKA); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/mesin"))   { startCarRfLearnSlot(RF_LEARN_MESIN); }
-  else if (cmd.equalsIgnoreCase("remote_rf/rekam/aman"))    { startCarRfLearnSlot(RF_LEARN_AMAN); }
+  else if (startsWithIgnoreCase(cmd, "rflearn/")) {
+    // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin
+    RfLearnSlot target = RF_LEARN_NONE;
+    switch (cmd.substring(8).toInt()) {
+      case 1: target = RF_LEARN_KUNCI; break;
+      case 2: target = RF_LEARN_BUKA;  break;
+      case 3: target = RF_LEARN_AMAN;  break; // Tombol 3 = Cari Mobil (nama lama dipertahankan)
+      case 4: target = RF_LEARN_MESIN; break;
+      default: break;
+    }
+    if (target == RF_LEARN_NONE || !startCarRfLearnSlot(target)) {
+      rfLearnSlot = RF_LEARN_NONE;
+      return CAR_CMD_INVALID;
+    }
+  }
+  else if (cmd.equalsIgnoreCase("rfcancel"))                { rfLearnSlot = RF_LEARN_NONE; broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("rfclear")) {
+    if (cfg.modeAman || kontakHidup || mesinHidup) return CAR_CMD_INVALID;
+    rfLearnSlot = RF_LEARN_NONE;
+    cfg.rfKunci = cfg.rfBuka = cfg.rfMesin = cfg.rfModeAman = 0;
+    saveConfig();
+    flushConfigNow();
+    bip(1, 350, 0, true);
+    broadcastStatusAll();
+  }
   else if (startsWithIgnoreCase(cmd, "startercal/") || startsWithIgnoreCase(cmd, "startercal ")) {
     if (startState != START_IDLE) {
       return CAR_CMD_STARTER_BUSY;

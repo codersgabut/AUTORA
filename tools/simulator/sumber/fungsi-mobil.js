@@ -104,6 +104,15 @@ u = baru(); u.kirim('fitur/proximity/on'); u.kirim('pintu/kunci'); u.jarak = 45;
 u = baru(); u.pintu = 1; u.maju(500); u.pintu = 0; u.jarak = 45; s = u.maju(125000); cek('Ditinggal tanpa dikunci: terkunci sendiri', s.aman && s.terkunci);
 u = baru(); u.kirim('pintu/kunci'); u.kirim('pintu/buka'); s = u.maju(47000); cek('Dibuka tapi tidak dimasuki: terkunci lagi 45 detik', s.aman && s.terkunci);
 
+// --- Mendaftarkan remote lewat Bluetooth ---
+const tel = () => JSON.parse(u.teks(u.x.telemetri()) || '{}');
+u = baru(); u.kirim('rfclear', 2000); let t = tel(); cek('Hapus kode remote', t.rfMask === 0, String(t.rfMask));
+for (const [slot, bit] of [[1, 1], [2, 3], [3, 7], [4, 15]]) { u.kirim(`rflearn/${slot}`, 1000); const mulai = tel().rfLearn, seq = tel().rfSaveSeq; u.rf = 7000 + slot; u.maju(400); u.rf = 0; u.maju(1500); t = tel(); cek(`Rekam tombol ${slot} lewat Bluetooth`, mulai === slot && t.rfLearn === 0 && t.rfMask === bit && t.rfSaveSeq === seq + 1, JSON.stringify([mulai, t.rfLearn, t.rfMask, t.rfSaveSeq])); }
+u.rf = 7003; u.maju(200); u.rf = 0; u.maju(2000); cek('Tombol hasil rekaman bekerja (Cari)', u.bunyiMs > 0 || !!(u.pernah & R.SEIN));
+u.kirim('rflearn/1', 1000); u.kirim('rfcancel', 1000); cek('Batal rekam', tel().rfLearn === 0); u.kirim('rflearn/1', 17000); cek('Rekam berhenti sendiri 15 detik', tel().rfLearn === 0);
+u.kirim('pintu/kunci'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat terkunci', tel().rfLearn === 0); u.kirim('rfclear', 1500); cek('Hapus kode ditolak saat terkunci', tel().rfMask === 15);
+u = baru(); u.kirim('mesin/pemanasan/120', 9000); t = tel(); cek('Sisa pemanasan terkirim ke aplikasi', t.remote_start === true && t.warmupRemSec > 90 && t.warmupRemSec <= 120, String(t.warmupRemSec)); u.kirim('mesin/pemanasan/batal'); cek('Batal pemanasan: sisa waktu 0', tel().warmupRemSec === 0);
+
 // --- Sakelar tersimpan ---
 u = baru(); for (const c of ['fitur/anti_begal/off', 'fitur/alarm_rem/on', 'fitur/senyap/on', 'fitur/remote_rf/off', 'fitur/remote_start/off', 'fitur/proximity/on']) u.kirim(c, 400); u.maju(6000); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000);
 cek('Semua sakelar tersimpan walau aki dicabut', !s.ab && s.remOn && s.senyap && !s.rfOn && !s.rs && s.dekat, JSON.stringify(s));

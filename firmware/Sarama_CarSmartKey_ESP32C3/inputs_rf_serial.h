@@ -726,6 +726,7 @@ void prosesRemoteRF(unsigned long now) {
     if (rfLearnSlot == RF_LEARN_MESIN) cfg.rfMesin    = learned;
     if (rfLearnSlot == RF_LEARN_AMAN)  cfg.rfModeAman = learned;
     rfLearnSlot = RF_LEARN_NONE;
+    rfSaveSeq++;
     saveConfig();
     flushConfigNow();
     bip(2, 120, 120, true);

@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.1.4"
+#define FIRMWARE_VERSION         "3.1.5"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -129,6 +129,7 @@ const unsigned long RF_STARTSTOP_HOLD_MS       = 2400UL;      // Tombol 4 wajib 
 const unsigned long RF_HOLD_PACKET_GAP_MS      = 900UL;       // Batas jeda antar paket RF 433MHz saat tombol ditahan (tahan 1-2 paket drop di jarak jauh)
 const unsigned long RF_BTN4_PRESS_GAP_MS       = 320UL;       // Batas lepas tombol antar pencetan cepat Tombol 4
 const unsigned long RF_BTN4_SEQ_TIMEOUT_MS     = 2200UL;      // Batas jeda maksimal antar pencetan kombinasi Tombol 4 (3x cepat + 1x panjang)
+const unsigned long RF_HOLD_RELEASE_MS         = 1000UL;      // Setelah aksi tahan Tombol 4, tombol baru dianggap dilepas bila sinyal hilang selama ini
 const unsigned long RF_LEARN_TIMEOUT_MS        = 15000UL;     // Auto-batal mode rekam RF setelah 15 detik bila tidak ada sinyal tombol remote
 const uint8_t       RF_TOLERANCE_NORMAL        = 78;          // Toleransi pulsa RF harian lebih peka untuk remote jarak jauh
 const uint8_t       RF_TOLERANCE_LEARN         = 70;          // Toleransi lebih ketat saat mode rekam agar bebas noise RF acak

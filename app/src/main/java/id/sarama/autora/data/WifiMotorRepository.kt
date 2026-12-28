@@ -1081,8 +1081,37 @@ class WifiMotorRepository(
         }
     }
 
+    /** Hanya Bluetooth yang tersambung: perintah yang biasanya lewat Wi-Fi harus dikirim lewat jalur itu. */
+    private fun usesBluetoothOnly(target: ResolvedModuleTarget): Boolean =
+        isBleConnectedAndAuthed() && !webSocketClient.isConnectedTo(target.ip)
+
+    private fun MotorCommandResult.Failure.asBluetoothFailure(): Throwable = IllegalStateException(
+        if (isUnknownCommand) OLD_FIRMWARE_BLUETOOTH_MESSAGE else message
+    )
+
+    private var rfLearnSeenSlot = 0
+    private var rfLearnSeenAtMs = 0L
+
+    private fun rfLearnRemainingSec(slot: Int): Int {
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (slot != rfLearnSeenSlot) {
+            rfLearnSeenSlot = slot
+            rfLearnSeenAtMs = nowMs
+        }
+        return if (slot == 0) 0 else (15 - ((nowMs - rfLearnSeenAtMs) / 1000L).toInt()).coerceIn(0, 15)
+    }
+
     suspend fun fetchRfRemoteState(): Result<RfRemoteStateSnapshot> {
         val target = resolveTarget()
+        if (usesBluetoothOnly(target)) {
+            return when (val res = sendRawCommand("sistem/status")) {
+                is MotorCommandResult.Success ->
+                    RfRemoteStateSnapshot.fromStatusJson(res.rawBody, ::rfLearnRemainingSec)
+                        ?.let { Result.success(it) }
+                        ?: Result.failure(IllegalStateException(OLD_FIRMWARE_BLUETOOTH_MESSAGE))
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        }
         return httpClient.fetchRfRemoteState(
             ip = target.ip,
             port = target.port,
@@ -1090,36 +1119,28 @@ class WifiMotorRepository(
         )
     }
 
-    suspend fun startRfLearnSlot(slot: Int): Result<Unit> {
+    private suspend fun sendRfPairing(subCommand: String, slot: Int? = null): Result<Unit> {
         val target = resolveTarget()
+        if (usesBluetoothOnly(target)) {
+            return when (val res = sendRawCommand(if (slot != null) "$subCommand/$slot" else subCommand)) {
+                is MotorCommandResult.Success -> Result.success(Unit)
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        }
         return httpClient.sendRfPairingAction(
             ip = target.ip,
             port = target.port,
             serialNumber = target.serial,
-            subCommand = "rflearn",
+            subCommand = subCommand,
             slot = slot
         )
     }
 
-    suspend fun cancelRfLearn(): Result<Unit> {
-        val target = resolveTarget()
-        return httpClient.sendRfPairingAction(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            subCommand = "rfcancel"
-        )
-    }
+    suspend fun startRfLearnSlot(slot: Int): Result<Unit> = sendRfPairing("rflearn", slot)
 
-    suspend fun clearRfRemoteCodes(): Result<Unit> {
-        val target = resolveTarget()
-        return httpClient.sendRfPairingAction(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            subCommand = "rfclear"
-        )
-    }
+    suspend fun cancelRfLearn(): Result<Unit> = sendRfPairing("rfcancel")
+
+    suspend fun clearRfRemoteCodes(): Result<Unit> = sendRfPairing("rfclear")
 
     suspend fun saveStarterCalibrationToModule(
         crankMs: Int,
@@ -1128,13 +1149,20 @@ class WifiMotorRepository(
         val safeCrank = crankMs.coerceIn(AppSettings.MIN_STARTER_CRANK_MS, AppSettings.MAX_STARTER_CRANK_MS)
         val safePump = pumpDelayMs.coerceIn(AppSettings.MIN_FUEL_PUMP_DELAY_MS, AppSettings.MAX_FUEL_PUMP_DELAY_MS)
         val target = resolveTarget()
-        val result = httpClient.saveStarterCalibration(
-            ip = target.ip,
-            port = target.port,
-            serialNumber = target.serial,
-            crankMs = safeCrank,
-            pumpDelayMs = safePump
-        )
+        val result = if (usesBluetoothOnly(target)) {
+            when (val res = sendRawCommand("startercal/$safeCrank/$safePump")) {
+                is MotorCommandResult.Success -> Result.success(safeCrank to safePump)
+                is MotorCommandResult.Failure -> Result.failure(res.asBluetoothFailure())
+            }
+        } else {
+            httpClient.saveStarterCalibration(
+                ip = target.ip,
+                port = target.port,
+                serialNumber = target.serial,
+                crankMs = safeCrank,
+                pumpDelayMs = safePump
+            )
+        }
         result.onSuccess { (confirmedCrank, confirmedPump) ->
             cachedSettings = (cachedSettings ?: getSettingsOnce()).copy(
                 starterCrankMs = confirmedCrank,
@@ -1369,5 +1397,7 @@ class WifiMotorRepository(
 
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
+        private const val OLD_FIRMWARE_BLUETOOTH_MESSAGE =
+            "Firmware perangkat belum mendukung ini lewat Bluetooth. Perbarui firmware, atau sambungkan lewat Hotspot HP."
     }
 }

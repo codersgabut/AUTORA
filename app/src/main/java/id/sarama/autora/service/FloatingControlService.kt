@@ -225,11 +225,8 @@ class FloatingControlService : Service() {
                 val isCar = isCarModeActive(settings)
                 podRefs[HudPodId.MATI]?.labelView?.text = if (isCar) "MATI" else "MATIKAN"
                 podRefs[HudPodId.AUX]?.apply {
-                    labelView.text = if (isCar) "PINTU" else "JOK"
-                    iconView.setImageResource(
-                        if (isCar) DesignR.drawable.ic_car_trunk
-                        else DesignR.drawable.ic_btn_seat_open
-                    )
+                    labelView.text = auxPodLabel(isCar)
+                    iconView.setImageResource(auxPodIcon(isCar))
                 }
                 val nextPalette = resolveOverlayPalette(settings)
                 if (nextPalette != currentPalette) {
@@ -772,22 +769,30 @@ class FloatingControlService : Service() {
 
         val auxPod = createMaterialYouPod(
             id = HudPodId.AUX,
-            label = if (isCarInit) "PINTU" else "JOK",
+            label = auxPodLabel(isCarInit),
             subtitle = "",
-            iconRes = if (isCarInit) {
-                id.sarama.autora.core.designsystem.R.drawable.ic_car_trunk
-            } else {
-                id.sarama.autora.core.designsystem.R.drawable.ic_btn_seat_open
-            },
+            iconRes = auxPodIcon(isCarInit),
             weight = 1f,
             marginEndDp = 0
         ) {
             val isCar = isCarModeActive()
             sendFloatingCommand(
                 podId = HudPodId.AUX,
-                action = if (isCar) MotorAction.CAR_UNLOCK else MotorAction.SEAT,
-                sendingDetail = if (isCar) "Membuka kunci pintu..." else "Membuka jok motor...",
-                successDetail = if (isCar) "Pintu dibuka" else "Jok dibuka"
+                action = when {
+                    isCar -> MotorAction.CAR_UNLOCK
+                    hasSeatActuator() -> MotorAction.SEAT
+                    else -> MotorAction.MODE_NORMAL
+                },
+                sendingDetail = when {
+                    isCar -> "Membuka kunci pintu..."
+                    hasSeatActuator() -> "Membuka jok motor..."
+                    else -> "Membuka kunci motor..."
+                },
+                successDetail = when {
+                    isCar -> "Pintu dibuka"
+                    hasSeatActuator() -> "Jok dibuka"
+                    else -> "Motor terbuka"
+                }
             )
         }
 
@@ -1015,6 +1020,20 @@ class FloatingControlService : Service() {
             )
         }
         runCatching { startActivity(launch) }
+    }
+
+    /** Tombol ke-4: PINTU (mobil), JOK (motor dengan selenoid jok), atau BUKA kunci (motor tanpa selenoid jok). */
+    private fun hasSeatActuator(): Boolean = currentSelectedMotor?.hasSeatActuator == true
+
+    private fun auxPodLabel(isCar: Boolean): String = when {
+        isCar -> "PINTU"
+        hasSeatActuator() -> "JOK"
+        else -> "BUKA"
+    }
+
+    private fun auxPodIcon(isCar: Boolean): Int = when {
+        !isCar && hasSeatActuator() -> DesignR.drawable.ic_btn_seat_open
+        else -> DesignR.drawable.ic_car_unlock
     }
 
     private fun isCarModeActive(settings: AppSettings = currentSettings): Boolean {

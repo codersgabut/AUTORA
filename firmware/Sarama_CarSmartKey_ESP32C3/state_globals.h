@@ -244,6 +244,7 @@ static inline void bumpStateSeq(const char* src = nullptr) {
 // RF Learning & Hold Timer
 enum RfLearnSlot { RF_LEARN_NONE = 0, RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_MESIN = 3, RF_LEARN_AMAN = 4 };
 RfLearnSlot   rfLearnSlot       = RF_LEARN_NONE;
+uint8_t       rfSaveSeq         = 0; // Naik setiap kode remote tersimpan, supaya aplikasi tahu perekaman berhasil
 unsigned long rfLearnStartMs    = 0;
 unsigned long rfMesinHoldStart  = 0;
 unsigned long rfMesinLastPkt    = 0;

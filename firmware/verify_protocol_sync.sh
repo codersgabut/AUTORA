@@ -71,7 +71,6 @@ check_eq "Motor ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$MOTOR
 check_eq "Car ESP32-C3 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$CAR_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 
 # 4. Paritas ring-buffer nonce HTTP, antrean BLE, & Warn-Away antar-firmware (cegah drift)
-CAR_OTA="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/web_ota_routes.h"
 MOTOR_BLE="${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h"
 CAR_STATE="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h"
 check_eq "HTTP_NONCE_SLOTS (http_auth.h bersama)" "$(extract_const_num "${ROOT_DIR}/firmware/Sarama_SmartKey_ESP32C3/http_auth.h" "HTTP_NONCE_SLOTS")" "8"
@@ -111,8 +110,9 @@ check_grep "Car C3 WS AUTH_TIMEOUT" 'AUTH_TIMEOUT' "$CAR_WS"
 check_grep "ESP8266 WS vehicleType motor" 'vehicleType.*motor' "$ESP8266_WS"
 check_grep "Motor C3 WS vehicleType motor" 'vehicleType.*motor' "$MOTOR_WS"
 check_grep "Car C3 WS Heartbeat 25000/6000/3" 'enableHeartbeat\(25000, 6000, 3\)' "$CAR_INO"
-check_grep "Car C3 RF Slot 1 == RF_LEARN_KUNCI" 'case 1:[[:space:]]*targetSlot[[:space:]]*=[[:space:]]*RF_LEARN_KUNCI' "$CAR_OTA"
-check_grep "Car C3 RF Slot 3 == RF_LEARN_AMAN" 'case 3:[[:space:]]*targetSlot[[:space:]]*=[[:space:]]*RF_LEARN_AMAN' "$CAR_OTA"
+CAR_ACT="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_grep "Car C3 RF Slot 1 == RF_LEARN_KUNCI" 'case 1:[[:space:]]*target[[:space:]]*=[[:space:]]*RF_LEARN_KUNCI' "$CAR_ACT"
+check_grep "Car C3 RF Slot 3 == RF_LEARN_AMAN" 'case 3:[[:space:]]*target[[:space:]]*=[[:space:]]*RF_LEARN_AMAN' "$CAR_ACT"
 
 # 5. Validasi format SemVer independen untuk App & masing-masing firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
 check_semver() {
@@ -242,6 +242,9 @@ check_contains "Mobil anti-begal memutus bahan bakar saat waktu habis" "firmware
 check_contains "Motor C3 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h" "cutEngineForTheft(now);"
 check_contains "ESP8266 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey/theft_guard.h" "cutEngineForTheft(now);"
 check_contains "Motor mode dipinjamkan (WS/BLE/HTTP)" "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "fitur/pinjam/"
+for F in motor_commands.h:Sarama_SmartKey_ESP32C3 car_actions.h:Sarama_CarSmartKey_ESP32C3; do
+  check_contains "Rekam remote lewat semua jalur (${F##*:})" "firmware/${F##*:}/${F%%:*}" '"rflearn/"'
+done
 for J in ws_protocol.h web_ota_routes.h; do
   for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
     check_contains "${FW_DIR} ${J} memakai daftar perintah bersama" "firmware/${FW_DIR}/${J}" "jalankanPerintahMotor("

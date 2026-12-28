@@ -180,12 +180,6 @@ void handleCarRfStateJson() {
       learnLeftSec = (int)((RF_LEARN_TIMEOUT_MS - elapsed + 999UL) / 1000UL);
     }
   }
-  int uiSlot = 0;
-  if      (rfLearnSlot == RF_LEARN_KUNCI) uiSlot = 1;
-  else if (rfLearnSlot == RF_LEARN_BUKA)  uiSlot = 2;
-  else if (rfLearnSlot == RF_LEARN_AMAN)  uiSlot = 3;
-  else if (rfLearnSlot == RF_LEARN_MESIN) uiSlot = 4;
-
   String json;
   json.reserve(240);
   json += F("{\"ok\":true,\"remoteOn\":");
@@ -195,7 +189,7 @@ void handleCarRfStateJson() {
   json += F(",\"kontakOn\":");
   json += ((kontakHidup || mesinHidup || startState != START_IDLE) ? F("true") : F("false"));
   json += F(",\"learning\":");
-  json += String(uiSlot);
+  json += String((unsigned int)rfLearnSlotNo());
   json += F(",\"learnLeftSec\":");
   json += String(learnLeftSec);
   json += F(",\"lastSeen\":");
@@ -210,58 +204,6 @@ void handleCarRfStateJson() {
   json += String(cfg.rfMesin);
   json += '}';
   sendHttpJson(200, json);
-}
-
-void handleCarRfLearn(int slot) {
-  if (inSetupApMode) {
-    rfLearnSlot = RF_LEARN_NONE;
-    sendHttpText(409, "Selesaikan Mode Pengaturan Awal terlebih dahulu sebelum pairing remote.");
-    return;
-  }
-  if (cfg.modeAman) {
-    rfLearnSlot = RF_LEARN_NONE;
-    sendHttpText(409, "Matikan Mode Aman terlebih dahulu sebelum pairing remote.");
-    return;
-  }
-  if (kontakHidup || mesinHidup || startState != START_IDLE) {
-    rfLearnSlot = RF_LEARN_NONE;
-    sendHttpText(409, "Matikan kontak dan mesin terlebih dahulu sebelum pairing remote.");
-    return;
-  }
-  RfLearnSlot targetSlot = RF_LEARN_NONE;
-  switch (slot) {
-    case 1: targetSlot = RF_LEARN_KUNCI; break;
-    case 2: targetSlot = RF_LEARN_BUKA;  break;
-    case 3: targetSlot = RF_LEARN_AMAN;  break;
-    case 4: targetSlot = RF_LEARN_MESIN; break;
-    default:
-      rfLearnSlot = RF_LEARN_NONE;
-      sendHttpText(400, "Slot remote harus antara 1 hingga 4.");
-      return;
-  }
-  if (!startCarRfLearnSlot(targetSlot)) {
-    sendHttpText(409, "Tidak dapat memulai pairing remote pada kondisi saat ini.");
-    return;
-  }
-  sendHttpText(200, "OK");
-}
-
-void handleCarRfCancel() {
-  rfLearnSlot = RF_LEARN_NONE;
-  sendHttpText(200, "OK");
-}
-
-void handleCarRfClear() {
-  if (cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) {
-    sendHttpText(409, "Matikan kontak, mesin, dan Mode Aman terlebih dahulu sebelum menghapus kode remote.");
-    return;
-  }
-  rfLearnSlot = RF_LEARN_NONE;
-  cfg.rfKunci = cfg.rfBuka = cfg.rfMesin = cfg.rfModeAman = 0;
-  saveConfig();
-  flushConfigNow();
-  bip(1, 350, 0, true);
-  sendHttpText(200, "OK");
 }
 
 void handleCarOtaInfo() {
@@ -415,9 +357,6 @@ void handleCarOtaFinished() {
 static bool layaniUtilitasHttp(const String& subCmd) {
   if      (subCmd.equalsIgnoreCase("ota"))           handleCarOtaInfo();
   else if (subCmd.equalsIgnoreCase("rfstate"))       handleCarRfStateJson();
-  else if (subCmd.equalsIgnoreCase("rfcancel"))      handleCarRfCancel();
-  else if (subCmd.equalsIgnoreCase("rfclear"))       handleCarRfClear();
-  else if (startsWithIgnoreCase(subCmd, "rflearn/")) handleCarRfLearn(subCmd.substring(8).toInt());
   else return false;
   return true;
 }

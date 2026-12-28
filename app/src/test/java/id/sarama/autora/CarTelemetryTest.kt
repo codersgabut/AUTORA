@@ -178,4 +178,29 @@ class CarTelemetryTest {
         assertTrue(parse(true).alarmBrakeRinging)
         assertTrue(parse(true).triggerAlertVibration)
     }
+
+    @Test
+    fun `remote pairing state is read from the Bluetooth status`() {
+        val motor = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
+            """{"type":"status","kontak":false,"modeAman":true,"remot":false,"rfMask":10,"rfLearn":3,"rfSaveSeq":4}"""
+        )!!
+        assertTrue(motor.modeAman)
+        assertFalse(motor.remoteOn)
+        assertEquals(3, motor.learningSlot)
+        assertEquals(listOf(0L, 5L, 0L, 5L), listOf(motor.codeLockAman, motor.codeUnlockNormal, motor.codeFinderBeep, motor.codeStartStop))
+        val car = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
+            """{"type":"status","kontak":true,"mode_aman":false,"rf_aktif":true,"rfMask":15,"rfLearn":0,"rfSaveSeq":0}"""
+        )!!
+        assertTrue(car.kontakOn && car.remoteOn && car.codeLockAman > 0L)
+        assertEquals(null, id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson("""{"type":"status","kontak":true}"""))
+    }
+
+    @Test
+    fun `only an unknown command counts as old firmware`() {
+        fun failure(code: Int, message: String) = id.sarama.autora.network.MotorCommandResult.Failure(message, code)
+        assertTrue(failure(404, "Kode ditolak").isUnknownCommand)
+        assertTrue(failure(400, "Perintah tidak dikenali.").isUnknownCommand)
+        assertFalse(failure(0, "Waktu habis").isUnknownCommand)
+        assertFalse(failure(409, "Mode Aman aktif").isUnknownCommand)
+    }
 }

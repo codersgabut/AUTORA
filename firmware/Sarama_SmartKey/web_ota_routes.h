@@ -331,54 +331,6 @@ void handleRfStateJson() {
   sendHttpJson(200, json);
 }
 
-void handleRfLearnSlot(int slot) {
-  unsigned long now = millis();
-  lastConnectedActivityMs = now;
-  if (cfg.modeAman) {
-    setRfLearnMode(RF_LEARN_NONE, now);
-    sendHttpText(409, F("Nonaktifkan Mode Aman terlebih dahulu sebelum mendaftarkan remote."));
-    return;
-  }
-  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-    setRfLearnMode(RF_LEARN_NONE, now);
-    sendHttpText(409, F("Matikan kontak dan mesin motor terlebih dahulu sebelum pairing remote."));
-    return;
-  }
-  switch (slot) {
-    case 1: setRfLearnMode(RF_LEARN_AMAN, now);      break;
-    case 2: setRfLearnMode(RF_LEARN_NORMAL, now);    break;
-    case 3: setRfLearnMode(RF_LEARN_BEEP, now);      break;
-    case 4: setRfLearnMode(RF_LEARN_STARTSTOP, now); break;
-    default:
-      setRfLearnMode(RF_LEARN_NONE, now);
-      sendHttpText(400, F("Slot remote harus antara 1 hingga 4."));
-      return;
-  }
-  sendHttpText(200, F("OK"));
-}
-
-void handleRfCancel() {
-  setRfLearnMode(RF_LEARN_NONE, millis());
-  sendHttpText(200, F("OK"));
-}
-
-void handleRfClear() {
-  if (cfg.modeAman) {
-    sendHttpText(409, F("Nonaktifkan Mode Aman terlebih dahulu sebelum menghapus kode remote."));
-    return;
-  }
-  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
-    sendHttpText(409, F("Matikan kontak dan mesin motor terlebih dahulu sebelum menghapus kode remote."));
-    return;
-  }
-  setRfLearnMode(RF_LEARN_NONE, millis());
-  cfg.rfNormal = cfg.rfAman = cfg.rfBeep = cfg.rfStartStop = 0;
-  saveConfig();
-  flushConfigNow();
-  forceLongBeepCount(1); // 1x Beep Panjang (450ms) tanda seluruh kode remote RF dihapus
-  sendHttpText(200, F("OK"));
-}
-
 // --- Endpoint Provisioning WiFi Hotspot (HTML di web_portal_html.h) ---
 
 void handleSetupInfo() {
@@ -511,9 +463,6 @@ static bool layaniUtilitasHttp(const String& subCmd) {
   if      (subCmd.equalsIgnoreCase("sistem/diagnostik")) handleDiag();
   else if (subCmd.equalsIgnoreCase("ota"))               handleOtaInfo();
   else if (subCmd.equalsIgnoreCase("rfstate"))           handleRfStateJson();
-  else if (subCmd.equalsIgnoreCase("rfcancel"))          handleRfCancel();
-  else if (subCmd.equalsIgnoreCase("rfclear"))           handleRfClear();
-  else if (startsWithIgnoreCase(subCmd, "rflearn/"))     handleRfLearnSlot(subCmd.substring(8).toInt());
   else return false;
   return true;
 }
