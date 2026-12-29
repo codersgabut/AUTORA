@@ -1,4 +1,4 @@
-package id.sarama.autora.network
+﻿package id.sarama.autora.network
 
 import java.security.MessageDigest
 
@@ -187,6 +187,7 @@ object OtaFirmwareValidator {
         return null
     }
 
+    fun computeSha256Hex(bytes: ByteArray): String = computeHashHex(bytes, "SHA-256")
     internal fun computeMd5Hex(bytes: ByteArray): String = computeHashHex(bytes, "MD5")
 
 
