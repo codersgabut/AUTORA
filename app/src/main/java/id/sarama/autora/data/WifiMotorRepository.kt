@@ -1104,7 +1104,8 @@ class WifiMotorRepository(
 
     suspend fun cancelRfLearn(): Result<Unit> = sendRfPairing("rfcancel")
 
-    suspend fun clearRfRemoteCodes(): Result<Unit> = sendRfPairing("rfclear")
+    /** [remote] 1 = Utama, 2 = Cadangan, null = semua (satu-satunya pilihan di firmware lama). */
+    suspend fun clearRfRemoteCodes(remote: Int? = null): Result<Unit> = sendRfPairing("rfclear", remote)
 
     suspend fun saveStarterCalibrationToModule(
         crankMs: Int,

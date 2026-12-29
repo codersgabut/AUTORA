@@ -43,6 +43,10 @@
 #define PASS_READY nvsStorageReady
 #define PASS_MASK(i) motorEmergPinMaskByte((uint8_t)((i) + 4))
 #include "access_pass.h"
+#define RFB_PREFS autoraPrefs
+#define RFB_READY nvsStorageReady
+#define RFB_UTAMA {&cfg.rfAman, &cfg.rfNormal, &cfg.rfBeep, &cfg.rfStartStop}
+#include "remote_biasa.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
 #include "motor_commands.h"
@@ -104,6 +108,7 @@ void setup() {
 
   loadConfig();
   accessPassLoad();
+  rfBiasaLoad();
   rollLoad();
   allRelaysOffSafe();
   const bool tripRestored = tripApplyState();

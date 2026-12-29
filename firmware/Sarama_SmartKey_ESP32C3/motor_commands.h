@@ -137,6 +137,14 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     actionSetRfAllowNoPhone(true, (uint16_t)hours);
     return MOTOR_CMD_OK;
   }
+  // Remote biasa: izin sendiri, karena sinyalnya bisa direkam. Menyala berarti ikut izin "Tanpa HP".
+  if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/on")) {
+    aturRemoteBiasaTanpaHp(true);
+    if (rfAllowNoPhone) { queueBeep(2); broadcastWsStatus(); }
+    else actionSetRfAllowNoPhone(true, PASS_SELALU);
+    return MOTOR_CMD_OK;
+  }
+  if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/off")) { aturRemoteBiasaTanpaHp(false); queueBeep(1); broadcastWsStatus(); return MOTOR_CMD_OK; }
   if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
     if (!setLoanHours(cmd.substring(13).c_str())) return MOTOR_CMD_INVALID;
     queueBeep(loanMin > 0 ? 2 : 1);
@@ -161,20 +169,18 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     broadcastWsStatus();
     return MOTOR_CMD_OK;
   }
-  // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin
+  // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin untuk remote Utama; 5..8 = remote Cadangan
   if (startsWithIgnoreCase(cmd, "rflearn/")) {
-    static const RfLearnTarget SLOT[] = {RF_LEARN_NONE, RF_LEARN_AMAN, RF_LEARN_NORMAL, RF_LEARN_BEEP, RF_LEARN_STARTSTOP};
     const long slot = cmd.substring(8).toInt();
-    const bool boleh = slot >= 1 && slot <= 4 && !cfg.modeAman && !kontakOn && !starterOn;
-    setRfLearnMode(boleh ? SLOT[slot] : RF_LEARN_NONE, now);
+    const bool boleh = slot >= 1 && slot <= 8 && !cfg.modeAman && !kontakOn && !starterOn;
+    setRfLearnMode(boleh ? (RfLearnTarget)slot : RF_LEARN_NONE, now);
     broadcastWsStatus();
     return hasilIsian(boleh);
   }
   if (cmd.equalsIgnoreCase("rfcancel"))               { setRfLearnMode(RF_LEARN_NONE, now); broadcastWsStatus(); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("rfclear")) {
-    if (cfg.modeAman || kontakOn || starterOn) return MOTOR_CMD_INVALID;
+  if (cmd.equalsIgnoreCase("rfclear") || startsWithIgnoreCase(cmd, "rfclear/")) { // /1 = Utama, /2 = Cadangan
+    if (cfg.modeAman || kontakOn || starterOn || !rfHapusRemote(cmd.length() > 7 ? cmd.c_str() + 8 : nullptr)) return MOTOR_CMD_INVALID;
     setRfLearnMode(RF_LEARN_NONE, now);
-    cfg.rfNormal = cfg.rfAman = cfg.rfBeep = cfg.rfStartStop = 0;
     saveConfig();
     flushConfigNow();
     forceLongBeepCount(1);
@@ -182,7 +188,12 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     return MOTOR_CMD_OK;
   }
   if (cmd.equalsIgnoreCase("rolling/batal"))          { rollLearnStep = 0; broadcastWsStatus(); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("rolling/hapus"))          { rollEraseAll(); queueBeep(1); broadcastWsStatus(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("rolling/hapus") || startsWithIgnoreCase(cmd, "rolling/hapus/")) { // /1 = Utama, /2 = Cadangan
+    if (!rollErase(cmd.length() > 13 ? cmd.c_str() + 14 : nullptr)) return MOTOR_CMD_INVALID;
+    queueBeep(1);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
 
   // --- Perawatan ---
   if (startsWithIgnoreCase(cmd, "startercal/") || startsWithIgnoreCase(cmd, "startercal ")) {

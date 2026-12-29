@@ -261,4 +261,6 @@ u = hidupSiap(); u.ketukRem(); u.remTangan = 0; u.maju(45 * MENIT); cek('Batas m
 u = baru(); u.kirim('fitur/batas_mesin/off'); u.kirim('mesin/start', 9000); u.maju(45 * MENIT); { const h = u.mesin; const t = tele(u); u.restartModul(); u.maju(5000); cek('Batas mesin dimatikan: tetap hidup 45 menit dan setelan tersimpan', h && t.batas_mesin === false && tele(u).batas_mesin === false, JSON.stringify([h, t.batas_mesin])); }
 u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(8000); { const tutup = !!s.terkunci; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(8000); cek('Kalibrasi: 3 meter tidak membuka sebelum, membuka sesudah', tutup && !s.terkunci, JSON.stringify([tutup, s.terkunci])); }
 
+require('./remote.js')(baru, cek, 'mobil');
+
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

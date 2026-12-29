@@ -35,12 +35,12 @@ Alat meja kerja (standalone workbench tool) berbasis **WeMos D1 Mini (ESP8266)**
 4. Ketik Serial Unit motor (misal `SRMBE7370B3`) lalu klik **"Generate 4 Kode"**.
 5. Klik **"Pancar 5 dtk"** pada Kolom 1–4 sambil menempelkan remote duplikator kosong (`< 2 cm`) dan menahan tombol fisik remote hingga LED remote berkedip cepat.
 6. Setelah terisi, tekan tombol 1–4 pada remote untuk verifikasi otomatis (kolom menyala hijau **`COCOK`**).
-7. Daftarkan ke modul lewat aplikasi: Mode Normal, kontak OFF, lalu **Setelan → Daftarkan 4 Tombol Remote**. Ketuk **Rekam** pada tombol 1, tekan tombol 1 di remote sampai modul berbunyi 2x, dan ulangi sampai tombol 4.
+7. Daftarkan ke modul lewat aplikasi: Mode Normal, kontak OFF, lalu **Setelan → Perangkat → Remote → Remote Biasa → Utama**. Ketuk **Mulai daftarkan**, lalu tekan tombol remote sesuai petunjuk di layar.
 
 **Remote yang cocok:** remote duplikator/copy kosong 4 tombol, **433,92 MHz**, jenis *fixed code / learning code*. Remote EV1527 biasa sudah punya kode dari pabrik dan tidak bisa diisi (tetap bisa langsung didaftarkan). HCS301 kosong tidak bisa diisi dengan alat ini.
 
-**Remote kedua:** isi dengan Serial yang sama, dan langsung berfungsi tanpa didaftarkan lagi.
+**Remote kedua (disarankan):** generate dengan akhiran, misalnya `SRMBE7370B3-2`, lalu daftarkan sebagai **Cadangan**. Dengan kode berbeda, tiap remote bisa dihapus sendiri bila hilang. Bila diisi dengan Serial yang sama, remote langsung berfungsi tanpa didaftarkan, tetapi keduanya hanya bisa dihapus bersamaan.
 
-**Remote hilang:** generate dengan akhiran baru, misalnya `SRMBE7370B3-2`, isi remote baru, lalu daftarkan ulang 4 tombolnya. Remote yang hilang langsung tidak berlaku.
+**Remote hilang:** hapus remote itu di aplikasi. Untuk penggantinya, generate dengan akhiran yang belum pernah dipakai, misalnya `SRMBE7370B3-3`, isi remote baru, lalu daftarkan.
 
 ![Tampilan Web UI RF433 Code Generator](./rf_generator_webui.png)

@@ -523,10 +523,11 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             ) {
                 emitCommandFeedback(
                     message = "Remote ditolak. Untuk membuka atau menyalakan, HP harus di dekat kendaraan atau PIN Darurat dimasukkan." +
-                        if (transientState.value.lending?.basicRemoteEqual == true) {
-                            " Untuk mematikan mesin, tahan tombol 4."
-                        } else {
-                            " Remote biasa juga tidak bisa mematikan mesin motor."
+                        when {
+                            transientState.value.lending?.basicWithoutPhone == false && !uiState.value.isCarMode ->
+                                " Untuk mematikan mesin, tekan tombol starter 3× cepat."
+                            transientState.value.lending?.basicRemoteEqual == true -> " Untuk mematikan mesin, tahan tombol 4."
+                            else -> " Remote biasa juga tidak bisa mematikan mesin motor."
                         },
                     isError = true
                 )

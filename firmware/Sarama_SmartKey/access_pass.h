@@ -18,6 +18,7 @@ static AccessPass accessPass = {{0, 0, 0, 0}, 0, 0};
 static uint16_t loanMin   = 0;
 static bool     guestTrip = false;
 static bool     robberyLock = false; // Terkunci karena anti-begal
+static bool     rfBiasaTanpaHp = false; // Remote biasa ikut izin "Tanpa HP". Bawaan mati karena sinyalnya bisa direkam (lihat remote_biasa.h)
 
 static void accessPassSave() {
   if (!PASS_READY) return;
@@ -57,12 +58,13 @@ static inline bool rfLockedOut() { return robberyLock && pinEntryEnabled(); }
 
 static inline bool loanActive() { return loanMin > 0 || guestTrip; }
 
-// Bawaan: remote menggantikan HP sepenuhnya. Bila pemilik memilih "Wajib dengan HP", Buka dan Start dari remote tanpa HP di dekatnya
-// hanya boleh bila PIN baru dimasukkan untuk perjalanan ini, atau kendaraan sedang dipinjamkan. "Tanpa HP" bisa sementara atau selalu.
+// Tanpa HP pemilik di dekatnya, Buka dan Start dari remote boleh bila: PIN Darurat belum dibuat (tidak ada jalan masuk lain), PIN baru
+// dimasukkan untuk perjalanan ini, kendaraan sedang dipinjamkan, atau pemilik mengizinkan "Tanpa HP". Izin itu selalu berlaku untuk
+// rolling code; remote biasa hanya ikut bila pemilik juga menyalakan izinnya sendiri (rfBiasaTanpaHp).
 static inline bool rfTanpaHpBoleh(bool rolling) {
   if (rfLockedOut()) return false;
-  if (rfAllowNoPhone || emergencyPinTripActive) return true;
-  return rolling && (loanMin > 0 || !emergencyPinEnabled);
+  if (emergencyPinTripActive || loanMin > 0 || !emergencyPinEnabled) return true;
+  return rfAllowNoPhone && (rolling || rfBiasaTanpaHp);
 }
 
 static inline bool validPassHours(long h) { return h == 6 || h == 24 || h == 72; }

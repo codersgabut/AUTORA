@@ -953,7 +953,7 @@ class WifiMotorViewModel(
     fun refreshRfPairingState(silent: Boolean = false) = performRefreshRfPairingState(silent)
     fun startRfLearnSlot(slot: Int) = performStartRfLearnSlot(slot)
     fun cancelRfLearn() = performCancelRfLearn()
-    fun clearRfRemoteCodes() = performClearRfRemoteCodes()
+    fun clearRfRemoteCodes(remote: Int?) = performClearRfRemoteCodes(remote)
 
     // --- Kalibrasi Starter & Pompa Bensin (Multi-Merk) ---
     fun saveStarterCalibration(crankMs: Int, pumpDelayMs: Int) {

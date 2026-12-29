@@ -95,15 +95,15 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Remote Fisik 4 Tombol",
-                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirene 10 detik, mesin tidak diputus; tahan 2–3 detik saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan koneksi HP) • T3: Cari Motor • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. Remote menggantikan HP: motor bisa dibuka, dihidupkan, dan dibawa jalan tanpa HP. Remote biasa dan rolling code berfungsi sama; bedanya, sinyal remote biasa bisa direkam orang lain."
+                detail = "T1: Mode Aman saat mesin mati (2× cepat saat mesin hidup = sirene 10 detik, mesin tidak diputus; tahan 2–3 detik saat kontak mati = Hemat Daya) • T2: Mode Normal (tahan = Bangunkan koneksi HP) • T3: Cari Motor • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin. Jangan ditahan saat motor melaju. Remote rolling code menggantikan HP. Remote biasa juga bisa, tetapi sinyalnya bisa disalin orang lain, jadi setelah PIN Darurat dibuat ia hanya membuka motor saat HP Anda dekat (bisa diubah)."
             ),
             GuideTopic(
                 title = "Daftarkan Remote",
-                detail = "Semua urusan remote ada di Setelan → Perangkat → Remote: daftarkan 4 tombol remote biasa, atau remote rolling code dengan kunci 16 karakter dari kartunya."
+                detail = "Buka Setelan → Perangkat → Remote, lalu ketuk Utama atau Cadangan. Ada kartu berisi 16 karakter? Pilih Remote Rolling Code. Tidak ada (misalnya Sonoff)? Pilih Remote Biasa. Aplikasi memandu 4 tombolnya satu per satu. Tiap jenis bisa 2 remote, dan masing-masing bisa dihapus sendiri."
             ),
             GuideTopic(
-                title = "Akses Remote: Tanpa HP atau Wajib dengan HP (Anti-Replay)",
-                detail = "Bawaannya Tanpa HP. Bila khawatir remote hilang atau sinyalnya direkam, pilih Wajib dengan HP di Setelan → Perangkat → Remote → Akses Remote: tombol Buka dan Mesin hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Setelah PIN dibuat, tersedia juga Tanpa HP sementara (6 jam, 1 hari, atau 3 hari)."
+                title = "Remote Tanpa HP atau Wajib dengan HP (Anti-Replay)",
+                detail = "Diatur per jenis lewat Boleh tanpa HP di Setelan → Perangkat → Remote. Wajib dengan HP artinya tombol Buka dan Mesin hanya bekerja saat HP Anda dekat. Bila HP mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Rolling code juga punya pilihan Tanpa HP sementara (6 jam, 1 hari, atau 3 hari)."
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
@@ -223,7 +223,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
-                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Remote menggantikan HP: mobil bisa dibuka, dihidupkan, dan dibawa jalan tanpa HP. Daftarkan remote biasa atau rolling code di Setelan → Perangkat → Remote. Bila khawatir remote hilang atau sinyalnya direkam, pilih Wajib dengan HP di Akses Remote."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Daftarkan di Setelan → Perangkat → Remote: ketuk Utama atau Cadangan, lalu ikuti panduannya. Remote berkartu 16 karakter masuk Rolling Code; lainnya (misalnya Sonoff) masuk Remote Biasa. Rolling code menggantikan HP. Remote biasa bisa disalin orang lain, jadi setelah PIN Darurat dibuat ia hanya membuka mobil saat HP Anda dekat. Ubah lewat Boleh tanpa HP di tiap jenis."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",

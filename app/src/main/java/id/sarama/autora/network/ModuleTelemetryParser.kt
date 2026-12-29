@@ -66,7 +66,10 @@ internal object ModuleTelemetryParser {
                 rollCount = rollCount ?: 0,
                 rollLearn = (jsonObj["rollLearn"] as? Number)?.toInt() ?: 0,
                 rollBattLow = jsonObj["rollBattLow"] as? Boolean ?: false,
-                basicRemoteEqual = jsonObj["rfSetara"] as? Boolean ?: false
+                basicRemoteEqual = jsonObj["rfSetara"] as? Boolean ?: false,
+                basicWithoutPhone = jsonObj["rfBiasaBebas"] as? Boolean,
+                basicMask = (jsonObj["rfMask"] as? Number)?.toInt(),
+                rollMask = (jsonObj["rollMask"] as? Number)?.toInt()
             )
         }
         // Hanya modul mobil 3.0.38+ yang mengirim ini; kolom servis dan pengisian dikirim bila berarti saja
@@ -186,6 +189,9 @@ internal object ModuleTelemetryParser {
  * Status akses sementara dari firmware (PIN tamu, remote tanpa HP, remote rolling code). Menit = sisa waktu.
  * [supportsPasses] false = firmware hanya melaporkan [cutoffSec] (motor ESP8266 sebelum 3.1.0).
  * [basicRemoteEqual] true = remote biasa berhak sama dengan rolling code (motor ESP8266 mulai 3.1.1, ESP32-C3 mulai 3.0.36).
+ * [basicWithoutPhone] = remote biasa ikut izin "Tanpa HP" (motor ESP8266 mulai 3.1.8, motor ESP32-C3 mulai 3.0.43, mobil mulai 3.0.39).
+ * null = firmware lama.
+ * [basicMask] = tombol remote biasa yang terdaftar: bit 0..3 Utama, bit 4..7 Cadangan. [rollMask] = bit 0 Utama, bit 1 Cadangan.
  * [cutoffSec] = detik sejak sirine anti-begal sampai mesin dimatikan otomatis. 0 = mati, null = firmware lama.
  * [loanMin] = sisa menit "Sedang dipinjamkan" (anti-begal tidak memutus mesin). 0 = tidak dipinjamkan, null = tidak didukung.
  */
@@ -209,8 +215,18 @@ data class LendingStatus(
     val rollCount: Int = 0,
     val rollLearn: Int = 0,
     val rollBattLow: Boolean = false,
-    val basicRemoteEqual: Boolean = false
-)
+    val basicRemoteEqual: Boolean = false,
+    val basicWithoutPhone: Boolean? = null,
+    val basicMask: Int? = null,
+    val rollMask: Int? = null
+) {
+    /** Firmware yang mengenal remote biasa Cadangan, hapus satu per satu, dan izin sendiri untuk remote biasa. */
+    val supportsTwoBasicRemotes: Boolean get() = basicWithoutPhone != null
+
+    /** [remote] 1 = Utama, 2 = Cadangan. Firmware lama hanya mengirim jumlahnya. */
+    fun isRollingRegistered(remote: Int): Boolean =
+        rollMask?.let { it and (1 shl (remote - 1)) != 0 } ?: (rollCount >= remote)
+}
 
 /** Nilai `rfNoPhoneMin` dari modul untuk "tanpa HP, selalu" (PASS_SELALU di access_pass.h). */
 const val RF_NO_PHONE_ALWAYS_MIN = 65535
@@ -225,3 +241,11 @@ fun remoteAccess(rfAllowNoPhone: Boolean, emergencyPinSet: Boolean, lending: Len
     !emergencyPinSet && lending?.basicRemoteEqual == true -> RemoteAccess.ALWAYS
     else -> RemoteAccess.PHONE_REQUIRED
 }
+
+/** Remote biasa mengikuti [remoteAccess], tetapi hanya bila izinnya sendiri menyala. Tanpa PIN Darurat tidak pernah dibatasi. */
+fun basicRemoteAccess(rfAllowNoPhone: Boolean, emergencyPinSet: Boolean, lending: LendingStatus?): RemoteAccess =
+    if (emergencyPinSet && lending?.basicWithoutPhone == false) {
+        RemoteAccess.PHONE_REQUIRED
+    } else {
+        remoteAccess(rfAllowNoPhone, emergencyPinSet, lending)
+    }

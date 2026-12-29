@@ -49,6 +49,15 @@ data class ModuleSafety(
         /** Modul menunggu 15 detik sebelum sirine; notifikasi muncul beberapa detik setelah putus. */
         private const val MOTOR_DETECT_LEFT_SEC = 10
 
+        /** Pemilik yang hanya punya remote biasa tidak boleh diberi tahu bahwa remotenya cukup, bila izinnya tidak menyala. */
+        private fun remoteWorksWithoutPhone(push: WsModuleEvent.StatusPush): Boolean {
+            val allow = push.rfAllowNoPhone == true
+            val pin = push.emergencyPinSet == true
+            val onlyBasic = push.lending?.rollMask == 0
+            val access = if (onlyBasic) basicRemoteAccess(allow, pin, push.lending) else remoteAccess(allow, pin, push.lending)
+            return access != RemoteAccess.PHONE_REQUIRED
+        }
+
         fun from(push: WsModuleEvent.StatusPush): ModuleSafety {
             val raw = push.rawPayload
             val isCar = push.parsedStatus?.vehicleType == "car"
@@ -58,7 +67,7 @@ data class ModuleSafety(
                 cutoffSec = push.lending?.cutoffSec ?: 0,
                 loanMin = push.lending?.loanMin ?: 0,
                 pinSet = push.emergencyPinSet == true,
-                rfAllowNoPhone = remoteAccess(push.rfAllowNoPhone == true, push.emergencyPinSet == true, push.lending) != RemoteAccess.PHONE_REQUIRED,
+                rfAllowNoPhone = remoteWorksWithoutPhone(push),
                 known = push.emergencyPinSet != null
             )
         }

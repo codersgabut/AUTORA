@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,34 +14,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -53,421 +44,13 @@ import androidx.compose.ui.window.DialogProperties
 import id.sarama.autora.network.HapticHelper
 import id.sarama.autora.ui.theme.StatusDanger
 import id.sarama.autora.ui.theme.StatusDangerLight
-import id.sarama.autora.ui.theme.StatusInfo
-import id.sarama.autora.ui.theme.StatusInfoLight
 import id.sarama.autora.ui.theme.StatusOnline
 import id.sarama.autora.ui.theme.StatusOnlineLight
-import id.sarama.autora.ui.theme.StatusWarning
-import id.sarama.autora.ui.theme.StatusWarningLight
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import androidx.compose.runtime.mutableIntStateOf
 import id.sarama.autora.data.AppSettings
-import id.sarama.autora.viewmodel.RfPairingUiState
 import id.sarama.autora.viewmodel.StarterCalibrationUiState
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-
-@Composable
-internal fun RfRemotePairingDialog(
-    isModuleConnected: Boolean,
-    lockModeAman: Boolean,
-    ignitionOn: Boolean,
-    rfState: RfPairingUiState,
-    isCarMode: Boolean = false,
-    onRefreshState: (Boolean) -> Unit,
-    onStartLearnSlot: (Int) -> Unit,
-    onCancelLearn: () -> Unit,
-    onClearAllCodes: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val isDark = isCockpitDarkTheme()
-    val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
-    val vehicleLower = if (isCarMode) "mobil" else "motor"
-    val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
-    val dangerTint = if (isDark) StatusDanger else StatusDangerLight
-    val warningTint = if (isDark) StatusWarning else StatusWarningLight
-    val infoTint = if (isDark) StatusInfo else StatusInfoLight
-
-    var confirmClearAll by remember { mutableStateOf(false) }
-    val snap = rfState.snapshot
-    val effectiveModeAman = lockModeAman || snap.modeAman
-    val effectiveKontakOn = ignitionOn || snap.kontakOn
-    val canModifyRf = isModuleConnected && !effectiveModeAman && !effectiveKontakOn
-
-    LaunchedEffect(isModuleConnected) {
-        if (!isModuleConnected) return@LaunchedEffect
-        onRefreshState(false)
-        while (true) {
-            delay(850L)
-            onRefreshState(true)
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = {
-            if (snap.learningSlot in 1..4) {
-                onCancelLearn()
-            }
-            onDismiss()
-        },
-        icon = {
-            Icon(
-                imageVector = Icons.Filled.SettingsRemote,
-                contentDescription = "Daftarkan Remote Fisik",
-                tint = if (snap.learningSlot in 1..4) warningTint else MaterialTheme.colorScheme.primary
-            )
-        },
-        title = {
-            Text(
-                text = "Remote Fisik 4 Tombol",
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        text = {
-            val allPrereqsReady = isModuleConnected && !effectiveModeAman && !effectiveKontakOn && snap.remoteOn
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Rekam 4 tombol remote fisik langsung ke perangkat $vehicleLower (otomatis berhenti 15 detik).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = when {
-                        snap.learningSlot in 1..4 -> warningTint.copy(alpha = 0.14f)
-                        allPrereqsReady -> onlineTint.copy(alpha = 0.10f)
-                        else -> MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val slotTitle = when (snap.learningSlot) {
-                            1 -> if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)"
-                            2 -> if (isCarMode) "2. Buka Pintu & Mode Normal" else "2. Buka (Mode Normal)"
-                            3 -> if (isCarMode) "3. Cari Mobil" else "3. Cari Motor"
-                            4 -> "4. Hidup / Matikan Mesin"
-                            else -> null
-                        }
-                        if (slotTitle != null) {
-                            val secLeft = snap.learnRemainingSec.coerceIn(0, 15)
-                            Text(
-                                text = "MENUNGGU (${if (secLeft > 0) "$secLeft dtk" else "..."}): Tekan tombol \"$slotTitle\" pada remote fisik sekarang...",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = warningTint
-                            )
-                            LinearProgressIndicator(
-                                progress = { (secLeft / 15f).coerceIn(0f, 1f) },
-                                color = warningTint,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else if (allPrereqsReady) {
-                            Text(
-                                text = "✓ Siap merekam • Terhubung • Mode Normal • Kontak OFF",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = onlineTint
-                            )
-                        } else {
-                            Text(
-                                text = if (isModuleConnected) "• Koneksi Perangkat: Terhubung" else "• Koneksi Perangkat: Terputus (sambungkan perangkat dulu)",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isModuleConnected) onlineTint else dangerTint
-                            )
-                            Text(
-                                text = if (!effectiveModeAman) "• Status Keamanan: Mode Normal (Siap)" else "• Status Keamanan: Mode Aman aktif (Buka ke Mode Normal dulu)",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (!effectiveModeAman) onlineTint else dangerTint
-                            )
-                            Text(
-                                text = if (!effectiveKontakOn) "• Kontak $vehicleLabel: OFF (Siap)" else "• Kontak $vehicleLabel: ON (Matikan mesin/kontak dulu)",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (!effectiveKontakOn) onlineTint else dangerTint
-                            )
-                            if (isModuleConnected) {
-                                Text(
-                                    text = if (snap.remoteOn) "• Remote Fisik: Aktif" else "• Remote Fisik: Nonaktif (aktifkan di Kokpit → Keamanan & Sistem)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (snap.remoteOn) onlineTint else warningTint
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 4 Slot Rows matching physical remote buttons 1..4
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        RfLearnSlotRow(
-                            slotNumber = 1,
-                            title = if (isCarMode) "1. Kunci Pintu & Mode Aman" else "1. Kunci (Mode Aman)",
-                            subtitle = if (isCarMode) {
-                                "Kunci pintu & aktifkan Mode Aman"
-                            } else {
-                                "1× = Mode Aman • 2× cepat = Sirene Anti-Begal\nTahan 2–3 dtk = Hemat Daya"
-                            },
-                            isRecorded = snap.codeLockAman > 0L,
-                            isLearningThis = snap.learningSlot == 1,
-                            enabled = canModifyRf,
-                            recordedTint = infoTint,
-                            warningTint = warningTint,
-                            onLearnClick = { onStartLearnSlot(1) }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                        RfLearnSlotRow(
-                            slotNumber = 2,
-                            title = if (isCarMode) "2. Buka Pintu & Mode Normal" else "2. Buka (Mode Normal)",
-                            subtitle = if (isCarMode) {
-                                "Buka pintu & aktifkan Mode Normal mobil"
-                            } else {
-                                "1× = Mode Normal\nTahan 2–3 dtk = Aktifkan Koneksi HP"
-                            },
-                            isRecorded = snap.codeUnlockNormal > 0L,
-                            isLearningThis = snap.learningSlot == 2,
-                            enabled = canModifyRf,
-                            recordedTint = infoTint,
-                            warningTint = warningTint,
-                            onLearnClick = { onStartLearnSlot(2) }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                        RfLearnSlotRow(
-                            slotNumber = 3,
-                            title = if (isCarMode) "3. Cari Mobil" else "3. Cari Motor",
-                            subtitle = if (isCarMode) {
-                                "Bunyi 3× dan lampu sein berkedip"
-                            } else {
-                                "Bunyikan sirene penanda posisi motor di parkiran"
-                            },
-                            isRecorded = snap.codeFinderBeep > 0L,
-                            isLearningThis = snap.learningSlot == 3,
-                            enabled = canModifyRf,
-                            recordedTint = infoTint,
-                            warningTint = warningTint,
-                            onLearnClick = { onStartLearnSlot(3) }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                        RfLearnSlotRow(
-                            slotNumber = 4,
-                            title = "4. Hidup / Matikan Mesin",
-                            subtitle = if (isCarMode) {
-                                "Tahan 2–3 dtk = Hidup/Mati mesin\nRem tangan harus aktif"
-                            } else {
-                                "Tahan 2–3 dtk = Hidup/Mati mesin\n3× cepat + 1× tahan = Ganti HP"
-                            },
-                            isRecorded = snap.codeStartStop > 0L,
-                            isLearningThis = snap.learningSlot == 4,
-                            enabled = canModifyRf,
-                            recordedTint = infoTint,
-                            warningTint = warningTint,
-                            onLearnClick = { onStartLearnSlot(4) }
-                        )
-                    }
-                }
-
-                if (snap.learningSlot in 1..4) {
-                    OutlinedButton(
-                        onClick = onCancelLearn,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_rf_cancel_learn")
-                    ) {
-                        Text("Batal Rekam")
-                    }
-                } else if (canModifyRf) {
-                    if (!confirmClearAll) {
-                        OutlinedButton(
-                            onClick = { confirmClearAll = true },
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .testTag("btn_rf_clear_prompt")
-                        ) {
-                            Text("Hapus Semua Kode Remote")
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    confirmClearAll = false
-                                    onClearAllCodes()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("btn_rf_clear_confirm")
-                            ) {
-                                Text("Ya, Hapus Semua")
-                            }
-                            OutlinedButton(
-                                onClick = { confirmClearAll = false },
-                                modifier = Modifier
-                                    .weight(0.8f)
-                                    .minimumInteractiveComponentSize()
-                            ) {
-                                Text("Batal")
-                            }
-                        }
-                    }
-                }
-
-                if (!rfState.statusMessage.isNullOrBlank()) {
-                    val isCancelledMsg = rfState.statusMessage.contains("dibatalkan", ignoreCase = true) ||
-                        rfState.statusMessage.contains("batal", ignoreCase = true)
-                    val msgTint = when {
-                        rfState.isError -> dangerTint
-                        isCancelledMsg -> warningTint
-                        else -> onlineTint
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = msgTint.copy(alpha = 0.12f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = rfState.statusMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = msgTint,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Data remote tersimpan permanen di perangkat $vehicleLower meskipun aki dilepas.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (snap.learningSlot in 1..4) {
-                        onCancelLearn()
-                    }
-                    onDismiss()
-                },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("btn_close_rf_dialog")
-            ) {
-                Text("Tutup")
-            }
-        }
-    )
-}
-
-@Composable
-private fun RfLearnSlotRow(
-    slotNumber: Int,
-    title: String,
-    subtitle: String,
-    isRecorded: Boolean,
-    isLearningThis: Boolean,
-    enabled: Boolean,
-    recordedTint: Color,
-    warningTint: Color,
-    onLearnClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = if (isRecorded) "● Tersimpan (Terkunci)" else "○ Belum direkam",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isRecorded) recordedTint else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        val buttonContainer = when {
-            isLearningThis -> warningTint.copy(alpha = 0.22f)
-            isRecorded -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.primaryContainer
-        }
-        val buttonContent = when {
-            isLearningThis -> warningTint
-            isRecorded -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.onPrimaryContainer
-        }
-        FilledTonalButton(
-            onClick = onLearnClick,
-            enabled = enabled && !isLearningThis,
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = buttonContainer,
-                contentColor = buttonContent
-            ),
-            modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .testTag("btn_rf_learn_slot_$slotNumber")
-        ) {
-            Text(
-                text = when {
-                    isLearningThis -> "Menunggu..."
-                    isRecorded -> "Ubah"
-                    else -> "Rekam"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
 
 private data class StarterBrandPreset(
     val id: String,

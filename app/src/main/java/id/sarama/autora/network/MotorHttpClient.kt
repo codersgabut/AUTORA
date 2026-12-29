@@ -134,8 +134,28 @@ data class RfRemoteStateSnapshot(
     val codeLockAman: Long = 0L,
     val codeUnlockNormal: Long = 0L,
     val codeFinderBeep: Long = 0L,
-    val codeStartStop: Long = 0L
+    val codeStartStop: Long = 0L,
+    /** Remote Cadangan dengan urutan yang sama: Kunci, Buka, Cari, Mesin. */
+    val spareCodes: List<Long> = listOf(0L, 0L, 0L, 0L),
+    /** Naik setiap kode tersimpan. null = firmware lama. */
+    val saveSeq: Int? = null
 ) {
+    /** Nomor 1..4 = remote Utama, 5..8 = remote Cadangan. */
+    fun codeOf(slot: Int): Long = when (slot) {
+        1 -> codeLockAman
+        2 -> codeUnlockNormal
+        3 -> codeFinderBeep
+        4 -> codeStartStop
+        in 5..8 -> spareCodes.getOrElse(slot - 5) { 0L }
+        else -> 0L
+    }
+
+    /** [remote] 1 = Utama, 2 = Cadangan, null = keduanya. */
+    fun withoutCodes(remote: Int?): RfRemoteStateSnapshot {
+        val main = if (remote == 2) this else copy(codeLockAman = 0L, codeUnlockNormal = 0L, codeFinderBeep = 0L, codeStartStop = 0L)
+        return if (remote == 1) main else main.copy(spareCodes = listOf(0L, 0L, 0L, 0L))
+    }
+
     companion object {
         /**
          * Status biasa sudah memuat tombol yang terdaftar dan yang sedang direkam, jadi pendaftaran remote bisa lewat
@@ -145,7 +165,7 @@ data class RfRemoteStateSnapshot(
         internal fun fromStatusJson(rawStatus: String, learnRemainingSec: (Int) -> Int = { 0 }): RfRemoteStateSnapshot? {
             val map = runCatching { SimpleJsonParser.parse(rawStatus) as? Map<*, *> }.getOrNull() ?: return null
             val mask = (map["rfMask"] as? Number)?.toInt() ?: return null
-            val learning = (map["rfLearn"] as? Number)?.toInt()?.coerceIn(0, 4) ?: 0
+            val learning = (map["rfLearn"] as? Number)?.toInt()?.coerceIn(0, 8) ?: 0
             val savedCode = 1L + ((map["rfSaveSeq"] as? Number)?.toLong() ?: 0L)
             fun flag(vararg keys: String, default: Boolean) = keys.firstNotNullOfOrNull { map[it] as? Boolean } ?: default
             fun code(bit: Int) = if (mask and bit != 0) savedCode else 0L
@@ -158,11 +178,43 @@ data class RfRemoteStateSnapshot(
                 codeLockAman = code(1),
                 codeUnlockNormal = code(2),
                 codeFinderBeep = code(4),
-                codeStartStop = code(8)
+                codeStartStop = code(8),
+                spareCodes = listOf(code(16), code(32), code(64), code(128)),
+                saveSeq = (map["rfSaveSeq"] as? Number)?.toInt()
             )
         }
     }
 }
+
+enum class RfLearnOutcome {
+    SAVED,
+    /** Tombolnya sudah milik remote yang satunya, jadi modul menolak menyimpannya. */
+    USED_BY_OTHER_REMOTE,
+    NO_SIGNAL,
+    /** Kendaraan terkunci atau kontak menyala saat merekam. */
+    INTERRUPTED
+}
+
+/** Hasil perekaman dari dua status berurutan. null = belum selesai atau memang tidak sedang merekam. */
+internal fun rfLearnOutcome(prev: RfRemoteStateSnapshot, next: RfRemoteStateSnapshot): RfLearnOutcome? {
+    val slot = prev.learningSlot
+    if (slot !in 1..8 || next.learningSlot != 0) return null
+    val newCode = next.codeOf(slot)
+    val saved = newCode > 0L && if (prev.saveSeq != null && next.saveSeq != null) {
+        next.saveSeq != prev.saveSeq
+    } else {
+        newCode != prev.codeOf(slot) || (next.lastSeenCode == newCode && next.lastSeenCode != prev.lastSeenCode)
+    }
+    return when {
+        saved -> RfLearnOutcome.SAVED
+        next.modeAman || next.kontakOn -> RfLearnOutcome.INTERRUPTED
+        next.saveSeq != null && prev.learnRemainingSec > RF_LEARN_EARLY_STOP_SEC -> RfLearnOutcome.USED_BY_OTHER_REMOTE
+        else -> RfLearnOutcome.NO_SIGNAL
+    }
+}
+
+/** Perekaman yang berhenti dengan sisa waktu lebih dari ini berarti ditolak modul, bukan karena waktunya habis. */
+private const val RF_LEARN_EARLY_STOP_SEC = 3
 
 @Immutable
 data class ProvisioningApInfo(
@@ -221,12 +273,12 @@ class MotorHttpClient(
     }
 
     /**
-     * Parameter utilitas dipindahkan ke path (mis. rflearn?slot=2 -> rflearn/2) karena hanya path yang
-     * ikut ditandatangani HMAC.
+     * Parameter utilitas dipindahkan ke path (mis. rflearn?slot=2 -> rflearn/2, rfclear?slot=1 -> rfclear/1) karena hanya
+     * path yang ikut ditandatangani HMAC.
      */
     internal fun toSignedPath(cleanCmd: String, queryParam: Pair<String, String>?): String =
-        if (cleanCmd.equals("rflearn", ignoreCase = true) && queryParam?.first == "slot") {
-            "rflearn/${queryParam.second.trim()}"
+        if (cleanCmd.lowercase(java.util.Locale.US) in setOf("rflearn", "rfclear") && queryParam?.first == "slot") {
+            "${cleanCmd.lowercase(java.util.Locale.US)}/${queryParam.second.trim()}"
         } else {
             cleanCmd
         }
@@ -906,7 +958,9 @@ class MotorHttpClient(
                             codeLockAman = obj.optLong("aman", 0L),
                             codeUnlockNormal = obj.optLong("normal", 0L),
                             codeFinderBeep = obj.optLong("beep", 0L),
-                            codeStartStop = obj.optLong("startStop", 0L)
+                            codeStartStop = obj.optLong("startStop", 0L),
+                            spareCodes = listOf("aman2", "normal2", "beep2", "startStop2").map { obj.optLong(it, 0L) },
+                            saveSeq = if (obj.has("saveSeq")) obj.optInt("saveSeq") else null
                         )
                     )
                 } catch (e: Exception) {

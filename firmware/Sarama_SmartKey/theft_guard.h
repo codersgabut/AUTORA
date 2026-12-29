@@ -37,9 +37,10 @@ static inline bool rfBolehMatikanMesin() {
 }
 
 // Tombol 4 wajib ditahan 2,4 detik. Remote boleh mematikan mesin kapan saja: motor tidak punya sensor kecepatan, jadi
-// pengamannya adalah tahan tombol. Remote biasa ikut boleh bila RF_STATIC_SAMA_ROLLING, walau kodenya bisa direkam & diputar ulang.
+// pengamannya adalah tahan tombol. Remote biasa ikut boleh hanya bila izin "Tanpa HP"-nya menyala atau HP pemilik ikut, karena
+// kodenya bisa direkam & diputar ulang. Tanpa itu pengendara tetap bisa mematikan mesin dengan tombol starter 3x.
 static inline bool rfTombol4BolehMatikan() {
-  return !motorMungkinDikendarai() || rfHakPenuh() || (rfAuthorizedStart && (rfAllowNoPhone || emergencyPinTripActive));
+  return !motorMungkinDikendarai() || rfPacketRolling || rfBiasaTanpaHp || rfTanpaHpBoleh(false) || ownerPhoneNear();
 }
 
 // Motor yang dinyalakan lewat remote hanya bebas dari anti-begal bila HP pemilik memang tidak ikut. Remote biasanya

@@ -22,6 +22,7 @@ void printRfList() {
   Serial.print(F("2. UNLOCK (MODE NORMAL) : ")); Serial.println(cfg.rfNormal);
   Serial.print(F("3. FINDER MOTOR (3x3)   : ")); Serial.println(cfg.rfBeep);
   Serial.print(F("4. START/STOP (TAHAN)   : ")); Serial.println(cfg.rfStartStop);
+  for (uint8_t i = 0; i < 4; i++) { Serial.print(F("Remote Cadangan, tombol ")); Serial.print(i + 1); Serial.print(F(": ")); Serial.println(rfCadangan[i]); }
 }
 
 void handleSerialLine(String cmd) {
@@ -206,7 +207,7 @@ void handleSerialLine(String cmd) {
       return;
     }
     setRfLearnMode(RF_LEARN_NONE, millis());
-    cfg.rfNormal = cfg.rfAman = cfg.rfBeep = cfg.rfStartStop = 0;
+    rfHapusRemote(nullptr);
     saveConfig();
     flushConfigNow();
     forceLongBeepCount(1); // 1x Beep Panjang (450ms) tanda seluruh kode remote RF dihapus

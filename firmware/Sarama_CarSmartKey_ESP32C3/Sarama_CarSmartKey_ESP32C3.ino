@@ -184,6 +184,7 @@ void setup() {
 
   loadConfig();
   accessPassLoad();
+  rfBiasaLoad();
   rollLoad();
   tripApplyState(tripFlags);
   guardApplyAtBoot((tripFlags & TRIP_KONTAK) != 0);

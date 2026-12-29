@@ -13,6 +13,7 @@
  *     vault.h             -> Penyimpanan tahan putus daya (8 sektor flash bergilir)
  *     rolling_remote.h    -> Remote rolling code HCS301 (identik dengan ESP32-C3)
  *     access_pass.h       -> Sedang Dipinjamkan, PIN tamu, izin Tanpa HP (identik dengan ESP32-C3)
+ *     remote_biasa.h      -> Remote biasa Utama & Cadangan (identik dengan ESP32-C3)
  *  6. motor_actions.h     -> Aksi motor (Kontak, Starter, Langsung Hidup, Mode Aman, Jok)
  *  7. ws_protocol.h       -> Status 5-bit, Challenge-Response HMAC WebSocket & Handshake
  *  8. web_portal_html.h   -> Template HTML PROGMEM portal Pairing Remote RF & Setup WiFi
@@ -59,6 +60,10 @@
 #define PASS_READY true
 #define PASS_MASK(i) unitMaskByte((uint8_t)((i) + 4))
 #include "access_pass.h"
+#define RFB_PREFS vaultPrefs
+#define RFB_READY true
+#define RFB_UTAMA {&cfg.rfAman, &cfg.rfNormal, &cfg.rfBeep, &cfg.rfStartStop}
+#include "remote_biasa.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
 #include "motor_commands.h"
@@ -131,6 +136,7 @@ void setup() {
 
   loadConfig();
   accessPassLoad();
+  rfBiasaLoad();
   rollLoad();
   allRelaysOffSafe();
   const bool tripRestored = tripApplyState();

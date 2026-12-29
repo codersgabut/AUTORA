@@ -1,5 +1,8 @@
 package id.sarama.autora
 
+import id.sarama.autora.ui.screens.basicButtonCount
+import id.sarama.autora.ui.screens.learnSlot
+import id.sarama.autora.ui.screens.nextRemoteQueue
 import id.sarama.autora.network.MotorHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -208,6 +211,58 @@ class CarTelemetryTest {
         )!!
         assertTrue(car.kontakOn && car.remoteOn && car.codeLockAman > 0L)
         assertEquals(null, id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson("""{"type":"status","kontak":true}"""))
+    }
+
+    @Test
+    fun `spare remote is read next to the main remote`() {
+        val state = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
+            """{"type":"status","kontak":false,"modeAman":false,"rfMask":33,"rfLearn":6,"rfSaveSeq":2}"""
+        )!!
+        assertEquals(6, state.learningSlot)
+        assertEquals(listOf(1, 6), (1..8).filter { state.codeOf(it) > 0L })
+        assertEquals(listOf(6), (1..8).filter { state.withoutCodes(1).codeOf(it) > 0L })
+        assertEquals(listOf(1), (1..8).filter { state.withoutCodes(2).codeOf(it) > 0L })
+        assertTrue((1..8).none { state.withoutCodes(null).codeOf(it) > 0L })
+    }
+
+    @Test
+    fun `result of recording a remote button`() {
+        val learning = id.sarama.autora.network.RfRemoteStateSnapshot(learningSlot = 6, learnRemainingSec = 12, saveSeq = 3)
+        val saved = learning.copy(learningSlot = 0, saveSeq = 4, spareCodes = listOf(0L, 99L, 0L, 0L))
+        fun result(prev: id.sarama.autora.network.RfRemoteStateSnapshot, next: id.sarama.autora.network.RfRemoteStateSnapshot) =
+            id.sarama.autora.network.rfLearnOutcome(prev, next)?.name
+        assertEquals("SAVED", result(learning, saved))
+        // Tombol yang sama direkam ulang: kodenya tidak berubah, tetapi modul tetap menyimpannya
+        assertEquals("SAVED", result(learning.copy(spareCodes = saved.spareCodes), saved))
+        assertEquals("USED_BY_OTHER_REMOTE", result(learning, learning.copy(learningSlot = 0)))
+        assertEquals("NO_SIGNAL", result(learning.copy(learnRemainingSec = 1), learning.copy(learningSlot = 0)))
+        assertEquals("INTERRUPTED", result(learning, learning.copy(learningSlot = 0, kontakOn = true)))
+        assertEquals(null, result(learning, learning))
+        assertEquals(null, result(saved, saved))
+        // Firmware lama tidak mengirim saveSeq
+        val old = id.sarama.autora.network.RfRemoteStateSnapshot(learningSlot = 1, learnRemainingSec = 12)
+        assertEquals("SAVED", result(old, old.copy(learningSlot = 0, codeLockAman = 7L)))
+        assertEquals("NO_SIGNAL", result(old, old.copy(learningSlot = 0)))
+    }
+
+    @Test
+    fun `remote number is part of the signed command`() {
+        val client = id.sarama.autora.network.MotorHttpClient()
+        assertEquals("rflearn/6", client.toSignedPath("rflearn", "slot" to "6"))
+        assertEquals("rfclear/2", client.toSignedPath("rfclear", "slot" to "2"))
+        assertEquals("rfclear", client.toSignedPath("rfclear", null))
+    }
+
+    @Test
+    fun `a function that lost its button is recorded again`() {
+        assertEquals(listOf(2, 3, 4), nextRemoteQueue(listOf(1, 2, 3, 4), emptySet()) { it == 1 })
+        assertEquals(listOf(3, 4, 1), nextRemoteQueue(listOf(2, 3, 4), setOf(1)) { it == 2 })
+        assertEquals(emptyList<Int>(), nextRemoteQueue(listOf(4), setOf(1, 2, 3)) { true })
+        assertEquals(listOf(1, 4, 5, 8), listOf(1 to 1, 1 to 4, 2 to 1, 2 to 4).map { (remote, button) ->
+            learnSlot(remote, button)
+        })
+        assertEquals(4, basicButtonCount(0x1F, 1))
+        assertEquals(1, basicButtonCount(0x1F, 2))
     }
 
     @Test

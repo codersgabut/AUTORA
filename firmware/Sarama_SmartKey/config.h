@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.1.7"
+#define FIRMWARE_VERSION         "3.1.8"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -35,7 +35,6 @@ const char*    SETUP_AP_PREFIX   = "Autora_Setup_";
 #define        COMMERCIAL_LOCKED_SETUP_AP true
 #define        SETUP_AP_USE_SERIAL_PASS   COMMERCIAL_LOCKED_SETUP_AP
 #define        RF_STATIC_ALLOW_UNLOCK_START false // Anti-replay: Buka/Start dari remote wajib HP pemilik, PIN, atau izin "Tanpa HP"
-#define        RF_STATIC_SAMA_ROLLING     true  // Remote biasa berhak sama dengan rolling code (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
 #define        HTTP_HMAC_REQUIRED         true  // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 const char*    SETUP_AP_PASS     = "srmkey1234"; // Sandi cadangan WPA2 minimal 8 karakter bila COMMERCIAL_LOCKED_SETUP_AP = false
 const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL; // 10 menit tanpa aktivitas di Setup AP -> keluar otomatis demi keamanan

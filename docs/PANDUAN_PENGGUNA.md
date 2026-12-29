@@ -1,7 +1,7 @@
 # Buku Panduan Pengguna — Autora SmartKey
 
 **Sistem Keamanan & Kendali Pintar Motor dan Mobil**  
-*Aplikasi Android `v2.7.16` • Motor ESP8266 `v3.1.7` • Motor ESP32-C3 `v3.0.42` • Mobil `v3.0.38`*
+*Aplikasi Android `v2.7.17` • Motor ESP8266 `v3.1.8` • Motor ESP32-C3 `v3.0.43` • Mobil `v3.0.39`*
 
 ---
 
@@ -126,14 +126,21 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, modul berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
 - **Pengingat Servis** (bawaan Mati): pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
 
-**Remote menggantikan HP.** Kendaraan bisa dibuka, dihidupkan, dan dibawa jalan hanya dengan remote. Bila Anda khawatir remote hilang atau sinyalnya direkam orang, pilih **Wajib dengan HP** (lihat bagian 6A).
+**Dua jenis remote.** Masing-masing bisa 2 buah: **Utama** dan **Cadangan**.
+
+| Jenis | Cirinya | Tanpa HP |
+| :--- | :--- | :--- |
+| **Remote Rolling Code** | Ada kartu berisi kunci 16 karakter | Bisa. Kodenya berubah terus, jadi tidak bisa disalin |
+| **Remote Biasa** (misalnya Sonoff) | Tidak ada kartu kunci | Setelah PIN Darurat dibuat, hanya bekerja saat HP Anda dekat, karena sinyalnya bisa disalin orang lain. Bisa diubah |
 
 ### Cara Mendaftarkan (Pairing) Remote Fisik Lewat Aplikasi
 1. Pastikan motor **terhubung**, dalam **Mode Normal (UNLOCK)**, dan **Kontak OFF**.
-2. Buka **Setelan → Perangkat → Remote → Remote Biasa** (verifikasi pemilik terlebih dahulu).
-3. Ketuk **Rekam** pada slot tombol (1 sampai 4) — modul berbunyi **1x pendek** tanda siap merekam selama 15 detik.
-4. Tekan tombol pada remote fisik Anda → modul berbunyi **2x pendek** tanda kode berhasil tersimpan.
-5. Ulangi untuk keempat tombol.
+2. Buka **Setelan → Perangkat → Remote**, lalu ketuk **Utama** pada jenis remote Anda (verifikasi pemilik terlebih dahulu).
+3. **Remote Biasa:** ketuk **Mulai daftarkan**. Bila diminta membuat PIN Darurat, sebaiknya buat. Lalu tekan tombol remote sesuai petunjuk: Kunci, Buka, Cari, Mesin. Modul berbunyi **2x pendek** tiap tombol tersimpan.
+4. **Remote Rolling Code:** ketik 16 karakter dari kartu, ketuk **Mulai daftarkan**, lalu tekan 4 tombol sesuai petunjuk.
+5. Remote kedua: ulangi lewat **Cadangan**.
+
+**Remote hilang?** Ketuk remote itu, lalu **Hapus remote ini**. Remote yang satunya tetap bekerja.
 
 ---
 
@@ -152,11 +159,13 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Remote ikut dirampas:** setelah anti-begal mengunci kendaraan, remote tidak bisa membukanya. Perlu HP pemilik atau PIN. Ini hanya bekerja bila **PIN Darurat sudah dibuat**.
 - **Kendaraan dipinjam:** nyalakan **Mode Peminjaman** (6 jam, 1 hari, atau 3 hari) di *Setelan → Keamanan* supaya mesin tidak mati saat peminjam menjauh dari Anda. Peminjam yang memakai PIN Tamu tidak memerlukannya.
 - **Cara peminjam membuka kunci:** buat **PIN Tamu** (6 jam, 1 hari, atau 3 hari) di *Setelan → Keamanan*. PIN itu hangus sendiri. Bisa juga memberikan remote yang sudah terdaftar.
-- **Akses Remote (*Setelan → Perangkat → Remote*):**
+- **Boleh tanpa HP (*Setelan → Perangkat → Remote*):**
+  - **Remote Biasa:** satu tombol nyala/mati. Bawaannya mati pada unit baru, dan baru berlaku setelah PIN Darurat dibuat. Menyalakannya juga membuat Rolling Code menjadi Tanpa HP, selalu.
+  - **Rolling Code** punya tiga pilihan berikut.
   - **Tanpa HP, selalu (bawaan):** remote menggantikan HP. Siapa pun yang memegang remote bisa membawa kendaraan.
   - **Tanpa HP, sementara:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan HP.
-  - **Wajib dengan HP (paling aman):** Buka dan Mesin dari remote hanya bekerja saat HP pemilik dekat. Kunci dan Cari selalu bekerja. **HP mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
-  - Unit yang diperbarui dari versi lama dan sudah punya PIN Darurat tetap Wajib dengan HP sampai Anda mengubahnya.
+  - **Wajib dengan HP (paling aman):** berlaku juga untuk Remote Biasa. Buka dan Mesin dari remote hanya bekerja saat HP pemilik dekat. Kunci dan Cari selalu bekerja. **HP mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
+  - Unit yang diperbarui dari versi lama tetap memakai aturan lamanya sampai Anda mengubahnya, dan remote yang sudah terdaftar menjadi remote Utama.
 - **Lupa PIN:** pasang Autora di HP lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
 - **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.

@@ -1,6 +1,8 @@
 package id.sarama.autora.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import id.sarama.autora.network.RfLearnOutcome
+import id.sarama.autora.network.rfLearnOutcome
 import id.sarama.autora.network.OtaUploadResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -261,7 +263,6 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
     rfRefreshJob?.cancel()
     rfRefreshJob = viewModelScope.launch {
         val prevSnap = transientState.value.rfPairingState.snapshot
-        val prevLearning = prevSnap.learningSlot
         val res = repository.fetchRfRemoteState()
         if (rfStateGeneration != expectedGen) {
             transientState.update {
@@ -273,53 +274,33 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
         }
         res.fold(
             onSuccess = { snap ->
-                val justStoppedLearning = prevLearning in 1..4 && snap.learningSlot == 0
-                val prevSlotCode = when (prevLearning) {
-                    1 -> prevSnap.codeLockAman
-                    2 -> prevSnap.codeUnlockNormal
-                    3 -> prevSnap.codeFinderBeep
-                    4 -> prevSnap.codeStartStop
-                    else -> 0L
-                }
-                val newSlotCode = when (prevLearning) {
-                    1 -> snap.codeLockAman
-                    2 -> snap.codeUnlockNormal
-                    3 -> snap.codeFinderBeep
-                    4 -> snap.codeStartStop
-                    else -> 0L
-                }
-                val recordedNewCode = justStoppedLearning && newSlotCode > 0L &&
-                    (newSlotCode != prevSlotCode || (snap.lastSeenCode == newSlotCode && snap.lastSeenCode != prevSnap.lastSeenCode))
-                val slotLabel = when (prevLearning) {
-                    1 -> "Tombol 1 (Kunci / Mode Aman)"
-                    2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> "Tombol 3 (Cari Kendaraan)"
-                    4 -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
-                    else -> "Tombol Remote"
-                }
-                val (nextMessage, nextIsError) = when {
-                    recordedNewCode ->
-                        "Kode $slotLabel berhasil disimpan ke perangkat!" to false
-                    justStoppedLearning && (snap.modeAman || snap.kontakOn) ->
-                        "Mode rekam dibatalkan otomatis karena Mode Aman atau Kontak aktif." to true
-                    justStoppedLearning ->
-                        "Waktu rekam 15 detik habis — tidak ada sinyal remote baru yang masuk." to true
-                    snap.learningSlot in 1..4 -> {
-                        val secSuffix = if (snap.learnRemainingSec > 0) " (${snap.learnRemainingSec} dtk)" else ""
-                        "Menunggu sinyal remote fisik$secSuffix... Tekan tombol pada remote fisik." to false
+                val outcome = rfLearnOutcome(prevSnap, snap)
+                val (nextMessage, nextIsError) = when (outcome) {
+                    RfLearnOutcome.SAVED -> "Tombol tersimpan." to false
+                    RfLearnOutcome.INTERRUPTED ->
+                        "Perekaman berhenti karena kendaraan terkunci atau kontak menyala." to true
+                    RfLearnOutcome.USED_BY_OTHER_REMOTE ->
+                        "Tombol ini sudah terdaftar di remote yang satunya. Tekan tombol dari remote yang sedang didaftarkan." to true
+                    RfLearnOutcome.NO_SIGNAL ->
+                        "Tidak ada sinyal remote yang masuk. Dekatkan remote ke kendaraan, lalu coba lagi." to true
+                    // Pembaruan berkala tidak menghapus pesan; pesan hilang saat layar dibuka lagi atau perekaman dimulai
+                    null -> if (silent) {
+                        transientState.value.rfPairingState.let { it.statusMessage to it.isError }
+                    } else {
+                        null to false
                     }
-                    else ->
-                        (transientState.value.rfPairingState.statusMessage?.takeIf { !transientState.value.rfPairingState.isError }) to false
                 }
                 transientState.update {
                     it.copy(
                         isModuleConnected = true,
                         remoteFisikOn = snap.remoteOn,
-                        rfPairingState = RfPairingUiState(
+                        rfPairingState = it.rfPairingState.copy(
                             isLoading = false,
                             snapshot = snap,
                             statusMessage = nextMessage,
-                            isError = nextIsError
+                            isError = nextIsError,
+                            outcome = outcome ?: it.rfPairingState.outcome,
+                            outcomeId = it.rfPairingState.outcomeId + if (outcome != null) 1 else 0
                         )
                     )
                 }
@@ -346,7 +327,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
 }
 
 internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
-    if (slot !in 1..4) return
+    if (slot !in 1..8) return
     val current = transientState.value
     if (!current.isModuleConnected && !current.isWebSocketConnected) {
         notifyModuleNotConnected()
@@ -376,8 +357,8 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
         return
     }
     rfRefreshJob?.cancel()
-    transientState.update {
-        if (it.rfPairingState.isLoading) it.copy(rfPairingState = it.rfPairingState.copy(isLoading = false)) else it
+    transientState.update { // Hasil tombol sebelumnya tidak boleh terbaca sebagai hasil tombol ini
+        it.copy(rfPairingState = it.rfPairingState.copy(isLoading = false, statusMessage = null, isError = false, outcome = null))
     }
     val opGen = ++rfStateGeneration
     viewModelScope.launch {
@@ -385,13 +366,6 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
         if (rfStateGeneration != opGen) return@launch
         res.fold(
             onSuccess = {
-                val isCar = uiState.value.isCarMode
-                val label = when (slot) {
-                    1 -> "Tombol 1 (Kunci / Mode Aman)"
-                    2 -> "Tombol 2 (Buka / Mode Normal)"
-                    3 -> if (isCar) "Tombol 3 (Cari Mobil)" else "Tombol 3 (Cari Kendaraan)"
-                    else -> "Tombol 4 (Start / Stop Tahan 2–3 dtk)"
-                }
                 transientState.update {
                     it.copy(
                         isModuleConnected = true,
@@ -401,8 +375,9 @@ internal fun WifiMotorViewModel.performStartRfLearnSlot(slot: Int) {
                                 learningSlot = slot,
                                 learnRemainingSec = 15
                             ),
-                            statusMessage = "MENUNGGU (15 dtk): Tekan $label di remote fisik sekarang...",
-                            isError = false
+                            statusMessage = null,
+                            isError = false,
+                            outcome = null
                         )
                     )
                 }
@@ -445,7 +420,7 @@ internal fun WifiMotorViewModel.performCancelRfLearn() {
                         learningSlot = 0,
                         learnRemainingSec = 0
                     ),
-                    statusMessage = "Perekaman kode remote dibatalkan.",
+                    statusMessage = "Perekaman dibatalkan.",
                     isError = false
                 )
             )
@@ -454,7 +429,8 @@ internal fun WifiMotorViewModel.performCancelRfLearn() {
     }
 }
 
-internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
+/** [remote] 1 = Utama, 2 = Cadangan, null = semua. */
+internal fun WifiMotorViewModel.performClearRfRemoteCodes(remote: Int?) {
     val current = transientState.value
     if (!current.isModuleConnected && !current.isWebSocketConnected) {
         notifyModuleNotConnected()
@@ -488,7 +464,7 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
     }
     val opGen = ++rfStateGeneration
     viewModelScope.launch {
-        val res = repository.clearRfRemoteCodes()
+        val res = repository.clearRfRemoteCodes(remote)
         if (rfStateGeneration != opGen) return@launch
         res.fold(
             onSuccess = {
@@ -497,15 +473,11 @@ internal fun WifiMotorViewModel.performClearRfRemoteCodes() {
                         isModuleConnected = true,
                         rfPairingState = it.rfPairingState.copy(
                             isLoading = false,
-                            snapshot = it.rfPairingState.snapshot.copy(
+                            snapshot = it.rfPairingState.snapshot.withoutCodes(remote).copy(
                                 learningSlot = 0,
-                                learnRemainingSec = 0,
-                                codeLockAman = 0L,
-                                codeUnlockNormal = 0L,
-                                codeFinderBeep = 0L,
-                                codeStartStop = 0L
+                                learnRemainingSec = 0
                             ),
-                            statusMessage = "Semua kode remote fisik berhasil dihapus.",
+                            statusMessage = if (remote == null) "Remote biasa dihapus." else "Remote ${if (remote == 1) "Utama" else "Cadangan"} dihapus.",
                             isError = false
                         )
                     )

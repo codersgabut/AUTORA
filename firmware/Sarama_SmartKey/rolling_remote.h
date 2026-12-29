@@ -38,6 +38,13 @@ static uint8_t rollCount() {
   return n;
 }
 
+// Bit 0 = remote Utama, bit 1 = remote Cadangan
+static uint8_t rollMask() {
+  uint8_t mask = 0;
+  for (uint8_t i = 0; i < ROLL_SLOTS; i++) if (rollSlot[i].used) mask |= (uint8_t)(1U << i);
+  return mask;
+}
+
 // --- KeeLoq ---
 static inline uint32_t klNlf(uint32_t x, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e) {
   const uint32_t i = ((x >> a) & 1U) | (((x >> b) & 1U) << 1) | (((x >> c) & 1U) << 2) | (((x >> d) & 1U) << 3) | (((x >> e) & 1U) << 4);
@@ -140,11 +147,15 @@ static void rollLoad() {
   }
 }
 
-static void rollEraseAll() {
-  memset(rollSlot, 0, sizeof(rollSlot));
+// nullptr = semua remote, "1" = Utama, "2" = Cadangan
+static bool rollErase(const char* pilihan) {
+  if (pilihan == nullptr) memset(rollSlot, 0, sizeof(rollSlot));
+  else if ((pilihan[0] == '1' || pilihan[0] == '2') && pilihan[1] == '\0') memset(&rollSlot[pilihan[0] - '1'], 0, sizeof(RollSlot));
+  else return false;
   rollLearnStep = 0;
   rollBattLow = false;
   rollSave();
+  return true;
 }
 
 // "0123456789ABCDEF" -> mulai pendaftaran. false = kunci salah format atau slot penuh.

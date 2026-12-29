@@ -4,6 +4,7 @@ import id.sarama.autora.network.LendingStatus
 import id.sarama.autora.network.ModuleSafety
 import id.sarama.autora.network.RF_NO_PHONE_ALWAYS_MIN
 import id.sarama.autora.network.RemoteAccess
+import id.sarama.autora.network.basicRemoteAccess
 import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.network.MotorBleClient
@@ -75,6 +76,19 @@ class BluetoothKeeperTest {
     }
 
     @Test
+    fun `owner with only a restricted basic remote is told to use the PIN`() {
+        fun advice(rollMask: Int, basicAllowed: Boolean) = ModuleSafety.from(
+            push(
+                """{"type":"status","vehicleType":"motor","code":"OFF","kontak":false,"emergPinSet":true,"rfAllowNoPhone":true,""" +
+                    """"rfNoPhoneMin":65535,"guestPinMin":0,"rollCount":$rollMask,"rfSetara":true,"rfBiasaBebas":$basicAllowed,"rfMask":15,"rollMask":$rollMask}"""
+            )
+        ).lowBatteryAdvice(10, ignitionOn = false)
+        assertTrue(advice(rollMask = 0, basicAllowed = false).contains("tahan tombol starter 4 detik"))
+        assertTrue(advice(rollMask = 0, basicAllowed = true).contains("tanpa HP"))
+        assertTrue(advice(rollMask = 1, basicAllowed = false).contains("tanpa HP"))
+    }
+
+    @Test
     fun `remote access shown in the app follows the module rule`() {
         val module = LendingStatus(basicRemoteEqual = true)
         val always = module.copy(rfNoPhoneMin = RF_NO_PHONE_ALWAYS_MIN)
@@ -87,5 +101,30 @@ class BluetoothKeeperTest {
         // Firmware lama: remote biasa tetap butuh HP, dan izin tanpa HP tidak punya batas waktu
         assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = null))
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = false, lending = null))
+    }
+
+    @Test
+    fun `basic remote has its own permission`() {
+        val limited = LendingStatus(basicRemoteEqual = true, basicWithoutPhone = false, rfNoPhoneMin = RF_NO_PHONE_ALWAYS_MIN)
+        val open = limited.copy(basicWithoutPhone = true)
+        fun access(allow: Boolean, pin: Boolean, lending: LendingStatus?) = basicRemoteAccess(allow, pin, lending)
+        assertEquals(RemoteAccess.PHONE_REQUIRED, access(allow = true, pin = true, lending = limited))
+        assertEquals(RemoteAccess.ALWAYS, access(allow = true, pin = true, lending = open))
+        assertEquals(RemoteAccess.PHONE_REQUIRED, access(allow = false, pin = true, lending = open))
+        // Tanpa PIN Darurat modul tidak membatasi remote apa pun
+        assertEquals(RemoteAccess.ALWAYS, access(allow = false, pin = false, lending = limited))
+        // Firmware lama: mengikuti pilihan yang berlaku untuk semua remote
+        assertEquals(RemoteAccess.ALWAYS, access(allow = true, pin = true, lending = open.copy(basicWithoutPhone = null)))
+        assertFalse(open.copy(basicWithoutPhone = null).supportsTwoBasicRemotes)
+    }
+
+    @Test
+    fun `registered rolling remotes are known one by one`() {
+        val onlySpare = LendingStatus(rollCount = 1, rollMask = 2)
+        assertFalse(onlySpare.isRollingRegistered(1))
+        assertTrue(onlySpare.isRollingRegistered(2))
+        val old = LendingStatus(rollCount = 1)
+        assertTrue(old.isRollingRegistered(1))
+        assertFalse(old.isRollingRegistered(2))
     }
 }

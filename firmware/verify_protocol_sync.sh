@@ -111,8 +111,8 @@ check_grep "ESP8266 WS vehicleType motor" 'vehicleType.*motor' "$ESP8266_WS"
 check_grep "Motor C3 WS vehicleType motor" 'vehicleType.*motor' "$MOTOR_WS"
 check_grep "Car C3 WS Heartbeat 25000/6000/3" 'enableHeartbeat\(25000, 6000, 3\)' "$CAR_INO"
 CAR_ACT="${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
-check_grep "Car C3 RF Slot 1 == RF_LEARN_KUNCI" 'case 1:[[:space:]]*target[[:space:]]*=[[:space:]]*RF_LEARN_KUNCI' "$CAR_ACT"
-check_grep "Car C3 RF Slot 3 == RF_LEARN_AMAN" 'case 3:[[:space:]]*target[[:space:]]*=[[:space:]]*RF_LEARN_AMAN' "$CAR_ACT"
+check_grep "Car C3 nomor rekam remote == rflearn/1..4" 'RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_CARI = 3, RF_LEARN_MESIN = 4' "${ROOT_DIR}/firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h"
+check_grep "Car C3 urutan kode remote Utama" 'RFB_UTAMA \{&cfg.rfKunci, &cfg.rfBuka, &cfg.rfModeAman, &cfg.rfMesin\}' "$CAR_ACT"
 
 # 5. Validasi format SemVer independen untuk App & masing-masing firmware (ESP8266 + ESP32-C3 Motor + ESP32-C3 Mobil)
 check_semver() {
@@ -197,7 +197,7 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} HP hilang -> kunci saat kontak OFF" "firmware/${FW_DIR}/inputs_rf_serial.h" "onOwnerLost(now);"
 done
 check_contains "Mobil start jarak jauh wajib rem tangan" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (tolakStartJarakJauh()) return;"
-for H in rolling_remote.h access_pass.h shared_utils.h auth_lockout.h http_auth.h; do
+for H in rolling_remote.h access_pass.h remote_biasa.h shared_utils.h auth_lockout.h http_auth.h; do
   for FW_DIR in Sarama_SmartKey Sarama_CarSmartKey_ESP32C3; do
     if cmp -s "firmware/Sarama_SmartKey_ESP32C3/${H}" "firmware/${FW_DIR}/${H}"; then
       echo "OK: ${H} di ${FW_DIR} identik dengan Motor C3"
@@ -214,13 +214,20 @@ else
   FAIL=1
 fi
 check_eq "Motor ESP8266 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$ESP8266_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
-check_eq "RF_STATIC_SAMA_ROLLING (ESP8266 == Motor C3)" "$(extract_define "$ESP8266_CFG" "RF_STATIC_SAMA_ROLLING")" "$(extract_define "$MOTOR_CFG" "RF_STATIC_SAMA_ROLLING")"
-check_eq "RF_STATIC_SAMA_ROLLING (Mobil == Motor C3)" "$(extract_define "$CAR_CFG" "RF_STATIC_SAMA_ROLLING")" "$(extract_define "$MOTOR_CFG" "RF_STATIC_SAMA_ROLLING")"
+check_contains "Remote biasa hanya ikut izin Tanpa HP bila diizinkan sendiri" "firmware/Sarama_SmartKey_ESP32C3/access_pass.h" "return rfAllowNoPhone && (rolling || rfBiasaTanpaHp);"
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
+  check_contains "${FW_DIR} memuat remote biasa Utama & Cadangan" "firmware/${FW_DIR}/${FW_DIR}.ino" "rfBiasaLoad();"
+  check_contains "${FW_DIR} status mengirim izin remote biasa" "firmware/${FW_DIR}/ws_protocol.h" 'rfBiasaBebas'
+done
+check_contains "Mobil memuat remote biasa Utama & Cadangan" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "rfBiasaLoad();"
+check_contains "Mobil status mengirim izin remote biasa" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" 'rfBiasaBebas'
 for F in Sarama_SmartKey/motor_commands.h Sarama_SmartKey_ESP32C3/motor_commands.h Sarama_CarSmartKey_ESP32C3/car_actions.h; do
   check_contains "${F%%/*} remote Tanpa HP selalu" "firmware/$F" "fitur/rf_tanpa_hp/selalu"
+  check_contains "${F%%/*} izin remote biasa sendiri" "firmware/$F" "fitur/rf_biasa_tanpa_hp/on"
+  check_contains "${F%%/*} hapus remote satu per satu" "firmware/$F" '"rfclear/"'
 done
 check_contains "ESP8266 tombol 4 rolling bisa mematikan mesin" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "if (rfTombol4BolehMatikan()) {"
-check_contains "ESP8266 remote wajib dengan HP" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear()"
+check_contains "ESP8266 remote wajib dengan HP" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
 check_contains "ESP8266 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "ESP8266 penyimpanan tahan putus daya" "firmware/Sarama_SmartKey/relay_storage.h" "vault.begin();"
 check_contains "ESP8266 timer pemutus starter" "firmware/Sarama_SmartKey/relay_storage.h" "onStarterGuardTimer"
@@ -262,8 +269,8 @@ check_contains "Mobil pemutusan mesin bawaan mati" "firmware/Sarama_CarSmartKey_
 check_contains "ESP8266 pemutusan mesin bawaan mati" "firmware/Sarama_SmartKey/state_globals.h" "cutoffBegalSec    = 0;"
 check_contains "Motor C3 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "Mobil remote rampasan tidak bisa membuka" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "!rfLockedOut() &&"
-check_contains "Motor C3 remote wajib dengan HP" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear()"
-check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfHakPenuh()) || carOwnerNear()"
+check_contains "Motor C3 remote wajib dengan HP" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
+check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear()"
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
 check_contains "Motor C3 RSSI tidak mematikan mesin" "firmware/Sarama_SmartKey_ESP32C3/wifi_manager.h" "!mungkinDikendarai"
 check_contains "ESP8266 RSSI tidak mematikan mesin" "firmware/Sarama_SmartKey/wifi_manager.h" "!mungkinDikendarai"

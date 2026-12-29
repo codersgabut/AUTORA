@@ -181,7 +181,7 @@ void handleCarRfStateJson() {
     }
   }
   String json;
-  json.reserve(240);
+  json.reserve(360);
   json += F("{\"ok\":true,\"remoteOn\":");
   json += (cfg.remoteRFAktif ? F("true") : F("false"));
   json += F(",\"modeAman\":");
@@ -189,7 +189,7 @@ void handleCarRfStateJson() {
   json += F(",\"kontakOn\":");
   json += ((kontakHidup || mesinHidup || startState != START_IDLE) ? F("true") : F("false"));
   json += F(",\"learning\":");
-  json += String((unsigned int)rfLearnSlotNo());
+  json += String((unsigned int)rfLearnSlot);
   json += F(",\"learnLeftSec\":");
   json += String(learnLeftSec);
   json += F(",\"lastSeen\":");
@@ -202,6 +202,16 @@ void handleCarRfStateJson() {
   json += String(cfg.rfModeAman);
   json += F(",\"startStop\":");
   json += String(cfg.rfMesin);
+  json += F(",\"aman2\":");
+  json += String(rfCadangan[0]);
+  json += F(",\"normal2\":");
+  json += String(rfCadangan[1]);
+  json += F(",\"beep2\":");
+  json += String(rfCadangan[2]);
+  json += F(",\"startStop2\":");
+  json += String(rfCadangan[3]);
+  json += F(",\"saveSeq\":");
+  json += String((unsigned int)rfSaveSeq);
   json += '}';
   sendHttpJson(200, json);
 }

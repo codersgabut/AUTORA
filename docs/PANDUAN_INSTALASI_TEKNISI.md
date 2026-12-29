@@ -5,7 +5,7 @@
 - Motor Produksi (`ESP32-C3`): [`PCB_MOTOR_ESP32C3_X1_V4.0`](../hardware/PCB_MOTOR_ESP32C3_X1_V4.0/README.md) (Full 6-Relay, Box X1)
 - Mobil CAR PRO (`ESP32-C3`): [`PCB_MOBIL_ESP32C3_X3_V4.3`](../hardware/PCB_MOBIL_ESP32C3_X3_V4.3/README.md) (8-Relay + True Immobilizer, Box X3)
 
-**Firmware:** `Sarama_SmartKey v3.1.7` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.42` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.38` *(Mobil Box X3)*  
+**Firmware:** `Sarama_SmartKey v3.1.8` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.43` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.39` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155, sepeda motor injeksi/karburator 12V umum, dan mobil 12V *(untuk pinout soket PCB `V4.0`/`V4.3`, lihat dokumentasi PCB masing-masing di atas)*
 
 ---

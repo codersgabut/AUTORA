@@ -24,11 +24,6 @@ int lastWifiRssi() {
   return (cfg.autoStartOn && autoRssiInit) ? roundRssiFloat(autoRssiFiltered) : WiFi.RSSI();
 }
 
-// Tombol remote biasa yang sudah terdaftar: bit 0..3 = tombol 1..4
-static uint8_t rfSlotMask() {
-  return (cfg.rfAman ? 1 : 0) | (cfg.rfNormal ? 2 : 0) | (cfg.rfBeep ? 4 : 0) | (cfg.rfStartStop ? 8 : 0);
-}
-
 // Satu-satunya penyusun status motor: dipakai WebSocket, Bluetooth, dan HTTP
 size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int rssiVal) {
   char codeBuf[6];
@@ -43,7 +38,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":%s,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":true,\"rfBiasaBebas\":%s,\"rollMask\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     DEVICE_NAME,
@@ -72,7 +67,8 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
     (unsigned int)rfSlotMask(),
     (unsigned int)rfLearnTarget,
     (unsigned int)rfSaveSeq,
-    RF_STATIC_SAMA_ROLLING ? "true" : "false",
+    rfBiasaTanpaHp ? "true" : "false",
+    (unsigned int)rollMask(),
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
@@ -154,7 +150,7 @@ static uint32_t stateMark() {
     cfg.remoteFisikOn, cfg.autoStartOn, keylessStart, cfg.silentMode, cfg.vibrationSensorOn, rfAllowNoPhone, emergencyPinEnabled,
     vibSensitivityLevel, antiBegalKeySec, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
     (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
-    rollCount(), rollLearnStep, rollBattLow, (uint8_t)starterClickCount, rfSlotMask(), (uint8_t)rfLearnTarget, rfSaveSeq
+    rollMask(), rollLearnStep, rollBattLow, (uint8_t)starterClickCount, rfSlotMask(), (uint8_t)rfLearnTarget, rfSaveSeq, rfBiasaTanpaHp
   };
   uint32_t h = 2166136261UL;
   for (uint8_t i = 0; i < sizeof(v); i++) h = (h ^ v[i]) * 16777619UL;

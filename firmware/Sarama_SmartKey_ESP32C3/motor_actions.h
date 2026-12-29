@@ -346,7 +346,7 @@ void wakeFromPowerSaveSleep() {
     return;
   }
   stopFinderSequenceCompletely();
-  bool canDisarmModeAman = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
+  bool canDisarmModeAman = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear());
   sleepModeActive = false;
   if (canDisarmModeAman) {
     cfg.modeAman = false;

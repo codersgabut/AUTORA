@@ -87,4 +87,6 @@ const keyless = (atur) => { const k = baru(); k.kirim('fitur/proximity/on'); if 
 { const { k, kunci } = keyless(); cek('Keyless penuh (bawaan): mendekat membuka dan menyalakan', kunci && !k.baca().aman && k.mesin && k.tel().keylessStart === true, JSON.stringify([kunci, k.baca().aman, k.mesin])); }
 u = baru(); u.kirim('fitur/keyless/buka'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); { const tutup = !!u.baca().aman; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); cek('Kalibrasi motor: 3 meter tidak membuka sebelum, membuka sesudah', tutup && !u.baca().aman, JSON.stringify([tutup, u.baca().aman])); }
 
+require('./remote.js')(baru, cek, 'motor');
+
 console.log(`fungsi motor: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

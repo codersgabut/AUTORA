@@ -771,23 +771,22 @@ void prosesRemoteRF(unsigned long now) {
     if (!mySwitch.available()) return;
     val = mySwitch.getReceivedValue();
     mySwitch.resetAvailable();
-    if (val == 0 || isRollCode((uint32_t)val)) return;
+    if (val == 0 || isRollCode((uint32_t)val) || rfMasihDitahan((uint32_t)val, now)) return;
   }
 
   if (rfLearnSlot != RF_LEARN_NONE && !rfPacketRolling) {
     if (val == lastRfCode && elapsedSince(now, lastRfMs) < 400UL) return;
     lastRfCode = val;
     lastRfMs   = now;
-    uint32_t learned = (uint32_t)val;
-    if (rfLearnSlot != RF_LEARN_KUNCI && cfg.rfKunci    == learned) cfg.rfKunci    = 0;
-    if (rfLearnSlot != RF_LEARN_BUKA  && cfg.rfBuka     == learned) cfg.rfBuka     = 0;
-    if (rfLearnSlot != RF_LEARN_MESIN && cfg.rfMesin    == learned) cfg.rfMesin    = 0;
-    if (rfLearnSlot != RF_LEARN_AMAN  && cfg.rfModeAman == learned) cfg.rfModeAman = 0;
-    if (rfLearnSlot == RF_LEARN_KUNCI) cfg.rfKunci    = learned;
-    if (rfLearnSlot == RF_LEARN_BUKA)  cfg.rfBuka     = learned;
-    if (rfLearnSlot == RF_LEARN_MESIN) cfg.rfMesin    = learned;
-    if (rfLearnSlot == RF_LEARN_AMAN)  cfg.rfModeAman = learned;
+    rfAbaikanSampaiLepas((uint32_t)val, now);
+    const bool terekam = rfRekamKode((uint8_t)rfLearnSlot, (uint32_t)val);
     rfLearnSlot = RF_LEARN_NONE;
+    if (!terekam) {
+      SARAMA_LOGLN(F("[RF] Ditolak: tombol ini sudah terdaftar di remote yang satunya."));
+      bip(1, 450, 0, true);
+      broadcastStatusAll();
+      return;
+    }
     rfSaveSeq++;
     saveConfig();
     flushConfigNow();
@@ -798,12 +797,13 @@ void prosesRemoteRF(unsigned long now) {
   }
 
   if (!cfg.remoteRFAktif) return;
+  const uint8_t tombol = rfPacketRolling ? (uint8_t)(roll - ROLL_BTN1 + 1) : rfTombolBiasa((uint32_t)val);
 
   // Wajib dengan HP: remote apa pun hanya boleh unlock/start bila HP pemilik dekat, ATAU rfTanpaHpBoleh() mengizinkan,
   // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
-  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || carOwnerNear());
+  const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear());
 
-  if (val == (rfPacketRolling ? rollCode(4) : cfg.rfMesin)) {
+  if (tombol == 4) {
     if (rfMesinLastPkt == 0) {
       if (rfMesinSeqCount > 0 && rfMesinLastSeqMs != 0 && elapsedSince(now, rfMesinLastSeqMs) > RF_WIFI_RESET_SEQ_GAP_MS) {
         rfMesinSeqCount = 0;
@@ -852,7 +852,7 @@ void prosesRemoteRF(unsigned long now) {
             setStateSource(!handbrakeStable ? "rf_brake" : (digitalRead(PIN_SENSOR) == LOW ? "rf_door" : "rf_tolak"));
             broadcastStatusAll();
           } else {
-            driveAuthorized = rfTanpaHpBoleh(rfHakPenuh()); // Pemegang remote boleh langsung mengemudi walau HP tidak ada
+            driveAuthorized = rfTanpaHpBoleh(rfPacketRolling); // Pemegang remote boleh langsung mengemudi walau HP tidak ada
             terakhirTanpaHp = !carOwnerNear();
           }
         } else {
@@ -872,14 +872,13 @@ void prosesRemoteRF(unsigned long now) {
   lastRfCode = val;
   lastRfMs   = now;
 
-  // Tombol 3 = Cari mobil. Kode statisnya disimpan di cfg.rfModeAman (nama lama, dipertahankan agar data tersimpan tetap terbaca).
-  if (rfPacketRolling ? val == rollCode(3) : (cfg.rfModeAman != 0 && val == cfg.rfModeAman)) {
+  if (tombol == 3) {
     setStateSource("rf");
     aksiCariMobil();
-  } else if (val == (rfPacketRolling ? rollCode(1) : cfg.rfKunci)) {
+  } else if (tombol == 1) {
     setStateSource("rf");
     aksiKunciMobil();
-  } else if (val == (rfPacketRolling ? rollCode(2) : cfg.rfBuka)) {
+  } else if (tombol == 2) {
     if (rfSensitiveAllowed) {
       setStateSource("rf");
       aksiBukaMobil();

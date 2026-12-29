@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.42` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.38` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.7` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.43` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.39` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.8` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -46,8 +46,10 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] **Setup:** sambung ke Hotspot Setup memakai Kode dari stiker, simpan Hotspot, dan aplikasi terhubung lewat Wi-Fi.
 - [ ] **Bluetooth (ESP32-C3):** matikan Hotspot. Nyalakan minimal 2 unit bersamaan, dan pastikan aplikasi tersambung ke unit yang benar.
 - [ ] **OTA:** perbarui sekali lewat aplikasi, tunggu 1 menit, lalu cek versinya. Jangan cabut daya selama 20 detik pertama, karena ESP32-C3 akan kembali ke versi lama.
-- [ ] **Remote RF menggantikan HP (bila ada):** daftarkan 4 tombol, matikan HP, lalu uji: buka, hidupkan, matikan, kunci. Semuanya harus **bisa** untuk remote biasa maupun rolling code.
-- [ ] **Wajib dengan HP:** buat PIN Darurat, pilih Wajib dengan HP di *Setelan → Perangkat → Remote → Akses Remote*, lalu matikan HP. Buka dan start dari remote harus **ditolak**. Masukkan PIN Darurat: harus **bisa** sampai unit dikunci lagi. Kembalikan ke Tanpa HP, selalu.
+- [ ] **Remote RF menggantikan HP (bila ada):** daftarkan remote Utama **sebelum** PIN Darurat dibuat, matikan HP, lalu uji: buka, hidupkan, matikan, kunci. Semuanya harus **bisa** untuk remote biasa maupun rolling code.
+- [ ] **Remote Cadangan:** daftarkan remote kedua, lalu hapus yang Utama. Cadangan harus **tetap bekerja** dan Utama **tidak**. Daftarkan Utama lagi.
+- [ ] **Remote biasa setelah ada PIN:** buat PIN Darurat, biarkan *Boleh tanpa HP* pada Remote Biasa mati, lalu matikan HP. Buka dan start dari remote biasa harus **ditolak**, sedangkan rolling code (Tanpa HP, selalu) **bisa**. Nyalakan *Boleh tanpa HP*: remote biasa harus **bisa**.
+- [ ] **Wajib dengan HP:** buat PIN Darurat, pilih Wajib dengan HP di *Setelan → Perangkat → Remote → Remote Rolling Code → Boleh tanpa HP*, lalu matikan HP. Buka dan start dari kedua jenis remote harus **ditolak**. Masukkan PIN Darurat: harus **bisa** sampai unit dikunci lagi. Kembalikan ke Tanpa HP, selalu.
 - [ ] **Alarm getar:** kunci unit, tunggu 5 detik, ketuk 2 kali dalam 10 detik, dan sirine berbunyi.
 
 ## 4. QC tambahan motor
@@ -157,7 +159,7 @@ Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log
 - [ ] Ukur tegangan aki saat mesin idle dengan beban penuh. Harus di atas 12,5 V; bila tidak, peringatan pengisian akan salah bunyi.
 - [ ] Pilih Pengingat Servis 100 jam: sisa jam tampil di aplikasi dan bertahan setelah aki dilepas.
 
-## Uji keyless, jarak, dan batas mesin (motor v3.0.42 / v3.1.7, mobil v3.0.38)
+## Uji keyless, jarak, dan batas mesin (motor v3.0.43 / v3.1.8, mobil v3.0.39)
 
 - [ ] Motor pilihan **Buka**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
 - [ ] Motor pilihan **Buka dan nyalakan**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).

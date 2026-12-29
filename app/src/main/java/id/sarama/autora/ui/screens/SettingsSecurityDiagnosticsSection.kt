@@ -142,6 +142,7 @@ internal const val RF_ALWAYS_HOURS = 0
 /**
  * Akses remote: menggantikan HP sepenuhnya, sementara, atau wajib dengan HP.
  * [canLimitTime] false pada firmware lama yang hanya mengenal boleh/tidak.
+ * [rollingOnly] true = remote biasa punya izinnya sendiri. "Wajib dengan HP" tetap berlaku untuk keduanya.
  */
 @Composable
 internal fun RemoteAccessSettingsSection(
@@ -151,12 +152,14 @@ internal fun RemoteAccessSettingsSection(
     remainingMinutes: Int,
     canLimitTime: Boolean,
     emergencyPinSet: Boolean,
+    rollingOnly: Boolean,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
     onAllowWithoutPhone: (hours: Int) -> Unit,
     onRequirePhone: () -> Unit
 ) {
     var pickTemporary by remember(access) { mutableStateOf(access == RemoteAccess.TEMPORARY) }
+    val title = if (rollingOnly) "Boleh tanpa HP" else "Akses Remote"
     val summary = when (access) {
         RemoteAccess.ALWAYS -> "Tanpa HP, selalu"
         RemoteAccess.TEMPORARY -> "Tanpa HP, sisa ${formatRemainingMinutes(remainingMinutes)}"
@@ -180,7 +183,7 @@ internal fun RemoteAccessSettingsSection(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Akses Remote",
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -193,7 +196,7 @@ internal fun RemoteAccessSettingsSection(
             }
             Icon(
                 imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Tutup Akses Remote, $summary" else "Buka Akses Remote, $summary",
+                contentDescription = if (expanded) "Tutup $title, $summary" else "Buka $title, $summary",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
@@ -242,6 +245,7 @@ internal fun RemoteAccessSettingsSection(
                     text = when {
                         !isModuleConnected -> "Hubungkan kendaraan untuk mengubah pilihan ini."
                         !emergencyPinSet -> "Selain \"selalu\" butuh PIN Darurat, supaya Anda tidak terkunci di luar saat HP mati."
+                        rollingOnly -> "Wajib dengan HP berlaku juga untuk remote biasa."
                         else -> "Sinyal remote biasa bisa disalin orang lain. Remote rolling code tidak."
                     },
                     style = MaterialTheme.typography.labelSmall,

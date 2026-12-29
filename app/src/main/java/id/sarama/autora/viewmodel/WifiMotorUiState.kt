@@ -7,6 +7,7 @@ import id.sarama.autora.network.DiscoveredHost
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.LocalNetworkSnapshot
 import id.sarama.autora.network.ProvisioningApInfo
+import id.sarama.autora.network.RfLearnOutcome
 import id.sarama.autora.network.RfRemoteStateSnapshot
 import id.sarama.autora.service.DiscoveryServiceState
 
@@ -103,7 +104,10 @@ data class RfPairingUiState(
     val isLoading: Boolean = false,
     val snapshot: RfRemoteStateSnapshot = RfRemoteStateSnapshot(),
     val statusMessage: String? = null,
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    /** Hasil perekaman terakhir. [outcomeId] naik setiap ada hasil baru, supaya layar bisa lanjut ke tombol berikutnya. */
+    val outcome: RfLearnOutcome? = null,
+    val outcomeId: Int = 0
 )
 
 @Immutable

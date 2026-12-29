@@ -259,7 +259,7 @@ void updateWifiStation(unsigned long now) {
       delay(40);
       if (cfg.wifiProvisioned && strlen(activeWifiSsid()) > 0) {
         startWifiServices();
-      } else if (cfg.rfNormal != 0) {
+      } else if (cfg.rfNormal != 0 || rfCadangan[1] != 0) {
         enterPowerSaveSleep();
       } else {
         // Modul belum diprovisioning & belum ada remote RF: matikan radio WiFi (BLE tetap aktif hemat daya)

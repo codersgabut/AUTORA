@@ -13,6 +13,10 @@
 #define PASS_READY carNvsReady
 #define PASS_MASK(i) emergPinMaskByte((uint8_t)((i) + 4))
 #include "access_pass.h"
+#define RFB_PREFS carPrefs
+#define RFB_READY carNvsReady
+#define RFB_UTAMA {&cfg.rfKunci, &cfg.rfBuka, &cfg.rfModeAman, &cfg.rfMesin}
+#include "remote_biasa.h"
 #include "theft_guard.h"
 
 // ============================================================================
@@ -184,22 +188,6 @@ void updateSein() {
 // ============================================================================
 uint8_t getCarStarterCooldownRemainingSec(unsigned long now);
 
-// Tombol remote biasa yang sudah terdaftar: bit 0..3 = tombol 1..4
-uint8_t rfSlotMask() {
-  return (cfg.rfKunci ? 1 : 0) | (cfg.rfBuka ? 2 : 0) | (cfg.rfModeAman ? 4 : 0) | (cfg.rfMesin ? 8 : 0);
-}
-
-// Nomor tombol yang sedang direkam (1..4), 0 = tidak merekam
-uint8_t rfLearnSlotNo() {
-  switch (rfLearnSlot) {
-    case RF_LEARN_KUNCI: return 1;
-    case RF_LEARN_BUKA:  return 2;
-    case RF_LEARN_AMAN:  return 3;
-    case RF_LEARN_MESIN: return 4;
-    default:             return 0;
-  }
-}
-
 // Sisa waktu Panaskan sebelum mesin dimatikan sendiri. Start biasa tidak punya batas waktu.
 static uint16_t sisaPemanasanSec() {
   if (remoteStartEndAtMs == 0) return 0;
@@ -247,12 +235,14 @@ String buildStatusJson(const char* ackId) {
   json += "\"emergPinSet\":"     + String(emergencyPinEnabled ? "true" : "false") + ",";
   json += "\"guestPinMin\":"     + String((unsigned int)accessPass.guestMin) + ",";
   json += "\"rfNoPhoneMin\":"    + String((unsigned int)accessPass.rfMin) + ",";
-  json += "\"rfSetara\":"        + String(RF_STATIC_SAMA_ROLLING ? "true" : "false") + ",";
+  json += "\"rfSetara\":true,"; // Untuk aplikasi lama
+  json += "\"rfBiasaBebas\":"    + String(rfBiasaTanpaHp ? "true" : "false") + ",";
+  json += "\"rollMask\":"        + String((unsigned int)rollMask()) + ",";
   json += "\"rollCount\":"       + String((unsigned int)rollCount()) + ",";
   json += "\"rollLearn\":"       + String((unsigned int)rollLearnStep) + ",";
   json += "\"rollBattLow\":"     + String(rollBattLow ? "true" : "false") + ",";
   json += "\"rfMask\":"          + String((unsigned int)rfSlotMask()) + ",";
-  json += "\"rfLearn\":"         + String((unsigned int)rfLearnSlotNo()) + ",";
+  json += "\"rfLearn\":"         + String((unsigned int)rfLearnSlot) + ",";
   json += "\"rfSaveSeq\":"       + String((unsigned int)rfSaveSeq) + ",";
   json += "\"alarm_pintu\":"     + String(alarmPintuAktif ? "true" : "false") + ",";
   json += "\"alarm_rem\":"       + String(alarmRemAktif ? "true" : "false") + ",";
@@ -321,7 +311,7 @@ static uint32_t stateMark() {
     antiBegalAktif, (uint8_t)hijackStage, remoteStartEndAtMs != 0, handbrakeStable, remoteStartAllowed, immoCutActive, ignSenseStable, originalKeyActive,
     ignTamperActive, vibSensitivityLevel, vibSensorOn, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
     (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
-    rollCount(), rollLearnStep, rollBattLow, rfSlotMask(), rfLearnSlotNo(), rfSaveSeq,
+    rollMask(), rollLearnStep, rollBattLow, rfSlotMask(), (uint8_t)rfLearnSlot, rfSaveSeq, rfBiasaTanpaHp,
     bukaRemTanganAktif, accTahanAktif, batasStartLuarAktif, isiLemahAktif, servisPerlu(), (uint8_t)servisIntervalJam, (uint8_t)(servisIntervalJam >> 8)
   };
   uint32_t h = 2166136261UL;
@@ -1379,6 +1369,13 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     if (!validPassHours(hours)) return CAR_CMD_INVALID;
     aturRemoteTanpaHp((uint16_t)hours);
   }
+  // Remote biasa: izin sendiri, karena sinyalnya bisa direkam. Menyala berarti ikut izin "Tanpa HP".
+  else if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/on")) {
+    aturRemoteBiasaTanpaHp(true);
+    if (rfAllowNoPhone) { bip(2); broadcastStatusAll(); }
+    else aturRemoteTanpaHp(PASS_SELALU);
+  }
+  else if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/off")) { aturRemoteBiasaTanpaHp(false); bip(1); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
     if (!setLoanHours(cmd.substring(13).c_str())) return CAR_CMD_INVALID;
     bip(loanMin > 0 ? 2 : 1);
@@ -1396,7 +1393,11 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     broadcastStatusAll();
   }
   else if (cmd.equalsIgnoreCase("rolling/batal"))           { rollLearnStep = 0; broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("rolling/hapus"))           { rollEraseAll(); bip(1); broadcastStatusAll(); }
+  else if (cmd.equalsIgnoreCase("rolling/hapus") || startsWithIgnoreCase(cmd, "rolling/hapus/")) { // /1 = Utama, /2 = Cadangan
+    if (!rollErase(cmd.length() > 13 ? cmd.c_str() + 14 : nullptr)) return CAR_CMD_INVALID;
+    bip(1);
+    broadcastStatusAll();
+  }
   else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {
     String digits = cmd.substring(22);
     digits.trim();
@@ -1446,25 +1447,17 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     saveConfig(); bip(2); broadcastStatusAll();
   }
   else if (startsWithIgnoreCase(cmd, "rflearn/")) {
-    // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin
-    RfLearnSlot target = RF_LEARN_NONE;
-    switch (cmd.substring(8).toInt()) {
-      case 1: target = RF_LEARN_KUNCI; break;
-      case 2: target = RF_LEARN_BUKA;  break;
-      case 3: target = RF_LEARN_AMAN;  break; // Tombol 3 = Cari Mobil (nama lama dipertahankan)
-      case 4: target = RF_LEARN_MESIN; break;
-      default: break;
-    }
-    if (target == RF_LEARN_NONE || !startCarRfLearnSlot(target)) {
+    // Mendaftarkan remote biasa: rflearn/1..4 = Kunci, Buka, Cari, Mesin untuk remote Utama; 5..8 = remote Cadangan
+    const long slot = cmd.substring(8).toInt();
+    if (slot < 1 || slot > 8 || !startCarRfLearnSlot((RfLearnSlot)slot)) {
       rfLearnSlot = RF_LEARN_NONE;
       return CAR_CMD_INVALID;
     }
   }
   else if (cmd.equalsIgnoreCase("rfcancel"))                { rfLearnSlot = RF_LEARN_NONE; broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("rfclear")) {
-    if (cfg.modeAman || kontakHidup || mesinHidup) return CAR_CMD_INVALID;
+  else if (cmd.equalsIgnoreCase("rfclear") || startsWithIgnoreCase(cmd, "rfclear/")) { // /1 = Utama, /2 = Cadangan
+    if (cfg.modeAman || kontakHidup || mesinHidup || !rfHapusRemote(cmd.length() > 7 ? cmd.c_str() + 8 : nullptr)) return CAR_CMD_INVALID;
     rfLearnSlot = RF_LEARN_NONE;
-    cfg.rfKunci = cfg.rfBuka = cfg.rfMesin = cfg.rfModeAman = 0;
     saveConfig();
     flushConfigNow();
     bip(1, 350, 0, true);

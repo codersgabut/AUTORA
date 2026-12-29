@@ -179,64 +179,6 @@ internal fun LendingSettingsSection(
     }
 }
 
-/** Mendaftarkan remote rolling code (maksimal dua). */
-@Composable
-internal fun RollingRemoteSettingsSection(
-    isCar: Boolean,
-    isModuleConnected: Boolean,
-    lending: LendingStatus,
-    onRegisterRolling: () -> Unit,
-    onCancelRolling: () -> Unit,
-    onEraseRolling: () -> Unit
-) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle("Remote Rolling Code")
-        SectionBody(
-            when (lending.rollLearn) {
-                1 -> "Mendaftarkan: tekan tombol KUNCI pada remote."
-                2 -> "Mendaftarkan: tekan tombol BUKA pada remote."
-                3 -> if (isCar) "Mendaftarkan: tekan tombol CARI MOBIL pada remote." else "Mendaftarkan: tekan tombol CARI MOTOR pada remote."
-                4 -> "Mendaftarkan: tekan tombol START pada remote."
-                else -> if (lending.rollCount > 0) {
-                    "Terdaftar ${lending.rollCount} dari 2. Sinyalnya tidak bisa disalin atau diputar ulang."
-                } else {
-                    "Remote kode acak (rolling code) yang kodenya selalu berubah. Lebih aman daripada remote biasa. Butuh kunci 16 karakter dari kartu remote."
-                }
-            }
-        )
-        if (lending.rollBattLow) {
-            Text(
-                text = "Baterai remote lemah. Segera ganti.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (lending.rollLearn > 0) {
-                OutlinedButton(
-                    onClick = onCancelRolling,
-                    enabled = isModuleConnected,
-                    modifier = Modifier.weight(1f).testTag("rolling_cancel")
-                ) { Text("Batalkan") }
-            } else {
-                FilledTonalButton(
-                    onClick = onRegisterRolling,
-                    enabled = isModuleConnected && lending.rollCount < 2,
-                    modifier = Modifier.weight(1f).testTag("rolling_register")
-                ) { Text("Daftarkan") }
-                if (lending.rollCount > 0) {
-                    OutlinedButton(
-                        onClick = onEraseRolling,
-                        enabled = isModuleConnected,
-                        modifier = Modifier.weight(1f).testTag("rolling_erase")
-                    ) { Text("Hapus semua") }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -302,42 +244,6 @@ internal fun GuestPinDialog(
                 enabled = isModuleConnected && pin.length == 4,
                 modifier = Modifier.testTag("guest_pin_save")
             ) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
-    )
-}
-
-@Composable
-internal fun RollingRemoteDialog(
-    isModuleConnected: Boolean,
-    onConfirm: (key: String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    SecureScreenEffect(enabled = true)
-    var key by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Daftarkan Remote Rolling Code") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionBody("Buka Mode Normal dan matikan kontak. Masukkan kunci dari kartu remote, lalu tekan tombol KUNCI, BUKA, CARI, dan START satu per satu.")
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { input ->
-                        key = input.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(16)
-                    },
-                    label = { Text("Kunci remote (${key.length}/16)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("rolling_key_field")
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(key) },
-                enabled = isModuleConnected && key.length == 16,
-                modifier = Modifier.testTag("rolling_key_save")
-            ) { Text("Mulai") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
     )

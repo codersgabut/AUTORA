@@ -326,7 +326,8 @@ unsigned long rfStartStopHoldStartMs  = 0;
 unsigned long rfStartStopLastPacketMs = 0;
 bool          rfStartStopHoldFired    = false;
 uint8_t       rfBtn4SeqCount          = 0;
-enum RfLearnTarget { RF_LEARN_NONE = 0, RF_LEARN_AMAN = 1, RF_LEARN_NORMAL = 2, RF_LEARN_BEEP = 3, RF_LEARN_STARTSTOP = 4 };
+// Nomor sama dengan perintah rflearn/N dan "rfLearn" di status; +4 = remote Cadangan
+enum RfLearnTarget : uint8_t { RF_LEARN_NONE = 0, RF_LEARN_AMAN = 1, RF_LEARN_NORMAL = 2, RF_LEARN_BEEP = 3, RF_LEARN_STARTSTOP = 4 };
 RfLearnTarget rfLearnTarget           = RF_LEARN_NONE;
 uint8_t       rfSaveSeq               = 0;      // Naik setiap kode remote tersimpan, supaya aplikasi tahu perekaman berhasil
 unsigned long rfLearnStartedMs        = 0;
@@ -400,4 +401,3 @@ static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 
 float         bleRssiAvg        = -127.0f;
 uint8_t       bleRssiSamples    = 0;
 bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
-static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }

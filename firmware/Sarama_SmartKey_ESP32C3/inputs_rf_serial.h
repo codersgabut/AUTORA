@@ -83,6 +83,7 @@ void updateRf433Receiver(unsigned long now) {
     rfSwitch.resetAvailable();
     if (code == 0 || isRollCode((uint32_t)code)) return;
     lastSeenRfCode = code;
+    if (rfMasihDitahan((uint32_t)code, now)) return;
   }
 
   // Mode Rekam / Pairing Kode Remote RF (cukup tekan singkat untuk semua slot 1..4)
@@ -91,19 +92,16 @@ void updateRf433Receiver(unsigned long now) {
     lastRfCode = code;
     lastRfMs   = now;
     uint32_t learnedCode = (uint32_t)code;
-    // Cegah duplikasi kode antar tombol (mis. jika Tombol 1 & Tombol 2 ditukar ulang)
-    if (cfg.rfAman      == learnedCode) cfg.rfAman      = 0;
-    if (cfg.rfNormal    == learnedCode) cfg.rfNormal    = 0;
-    if (cfg.rfBeep      == learnedCode) cfg.rfBeep      = 0;
-    if (cfg.rfStartStop == learnedCode) cfg.rfStartStop = 0;
-    switch (rfLearnTarget) {
-      case RF_LEARN_AMAN:      cfg.rfAman      = learnedCode; SARAMA_LOG(F("[RF] Tombol 1 (LOCK / AMAN)       = ")); break;
-      case RF_LEARN_NORMAL:    cfg.rfNormal    = learnedCode; SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK / NORMAL)   = ")); break;
-      case RF_LEARN_BEEP:      cfg.rfBeep      = learnedCode; SARAMA_LOG(F("[RF] Tombol 3 (FINDER MOTOR)      = ")); break;
-      case RF_LEARN_STARTSTOP: cfg.rfStartStop = learnedCode; SARAMA_LOG(F("[RF] Tombol 4 (START/STOP TAHAN)  = ")); break;
-      default: break;
+    rfAbaikanSampaiLepas(learnedCode, now);
+    if (!rfRekamKode((uint8_t)rfLearnTarget, learnedCode)) {
+      SARAMA_LOGLN(F("[RF] Ditolak: tombol ini sudah terdaftar di remote yang satunya."));
+      setRfLearnMode(RF_LEARN_NONE, now);
+      forceLongBeepCount(1);
+      broadcastWsStatus();
+      return;
     }
-    SARAMA_LOGLN(learnedCode);
+    SARAMA_LOG(F("[RF] Kode remote tersimpan, tombol ke-"));
+    SARAMA_LOGLN((unsigned int)rfLearnTarget);
     setRfLearnMode(RF_LEARN_NONE, now);
     rfLockHoldStartMs       = 0;
     rfLockLastPacketMs      = 0;
@@ -125,11 +123,12 @@ void updateRf433Receiver(unsigned long now) {
   }
 
   if (!cfg.remoteFisikOn && !sleepModeActive) return;
+  const uint8_t tombol = rfPacketRolling ? (uint8_t)(roll - ROLL_BTN1 + 1) : rfTombolBiasa((uint32_t)code);
 
   // Tombol 4:
   // - 1x Tahan Panjang (~2,4 detik): Start / Stop Mesin (WiFi tetap sesuai status saat ini)
   // - Kombinasi 3x Pencet Cepat (tanpa bunyi) + Pencet ke-4 Tahan Panjang (~2,4 detik): Reset WiFi ke Mode Setup AP (Ganti HP)
-  if (code == (rfPacketRolling ? rollCode(4) : cfg.rfStartStop) && code != 0) {
+  if (tombol == 4) {
     rfLockHoldStartMs       = 0;
     rfLockLastPacketMs      = 0;
     rfLockHoldSleepFired    = false;
@@ -196,7 +195,7 @@ void updateRf433Receiver(unsigned long now) {
               broadcastWsStatus();
             }
           } else {
-            const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
+            const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear());
             if (rfSensitiveAllowed) {
               setStateSource("rf");
               actionLangsungHidupFromRf();
@@ -223,7 +222,7 @@ void updateRf433Receiver(unsigned long now) {
   // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Tegas 240 ms)
   // - Tekan 2x cepat (hanya dari posisi mesin sedang ON): Panic Anti-Begal -> Mati + Mode Aman + Sirine Alarm 10 detik
   // - Tahan ~2,4 detik (saat Kontak OFF): Kunci Mode Aman + Masuk Mode Hemat Daya (3x Beep Pendek, WiFi OFF)
-  if (code == (rfPacketRolling ? rollCode(1) : cfg.rfAman) && code != 0) {
+  if (tombol == 1) {
     rfUnlockHoldStartMs   = 0;
     rfUnlockLastPacketMs  = 0;
     rfUnlockHoldWakeFired = false;
@@ -318,7 +317,7 @@ void updateRf433Receiver(unsigned long now) {
   // Tombol 2: UNLOCK
   // - Tekan 1x singkat: Buka Mode Normal (terproteksi anti-replay bila RF_STATIC_ALLOW_UNLOCK_START=false)
   // - Tahan ~2,4 detik: Bangunkan WiFi dari Mode Hemat Daya (tetap diizinkan agar modul bisa dibangunkan)
-  if (code == (rfPacketRolling ? rollCode(2) : cfg.rfNormal) && code != 0) {
+  if (tombol == 2) {
     bool isNewUnlockPress = (rfUnlockLastPacketMs == 0) || (elapsedSince(now, rfUnlockLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
     if (isNewUnlockPress) {
       if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
@@ -330,14 +329,14 @@ void updateRf433Receiver(unsigned long now) {
       rfUnlockHoldWakeFired   = false;
       SARAMA_LOG(F("[RF] Tombol 2 (UNLOCK) diterima: "));
       SARAMA_LOGLN(code);
-      const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh()) || ownerPhoneNear());
+      const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear());
       if (rfSensitiveAllowed) {
         setStateSource("rf");
         actionModeNormal();
         if (WiFi.status() != WL_CONNECTED) {
           // Cegah timer failsafe 10 detik putus hotspot mengunci ulang secara otomatis setelah pengguna membuka kunci via Tombol 2
           failSafeTriggered = true;
-          if (rfTanpaHpBoleh(rfHakPenuh()) || rfPacketRolling) {
+          if (rfTanpaHpBoleh(rfPacketRolling) || rfPacketRolling) {
             // Remote sah tanpa HP: tandai perjalanan sah via remote fisik agar Anti-Begal Kunci Fisik tidak mematikan mesin
             rfUnlockedThisTrip = true;
           }
@@ -393,7 +392,7 @@ void updateRf433Receiver(unsigned long now) {
   lastConnectedActivityMs = now;
 
   // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
-  if (code == (rfPacketRolling ? rollCode(3) : cfg.rfBeep) && code != 0) {
+  if (tombol == 3) {
     SARAMA_LOGLN(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
     setStateSource("rf");
     actionCariMotor();

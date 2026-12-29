@@ -338,8 +338,8 @@ void wakeFromPowerSaveSleep() {
   stopFinderSequenceCompletely();
   sleepModeActive = false;
   sleepAgainWhenIdle = false;
-  // Membangunkan WiFi lewat remote hanya sekaligus membuka kunci bila remote memang berhak (Tanpa HP, PIN, atau rolling saat dipinjam)
-  if (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfHakPenuh())) cfg.modeAman = false;
+  // Membangunkan WiFi lewat remote hanya sekaligus membuka kunci bila remote memang berhak (lihat rfTanpaHpBoleh)
+  if (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling)) cfg.modeAman = false;
   autoStartLockedAway = false;
   autoStartRelocked = false;
   if (!cfg.modeAman && !kontakOn && !bengkelModeActive) {

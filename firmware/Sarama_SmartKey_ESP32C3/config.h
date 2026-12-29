@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.42"
+#define FIRMWARE_VERSION         "3.0.43"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -36,7 +36,6 @@ const char*    BLE_NAME_PREFIX   = "Autora_";
 #define        COMMERCIAL_LOCKED_SETUP_AP true
 #define        SETUP_AP_USE_SERIAL_PASS   COMMERCIAL_LOCKED_SETUP_AP
 #define        HTTP_HMAC_REQUIRED         true  // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
-#define        RF_STATIC_SAMA_ROLLING     true  // Remote biasa berhak sama dengan rolling code (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
 #define        RF_STATIC_ALLOW_UNLOCK_START false // Anti-replay: RF 433MHz statis hanya boleh LOCK/STOP/FINDER kecuali BLE HP terautentikasi dekat
 const char*    SETUP_AP_PASS     = "srmkey1234"; // Hanya fallback jika COMMERCIAL_LOCKED_SETUP_AP=false
 const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL;

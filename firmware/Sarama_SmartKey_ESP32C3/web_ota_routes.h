@@ -259,7 +259,7 @@ void handleRfStateJson() {
     }
   }
   String json;
-  json.reserve(240);
+  json.reserve(360);
   json += F("{\"ok\":true,\"remoteOn\":");
   json += (cfg.remoteFisikOn ? F("true") : F("false"));
   json += F(",\"modeAman\":");
@@ -280,6 +280,16 @@ void handleRfStateJson() {
   json += String(cfg.rfBeep);
   json += F(",\"startStop\":");
   json += String(cfg.rfStartStop);
+  json += F(",\"aman2\":");
+  json += String(rfCadangan[0]);
+  json += F(",\"normal2\":");
+  json += String(rfCadangan[1]);
+  json += F(",\"beep2\":");
+  json += String(rfCadangan[2]);
+  json += F(",\"startStop2\":");
+  json += String(rfCadangan[3]);
+  json += F(",\"saveSeq\":");
+  json += String((unsigned int)rfSaveSeq);
   json += '}';
   sendHttpJson(200, json);
 }

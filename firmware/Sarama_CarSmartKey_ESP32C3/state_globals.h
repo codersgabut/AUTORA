@@ -254,7 +254,8 @@ static inline void bumpStateSeq(const char* src = nullptr) {
 }
 
 // RF Learning & Hold Timer
-enum RfLearnSlot { RF_LEARN_NONE = 0, RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_MESIN = 3, RF_LEARN_AMAN = 4 };
+// Nomor sama dengan perintah rflearn/N dan "rfLearn" di status; +4 = remote Cadangan. Kode Cari Mobil disimpan di cfg.rfModeAman.
+enum RfLearnSlot : uint8_t { RF_LEARN_NONE = 0, RF_LEARN_KUNCI = 1, RF_LEARN_BUKA = 2, RF_LEARN_CARI = 3, RF_LEARN_MESIN = 4 };
 RfLearnSlot   rfLearnSlot       = RF_LEARN_NONE;
 uint8_t       rfSaveSeq         = 0; // Naik setiap kode remote tersimpan, supaya aplikasi tahu perekaman berhasil
 unsigned long rfLearnStartMs    = 0;
@@ -336,4 +337,3 @@ void          persistGuardState();
 // Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
 static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
 bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
-static inline bool rfHakPenuh() { return rfPacketRolling || RF_STATIC_SAMA_ROLLING; }

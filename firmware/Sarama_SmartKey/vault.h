@@ -180,7 +180,7 @@ class Vault {
 
 static Vault vault;
 
-// Pengganti kecil untuk Preferences (NVS) ESP32, supaya access_pass.h dan rolling_remote.h identik di semua modul.
+// Pengganti kecil untuk Preferences (NVS) ESP32, supaya access_pass.h, remote_biasa.h, dan rolling_remote.h identik di semua modul.
 class VaultPrefs {
  public:
   size_t putBytes(const char* key, const void* src, size_t n) {
@@ -214,10 +214,15 @@ class VaultPrefs {
     if (strcmp(key, "pass") == 0) return 512;
     if (strcmp(key, "loan") == 0) return 544;
     if (strcmp(key, "rbl") == 0)  return 560;
+    if (strcmp(key, "rfb") == 0)  return 576;
+    if (strcmp(key, "rf2") == 0)  return 592;
     if (strcmp(key, "roll") == 0) return 640;
     return -1;
   }
-  static size_t room(const char* key) { return (strcmp(key, "roll") == 0) ? 200U : 14U; }
+  static size_t room(const char* key) {
+    if (strcmp(key, "roll") == 0) return 200U;
+    return (strcmp(key, "rf2") == 0) ? 16U : 14U;
+  }
 };
 
 static VaultPrefs vaultPrefs;
