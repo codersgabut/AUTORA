@@ -174,6 +174,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     saveConfig();
   }
   rfAuthorizedStart = fromRf;
+  rfStartButuhHp    = fromRf && !rfTanpaHpBoleh(rfPacketRolling);
   autoStartLockedAway = false;
   autoStartRelocked = false;
   autoRelockArmed = false;
@@ -645,6 +646,7 @@ void actionSetAntiBegalKeySec(uint8_t sec) {
 
 void actionSetRfAllowNoPhone(bool allow, uint16_t hours) {
   setRfNoPhoneHours(allow ? hours : 0);
+  if (!allow) cabutIzinRemoteBiasa();
   if (rfAllowNoPhone == allow) {
     broadcastWsStatus();
     return;

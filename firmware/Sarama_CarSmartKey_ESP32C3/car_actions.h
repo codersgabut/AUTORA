@@ -1231,6 +1231,7 @@ static CarCmdStatus matikanDariAplikasi() {
 // Remote boleh Buka/Start tanpa HP selama sekian jam, PASS_SELALU, atau 0 = wajib dengan HP
 static void aturRemoteTanpaHp(uint16_t jam) {
   setRfNoPhoneHours(jam);
+  if (jam == 0) cabutIzinRemoteBiasa();
   rfAllowNoPhone = jam != 0;
   saveConfig();
   flushConfigNow();

@@ -24,7 +24,7 @@ struct TripSnapshot {
 enum : uint32_t {
   TRIP_KONTAK = 1U << 0, TRIP_KEY = 1U << 1, TRIP_RF = 1U << 2, TRIP_ENGINE = 1U << 3,
   TRIP_CRANKED = 1U << 4, TRIP_SMART = 1U << 5, TRIP_PIN = 1U << 6, TRIP_RFTRIP = 1U << 7, TRIP_BENGKEL = 1U << 8,
-  TRIP_OWNER = 1U << 9, TRIP_GUEST = 1U << 10
+  TRIP_OWNER = 1U << 9, TRIP_GUEST = 1U << 10, TRIP_RFHP = 1U << 11
 };
 
 static RTC_NOINIT_ATTR TripSnapshot tripRtc;
@@ -44,6 +44,7 @@ static uint32_t tripCurrentFlags() {
   if (bengkelModeActive)      f |= TRIP_BENGKEL;
   if (ownerSeenThisTrip)      f |= TRIP_OWNER;
   if (guestTrip)              f |= TRIP_GUEST;
+  if (rfStartButuhHp)         f |= TRIP_RFHP;
   return f;
 }
 
@@ -129,6 +130,7 @@ static bool tripApplyState() {
   kontakTurnedOnAtMs     = millis();
   physicalKeyOwnsKontak  = (flags & TRIP_KEY) != 0;
   rfAuthorizedStart      = (flags & TRIP_RF) != 0;
+  rfStartButuhHp         = (flags & TRIP_RFHP) != 0;
   engineStartedInCycle   = (flags & TRIP_ENGINE) != 0;
   crankAttemptedInCycle  = (flags & TRIP_CRANKED) != 0;
   smartKeyStarterActive  = (flags & TRIP_SMART) != 0;

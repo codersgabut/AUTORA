@@ -122,7 +122,7 @@ void updateRf433Receiver(unsigned long now) {
     return;
   }
 
-  if (!cfg.remoteFisikOn && !sleepModeActive) return;
+  if (!cfg.remoteFisikOn) return; // Remote yang dimatikan pemilik tetap mati, juga saat Mode Hemat
   const uint8_t tombol = rfPacketRolling ? (uint8_t)(roll - ROLL_BTN1 + 1) : rfTombolBiasa((uint32_t)code);
 
   // Tombol 4:
@@ -642,6 +642,7 @@ void updateTimersAndSafety(unsigned long now) {
     if (passExpired & 2U) {
       rfAllowNoPhone = false;
       rfAllowNoPhoneDirty = true;
+      cabutIzinRemoteBiasa();
       saveConfig();
       flushConfigNow();
     }

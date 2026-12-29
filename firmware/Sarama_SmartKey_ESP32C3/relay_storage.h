@@ -837,12 +837,7 @@ void enterPowerSaveSleep() {
     cfg.modeAman = true;
     saveConfig();
   }
-  // Pengaman Anti-Terkunci: pastikan Remote Fisik otomatis aktif saat masuk Mode Hemat Daya
-  // agar pengguna tidak pernah terkunci di luar WiFi bila sebelumnya tidak sengaja mematikan saklar Remote Fisik di aplikasi.
-  if (!cfg.remoteFisikOn) {
-    cfg.remoteFisikOn = true;
-    saveConfig();
-  }
+  // Setelan Remote Fisik pemilik tidak diubah (remote bisa saja hilang): Bluetooth tetap menyala, jadi HP selalu bisa tersambung.
   autoStartLockedAway = false;
   flushConfigNow();
   allRelaysOffSafe();

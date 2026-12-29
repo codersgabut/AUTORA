@@ -77,6 +77,7 @@ import id.sarama.autora.data.AutoLockDelay
 import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.BiometricAuthHelper
+import id.sarama.autora.network.RemoteAccess
 import id.sarama.autora.network.basicRemoteAccess
 import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.network.BiometricAvailability
@@ -589,6 +590,7 @@ fun SettingsHubScreen(
                                     emergencyPinSet = uiState.emergencyPinSet,
                                     lending = lending,
                                     access = basicRemoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending),
+                                    rollingNeedsPhone = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending) == RemoteAccess.PHONE_REQUIRED,
                                     onOpenRemote = { remote ->
                                         selectedRemote = remote
                                         requestProtectedAccess(ProtectedSettingsAction.RF_PAIRING)
@@ -1618,6 +1620,7 @@ fun SettingsHubScreen(
                 isModuleConnected = uiState.isModuleConnected,
                 locked = uiState.lockModeAman,
                 ignitionOn = uiState.ignitionOn,
+                remoteOn = uiState.remoteFisikOn,
                 lending = lending,
                 onStart = { key ->
                     onSendLendingCommand("rolling/daftar/$key", "Tekan tombol di remote sesuai petunjuk di layar.")

@@ -520,6 +520,7 @@ void prosesInputFisikMobil(unsigned long now) {
   if (passExpired != 0) {
     if (passExpired & 2U) {
       rfAllowNoPhone = false;
+      cabutIzinRemoteBiasa();
       saveConfig();
       flushConfigNow();
     }
@@ -742,7 +743,9 @@ void prosesRemoteRF(unsigned long now) {
     rfMesinLastSeqMs = 0;
   }
 
-  if (rfLearnSlot != RF_LEARN_NONE && elapsedSince(now, rfLearnStartMs) >= RF_LEARN_TIMEOUT_MS) {
+  // Terkunci atau kontak menyala: remote asing yang ditekan orang tidak boleh ikut terekam
+  if (rfLearnSlot != RF_LEARN_NONE &&
+      (cfg.modeAman || kontakHidup || startState != START_IDLE || elapsedSince(now, rfLearnStartMs) >= RF_LEARN_TIMEOUT_MS)) {
     rfLearnSlot = RF_LEARN_NONE;
   }
 

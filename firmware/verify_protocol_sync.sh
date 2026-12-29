@@ -227,6 +227,11 @@ for F in Sarama_SmartKey/motor_commands.h Sarama_SmartKey_ESP32C3/motor_commands
   check_contains "${F%%/*} hapus remote satu per satu" "firmware/$F" '"rfclear/"'
 done
 check_contains "ESP8266 tombol 4 rolling bisa mematikan mesin" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "if (rfTombol4BolehMatikan()) {"
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
+  check_contains "${FW_DIR} Remote Fisik OFF tetap mati di Mode Hemat" "firmware/${FW_DIR}/inputs_rf_serial.h" "if (!cfg.remoteFisikOn) return;"
+  check_contains "${FW_DIR} Wajib dengan HP mencabut izin remote biasa" "firmware/${FW_DIR}/motor_actions.h" "if (!allow) cabutIzinRemoteBiasa();"
+done
+check_contains "Mobil Wajib dengan HP mencabut izin remote biasa" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (jam == 0) cabutIzinRemoteBiasa();"
 check_contains "ESP8266 remote wajib dengan HP" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
 check_contains "ESP8266 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "ESP8266 penyimpanan tahan putus daya" "firmware/Sarama_SmartKey/relay_storage.h" "vault.begin();"

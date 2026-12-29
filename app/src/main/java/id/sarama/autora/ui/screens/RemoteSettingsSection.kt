@@ -167,6 +167,7 @@ internal fun BasicRemoteCard(
     emergencyPinSet: Boolean,
     lending: LendingStatus?,
     access: RemoteAccess,
+    rollingNeedsPhone: Boolean,
     onOpenRemote: (Int) -> Unit,
     onAllowWithoutPhone: () -> Unit,
     onRequirePhone: () -> Unit
@@ -213,6 +214,7 @@ internal fun BasicRemoteCard(
                     access == RemoteAccess.TEMPORARY ->
                         "Boleh sementara, sisa ${formatRemainingMinutes(lending?.rfNoPhoneMin ?: 0)}."
                     allowed -> "Remote ini bisa membuka dan menghidupkan walau HP Anda tidak ada."
+                    rollingNeedsPhone -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Menyalakan ini juga mengizinkan Rolling Code tanpa HP."
                     else -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Kunci dan Cari selalu bekerja."
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -354,6 +356,15 @@ private fun ButtonRow(button: RemoteButton, registered: Boolean, waiting: Boolea
             }
         }
     }
+}
+
+@Composable
+private fun RemoteOffWarning() {
+    Text(
+        text = "Remote Fisik sedang dimatikan. Nyalakan di Kokpit → Keamanan & Sistem supaya remote bekerja.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error
+    )
 }
 
 @Composable
@@ -530,13 +541,7 @@ internal fun BasicRemoteDialog(
                         onChange = if (prerequisite == null && queue.isEmpty()) ({ start(listOf(button.number)) }) else null
                     )
                 }
-                if (isModuleConnected && !snap.remoteOn) {
-                    Text(
-                        text = "Remote Fisik sedang dimatikan. Nyalakan di Kokpit → Keamanan & Sistem supaya remote bekerja.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                if (isModuleConnected && !snap.remoteOn) RemoteOffWarning()
                 if (openToAnyone) {
                     Text(
                         text = "PIN Darurat belum dibuat, jadi remote ini bisa membuka kendaraan tanpa HP Anda. Buat PIN di Setelan → Keamanan.",
@@ -574,6 +579,7 @@ internal fun RollingRemoteDialog(
     isModuleConnected: Boolean,
     locked: Boolean,
     ignitionOn: Boolean,
+    remoteOn: Boolean,
     lending: LendingStatus,
     onStart: (key: String) -> Unit,
     onCancel: () -> Unit,
@@ -677,6 +683,7 @@ internal fun RollingRemoteDialog(
                         onChange = null
                     )
                 }
+                if (isModuleConnected && !remoteOn) RemoteOffWarning()
                 if (registered && step == RollingStep.DONE && lending.rollMask != null) {
                     DeleteRemoteButton("Hapus remote ini", enabled = isModuleConnected) {
                         onDelete()

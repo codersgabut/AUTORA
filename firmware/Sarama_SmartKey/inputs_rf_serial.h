@@ -603,6 +603,7 @@ void updateTimersAndSafety(unsigned long now) {
     if (passExpired & 2U) {
       rfAllowNoPhone = false;
       rfAllowNoPhoneDirty = true;
+      cabutIzinRemoteBiasa();
       saveConfig();
       flushConfigNow();
     }

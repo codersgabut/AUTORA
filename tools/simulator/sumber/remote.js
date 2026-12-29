@@ -38,6 +38,15 @@ module.exports = (baru, cek, jenis) => {
     tanpaHp(IZIN_MATI); u.tahan('rolling', 4, 3200, 8000); const hidup = u.mesin; u.maju(20000); u.tahan('biasa', 4, 3200, 2500); cek('Tanpa izin: rekaman tombol 4 tidak mematikan motor yang dikendarai', hidup && u.mesin); u.klik(3); u.maju(2500); cek('Pengendara tetap bisa mematikan dengan starter 3x', !u.mesin);
   }
 
+  // --- "Wajib dengan HP" berlaku untuk kedua jenis, dan izin remote biasa tidak pernah menyala sendiri ---
+  tanpaHp('fitur/rf_biasa_tanpa_hp/on', 'fitur/rf_tanpa_hp/off', 'fitur/rf_tanpa_hp/selalu'); t = tel(); cek('Setelah Wajib dengan HP, izin rolling tidak menyalakan izin remote biasa', t.rfBiasaBebas === false && t.rfAllowNoPhone === true, String(t.rfBiasaBebas)); u.tahan('biasa', 1, 300); u.tahan('biasa', 2, 300); cek('Remote biasa tetap tidak membuka, rolling membuka', terkunci() && (u.tahan('rolling', 2, 300), !terkunci()));
+  u = baru(); u.kirim('fitur/rf_tanpa_hp/on/6'); cek('Tanpa HP 6 jam: remote biasa yang diizinkan ikut', tel().rfBiasaBebas === true); u.lompat(7); u.maju(1000); u.kirim('fitur/rf_tanpa_hp/on/6'); cek('Setelah hangus, izin remote biasa harus dinyalakan lagi', tel().rfBiasaBebas === false);
+  u = baru(); u.kirim('rflearn/5', 1000); u.kirim('keamanan/aman'); cek('Mengunci membatalkan perekaman', tel().rfLearn === 0); tekan(9005); cek('Tombol asing saat terkunci tidak terekam', tel().rfMask === 15);
+  if (motor) {
+    for (const j of ['biasa', 'rolling']) { u = baru(); u.kirim('fitur/remote_rf/off'); u.kirim('daya/hemat', 5000); u.hpHidup = false; u.maju(20000); u.tahan(j, 2, 300); cek(`Remote Fisik OFF: remote ${j} tetap mati di Mode Hemat`, terkunci()); u.hpHidup = true; u.maju(20000); cek('dan sakelarnya tidak berubah', tel().remot === false); }
+    for (const [j, sirine] of [['biasa', true], ['rolling', false]]) { u = baru(); u.kirim(IZIN_MATI); u.kirim('fitur/rf_tanpa_hp/on/6'); u.maju(3000); u.tahan(j, 4, 3200, 8000); const hidup = u.mesin; u.jalan = 1; u.maju(20000); u.hpHidup = false; u.maju(60000); cek(`Rolling dipinjamkan 6 jam, dihidupkan remote ${j}, HP hilang: ${sirine ? 'anti-begal bekerja' : 'tidak ada sirine'}`, hidup && (u.bunyiMs > 3000) === sirine, `hidup=${hidup} bunyi=${u.bunyiMs}`); }
+  }
+
   // --- Unit lama dan unit baru setelah pembaruan firmware ---
   u = baru(); u.kirim(IZIN_MATI); u.x.lupaIzin(); u.restartModul(); u.maju(5000); cek('Unit lama dengan remote biasa: aturan lama dipertahankan', tel().rfBiasaBebas === true);
   u = baru(); u.kirim('rfclear'); u.x.lupaIzin(); u.restartModul(); u.maju(5000); cek('Unit tanpa remote biasa: memakai aturan baru', tel().rfBiasaBebas === false); u.kirim('keamanan/normal'); rekam(1, 7001); u.restartModul(); u.maju(5000); cek('Tetap aturan baru setelah remote pertama didaftarkan', tel().rfBiasaBebas === false && tel().rfMask === 1);

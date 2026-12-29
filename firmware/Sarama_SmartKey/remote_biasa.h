@@ -39,6 +39,12 @@ static void aturRemoteBiasaTanpaHp(bool boleh) {
   if (RFB_READY) RFB_PREFS.putUChar("rfb", boleh ? 1 : 0);
 }
 
+// "Wajib dengan HP" dipilih atau izin sementara hangus: berlaku untuk kedua jenis remote. Izin remote biasa ikut dicabut, supaya
+// mengizinkan rolling code lagi nanti tidak diam-diam mengizinkan remote biasa juga.
+static void cabutIzinRemoteBiasa() {
+  if (rfBiasaTanpaHp) aturRemoteBiasaTanpaHp(false);
+}
+
 // Unit yang sudah memakai remote biasa sebelum aturan ini ada tetap memakai aturan lamanya. Pilihannya langsung disimpan,
 // supaya unit baru tidak dianggap unit lama setelah remote pertamanya didaftarkan.
 static void rfBiasaLoad() {

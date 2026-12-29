@@ -164,7 +164,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
   - **Rolling Code** punya tiga pilihan berikut.
   - **Tanpa HP, selalu (bawaan):** remote menggantikan HP. Siapa pun yang memegang remote bisa membawa kendaraan.
   - **Tanpa HP, sementara:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan HP.
-  - **Wajib dengan HP (paling aman):** berlaku juga untuk Remote Biasa. Buka dan Mesin dari remote hanya bekerja saat HP pemilik dekat. Kunci dan Cari selalu bekerja. **HP mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
+  - **Wajib dengan HP (paling aman):** berlaku juga untuk Remote Biasa, dan mematikan izinnya. Bila nanti Rolling Code diizinkan lagi, izin Remote Biasa harus Anda nyalakan sendiri. Buka dan Mesin dari remote hanya bekerja saat HP pemilik dekat. Kunci dan Cari selalu bekerja. **HP mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
   - Unit yang diperbarui dari versi lama tetap memakai aturan lamanya sampai Anda mengubahnya, dan remote yang sudah terdaftar menjadi remote Utama.
 - **Lupa PIN:** pasang Autora di HP lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
 - **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.

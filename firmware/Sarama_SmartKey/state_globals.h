@@ -300,6 +300,7 @@ unsigned long lastRfCode              = 0;
 unsigned long lastSeenRfCode          = 0;
 unsigned long lastRfMs                = 0;
 bool          rfAuthorizedStart       = false;
+bool          rfStartButuhHp          = false; // Dinyalakan remote yang hanya boleh karena HP pemilik dekat
 bool          rfPacketRolling         = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah
 unsigned long rfLockHoldStartMs       = 0;
 unsigned long rfLockLastPacketMs      = 0;
