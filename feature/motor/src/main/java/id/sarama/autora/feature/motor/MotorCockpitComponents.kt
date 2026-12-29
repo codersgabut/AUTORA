@@ -1280,13 +1280,13 @@ internal fun CyberHaloKeylessToggleCard(
     ) {
         Icon(
             painter = painterResource(id = R.drawable.ic_act_autostart),
-            contentDescription = "AUTO-START",
+            contentDescription = "KEYLESS",
             tint = iconTint,
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "AUTO-START",
+            text = "KEYLESS",
             fontFamily = ChakraPetchFamily,
             fontSize = 9.5.sp,
             lineHeight = 10.5.sp,

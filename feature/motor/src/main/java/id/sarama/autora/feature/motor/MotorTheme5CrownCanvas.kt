@@ -347,13 +347,13 @@ internal fun TacticalCrownMotorCockpit(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_act_autostart),
-                contentDescription = "Auto-Start",
+                contentDescription = "Keyless",
                 tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "AUTO-START",
+                text = "KEYLESS",
                 fontFamily = ChakraPetchFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,

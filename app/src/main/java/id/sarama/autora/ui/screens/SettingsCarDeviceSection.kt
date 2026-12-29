@@ -46,6 +46,7 @@ import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.CarExtras
 import id.sarama.autora.network.ModuleTelemetryParser
+import id.sarama.autora.network.StandTest
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import id.sarama.autora.viewmodel.WifiMotorUiState
 
@@ -250,7 +251,7 @@ private fun ServiceReminderRow(
     }
 }
 
-/** Keyless & Auto-Start Motor: nonaktif, buka saja (2A), atau buka dan nyalakan (1A). */
+/** Keyless motor: nonaktif, buka saja, atau buka dan nyalakan. */
 @Composable
 internal fun MotorKeylessSettingsCard(
     uiState: WifiMotorUiState,
@@ -263,7 +264,7 @@ internal fun MotorKeylessSettingsCard(
     val showOpenAndRange = !isLive || start != null
     var confirmFull by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingsSectionHeader("KEYLESS & AUTO-START MOTOR")
+        SettingsSectionHeader("KEYLESS MOTOR")
         GroupedSettingsPanel {
             Column(
                 modifier = Modifier
@@ -279,21 +280,23 @@ internal fun MotorKeylessSettingsCard(
                 ) {
                     SettingsIconBadge(
                         icon = Icons.Filled.Radar,
-                        contentDescription = "Mode Keyless & Auto-Start",
+                        contentDescription = "Keyless",
                         tint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Mode Keyless & Auto-Start",
+                            text = "Saat Anda Mendekat",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (isLive) {
-                                "Mode Normal: mendekat hidup, menjauh bunyi 5 detik lalu mati & terkunci. Mode Aman manual: mendekat hanya buka kunci."
-                            } else {
-                                "Hubungkan ke perangkat motor untuk mengubah setelan ini."
+                            text = when {
+                                !isLive -> "Hubungkan ke perangkat motor untuk mengubah setelan ini."
+                                !enabled -> "Motor hanya terbuka dan terkunci lewat aplikasi atau remote."
+                                start == false -> "Mendekat membuka kunci. Menjauh mengunci lagi."
+                                start == null -> "Mendekat menyalakan mesin. Perbarui firmware untuk pilihan Buka."
+                                else -> "Mendekat membuka kunci dan menyalakan mesin. Bila Anda sendiri yang mengunci, mesin tidak ikut menyala."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -335,6 +338,16 @@ internal fun MotorKeylessSettingsCard(
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) }
                 )
             }
+            uiState.motorStandTest?.let { standTest ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                StandTestRow(
+                    standTest = standTest,
+                    keylessOn = enabled,
+                    ignitionOn = uiState.ignitionOn,
+                    iconTint = accentTint,
+                    onExecuteAction = onExecuteAction
+                )
+            }
         }
     }
     if (confirmFull) {
@@ -343,9 +356,8 @@ internal fun MotorKeylessSettingsCard(
             title = { Text("Aktifkan Buka & Nyalakan?") },
             text = {
                 Text(
-                    "Di Mode Normal, mesin menyala otomatis saat HP mendekat dan mati dengan peringatan 5 detik lalu terkunci saat HP menjauh. " +
-                        "Jika dikunci manual ke Mode Aman, mendekat hanya membuka kunci tanpa menyalakan mesin. " +
-                        "Gunakan hanya bila gigi netral atau matic, dan jangan di garasi tertutup."
+                    "Mesin menyala sendiri saat Anda kembali ke motor. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala.\n\n" +
+                        "Pakai hanya untuk motor matic, atau motor manual yang switch netralnya terpasang. Jangan dipakai di garasi tertutup karena gas buangnya beracun."
                 )
             },
             confirmButton = {
@@ -357,6 +369,118 @@ internal fun MotorKeylessSettingsCard(
             dismissButton = { TextButton(onClick = { confirmFull = false }) { Text("Batal") } }
         )
     }
+}
+
+/** Uji pemasangan: modul hanya boleh mematikan mesin yang ditinggal bila standar samping terbukti mematikan mesin. */
+@Composable
+private fun StandTestRow(
+    standTest: StandTest,
+    keylessOn: Boolean,
+    ignitionOn: Boolean,
+    iconTint: Color,
+    onExecuteAction: (MotorAction) -> Unit
+) {
+    var showSteps by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .testTag("row_stand_test"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SettingsIconBadge(
+                icon = Icons.Filled.PowerSettingsNew,
+                contentDescription = "Matikan Mesin Saat Ditinggal",
+                tint = if (standTest == StandTest.PASSED && keylessOn) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Matikan Mesin Saat Ditinggal",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = standTestStatus(standTest, keylessOn),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (standTest == StandTest.FAILED) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+        if (standTest == StandTest.AWAITING_ANSWER) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilledTonalButton(
+                    onClick = { onExecuteAction(MotorAction.MOTOR_STAND_PASS) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Ya, Mati") }
+                OutlinedButton(
+                    onClick = { onExecuteAction(MotorAction.MOTOR_STAND_FAIL) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Masih Hidup") }
+            }
+        } else {
+            OutlinedButton(
+                enabled = standTest != StandTest.RUNNING,
+                onClick = { showSteps = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    when (standTest) {
+                        StandTest.RUNNING -> "Sedang Diuji"
+                        StandTest.NOT_TESTED -> "Uji Standar Samping"
+                        else -> "Uji Lagi"
+                    }
+                )
+            }
+        }
+    }
+    if (showSteps) {
+        AlertDialog(
+            onDismissRequest = { showSteps = false },
+            title = { Text("Uji Standar Samping") },
+            text = {
+                Text(
+                    "1. Parkir di tempat terbuka dengan gigi netral.\n" +
+                        "2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.\n" +
+                        "3. Tunggu sampai mesin langsam, lalu ketuk Mulai dalam 3 menit setelah mesin menyala.\n\n" +
+                        "Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik." +
+                        if (ignitionOn) "" else "\n\nKontak masih mati. Nyalakan mesin dulu."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = ignitionOn,
+                    onClick = {
+                        showSteps = false
+                        onExecuteAction(MotorAction.MOTOR_STAND_TEST)
+                    }
+                ) { Text("Mulai") }
+            },
+            dismissButton = { TextButton(onClick = { showSteps = false }) { Text("Batal") } }
+        )
+    }
+}
+
+internal fun standTestStatus(standTest: StandTest, keylessOn: Boolean): String = when (standTest) {
+    StandTest.NOT_TESTED -> "Belum aktif. Uji sekali supaya motor bisa mematikan mesin yang Anda tinggalkan."
+    StandTest.PASSED ->
+        if (keylessOn) {
+            "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
+        } else {
+            "Sudah lulus uji. Bekerja setelah keyless dinyalakan."
+        }
+    StandTest.RUNNING -> "Sedang diuji. Jangan putar gas atau menyentuh motor."
+    StandTest.AWAITING_ANSWER -> "Apakah mesinnya mati barusan?"
+    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa kabel STD dan switch standar samping, lalu uji lagi."
 }
 
 @Composable

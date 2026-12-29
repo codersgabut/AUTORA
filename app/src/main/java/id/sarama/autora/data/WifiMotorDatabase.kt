@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [MotorEntity::class],
     version = 8,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class WifiMotorDatabase : RoomDatabase() {
     abstract fun wifiMotorDao(): WifiMotorDao

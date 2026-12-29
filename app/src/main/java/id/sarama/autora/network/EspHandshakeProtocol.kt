@@ -528,7 +528,7 @@ object EspHandshakeParser {
             "senyap", "silence", "soundoff" -> "Mode Senyap"
             "bunyi", "sound" -> "Mode Bersuara"
             "remoton", "remot" -> "Remote Fisik"
-            "autoon", "auto" -> "Auto-Start"
+            "autoon", "auto" -> "Keyless"
             "jarakplus" -> "Sensitivitas Jarak (+)"
             "jarakmin" -> "Sensitivitas Jarak (-)"
             "status" -> "Cek Status Motor"

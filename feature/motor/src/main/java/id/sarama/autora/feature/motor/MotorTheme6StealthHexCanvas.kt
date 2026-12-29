@@ -147,7 +147,7 @@ internal fun StealthHexMotorCockpit(
 
         // 3. Full-width AUTO-START + Keamanan & Sistem bar
         StealthHexActionTile(
-            title = "AUTO-START",
+            title = "KEYLESS",
             iconRes = R.drawable.ic_act_autostart,
             accent = cyan,
             isActive = autoStartLit,

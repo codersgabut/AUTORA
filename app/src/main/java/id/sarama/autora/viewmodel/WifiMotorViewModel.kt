@@ -69,6 +69,7 @@ class WifiMotorViewModel(
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
     @Volatile internal var lastAppliedStateSeq = -1L
+    @Volatile internal var engineLimitRestoreSent = false
     @Volatile internal var actionPulseNonce = 0L
     @Volatile private var feedbackNonce = 0L
     @Volatile private var connectionToastNonce = 0L
@@ -192,6 +193,7 @@ class WifiMotorViewModel(
             lending = local.lending,
             carExtras = if (local.isModuleConnected) local.carExtras else null,
             motorKeylessStart = if (local.isModuleConnected) local.motorKeylessStart else null,
+            motorStandTest = if (local.isModuleConnected) local.motorStandTest else null,
             moduleCrankHistory = local.moduleCrankHistory,
             lockModeAman = local.lockModeAman,
             hasExtendedRemote = local.hasExtendedRemote,
@@ -1117,6 +1119,7 @@ class WifiMotorViewModel(
         hadActiveConnection = false
         consecutivePollFailures = 0
         lastHandledAutoEventSeq = -1L
+        engineLimitRestoreSent = false
         lastAppliedStateSeq = -1L
         inFlightIgnitionSeq = 0L
         inFlightLockSeq = 0L
@@ -1139,6 +1142,7 @@ class WifiMotorViewModel(
                 moduleCrankMinVolts = null,
                 carExtras = null,
                 motorKeylessStart = null,
+                motorStandTest = null,
                 moduleCrankHistory = emptyList(),
                 moduleTempC = null,
                 lastCommandLatencyMs = null,

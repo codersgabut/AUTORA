@@ -65,8 +65,8 @@ internal val motorGuideCategories = listOf(
                 detail = "Mode Aman mengunci starter dan menyalakan alarm. Mode Normal membuka akses kendaraan agar siap dipakai."
             ),
             GuideTopic(
-                title = "Auto-Start & Panaskan",
-                detail = "Di Setelan pilih keyless: Nonaktif, Buka, atau Buka dan nyalakan. Saat Mode Normal dengan Auto-Start aktif, mendekat otomatis menyalakan mesin, sedangkan menjauh saat mesin hidup memberi peringatan bunyi 5 detik lalu mematikan mesin & mengunci otomatis (tidak berlaku bila dinyalakan kunci fisik, remote tanpa HP, Mode Bengkel, atau timer Panaskan). Saat motor dikunci manual di Mode Aman, mendekat hanya membuka kunci tanpa menyalakan mesin, lalu mengunci lagi bila tidak dipakai atau Anda pergi. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
+                title = "Keyless & Panaskan",
+                detail = "Di Setelan pilih Nonaktif, Buka, atau Buka & Nyalakan. Mendekat membuka kunci, dan pada pilihan Buka & Nyalakan mesin ikut menyala. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala. Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi 5 detik lalu mesin dimatikan, asalkan standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",

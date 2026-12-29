@@ -193,7 +193,7 @@ internal fun QuadrantGaugeMotorCockpit(
 
         // 2. Single full-width AUTO-START card + Keamanan & Sistem bar
         QuadrantUtilityCard(
-            title = "AUTO-START",
+            title = "KEYLESS",
             iconRes = R.drawable.ic_act_autostart,
             accent = cyan,
             isActive = autoStartLit,

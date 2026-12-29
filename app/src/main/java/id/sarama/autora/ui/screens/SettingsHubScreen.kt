@@ -166,6 +166,11 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah setelan Anti-Begal",
         actionButtonLabel = "Verifikasi & Buka"
     ),
+    DISABLE_VIBRATION_SENSOR(
+        featureName = "Nonaktifkan Sensor Getar",
+        promptSubtitle = "Konfirmasi pemilik sebelum mematikan sensor getar kendaraan",
+        actionButtonLabel = "Verifikasi & Matikan"
+    ),
     DISABLE_CAR_ANTI_BEGAL(
         featureName = "Nonaktifkan Anti-Begal",
         promptSubtitle = "Konfirmasi pemilik sebelum mematikan perlindungan Anti-Begal mobil",
@@ -358,6 +363,7 @@ fun SettingsHubScreen(
                 "fitur/rf_biasa_tanpa_hp/on",
                 "Remote biasa boleh dipakai tanpa HP."
             )
+            ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR -> onToggleVibrationSensor()
             ProtectedSettingsAction.STARTER_CALIBRATION -> {
                 onClearStarterCalibrationStatus()
                 showStarterCalDialog = true
@@ -1054,7 +1060,13 @@ fun SettingsHubScreen(
                                     checked = settings.vibrationSensorEnabled,
                                     hardwareLocked = !uiState.isModuleConnected,
                                     testTag = "switch_settings_vibration_sensor",
-                                    onCheckedChange = { onToggleVibrationSensor() }
+                                    onCheckedChange = { turnOn ->
+                                        if (turnOn) {
+                                            onToggleVibrationSensor()
+                                        } else {
+                                            requestProtectedAccess(ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR)
+                                        }
+                                    }
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 val vibLevelName = when (uiState.vibrationSensitivityLevel) {

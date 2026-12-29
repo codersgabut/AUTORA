@@ -508,13 +508,13 @@ internal fun TurbineWingMotorCockpit(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_act_autostart),
-                    contentDescription = "Auto-Start",
+                    contentDescription = "Keyless",
                     tint = if (autoStartLit) cyan else if (isDark) Color(0xFF94A3B8) else Color(0xFF334E68),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "AUTO-START",
+                    text = "KEYLESS",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 9.sp,
                     lineHeight = 10.sp,

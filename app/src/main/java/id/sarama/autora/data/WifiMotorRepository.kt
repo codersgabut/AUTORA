@@ -1254,8 +1254,8 @@ class WifiMotorRepository(
         MotorAlertNotifier.notifyWalkAwayAlert(context, motorName, reason)
     }
 
-    fun notifyAutoStartEvent(motorName: String, turnedOn: Boolean) {
-        MotorAlertNotifier.notifyAutoStartEvent(context, motorName, turnedOn)
+    fun notifyKeylessEvent(vehicleName: String, event: id.sarama.autora.network.KeylessEvent) {
+        MotorAlertNotifier.notifyKeylessEvent(context, vehicleName, event)
     }
 
     suspend fun updateAppLockoutState(

@@ -77,6 +77,10 @@ android {
   }
 }
 
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
   implementation(project(":core:model"))
   implementation(project(":core:designsystem"))
@@ -102,5 +106,6 @@ dependencies {
   implementation(libs.okhttp)
   debugImplementation(libs.androidx.compose.ui.tooling)
   testImplementation(libs.junit)
+  testImplementation(libs.sqlite.jdbc)
   "ksp"(libs.androidx.room.compiler)
 }

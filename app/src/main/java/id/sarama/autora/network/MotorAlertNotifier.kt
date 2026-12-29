@@ -313,10 +313,10 @@ object MotorAlertNotifier {
 
         val channel = NotificationChannel(
             AUTOSTART_CHANNEL_ID,
-            "Status Auto-Start Jarak",
+            "Keyless",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Nada pengingat bawaan saat Auto-Start mendeteksi jarak mendekat atau menjauh."
+            description = "Pemberitahuan saat kendaraan menyala, mati, atau tertinggal karena Anda mendekat atau menjauh."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 180L, 90L, 180L)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -325,14 +325,11 @@ object MotorAlertNotifier {
         manager.createNotificationChannel(channel)
     }
 
-    fun notifyAutoStartEvent(
-        context: Context,
-        motorName: String,
-        turnedOn: Boolean
-    ) {
-        if (!tryAcquireDebounce(lastAutoStartTimeMs, 2500L)) return
+    fun notifyKeylessEvent(context: Context, vehicleName: String, event: KeylessEvent) {
+        // Peringatan tidak boleh tertahan oleh pemberitahuan biasa yang baru saja muncul
+        if (!event.isWarning && !tryAcquireDebounce(lastAutoStartTimeMs, 2500L)) return
 
-        HapticHelper.vibrateTick(context, strong = turnedOn)
+        if (event.isWarning) HapticHelper.vibrateAlertPattern(context) else HapticHelper.vibrateTick(context, strong = event == KeylessEvent.ENGINE_STARTED)
 
         if (!hasNotificationPermission(context)) {
             AutoraBuiltinSoundPlayer.playChirp(context)
@@ -342,16 +339,8 @@ object MotorAlertNotifier {
         ensureAutoStartChannel(context)
         val chirpUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
 
-        val title = if (turnedOn) {
-            "Auto-Start Hidup: $motorName"
-        } else {
-            "Auto-Start Mati: $motorName"
-        }
-        val body = if (turnedOn) {
-            "Sinyal HP terdeteksi dekat — $motorName dihidupkan otomatis."
-        } else {
-            "Sinyal HP menjauh dan mesin belum dinyalakan — kontak $motorName dimatikan otomatis."
-        }
+        val title = event.title(vehicleName)
+        val body = event.body
 
         val notification = NotificationCompat.Builder(context, AUTOSTART_CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
@@ -359,7 +348,7 @@ object MotorAlertNotifier {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setCategory(if (event.isWarning) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setSound(chirpUri)

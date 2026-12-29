@@ -313,7 +313,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     val successBanner = when {
                         action == MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
-                            "Auto-Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
+                            val effect = if (transientState.value.motorKeylessStart == false) "mendekat membuka kunci" else "mendekat menyalakan mesin"
+                            "Keyless aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}): $effect"
                         }
                         action == MotorAction.FIND_VEHICLE -> {
                             val vehicleLabel = uiState.value.selectedMotor?.name ?: if (isCarModeActive) "mobil" else "motor"

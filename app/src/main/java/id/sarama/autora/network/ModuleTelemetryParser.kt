@@ -86,6 +86,7 @@ internal object ModuleTelemetryParser {
             )
         }
         val keylessStart = jsonObj["keylessStart"] as? Boolean
+        val standTest = (jsonObj["standTest"] as? Number)?.toInt()?.let { StandTest.entries.getOrNull(it) }
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
         val moduleTempHigh = jsonObj["tempHigh"] as? Boolean
         val lastAlarmReason = (jsonObj["lastAlarm"] as? String)
@@ -139,6 +140,7 @@ internal object ModuleTelemetryParser {
                 lending = lending,
                 carExtras = carExtras,
                 keylessStart = keylessStart,
+                standTest = standTest,
                 physicalKeyOn = physicalKeyOn,
                 moduleTempHigh = moduleTempHigh,
                 lastAlarmReason = lastAlarmReason,
@@ -249,3 +251,14 @@ fun basicRemoteAccess(rfAllowNoPhone: Boolean, emergencyPinSet: Boolean, lending
     } else {
         remoteAccess(rfAllowNoPhone, emergencyPinSet, lending)
     }
+
+/** Hasil uji standar samping motor. Urutannya sama dengan angka "standTest" dari modul. */
+enum class StandTest {
+    NOT_TESTED,
+    PASSED,
+    RUNNING,
+
+    /** Modul tanpa sensor tegangan: pemilik yang menjawab apakah mesin mati. */
+    AWAITING_ANSWER,
+    FAILED
+}

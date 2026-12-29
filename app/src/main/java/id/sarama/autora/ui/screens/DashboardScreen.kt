@@ -672,7 +672,7 @@ fun DashboardScreen(
             icon = {
                 Icon(
                     imageVector = Icons.Filled.WarningAmber,
-                    contentDescription = "Pengaman Auto-Start Transmisi Manual",
+                    contentDescription = "Pengaman Keyless Transmisi Manual",
                     tint = warningTint
                 )
             },
@@ -685,7 +685,7 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Auto-Start akan menyalakan kontak & starter otomatis saat HP mendekat ke $vehicleWord.\n\nHanya aktifkan jika pengaman posisi Gigi Netral (N) sudah terpasang agar $vehicleWord tidak melompat saat gigi masuk.",
+                    text = "Keyless akan menyalakan kontak & starter otomatis saat HP mendekat ke $vehicleWord.\n\nHanya aktifkan jika pengaman posisi Gigi Netral (N) sudah terpasang agar $vehicleWord tidak melompat saat gigi masuk.",
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -7,6 +7,7 @@ import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.network.DynamicControlType
 import id.sarama.autora.network.EspHandshakeFetchResult
 import id.sarama.autora.network.EspHandshakeParser
+import id.sarama.autora.network.KeylessEvent
 import id.sarama.autora.network.LocalNetworkSnapshot
 import id.sarama.autora.network.MotorCommandResult
 import id.sarama.autora.network.MotorWebSocketClient
@@ -143,6 +144,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             lastWsStatusPushAtMs = System.currentTimeMillis()
             lastHandledAutoEventSeq = -1L
             lastAppliedStateSeq = -1L
+            engineLimitRestoreSent = false
             hadActiveConnection = true
             consecutivePollFailures = 0
             disconnectVerifyJob?.cancel()
@@ -399,6 +401,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     lending = event.lending ?: current.lending,
                     carExtras = event.carExtras ?: current.carExtras,
                     motorKeylessStart = event.keylessStart ?: current.motorKeylessStart,
+                    motorStandTest = event.standTest ?: current.motorStandTest,
                     moduleCrankHistory = crankHistory ?: current.moduleCrankHistory,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {
@@ -546,6 +549,20 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 emitCommandFeedback(message = carRemoteRejection, isError = true)
             }
 
+            if (incomingStateSource == "door_open" &&
+                (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
+            ) {
+                repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_DOOR_OPEN)
+                emitCommandFeedback(message = "Pintu $motorName masih terbuka, jadi mobil belum terkunci.", isError = true)
+                repository.appendSecurityEvent(vehicleLogLabel, "Ditinggal dengan pintu terbuka", "WARN")
+            }
+
+            // Pilihan lama yang tombolnya sudah tidak ada: batas 30 menit dinyalakan kembali, sekali tiap sambungan
+            if (event.carExtras?.engineLimit == false && !engineLimitRestoreSent && parsed?.vehicleType == "car" && uiState.value.isCarMode) {
+                engineLimitRestoreSent = true
+                executeAction(MotorAction.CAR_ENGINE_LIMIT_ON)
+            }
+
             if (incomingStateSource == "no_owner" &&
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {
@@ -596,32 +613,52 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     when (autoEv) {
                         "auto_on" -> {
                             engineStartedInCycle = true
-                            repository.notifyAutoStartEvent(motorName = motorName, turnedOn = true)
+                            repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_STARTED)
                             emitCommandFeedback(
-                                message = "Auto-Start: $motorName dihidupkan otomatis saat Anda mendekat",
+                                message = "Keyless: $motorName dinyalakan karena Anda mendekat",
                                 isError = false
                             )
                             transientState.update {
                                 it.copy(
                                     engineStartedInCycle = true,
-                                    pendingTtsAnnouncement = "Auto-Start menyalakan $motorName karena Anda mendekat."
+                                    pendingTtsAnnouncement = "$motorName dinyalakan karena Anda mendekat."
                                 )
                             }
                         }
                         "auto_off" -> {
                             engineStartedInCycle = false
-                            repository.notifyAutoStartEvent(motorName = motorName, turnedOn = false)
+                            repository.notifyKeylessEvent(motorName, KeylessEvent.TURNED_OFF)
                             emitCommandFeedback(
-                                message = "Auto-Start: $motorName dimatikan & dikunci otomatis karena Anda menjauh",
+                                message = "Keyless: $motorName dimatikan dan dikunci karena Anda menjauh",
                                 isError = false
                             )
                             transientState.update {
                                 it.copy(
                                     engineStartedInCycle = false,
-                                    pendingTtsAnnouncement = "Auto-Start mematikan dan mengunci $motorName karena Anda menjauh."
+                                    pendingTtsAnnouncement = "$motorName dimatikan dan dikunci karena Anda menjauh."
                                 )
                             }
                         }
+                        "leave_warn" -> emitCommandFeedback(
+                            message = "Anda menjauh dan kontak $motorName masih menyala.",
+                            isError = true
+                        )
+                        "engine_left" -> {
+                            repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_LEFT)
+                            emitCommandFeedback(
+                                message = "Kontak $motorName masih menyala. Periksa motor Anda.",
+                                isError = true
+                            )
+                            repository.appendSecurityEvent(vehicleLogLabel, "Ditinggal dengan kontak menyala", "WARN")
+                        }
+                        "stand_ok" -> emitCommandFeedback(
+                            message = "Uji berhasil. $motorName bisa mati sendiri saat ditinggal.",
+                            isError = false
+                        )
+                        "stand_fail" -> emitCommandFeedback(
+                            message = "Mesin tidak mati saat diuji. Periksa kabel dan switch standar samping.",
+                            isError = true
+                        )
                     }
                 }
             }
@@ -1363,6 +1400,7 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
     val safety = repository.lastModuleSafety
     if (!wasConnected || !(settings.walkAwayAlertEnabled || (wasIgnitionOn && safety.willCutEngine))) return
     if (!wasIgnitionOn && wasLockedAman) return
+    if (repository.isBleConnectedAndAuthed()) return // Wi-Fi putus, tetapi HP masih di dekat kendaraan
 
     val selectedVehicle = repository.getSelectedMotorOnce()
     val motorName = selectedVehicle?.name ?: if (uiState.value.isCarMode) "Autora - Mobil" else "Autora - Motor"
