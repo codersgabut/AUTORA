@@ -21,27 +21,27 @@ data class ModuleSafety(
         !ignitionOn -> "Sinyal $vehicleName terputus, Mode Aman belum dikunci!"
         willCutEngine && isCar ->
             "Koneksi ke $vehicleName terputus saat mesin menyala. Bila pintu sempat dibuka, mesin mati sekitar " +
-                "${CAR_WARN_SEC + cutoffSec} detik lagi. Dekatkan HP atau segera menepi."
+                "${CAR_WARN_SEC + cutoffSec} detik lagi. Dekatkan ponsel atau segera menepi."
         willCutEngine ->
             "Koneksi ke $vehicleName terputus. Mesin mati sekitar ${MOTOR_DETECT_LEFT_SEC + cutoffSec} detik lagi " +
-                "bila HP tidak terhubung. Segera menepi."
+                "bila ponsel tidak terhubung. Segera menepi."
         else -> "Koneksi ke $vehicleName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
     }
 
     /** Cara membuka kendaraan bila HP padam. Remote saja tidak cukup selama pilihannya "Wajib dengan HP". */
     fun lowBatteryAdvice(batteryPct: Int, ignitionOn: Boolean): String {
         val cut = if (ignitionOn && willCutEngine) {
-            " Mesin akan dimatikan otomatis bila HP padam. Isi daya HP, atau nyalakan Mode Peminjaman di Setelan."
+            " Mesin akan dimatikan otomatis bila ponsel padam. Isi daya ponsel, atau nyalakan Mode Peminjaman di Setelan."
         } else {
             ""
         }
         val unlock = when {
-            known && !pinSet -> " PIN Darurat belum dibuat. Buat sekarang di Setelan, Keamanan, selagi HP masih hidup."
-            isCar -> " Bila HP mati, buka dengan PIN Darurat: injak rem, tahan tombol start 3 detik, lepas, lalu ketuk 4 angka PIN."
-            else -> " Bila HP mati, buka dengan PIN Darurat: tahan tombol starter 4 detik, lalu ketuk 4 angka PIN."
+            known && !pinSet -> " PIN Darurat belum dibuat. Buat sekarang di Setelan, Keamanan, selagi ponsel masih hidup."
+            isCar -> " Bila ponsel mati, buka dengan PIN Darurat: injak rem, tahan tombol start 3 detik, lepas, lalu ketuk 4 angka PIN."
+            else -> " Bila ponsel mati, buka dengan PIN Darurat: tahan tombol starter 4 detik, lalu ketuk 4 angka PIN."
         }
-        val remote = if (rfAllowNoPhone) " Remote masih bisa dipakai tanpa HP." else ""
-        return "Baterai HP tersisa $batteryPct%.$cut$unlock$remote"
+        val remote = if (rfAllowNoPhone) " Remote masih bisa dipakai tanpa ponsel." else ""
+        return "Baterai ponsel tersisa $batteryPct%.$cut$unlock$remote"
     }
 
     companion object {

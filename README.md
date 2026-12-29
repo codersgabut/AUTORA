@@ -1,6 +1,6 @@
 # Autora — Sarama SmartKey IoT Automotive Ecosystem (Motor & Mobil)
 
-Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot HP / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
+Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot ponsel / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
 - Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.7.18`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.44`**)
@@ -43,7 +43,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
-- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Keyless Motor & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
+- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Keyless Motor & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirene, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 menit Motor / 15 menit Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start.
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
 - **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, dan Widget Layar Utama.
@@ -64,15 +64,15 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **PCB Flagship `V4.3_CarSmartKey_X3` (`#define PCB_V43_X3 1`):** 8× Relay 15A (`ON/IG1`, `ACC`, `IG2/AC`, `START`, `UNLOCK`, `LOCK`, `SIRINE`, `SEIN`) melalui `74HC595` + `ULN2803A` (0 boot-glitch).
 - **Opsi 1 True Immobilizer:** `GPIO20` didedikasikan sebagai `IMMO_CUT` (*Fail-Secure NO* relay eksternal Fuel Pump/ECU) dan `GPIO21` sebagai `IGN_SENSE` (deteksi jumper paksa `+12V` pada `IG1` melalui optocoupler U8).
 - **Input Sensor Mandiri (0 Shared ADC):** Rem Kaki (`U4`), Pintu (`U5`), Rem Tangan/Netral `HBK` (`U7`), Getar `SW-420` (`GPIO6`), dan `VBAT` (`220k/33k`).
-- **PIN Darurat Hybrid & Proteksi Pintu:** Buka darurat Mode Aman lewat *injak rem + tahan Push Start 3 dtk* lalu lepas rem dan ketuk 4 digit (1–5), tunda *BLE Auto-Lock* selama pintu terbuka, peringatan 3x beep saat kunci manual dengan pintu terbuka, peringatan suhu modul (`≥80°C`), `lastAlarmReason`, dan auto-rollback OTA.
+- **PIN Darurat Hybrid & Proteksi Pintu:** Buka darurat Mode Aman lewat *injak rem + tahan Push Start 3 detik* lalu lepas rem dan ketuk 4 digit (1–5), tunda *BLE Auto-Lock* selama pintu terbuka, peringatan 3x beep saat kunci manual dengan pintu terbuka, peringatan suhu modul (`≥80°C`), `lastAlarmReason`, dan auto-rollback OTA.
 - **Kunci & buka otomatis:** terkunci pada injakan rem pertama sesudah starter (bila semua pintu tertutup), terbuka ±1 detik sesudah mesin dimatikan, menghormati buka kunci manual, dan tidak mengunci saat anti-begal berjalan.
-- **Remote menggantikan HP:** buka, hidupkan, matikan, dan dibawa jalan tanpa HP. Tombol 4 menghidupkan dan mematikan mesin tanpa timer, hanya saat rem tangan aktif. Remote biasa punya izin sendiri (lihat bagian 4).
+- **Remote menggantikan ponsel:** buka, hidupkan, matikan, dan dibawa jalan tanpa ponsel. Tombol 4 menghidupkan dan mematikan mesin tanpa timer, hanya saat rem tangan aktif. Remote biasa punya izin sendiri (lihat bagian 4).
 
 ### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.1.9`, Maintenance)
 - Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket `protoVer:2`, dan fitur keamanan yang sama dengan Motor ESP32-C3.
-- **Fitur setara ESP32-C3:** remote rolling code HCS301, Wajib dengan HP / Tanpa HP (selalu atau sementara), Mode Peminjaman, PIN Tamu, PIN + remote untuk satu perjalanan, dan tombol 4 untuk menghidupkan serta mematikan. Yang tidak ada: Bluetooth, sensor aki, dan sensor suhu.
+- **Fitur setara ESP32-C3:** remote rolling code HCS301, Wajib dengan ponsel / Tanpa ponsel (selalu atau sementara), Mode Peminjaman, PIN Tamu, PIN + remote untuk satu perjalanan, dan tombol 4 untuk menghidupkan serta mematikan. Yang tidak ada: Bluetooth, sensor aki, dan sensor suhu.
 - **Dua remote per jenis (ketiga firmware):** Utama dan Cadangan untuk remote biasa (`remote_biasa.h`) dan rolling code (`rolling_remote.h`), dihapus satu per satu.
-- **Remote biasa punya izin sendiri (`rfBiasaTanpaHp`):** pada unit baru yang sudah punya PIN Darurat, Buka dan Mesin dari remote biasa hanya bekerja saat HP dekat, karena sinyalnya bisa direkam dan diputar ulang. Tanpa PIN Darurat remote tidak dibatasi. Unit lama yang remotenya sudah terdaftar tetap memakai aturan lamanya.
+- **Remote biasa punya izin sendiri (`rfBiasaTanpaHp`):** pada unit baru yang sudah punya PIN Darurat, Buka dan Mesin dari remote biasa hanya bekerja saat ponsel dekat, karena sinyalnya bisa direkam dan diputar ulang. Tanpa PIN Darurat remote tidak dibatasi. Unit lama yang remotenya sudah terdaftar tetap memakai aturan lamanya.
 - **Penyimpanan tahan putus daya (`vault.h`):** setelan ditulis bergilir di 8 sektor flash dan yang lama baru dihapus setelah yang baru utuh. Tidak ada penulisan saat starter berputar. Data dari versi lama dipindahkan otomatis.
 - **Wajib memakai pembagian flash `4MB (FS:2MB OTA:~1019KB)`** (bawaan `d1_mini`). Ujung area FS dipakai `vault.h`; tanpa area FS, penyimpanan kembali ke cara lama dan akses sementara serta remote rolling code hilang saat restart.
 - **Timer pemutus starter:** starter dilepas paling lama 1,2 detik setelah program tertahan jaringan.

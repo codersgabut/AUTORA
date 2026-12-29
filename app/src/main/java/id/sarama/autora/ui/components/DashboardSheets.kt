@@ -347,7 +347,8 @@ fun WarmUpDurationSheet(
                         onClick = { selectedMinutes = mins },
                         label = {
                             Text(
-                                text = "$mins Mnt",
+                                text = "$mins Menit",
+                                style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
@@ -589,7 +590,7 @@ fun InAppUpdateSheet(
                         if (!ApkUpdateInstaller.openUnknownSourcesSettings(context)) {
                             Toast.makeText(
                                 context,
-                                "Buka Setelan HP → Aplikasi → Autora → Pasang aplikasi tidak dikenal.",
+                                "Buka Setelan ponsel → Aplikasi → Autora → Pasang aplikasi tidak dikenal.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }

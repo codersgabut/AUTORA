@@ -320,9 +320,9 @@ internal fun HardwareMismatchOverlayBanner(
             )
             Text(
                 text = if (hwIsCar) {
-                    "Modul Mobil terhubung • Tombol Motor diblokir"
+                    "Terhubung ke mobil. Beralih ke Mode Mobil."
                 } else {
-                    "Modul Motor terhubung • Tombol Mobil diblokir"
+                    "Terhubung ke motor. Beralih ke Mode Motor."
                 },
                 fontFamily = ChakraPetchFamily,
                 fontSize = 11.5.sp,
@@ -516,14 +516,14 @@ internal fun RfNoPhoneActiveBanner(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Warning,
-                    contentDescription = "Peringatan mode Remote Tanpa HP aktif",
+                    contentDescription = "Peringatan: Remote Tanpa Ponsel aktif",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Remote Tanpa HP Sementara",
+                    text = "Remote Tanpa Ponsel Sementara",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer
@@ -545,7 +545,7 @@ internal fun RfNoPhoneActiveBanner(
                     .testTag("banner_rf_restore_phone_btn")
             ) {
                 Text(
-                    text = "Wajibkan HP",
+                    text = "Wajibkan Ponsel",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     softWrap = false

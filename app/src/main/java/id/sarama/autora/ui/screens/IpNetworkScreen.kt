@@ -152,9 +152,9 @@ fun IpNetworkScreen(
                 SaramaPageHeader(
                     title = "Jaringan & Koneksi",
                     subtitle = if (isCar) {
-                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Autora - Mobil."
+                        "Hotspot ponsel, Bluetooth dekat, dan pemasangan perangkat Autora - Mobil."
                     } else {
-                        "Hotspot HP, Bluetooth dekat, dan pemasangan perangkat Autora - Motor."
+                        "Hotspot ponsel, Bluetooth dekat, dan pemasangan perangkat Autora - Motor."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
@@ -182,7 +182,7 @@ fun IpNetworkScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Bluetooth aktif untuk pemakaian harian. Bangunkan Wi-Fi selama 3 menit saat menyambung Hotspot HP atau memperbarui perangkat.",
+                                text = "Bluetooth aktif untuk pemakaian harian. Bangunkan Wi-Fi selama 3 menit saat menyambung Hotspot ponsel atau memperbarui perangkat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -257,9 +257,9 @@ fun IpNetworkScreen(
                                 uiState.isModuleConnected && uiState.isBleActive -> "Bluetooth dekat aktif • $vehicleLabel siap dikendalikan"
                                 uiState.isModuleConnected && uiState.isWebSocketConnected -> "Koneksi langsung aktif • Siap dikendalikan"
                                 uiState.isModuleConnected -> "$vehicleLabel siap dikendalikan"
-                                uiState.localNetwork.isHotspotActive -> "Hotspot HP aktif • Siap mencari"
+                                uiState.localNetwork.isHotspotActive -> "Hotspot ponsel aktif • Siap mencari"
                                 uiState.localNetwork.isSetupApConnected -> "Mode Setelan Awal aktif • Siap memasangkan"
-                                else -> "Nyalakan Hotspot HP atau Bluetooth untuk menyambungkan"
+                                else -> "Nyalakan Hotspot ponsel atau Bluetooth untuk menyambungkan"
                             }
                             Text(
                                 text = connectionHint,
@@ -278,7 +278,7 @@ fun IpNetworkScreen(
                         val transportLabel = when {
                             uiState.isBleActive -> "Bluetooth Dekat"
                             uiState.isWebSocketConnected -> "Koneksi Langsung"
-                            uiState.isModuleConnected -> "Hotspot HP"
+                            uiState.isModuleConnected -> "Hotspot Ponsel"
                             else -> "Siaga"
                         }
                         Surface(
@@ -326,7 +326,7 @@ fun IpNetworkScreen(
                         Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Buka Setelan Hotspot HP",
+                            text = "Buka Setelan Hotspot Ponsel",
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             softWrap = false,
@@ -365,9 +365,9 @@ fun IpNetworkScreen(
                             )
                             Text(
                                 text = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
-                                    "$vehicleLabel sudah terhubung. Hubungkan ulang bila mengganti Hotspot HP atau perangkat."
+                                    "$vehicleLabel sudah terhubung. Hubungkan ulang bila mengganti Hotspot ponsel atau perangkat."
                                 } else {
-                                    "Mencari $vehicleLower lewat Hotspot HP dan Bluetooth, lalu langsung menyambungkannya."
+                                    "Mencari $vehicleLower lewat Hotspot ponsel dan Bluetooth, lalu langsung menyambungkannya."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
@@ -502,7 +502,7 @@ fun IpNetworkScreen(
                     )
                     SettingsSwitchRow(
                         title = "Sambung Otomatis",
-                        subtitle = "Menyambungkan $vehicleLower lewat Bluetooth atau Hotspot HP",
+                        subtitle = "Menyambungkan $vehicleLower lewat Bluetooth atau Hotspot ponsel",
                         icon = Icons.Filled.Sync,
                         iconTint = infoTint,
                         checked = settings.autoReconnectEnabled,
@@ -530,7 +530,7 @@ fun IpNetworkScreen(
                     }
                     if (settings.backgroundDiscoveryEnabled && !batteryExempt) {
                         Text(
-                            text = "Penghemat baterai HP masih bisa menutup Autora dan memutus sambungan.",
+                            text = "Penghemat baterai ponsel masih bisa menutup Autora dan memutus sambungan.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )

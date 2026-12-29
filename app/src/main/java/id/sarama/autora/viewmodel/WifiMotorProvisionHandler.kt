@@ -61,7 +61,7 @@ internal fun WifiMotorViewModel.performDetectSetupApModule() {
                             isCheckingSetupAp = false,
                             detectedApInfo = null,
                             statusMessage = err.message
-                                ?: "Perangkat belum ditemukan. Pastikan Wi-Fi HP terhubung ke $setupSsidHint.",
+                                ?: "Perangkat belum ditemukan. Pastikan Wi-Fi ponsel terhubung ke $setupSsidHint.",
                             isError = true,
                             completedProvision = false
                         )
@@ -102,7 +102,7 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
-                    statusMessage = "Nama Hotspot HP wajib diisi (maksimal 32 karakter).",
+                    statusMessage = "Nama Hotspot ponsel wajib diisi (maksimal 32 karakter).",
                     isError = true,
                     completedProvision = false
                 )
@@ -165,7 +165,7 @@ internal fun WifiMotorViewModel.performProvisionModuleHotspot(
                     )
                 }
                 emitCommandFeedback(
-                    message = "Hotspot tersimpan. Nyalakan Hotspot HP lalu ketuk Cari $vehicleLabel.",
+                    message = "Hotspot tersimpan. Nyalakan Hotspot ponsel lalu ketuk Cari $vehicleLabel.",
                     isError = false
                 )
             }
@@ -198,7 +198,7 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
-                    statusMessage = "Hubungkan perangkat $vehicleLower lewat Hotspot HP terlebih dahulu untuk mengatur ulang koneksi dari aplikasi.",
+                    statusMessage = "Hubungkan perangkat $vehicleLower lewat Hotspot ponsel terlebih dahulu untuk mengatur ulang koneksi dari aplikasi.",
                     isError = true,
                     completedProvision = false
                 )
@@ -210,7 +210,7 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
-                    statusMessage = "Atur ulang koneksi Wi-Fi memerlukan sambungan Hotspot HP (bukan Bluetooth saja).",
+                    statusMessage = "Atur ulang koneksi Wi-Fi memerlukan sambungan Hotspot ponsel (bukan Bluetooth saja).",
                     isError = true,
                     completedProvision = false
                 )
@@ -285,7 +285,7 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
         )
         when (result) {
             is ProvisionResult.Success -> {
-                val successMsg = "Setelan Hotspot dihapus. Perangkat $vehicleLower masuk Mode Setelan Awal ($setupSsidHint). Hubungkan Wi-Fi HP ke jaringan tersebut lalu ketuk Cek Perangkat."
+                val successMsg = "Setelan Hotspot dihapus. Perangkat $vehicleLower masuk Mode Setelan Awal ($setupSsidHint). Hubungkan Wi-Fi ponsel ke jaringan tersebut lalu ketuk Cek Perangkat."
                 transientState.update {
                     it.copy(
                         hotspotProvisionState = HotspotProvisionUiState(

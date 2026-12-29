@@ -175,13 +175,13 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
 
         transientState.update {
             it.copy(
-                connectionState = ConnectionBannerState.Sending("Mencari perangkat $vehicleWord di Hotspot HP..."),
+                connectionState = ConnectionBannerState.Sending("Mencari perangkat $vehicleWord di Hotspot ponsel..."),
                 scanState = ScanUiState(
                     isScanning = true,
                     scannedCount = 0,
                     totalCount = priorityIps.size.coerceAtLeast(1),
                     discoveredHosts = emptyList(),
-                    statusNote = "Memindai paralel UDP, ARP & mDNS di Hotspot HP...",
+                    statusNote = "Mencari kendaraan Anda...",
                     autoSavedIp = null
                 )
             )
@@ -422,9 +422,9 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
                 it.copy(
                     connectionState = ConnectionBannerState.Offline(
                         if (silent) {
-                            "Menunggu perangkat $vehicleWord di Hotspot HP..."
+                            "Menunggu perangkat $vehicleWord di Hotspot ponsel..."
                         } else {
-                            "Perangkat $vehicleWord belum ditemukan di Hotspot HP."
+                            "Perangkat $vehicleWord belum ditemukan di Hotspot ponsel."
                         }
                     ),
                     scanState = it.scanState.copy(
@@ -439,7 +439,7 @@ internal fun WifiMotorViewModel.performAutoScanAndSaveModuleIp(
             }
             if (!silent) {
                 emitCommandFeedback(
-                    message = "Perangkat belum ditemukan di Hotspot HP. Pastikan Hotspot & perangkat aktif.",
+                    message = "Perangkat belum ditemukan di Hotspot ponsel. Pastikan Hotspot & perangkat aktif.",
                     isError = true
                 )
             }

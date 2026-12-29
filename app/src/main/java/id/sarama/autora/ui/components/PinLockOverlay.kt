@@ -204,7 +204,7 @@ fun PinLockOverlay(
             BiometricAuthHelper.authenticateWithDeviceCredential(
                 context = context,
                 title = "Buka Kunci $brandTitle",
-                subtitle = "Gunakan sidik jari, wajah, atau kunci layar bawaan HP",
+                subtitle = "Gunakan sidik jari, wajah, atau kunci layar bawaan ponsel",
                 onSuccess = {
                     errorText = null
                     onBiometricUnlocked()
@@ -217,7 +217,7 @@ fun PinLockOverlay(
             BiometricAuthHelper.authenticate(
                 context = context,
                 title = "Buka Kunci $brandTitle",
-                subtitle = "Gunakan keamanan bawaan HP (sidik jari / wajah)",
+                subtitle = "Gunakan keamanan bawaan ponsel (sidik jari / wajah)",
                 mode = BiometricPromptMode.ANY,
                 negativeButtonText = fallbackLabel,
                 onSuccess = {
@@ -385,9 +385,9 @@ fun PinLockOverlay(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val subtitleText = when {
-                        isLockedOut -> "Coba lagi dalam $lockoutRemainingSec dtk"
+                        isLockedOut -> "Coba lagi dalam $lockoutRemainingSec detik"
                         errorText != null -> errorText!!
-                        !hasLocalCredential -> "Verifikasi dengan keamanan bawaan HP"
+                        !hasLocalCredential -> "Verifikasi dengan keamanan bawaan ponsel"
                         activeMethod == AppLockMethod.PATTERN -> "Gambar pola"
                         else -> "Masukkan PIN"
                     }
@@ -418,7 +418,7 @@ fun PinLockOverlay(
                 if (!hasLocalCredential) {
                     if (!deviceAuthReady) {
                         Text(
-                            text = "Keamanan layar HP tidak aktif. Aktifkan kembali kunci layar/biometrik di Setelan HP untuk membuka aplikasi.",
+                            text = "Keamanan layar ponsel tidak aktif. Aktifkan kembali kunci layar/biometrik di Setelan ponsel untuk membuka aplikasi.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
@@ -442,7 +442,7 @@ fun PinLockOverlay(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Buka Setelan Keamanan HP",
+                                text = "Buka Setelan Keamanan Ponsel",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -467,7 +467,7 @@ fun PinLockOverlay(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Buka dengan Keamanan HP",
+                                text = "Buka dengan Keamanan Ponsel",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -583,7 +583,7 @@ fun PinLockOverlay(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Fingerprint,
-                                            contentDescription = "Keamanan Bawaan HP",
+                                            contentDescription = "Keamanan Bawaan Ponsel",
                                             modifier = Modifier.size(26.dp)
                                         )
                                     }
@@ -669,7 +669,7 @@ fun PinLockOverlay(
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Filled.Fingerprint,
-                                                            contentDescription = "Keamanan Bawaan HP",
+                                                            contentDescription = "Keamanan Bawaan Ponsel",
                                                             modifier = Modifier.size(28.dp)
                                                         )
                                                     }

@@ -380,7 +380,7 @@ fun FirstRunSecuritySetupDialog(
                                                 }
                                             }
                                             Text(
-                                                text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang HP tidak dapat menyalakan kendaraan.",
+                                                text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang ponsel tidak dapat menyalakan kendaraan.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -455,13 +455,13 @@ fun FirstRunSecuritySetupDialog(
                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "Unit baru atau ganti HP?",
+                                                text = "Unit baru atau ganti ponsel?",
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
-                                                text = "Kode Perangkat terbaca otomatis saat unit dipasangkan ke Hotspot HP Anda.",
+                                                text = "Kode Perangkat terbaca otomatis saat unit dipasangkan ke Hotspot ponsel Anda.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

@@ -656,7 +656,7 @@ private fun GloveActionTilesSection(
                         GloveStateChip(
                             label = when {
                                 !isModuleConnected -> "TERPUTUS"
-                                isHolding || showGloveHoldTip -> "TAHAN 1 DTK"
+                                isHolding || showGloveHoldTip -> "TAHAN"
                                 uiState.lockModeAman -> "TERKUNCI"
                                 ignitionOn -> "NYALA"
                                 else -> "MATI"
@@ -679,7 +679,7 @@ private fun GloveActionTilesSection(
                         Text(
                             text = when {
                                 isHolding -> "MATIKAN..."
-                                showGloveHoldTip -> "TAHAN 1 DTK!"
+                                showGloveHoldTip -> "TAHAN 1 DETIK"
                                 else -> "KONTAK"
                             },
                             style = if (isCompactTiles) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
@@ -692,7 +692,7 @@ private fun GloveActionTilesSection(
                             Text(
                                 text = when {
                                     !isModuleConnected -> "Menunggu perangkat"
-                                    requireHoldToKill -> "Tahan 1 dtk untuk matikan"
+                                    requireHoldToKill -> "Tahan 1 detik untuk matikan"
                                     uiState.lockModeAman -> "Mode Aman aktif"
                                     ignitionOn -> "Sentuh untuk matikan"
                                     else -> "Sentuh untuk nyalakan"
@@ -1325,7 +1325,7 @@ private fun GloveActionTilesSection(
                                     Text(
                                         text = when {
                                             isHolding -> "MENGUNCI..."
-                                            showAmanHoldTip -> "TAHAN 1 DTK"
+                                            showAmanHoldTip -> "TAHAN"
                                             else -> "MODE AMAN"
                                         },
                                         style = MaterialTheme.typography.titleMedium,
@@ -1338,9 +1338,9 @@ private fun GloveActionTilesSection(
                                         text = when {
                                             !isModuleConnected -> "Perangkat terputus"
                                             isHolding -> "Tahan hingga penuh"
-                                            showAmanHoldTip -> "Tahan 1 dtk saat kontak ON"
+                                            showAmanHoldTip -> "Tahan 1 detik (kontak ON)"
                                             isLocked -> "Aktif • Kunci fisik mati"
-                                            requireHoldForAman -> "Tahan 1 dtk untuk kunci"
+                                            requireHoldForAman -> "Tahan 1 detik untuk kunci"
                                             else -> "Kunci fisik & motor"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
@@ -1564,7 +1564,7 @@ private fun GloveBottomUtilityRow(
                     Text(
                         text = when {
                             isHolding -> "Mengunci..."
-                            showAmanHoldTip -> "Tahan 1 dtk"
+                            showAmanHoldTip -> "Tahan 1 detik"
                             isLocked -> "Mode Normal"
                             else -> "Mode Aman"
                         },

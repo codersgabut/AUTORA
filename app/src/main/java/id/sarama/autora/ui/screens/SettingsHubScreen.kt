@@ -105,7 +105,7 @@ import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import id.sarama.autora.viewmodel.WifiMotorUiState
 
 private const val BASIC_PHONE_REQUIRED_COMMAND = "fitur/rf_biasa_tanpa_hp/off"
-private const val BASIC_PHONE_REQUIRED_MESSAGE = "Remote biasa sekarang wajib dengan HP."
+private const val BASIC_PHONE_REQUIRED_MESSAGE = "Remote biasa sekarang wajib dengan ponsel."
 
 private val SettingsBtnShape = RoundedCornerShape(14.dp)
 private val SettingsPreviewBoxShape = RoundedCornerShape(12.dp)
@@ -137,8 +137,8 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Nonaktifkan"
     ),
     DISABLE_DEVICE_AUTH(
-        featureName = "Keamanan Bawaan HP",
-        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan buka kunci via keamanan HP",
+        featureName = "Keamanan Bawaan Ponsel",
+        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan buka kunci via keamanan ponsel",
         actionButtonLabel = "Verifikasi & Nonaktifkan"
     ),
     EMERGENCY_PIN_CONFIG(
@@ -197,23 +197,23 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Buat"
     ),
     ROLLING_REGISTER(
-        featureName = "Remote Rolling Code",
+        featureName = "Remote Terenkripsi",
         promptSubtitle = "Konfirmasi pemilik sebelum mengubah remote",
         actionButtonLabel = "Lanjutkan"
     ),
     ALLOW_BASIC_WITHOUT_PHONE(
-        featureName = "Remote Biasa Tanpa HP",
-        promptSubtitle = "Sinyal remote biasa bisa disalin. Orang yang menyalinnya bisa membawa kendaraan tanpa HP Anda",
+        featureName = "Remote Biasa Tanpa Ponsel",
+        promptSubtitle = "Sinyal remote biasa bisa disalin. Orang yang menyalinnya bisa membawa kendaraan tanpa ponsel Anda",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
     ALLOW_RF_WITHOUT_PHONE(
-        featureName = "Remote Tanpa HP",
-        promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote membuka & menghidupkan kendaraan tanpa HP",
+        featureName = "Remote Tanpa Ponsel",
+        promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote membuka & menghidupkan kendaraan tanpa ponsel",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
     DISABLE_WALK_AWAY_ALERT(
-        featureName = "Peringatan Anti-Lupa",
-        promptSubtitle = "Konfirmasi pemilik sebelum mematikan peringatan anti-lupa",
+        featureName = "Pengingat Kendaraan",
+        promptSubtitle = "Konfirmasi pemilik sebelum mematikan pengingat kendaraan",
         actionButtonLabel = "Verifikasi & Matikan"
     ),
     CLEAR_SECURITY_LOG(
@@ -361,7 +361,7 @@ fun SettingsHubScreen(
             }
             ProtectedSettingsAction.ALLOW_BASIC_WITHOUT_PHONE -> onSendLendingCommand(
                 "fitur/rf_biasa_tanpa_hp/on",
-                "Remote biasa boleh dipakai tanpa HP."
+                "Remote biasa boleh dipakai tanpa ponsel."
             )
             ProtectedSettingsAction.DISABLE_VIBRATION_SENSOR -> onToggleVibrationSensor()
             ProtectedSettingsAction.STARTER_CALIBRATION -> {
@@ -420,11 +420,11 @@ fun SettingsHubScreen(
                     uiState.lending?.supportsPasses != true -> onSelectRfAllowNoPhone(true)
                     pendingRfHours == RF_ALWAYS_HOURS -> onSendLendingCommand(
                         "fitur/rf_tanpa_hp/selalu",
-                        "Remote bisa menggantikan HP sampai Anda memilih Wajib dengan HP."
+                        "Remote bisa menggantikan ponsel sampai Anda memilih Wajib dengan ponsel."
                     )
                     else -> onSendLendingCommand(
                         "fitur/rf_tanpa_hp/on/$pendingRfHours",
-                        "Remote bisa dipakai tanpa HP selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingRfHours }.second}, lalu kembali ke Wajib dengan HP."
+                        "Remote bisa dipakai tanpa ponsel selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingRfHours }.second}, lalu kembali ke Wajib dengan ponsel."
                     )
                 }
             }
@@ -507,7 +507,7 @@ fun SettingsHubScreen(
                         modifier = Modifier.testTag("settings_module_variant_chip")
                     ) {
                         Text(
-                            text = "Modul: ${capabilities.badgeLabel}",
+                            text = "Perangkat: ${capabilities.badgeLabel}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (uiState.isModuleConnected) {
@@ -686,7 +686,7 @@ fun SettingsHubScreen(
                                 if (rolling != null) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     RemoteTypeSection(
-                                        title = "Remote Rolling Code",
+                                        title = "Remote Terenkripsi",
                                         summary = remoteSummary(
                                             connected = uiState.isModuleConnected,
                                             main = rolling.isRollingRegistered(REMOTE_MAIN),
@@ -709,7 +709,7 @@ fun SettingsHubScreen(
                                                 requestProtectedAccess(ProtectedSettingsAction.ROLLING_REGISTER)
                                             },
                                             onEraseAll = {
-                                                onSendLendingCommand("rolling/hapus", "Semua remote rolling code dihapus.")
+                                                onSendLendingCommand("rolling/hapus", "Semua remote terenkripsi dihapus.")
                                             }
                                         )
                                         if (capabilities.hasRfNoPhone && separateAccess) accessSection()
@@ -778,7 +778,7 @@ fun SettingsHubScreen(
                         val activeMethodsSummary = buildList {
                             if (settings.hasAppPin) add("PIN")
                             if (settings.hasAppPattern) add("Pola")
-                            if (settings.fingerprintUnlockEnabled) add("Keamanan HP")
+                            if (settings.fingerprintUnlockEnabled) add("Keamanan Ponsel")
                         }.joinToString(" • ")
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -862,10 +862,10 @@ fun SettingsHubScreen(
 
                                         val deviceAuthActive = settings.fingerprintUnlockEnabled
                                         CompactLockMethodTile(
-                                            title = "KEAMANAN BAWAAN HP",
+                                            title = "KEAMANAN BAWAAN PONSEL",
                                             status = when {
-                                                deviceAuthActive -> "Aktif (Sidik Jari / Wajah / Kunci HP)"
-                                                biometricAvailability == BiometricAvailability.NOT_ENROLLED -> "Atur di Setelan HP"
+                                                deviceAuthActive -> "Aktif (Sidik Jari / Wajah / Kunci Ponsel)"
+                                                biometricAvailability == BiometricAvailability.NOT_ENROLLED -> "Atur di Setelan Ponsel"
                                                 biometricAvailability == BiometricAvailability.UNAVAILABLE -> "Tidak Tersedia"
                                                 else -> "Nonaktif"
                                             },
@@ -974,7 +974,7 @@ fun SettingsHubScreen(
 
                     item(key = "cat_security_phone_alerts") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("PROTEKSI & PERINGATAN HP")
+                            SettingsSectionHeader("PROTEKSI & PERINGATAN PONSEL")
                             GroupedSettingsPanel {
                                 val canUseFingerprintForMotor = BiometricAuthHelper.isStrongFingerprintAvailable(context)
                                 SettingsSwitchRow(
@@ -983,9 +983,9 @@ fun SettingsHubScreen(
                                         canUseFingerprintForMotor ->
                                             "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol kontak & mesin disembunyikan saat mesin mati"
                                         settings.fingerprintMotorControlEnabled ->
-                                            "Sensor sidik jari HP nonaktif — matikan sakelar ini atau daftarkan ulang sidik jari di Setelan HP"
+                                            "Sensor sidik jari ponsel nonaktif — matikan sakelar ini atau daftarkan ulang sidik jari di Setelan ponsel"
                                         else ->
-                                            "Sensor sidik jari belum aktif di setelan keamanan HP Anda"
+                                            "Sensor sidik jari belum aktif di setelan keamanan ponsel Anda"
                                     },
                                     icon = Icons.Filled.Fingerprint,
                                     iconTint = securityTint,
@@ -996,7 +996,7 @@ fun SettingsHubScreen(
                                             if (!canUseFingerprintForMotor) {
                                                 Toast.makeText(
                                                     context,
-                                                    "Aktifkan sidik jari terlebih dahulu di setelan keamanan HP Anda.",
+                                                    "Aktifkan sidik jari terlebih dahulu di setelan keamanan ponsel Anda.",
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             } else {
@@ -1026,7 +1026,7 @@ fun SettingsHubScreen(
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 SettingsSwitchRow(
-                                    title = "Peringatan Anti-Lupa",
+                                    title = "Pengingat Kendaraan",
                                     subtitle = "Pengingat & getar saat koneksi putus dan Kontak masih ON",
                                     icon = Icons.Filled.WarningAmber,
                                     iconTint = warningTint,
@@ -1173,9 +1173,9 @@ fun SettingsHubScreen(
                                 if (!isCar) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val antiBegalSummary = when (uiState.antiBegalKeySec) {
-                                        10 -> "10 dtk (Cepat)"
-                                        15 -> "15 dtk (Disarankan)"
-                                        20 -> "20 dtk (Toleran)"
+                                        10 -> "10 detik (Cepat)"
+                                        15 -> "15 detik (Disarankan)"
+                                        20 -> "20 detik (Toleran)"
                                         else -> "Nonaktif"
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1238,19 +1238,19 @@ fun SettingsHubScreen(
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Text(
                                                     text = when (uiState.antiBegalKeySec) {
-                                                        10 -> "10 Detik (Cepat): sirene menyala bila HP Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
+                                                        10 -> "10 Detik (Cepat): sirene menyala bila ponsel Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
                                                         15 -> "15 Detik (Disarankan): lebih tahan sinyal putus sesaat. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis."
-                                                        20 -> "20 Detik (Toleran): untuk HP yang Bluetooth-nya sering putus. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
-                                                        else -> "Nonaktif: kontak dari kunci fisik tetap menyala walau sinyal HP putus (standar pabrik, cocok saat motor dipinjam keluarga)."
+                                                        20 -> "20 Detik (Toleran): untuk ponsel yang Bluetooth-nya sering putus. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
+                                                        else -> "Nonaktif: kontak dari kunci fisik tetap menyala walau sinyal ponsel putus (standar pabrik, cocok saat motor dipinjam keluarga)."
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 val antiBegalOptions = listOf(
                                                     0 to "Nonaktif",
-                                                    10 to "10 dtk",
-                                                    15 to "15 dtk",
-                                                    20 to "20 dtk"
+                                                    10 to "10 detik",
+                                                    15 to "15 detik",
+                                                    20 to "20 detik"
                                                 )
                                                 SingleChoiceSegmentedButtonRow(
                                                     modifier = Modifier
@@ -1267,6 +1267,7 @@ fun SettingsHubScreen(
                                                                 index = idx,
                                                                 count = antiBegalOptions.size
                                                             ),
+                                                            icon = {},
                                                             label = {
                                                                 Text(
                                                                     text = label,
@@ -1292,7 +1293,7 @@ fun SettingsHubScreen(
                                                 }
                                                 if (uiState.antiBegalKeySec > 0) {
                                                     Text(
-                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila HP mati.",
+                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
@@ -1320,7 +1321,7 @@ fun SettingsHubScreen(
                                     SettingsSwitchRow(
                                         title = "Anti-Begal",
                                         subtitle = if (isCarLive) {
-                                            "Aktif bila pintu dibuka saat mesin hidup, lalu HP Anda hilang"
+                                            "Aktif bila pintu dibuka saat mesin hidup, lalu ponsel Anda hilang"
                                         } else offlineHint,
                                         icon = Icons.Filled.Security,
                                         iconTint = if (isCarLive && uiState.carAntiBegalOn) securityTint else warningTint,
@@ -1638,9 +1639,9 @@ fun SettingsHubScreen(
                                 SettingsNavRow(
                                     title = "Tombol Pintas Panel Notifikasi",
                                     subtitle = if (isCar) {
-                                        "Tambahkan pintasan kontrol mobil di panel cepat HP"
+                                        "Tambahkan pintasan kontrol mobil di panel cepat ponsel"
                                     } else {
-                                        "Tambahkan pintasan kontrol motor di panel cepat HP"
+                                        "Tambahkan pintasan kontrol motor di panel cepat ponsel"
                                     },
                                     icon = Icons.Filled.DashboardCustomize,
                                     iconTint = appearanceTint,
@@ -1735,7 +1736,7 @@ fun SettingsHubScreen(
                 },
                 onCancel = { onSendLendingCommand("rolling/batal", "Pendaftaran remote dibatalkan.") },
                 onDelete = {
-                    onSendLendingCommand("rolling/hapus/$remote", "Remote rolling code ${remoteName(remote)} dihapus.")
+                    onSendLendingCommand("rolling/hapus/$remote", "Remote terenkripsi ${remoteName(remote)} dihapus.")
                 },
                 onDismiss = { rollingRemoteDialog = null }
             )

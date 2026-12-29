@@ -663,7 +663,7 @@ class WifiMotorViewModel(
         hasLocalLan: Boolean = transientState.value.localNetwork.hasLocalLan
     ): String {
         return if (!hasLocalLan) {
-            "Kendaraan belum terhubung. Nyalakan Hotspot HP atau Bluetooth lalu hubungkan."
+            "Kendaraan belum terhubung. Nyalakan Hotspot ponsel atau Bluetooth lalu hubungkan."
         } else {
             "Kendaraan belum terhubung. Hubungkan dulu."
         }
@@ -832,16 +832,16 @@ class WifiMotorViewModel(
                         transientState.update { it.copy(rfAllowNoPhone = confirmed) }
                         repository.updateRfAllowNoPhone(confirmed)
                         val msg = if (confirmed) {
-                            "Remote bisa dipakai tanpa HP."
+                            "Remote bisa dipakai tanpa ponsel."
                         } else if (uiState.value.emergencyPinSet) {
-                            "Remote kembali ke Wajib dengan HP. Bila HP mati, buka dengan PIN Darurat."
+                            "Remote kembali ke Wajib dengan ponsel. Bila ponsel mati, buka dengan PIN Darurat."
                         } else {
-                            "Remote kembali ke Wajib dengan HP. Buat PIN Darurat supaya Anda tidak terkunci saat HP mati."
+                            "Remote kembali ke Wajib dengan ponsel. Buat PIN Darurat supaya Anda tidak terkunci saat ponsel mati."
                         }
                         emitCommandFeedback(msg, isError = false)
                     } else {
                         emitCommandFeedback(
-                            "Perangkat belum mendukung opsi ini. Perbarui firmware terlebih dahulu.",
+                            "Perangkat belum mendukung opsi ini. Perbarui perangkat lunak terlebih dahulu.",
                             isError = true
                         )
                     }
@@ -860,7 +860,7 @@ class WifiMotorViewModel(
                 is MotorCommandResult.Success -> emitCommandFeedback(successMessage, isError = false)
                 is MotorCommandResult.Failure -> emitCommandFeedback(
                     if (res.isUnknownCommand) { // Firmware lama
-                        "Pilihan ini belum dikenali perangkat. Perbarui firmware dulu."
+                        "Pilihan ini belum dikenali perangkat. Perbarui perangkat lunak dulu."
                     } else {
                         "Perintah ditolak: ${res.message.removePrefix("Perintah ditolak: ")}"
                     },
@@ -905,7 +905,7 @@ class WifiMotorViewModel(
                 is MotorCommandResult.Success -> {
                     transientState.update { it.copy(emergencyPinSet = true) }
                     repository.updateEmergencyPinSet(true)
-                    emitCommandFeedback("PIN Darurat 4 digit tersimpan aman di modul.", isError = false)
+                    emitCommandFeedback("PIN Darurat 4 digit tersimpan aman di perangkat.", isError = false)
                 }
                 is MotorCommandResult.Failure -> {
                     emitCommandFeedback("Gagal menyimpan PIN Darurat: ${res.message}", isError = true)
@@ -989,11 +989,11 @@ class WifiMotorViewModel(
             result.onSuccess { (savedCrank, savedPump) ->
                 val crankSec = String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", savedCrank / 1000f)
                 val pumpText = if (savedPump == 0) {
-                    "Karburator (0 dtk)"
+                    "Karburator (0 detik)"
                 } else {
-                    String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f dtk", savedPump / 1000f)
+                    String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f detik", savedPump / 1000f)
                 }
-                val okMsg = "Tersimpan ke perangkat • Starter $crankSec dtk, Pompa $pumpText"
+                val okMsg = "Tersimpan ke perangkat • Starter $crankSec detik, Pompa $pumpText"
                 transientState.update {
                     it.copy(
                         starterCalibrationState = StarterCalibrationUiState(
@@ -1684,8 +1684,8 @@ class WifiMotorViewModel(
         if (snapshot.isVehicleModeHardwareMismatch) {
             val hwIsCar = snapshot.connectedHardwareIsCar == true
             emitCommandFeedback(
-                if (hwIsCar) "Modul Mobil sedang terhubung — Mode Bengkel Motor diblokir."
-                else "Modul Motor sedang terhubung — Mode Bengkel Mobil diblokir.",
+                if (hwIsCar) "Terhubung ke mobil. Beralih ke Mode Mobil untuk memakai Mode Bengkel."
+                else "Terhubung ke motor. Beralih ke Mode Motor untuk memakai Mode Bengkel.",
                 isError = true
             )
             return
@@ -1712,7 +1712,7 @@ class WifiMotorViewModel(
                     applyParsedStatus(
                         nativeRes.parsedStatus,
                         nativeRes.latencyMs,
-                        if (next) "Mode Bengkel aktif di modul" else "Mode Bengkel dinonaktifkan"
+                        if (next) "Mode Bengkel aktif di perangkat" else "Mode Bengkel dinonaktifkan"
                     )
                 }
                 is MotorCommandResult.Failure -> {

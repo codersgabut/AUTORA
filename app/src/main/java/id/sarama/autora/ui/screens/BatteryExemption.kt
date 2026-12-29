@@ -52,8 +52,8 @@ internal fun BatteryExemptionDialog(onAllow: () -> Unit, onDismiss: () -> Unit) 
         title = { Text("Izinkan Autora tetap berjalan?") },
         text = {
             Text(
-                "Penghemat baterai HP bisa menutup Autora saat layar mati. Sambungan ke kendaraan lalu putus, " +
-                    "dan modul mengira Anda tidak ada. Pilih Izinkan supaya sambungan tetap terjaga."
+                "Penghemat baterai ponsel bisa menutup Autora saat layar mati. Sambungan ke kendaraan lalu putus, " +
+                    "dan perangkat mengira Anda tidak ada. Pilih Izinkan supaya sambungan tetap terjaga."
             )
         },
         confirmButton = {

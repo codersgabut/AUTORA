@@ -71,7 +71,7 @@ class BluetoothKeeperTest {
         assertTrue(rf(pin = true, allow = false).contains("tahan tombol starter 4 detik"))
         assertTrue(rf(pin = true, allow = false, car = true).contains("injak rem"))
         assertTrue(rf(pin = false, allow = false).contains("belum dibuat"))
-        assertTrue(rf(pin = true, allow = true).contains("tanpa HP"))
+        assertTrue(rf(pin = true, allow = true).contains("tanpa ponsel"))
         assertFalse(rf(pin = true, allow = false).contains("Remote"))
         assertFalse(ModuleSafety().lowBatteryAdvice(10, ignitionOn = false).contains("belum dibuat"))
     }
@@ -85,8 +85,8 @@ class BluetoothKeeperTest {
             )
         ).lowBatteryAdvice(10, ignitionOn = false)
         assertTrue(advice(rollMask = 0, basicAllowed = false).contains("tahan tombol starter 4 detik"))
-        assertTrue(advice(rollMask = 0, basicAllowed = true).contains("tanpa HP"))
-        assertTrue(advice(rollMask = 1, basicAllowed = false).contains("tanpa HP"))
+        assertTrue(advice(rollMask = 0, basicAllowed = true).contains("tanpa ponsel"))
+        assertTrue(advice(rollMask = 1, basicAllowed = false).contains("tanpa ponsel"))
     }
 
     @Test
@@ -99,7 +99,7 @@ class BluetoothKeeperTest {
         assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = true, lending = module))
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = always))
         assertEquals(RemoteAccess.TEMPORARY, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = sixHours))
-        // Firmware lama: remote biasa tetap butuh HP, dan izin tanpa HP tidak punya batas waktu
+        // Firmware lama: remote biasa tetap butuh HP, dan izin tanpa ponsel tidak punya batas waktu
         assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = null))
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = false, lending = null))
     }
@@ -121,8 +121,8 @@ class BluetoothKeeperTest {
 
     @Test
     fun `closed remote menu still tells what is registered`() {
-        assertEquals("Utama + Cadangan · wajib dengan HP", remoteSummary(true, main = true, spare = true, access = RemoteAccess.PHONE_REQUIRED))
-        assertEquals("Cadangan terdaftar · boleh tanpa HP", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
+        assertEquals("Utama + Cadangan · wajib dengan ponsel", remoteSummary(true, main = true, spare = true, access = RemoteAccess.PHONE_REQUIRED))
+        assertEquals("Cadangan terdaftar · boleh tanpa ponsel", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
         assertEquals("Belum ada. Ketuk untuk menambah", remoteSummary(true, main = false, spare = false, access = RemoteAccess.ALWAYS))
         assertEquals("Ketuk untuk melihat", remoteSummary(true, main = null, spare = false, access = null))
         assertEquals("Hubungkan kendaraan dulu", remoteSummary(false, main = true, spare = true, access = RemoteAccess.ALWAYS))

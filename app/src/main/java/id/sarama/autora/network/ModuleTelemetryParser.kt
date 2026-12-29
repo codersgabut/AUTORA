@@ -160,7 +160,7 @@ internal object ModuleTelemetryParser {
         "power_on" -> "Daya Hidup Normal"
         "brownout" -> "Drop Tegangan / Brownout"
         "wdt" -> "Watchdog (EMI / Hang)"
-        "sw" -> "Restart Sistem / OTA"
+        "sw" -> "Restart Sistem / Pembaruan"
         "panic" -> "Crash Sistem"
         "ext" -> "Reset Eksternal"
         "other" -> "Reset Lainnya"
@@ -182,7 +182,7 @@ internal object ModuleTelemetryParser {
         "anti_begal" -> "Anti-Begal aktif"
         "panic" -> "Tombol Panic Anti-Begal"
         "low_batt_cutoff" -> "Aki kritis (Wi-Fi dihemat)"
-        "temp_high" -> "Suhu modul tinggi"
+        "temp_high" -> "Suhu perangkat tinggi"
         else -> null
     }
 }

@@ -620,8 +620,8 @@ class MotorDiscoveryService : Service() {
                     statusText = when {
                         bleLinked && stopWhenIgnitionOff -> "Mesin masih hidup. Layanan berhenti setelah kontak dimatikan."
                         bleLinked -> "Terhubung lewat Bluetooth"
-                        repository.canAttemptBleConnect() -> "Menunggu kendaraan di dekat HP..."
-                        else -> "Nyalakan Bluetooth atau Hotspot HP"
+                        repository.canAttemptBleConnect() -> "Menunggu kendaraan di dekat ponsel..."
+                        else -> "Nyalakan Bluetooth atau Hotspot ponsel"
                     }
                 )
                 waitUntilNextCycle(OFFLINE_WAIT_MS)
@@ -847,7 +847,7 @@ class MotorDiscoveryService : Service() {
                 updateState(
                     isRunning = true,
                     phase = DiscoveryPhase.SCANNING_SUBNET,
-                    statusText = "Mencari kendaraan di Hotspot HP..."
+                    statusText = "Mencari kendaraan di Hotspot ponsel..."
                 )
                 val tested = mutableSetOf<String>()
                 var matched = false

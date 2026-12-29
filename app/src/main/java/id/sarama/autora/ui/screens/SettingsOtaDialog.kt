@@ -241,7 +241,7 @@ internal fun OtaFirmwareDialog(
                 }
             }
             if (loaded == null) {
-                localReadError = "Gagal membuka berkas pembaruan dari penyimpanan HP."
+                localReadError = "Gagal membuka berkas pembaruan dari penyimpanan ponsel."
             } else {
                 val (name, bytes, tooLarge) = loaded
                 when {
@@ -437,7 +437,7 @@ internal fun OtaFirmwareDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Tegangan aki $vText terlalu rendah (< 11,6 V). Isi aki dulu sebelum OTA.",
+                                        text = "Tegangan aki $vText terlalu rendah (< 11,6 V). Isi aki dulu sebelum memperbarui.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = dangerTint,
                                         fontWeight = FontWeight.SemiBold,
@@ -485,7 +485,7 @@ internal fun OtaFirmwareDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Pastikan Kontak tetap OFF, Hotspot HP tetap aktif, dan jangan tutup aplikasi hingga selesai.",
+                                    text = "Pastikan Kontak tetap OFF, Hotspot ponsel tetap aktif, dan jangan tutup aplikasi hingga selesai.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = warningTint
                                 )
@@ -542,7 +542,7 @@ internal fun OtaFirmwareDialog(
                                             .clip(RoundedCornerShape(999.dp))
                                     )
                                     Text(
-                                        text = "Menutup otomatis dalam $remainingSec dtk...",
+                                        text = "Menutup otomatis dalam $remainingSec detik...",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -641,7 +641,7 @@ internal fun OtaFirmwareDialog(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Pilih Berkas .bin Lain dari HP",
+                                    text = "Pilih Berkas .bin Lain dari Ponsel",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -659,14 +659,14 @@ internal fun OtaFirmwareDialog(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Pembaruan Firmware Resmi",
+                                        text = "Pembaruan Perangkat Lunak Resmi",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     if (connectedVariant == null) {
                                         Text(
-                                            text = "Hubungkan perangkat lewat Hotspot HP agar seri perangkat dikenali otomatis.",
+                                            text = "Hubungkan perangkat lewat Hotspot ponsel agar seri perangkat dikenali otomatis.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -693,7 +693,7 @@ internal fun OtaFirmwareDialog(
                                                         if (res is id.sarama.autora.network.ReleaseCheckResult.Error || release == null) {
                                                             onlineRelease = null
                                                             onlineStatusNote = (res as? id.sarama.autora.network.ReleaseCheckResult.Error)?.message
-                                                                ?: "Gagal memeriksa pembaruan firmware."
+                                                                ?: "Gagal memeriksa pembaruan perangkat lunak."
                                                             onlineStatusIsError = true
                                                         } else {
                                                             val targetFwVer = release.firmwareVersionFor(connectedVariant)
@@ -705,19 +705,19 @@ internal fun OtaFirmwareDialog(
                                                                 if (asset != null) {
                                                                     onlineRelease = release
                                                                     onlineStatusNote = if (effectiveVer != null) {
-                                                                        "Tersedia firmware baru v$effectiveVer → $targetFwTag."
+                                                                        "Tersedia perangkat lunak baru v$effectiveVer → $targetFwTag."
                                                                     } else {
-                                                                        "Tersedia firmware baru $targetFwTag."
+                                                                        "Tersedia perangkat lunak baru $targetFwTag."
                                                                     }
                                                                     onlineStatusIsError = false
                                                                 } else {
                                                                     onlineRelease = null
-                                                                    onlineStatusNote = "Rilis ${release.tagName} belum menyertakan berkas firmware untuk ${connectedVariant.displayLabel}."
+                                                                    onlineStatusNote = "Rilis ${release.tagName} belum menyertakan berkas perangkat lunak untuk ${connectedVariant.displayLabel}."
                                                                     onlineStatusIsError = true
                                                                 }
                                                             } else {
                                                                 onlineRelease = null
-                                                                onlineStatusNote = "Firmware perangkat sudah versi terbaru ($targetFwTag)."
+                                                                onlineStatusNote = "Perangkat lunak kendaraan sudah versi terbaru ($targetFwTag)."
                                                                 onlineStatusIsError = false
                                                             }
                                                         }
@@ -734,7 +734,7 @@ internal fun OtaFirmwareDialog(
                                                 .testTag("btn_check_online_ota_bin")
                                         ) {
                                             Text(
-                                                text = if (isCheckingOnline) "Memeriksa firmware..." else "Periksa Pembaruan Firmware",
+                                                text = if (isCheckingOnline) "Memeriksa perangkat lunak..." else "Periksa Pembaruan Perangkat Lunak",
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -774,7 +774,7 @@ internal fun OtaFirmwareDialog(
                                                                         onlineStatusIsError = false
                                                                     }
                                                                     bytes.size != expectedSize -> {
-                                                                        localReadError = "Ditolak demi keamanan: ukuran berkas firmware (${bytes.size} B) tidak sesuai informasi resmi ($expectedSize B)."
+                                                                        localReadError = "Ditolak demi keamanan: ukuran berkas perangkat lunak (${bytes.size} B) tidak sesuai informasi resmi ($expectedSize B)."
                                                                         onlineStatusNote = null
                                                                         onlineStatusIsError = false
                                                                     }
@@ -786,13 +786,13 @@ internal fun OtaFirmwareDialog(
                                                                     else -> {
                                                                         applyValidatedFirmware(assetName, bytes)
                                                                         if (localReadError == null) {
-                                                                            onlineStatusNote = "Firmware $targetFwLabel selesai diunduh dan terverifikasi (SHA-256 cocok)."
+                                                                            onlineStatusNote = "Perangkat lunak $targetFwLabel selesai diunduh dan terverifikasi (SHA-256 cocok)."
                                                                             onlineStatusIsError = false
                                                                         }
                                                                     }
                                                                 }
                                                             }.onFailure { err ->
-                                                                onlineStatusNote = err.message ?: "Gagal mengunduh berkas firmware."
+                                                                onlineStatusNote = err.message ?: "Gagal mengunduh berkas perangkat lunak."
                                                                 onlineStatusIsError = true
                                                             }
                                                         } finally {
@@ -809,9 +809,9 @@ internal fun OtaFirmwareDialog(
                                             ) {
                                                 Text(
                                                     text = if (isDownloadingOnline) {
-                                                        "Mengunduh Firmware $targetFwLabel (${(downloadProgress * 100).toInt()}%)..."
+                                                        "Mengunduh Perangkat Lunak $targetFwLabel (${(downloadProgress * 100).toInt()}%)..."
                                                     } else {
-                                                        "Unduh Firmware $targetFwLabel"
+                                                        "Unduh Perangkat Lunak $targetFwLabel"
                                                     },
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -859,7 +859,7 @@ internal fun OtaFirmwareDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Pilih Berkas .bin dari HP",
+                                    text = "Pilih Berkas .bin dari Ponsel",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -898,7 +898,7 @@ internal fun OtaFirmwareDialog(
                                         )
                                         if (isErr && otaState.isError) {
                                             Text(
-                                                text = "Perangkat tetap aman di versi sebelumnya. Pastikan Hotspot HP aktif lalu coba lagi.",
+                                                text = "Perangkat tetap aman di versi sebelumnya. Pastikan Hotspot ponsel aktif lalu coba lagi.",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

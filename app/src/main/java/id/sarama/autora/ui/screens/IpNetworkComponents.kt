@@ -331,16 +331,16 @@ internal fun WifiProvisioningEntryCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Pasangkan Perangkat Baru / Ganti HP",
+                        text = "Pasangkan Perangkat Baru / Ganti Ponsel",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = if (isModuleConnected) {
-                            "Perangkat sudah terhubung. Untuk ganti HP atau Hotspot, Anda dapat mengatur ulang koneksi langsung dari menu ini atau lewat Remote Fisik."
+                            "Perangkat sudah terhubung. Untuk ganti ponsel atau Hotspot, Anda dapat mengatur ulang koneksi langsung dari menu ini atau lewat Remote Fisik."
                         } else {
-                            "Untuk perangkat baru atau ganti HP: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot HP Anda."
+                            "Untuk perangkat baru atau ganti ponsel: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot ponsel Anda."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -357,7 +357,7 @@ internal fun WifiProvisioningEntryCard(
             ) {
                 Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Pasangkan Perangkat / Ganti HP")
+                Text("Pasangkan Perangkat / Ganti Ponsel")
             }
         }
     }
@@ -442,7 +442,7 @@ internal fun WifiProvisioningDialog(
                             }
                             Text(
                                 text = provisionState.statusMessage
-                                    ?: "Nyalakan Hotspot HP Anda sekarang, lalu ketuk Cari & Hubungkan $vehicleLabel untuk mulai mengendalikan $vehicleLower.",
+                                    ?: "Nyalakan Hotspot ponsel Anda sekarang, lalu ketuk Cari & Hubungkan $vehicleLabel untuk mulai mengendalikan $vehicleLower.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -453,13 +453,13 @@ internal fun WifiProvisioningDialog(
                                     .minimumInteractiveComponentSize()
                                     .testTag("btn_provision_open_hotspot")
                             ) {
-                                Text("Nyalakan Hotspot HP")
+                                Text("Nyalakan Hotspot Ponsel")
                             }
                         }
                     }
                 } else {
                     Text(
-                        text = "1. Hubungkan Wi-Fi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
+                        text = "1. Hubungkan Wi-Fi ponsel ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -477,7 +477,7 @@ internal fun WifiProvisioningDialog(
                                 .minimumInteractiveComponentSize()
                                 .testTag("btn_provision_open_wifi")
                         ) {
-                            Text("Buka Wi-Fi HP", style = MaterialTheme.typography.labelMedium)
+                            Text("Buka Wi-Fi Ponsel", style = MaterialTheme.typography.labelMedium)
                         }
                         FilledTonalButton(
                             onClick = onDetectSetupAp,
@@ -515,7 +515,7 @@ internal fun WifiProvisioningDialog(
                     }
 
                     Text(
-                        text = "2. Periksa Kode Perangkat, lalu isi Hotspot HP (2,4 GHz • WPA2):",
+                        text = "2. Periksa Kode Perangkat, lalu isi Hotspot ponsel (2,4 GHz • WPA2):",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -540,7 +540,7 @@ internal fun WifiProvisioningDialog(
                     OutlinedTextField(
                         value = ssidInput,
                         onValueChange = { ssidInput = it.take(32) },
-                        label = { Text("Nama Hotspot HP") },
+                        label = { Text("Nama Hotspot Ponsel") },
                         placeholder = { Text("Contoh: Hotspot_Saya") },
                         singleLine = true,
                         modifier = Modifier
@@ -551,7 +551,7 @@ internal fun WifiProvisioningDialog(
                     OutlinedTextField(
                         value = passInput,
                         onValueChange = { passInput = it.take(63) },
-                        label = { Text("Sandi Hotspot HP") },
+                        label = { Text("Sandi Hotspot Ponsel") },
                         placeholder = { Text("Min. 8 karakter (kosongkan jika tanpa sandi)") },
                         singleLine = true,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -597,7 +597,7 @@ internal fun WifiProvisioningDialog(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                     Text(
-                        text = "Ganti HP / Hotspot",
+                        text = "Ganti Ponsel / Hotspot",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -630,8 +630,8 @@ internal fun WifiProvisioningDialog(
                         }
                     }
                     val resetRequirementHint = when {
-                        !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, hubungkan $vehicleLower lewat Hotspot HP terlebih dahulu."
-                        isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot HP (bukan Bluetooth saja)."
+                        !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, hubungkan $vehicleLower lewat Hotspot ponsel terlebih dahulu."
+                        isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot ponsel (bukan Bluetooth saja)."
                         isModeAman -> "Buka Mode Normal terlebih dahulu agar tombol Atur Ulang aktif."
                         isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu agar tombol Atur Ulang aktif."
                         else -> "Menghapus Hotspot lama agar perangkat kembali memancarkan \"$setupSsidLabel\" (otomatis tutup 10 menit)."
@@ -643,9 +643,9 @@ internal fun WifiProvisioningDialog(
                     )
                     Text(
                         text = if (isCarMode) {
-                            "Jika HP lama tidak tersedia, atur ulang lewat perangkat mobil saat Mode Normal & kontak mati."
+                            "Jika ponsel lama tidak tersedia, atur ulang lewat perangkat mobil saat Mode Normal & kontak mati."
                         } else {
-                            "Tanpa HP lama: pastikan Mode Normal & kontak mati, tekan Tombol 4 Remote 3x cepat + tahan tombol ke-4 (±2,5 dtk) hingga 4x bunyi pendek."
+                            "Tanpa ponsel lama: pastikan Mode Normal & kontak mati, tekan Tombol 4 Remote 3x cepat + tahan tombol ke-4 (±2,5 detik) hingga 4x bunyi pendek."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -670,7 +670,7 @@ internal fun WifiProvisioningDialog(
             title = { Text("Atur Ulang Koneksi $vehicleLabel?") },
             text = {
                 Text(
-                    "Setelan Hotspot HP pada perangkat $vehicleLower akan dihapus dan perangkat akan masuk ke Mode Setelan Awal ($setupSsidLabel). Kode Perangkat dan Remote Fisik tetap tersimpan aman."
+                    "Setelan Hotspot ponsel pada perangkat $vehicleLower akan dihapus dan perangkat akan masuk ke Mode Setelan Awal ($setupSsidLabel). Kode Perangkat dan Remote Fisik tetap tersimpan aman."
                 )
             },
             confirmButton = {

@@ -8,7 +8,7 @@ Desain PCB produksi generasi baru **`PCB_MOTOR_ESP32C3_X1_V4.0`** *(nama seri: *
 1. **Full 6-Relay Mekanis 15A (Tanpa MOSFET):**
    - Seluruh 6 kanal output (`K1 KONTAK`, `K2 STARTER`, `K3 REM`, `K4 STANDAR`, `K5 SEIN/HAZARD`, `K6 BEEP`) memakai relay mekanis `HKE CMA51H-S-DC12V-C` (15A) → **tahan korsleting beban eksternal** (tidak jebol saat kabel sein/sirine/klakson korslet ke bodi, cukup putus sekring luar 15A!).
    - Siap dikembangkan untuk **Multi-Modul (Motor & Mobil)** karena seluruh kanal sudah terisolasi penuh secara mekanis.
-2. **BLE 5.0 + Wi-Fi:** Kontrol keyless harian lewat Bluetooth 5.0 (HP tidak perlu menyalakan Hotspot!), sangat irit aki (~3–10 mA di 12V), sementara Wi-Fi tetap tersedia untuk update OTA & fallback.
+2. **BLE 5.0 + Wi-Fi:** Kontrol keyless harian lewat Bluetooth 5.0 (ponsel tidak perlu menyalakan Hotspot!), sangat irit aki (~3–10 mA di 12V), sementara Wi-Fi tetap tersedia untuk update OTA & fallback.
 3. **Ringkas & 1-Side Bottom SMT (Hanya 43 Part Bottom PCBA!):**
    - Seluruh 5 jalur output (`GPIO5, 6, 7, 20, 21`) berada pada GPIO non-strapping → **bebas klik/glitch saat boot**, sehingga **tidak lagi membutuhkan** rangkaian *boot-safe* `Q1`/`R9`/`C7`/`D6`, optocoupler inverter `OK-BEEP` (`U5`), maupun MOSFET SMD (`Q1`/`Q2`).
    - Slot **`RX500` Direct-Plug** di sisi kiri (berdiri tegak tanpa kabel, tinggi `9 mm`) & **`ESP32-C3 SuperMini`** vertikal dengan port USB-C menghadap ke bawah (`1,54 mm` aman di dalam tepi PCB).

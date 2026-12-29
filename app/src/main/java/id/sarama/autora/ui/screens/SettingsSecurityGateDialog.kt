@@ -341,7 +341,7 @@ internal fun OwnerSecurityAuthGateDialog(
                     }
                 } else {
                     Text(
-                        text = "Untuk membuka atau mengubah $featureName, perangkat atau aplikasi wajib memiliki pengaman (PIN, Pola, Sidik Jari, atau Kunci Layar HP). Atur kunci terlebih dahulu agar tidak dapat diubah tanpa izin.",
+                        text = "Untuk membuka atau mengubah $featureName, ponsel atau aplikasi wajib memiliki pengaman (PIN, Pola, Sidik Jari, atau Kunci Layar Ponsel). Atur kunci terlebih dahulu agar tidak dapat diubah tanpa izin.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

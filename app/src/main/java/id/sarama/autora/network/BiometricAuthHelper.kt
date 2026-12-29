@@ -158,7 +158,7 @@ object BiometricAuthHelper {
         val resolvedSubtitle = subtitle ?: defaultSubtitleForMode(mode)
         if (mode == BiometricPromptMode.FINGERPRINT) {
             if (!isStrongFingerprintAvailable(context)) {
-                onError("Sensor sidik jari belum aktif atau belum didaftarkan di Setelan HP.")
+                onError("Sensor sidik jari belum aktif atau belum didaftarkan di Setelan ponsel.")
                 return null
             }
         } else {
@@ -167,14 +167,14 @@ object BiometricAuthHelper {
                 return authenticateWithDeviceCredential(
                     context = context,
                     title = title,
-                    subtitle = "Gunakan kunci layar HP (sidik jari, wajah, atau pola)",
+                    subtitle = "Gunakan kunci layar ponsel (sidik jari, wajah, atau pola)",
                     onSuccess = onSuccess,
                     onAttemptFailed = onAttemptFailed,
                     onError = onError
                 )
             }
             if (availability == BiometricAvailability.NOT_ENROLLED) {
-                onError("Sidik jari atau wajah belum didaftarkan di Setelan HP.")
+                onError("Sidik jari atau wajah belum didaftarkan di Setelan ponsel.")
                 return null
             }
             if (availability != BiometricAvailability.READY) {

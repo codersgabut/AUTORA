@@ -19,7 +19,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    statusMessage = "Perangkat $vehicleLower belum terhubung ke Hotspot HP. Pastikan sudah terhubung sebelum memperbarui.",
+                    statusMessage = "Perangkat $vehicleLower belum terhubung ke Hotspot ponsel. Pastikan sudah terhubung sebelum memperbarui.",
                     isError = true
                 )
             )
@@ -30,7 +30,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot HP (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot HP terlebih dahulu.",
+                    statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot ponsel (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot ponsel terlebih dahulu.",
                     isError = true
                 )
             )

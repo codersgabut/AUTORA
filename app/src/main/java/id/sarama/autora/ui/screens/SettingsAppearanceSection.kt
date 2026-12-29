@@ -144,9 +144,9 @@ internal fun SettingsKeepScreenOnRow(
     SettingsSwitchRow(
         title = "Layar Tetap Menyala",
         subtitle = if (isCar) {
-            "Layar tidak redup saat HP terpasang di dasbor mobil"
+            "Layar tidak redup saat ponsel terpasang di dasbor mobil"
         } else {
-            "Layar tidak redup saat HP terpasang di stang motor"
+            "Layar tidak redup saat ponsel terpasang di stang motor"
         },
         icon = Icons.Filled.WbSunny,
         iconTint = appearanceTint,

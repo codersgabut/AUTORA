@@ -18,8 +18,8 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
     if (snapshot.isVehicleModeHardwareMismatch) {
         val hwIsCar = snapshot.connectedHardwareIsCar == true
         emitCommandFeedback(
-            if (hwIsCar) "Modul Mobil sedang terhubung — Pemanasan Motor diblokir."
-            else "Modul Motor sedang terhubung — Pemanasan Mobil diblokir.",
+            if (hwIsCar) "Terhubung ke mobil. Beralih ke Mode Mobil untuk memanaskan mesin."
+            else "Terhubung ke motor. Beralih ke Mode Motor untuk memanaskan mesin.",
             isError = true
         )
         return
@@ -258,7 +258,7 @@ internal fun WifiMotorViewModel.performCaptureParkingSpotNow(
                     }
                 }
                 ParkingCaptureResult.GpsDisabled ->
-                    if (silent) null else "GPS HP tidak aktif — nyalakan Lokasi terlebih dahulu."
+                    if (silent) null else "GPS ponsel tidak aktif — nyalakan Lokasi terlebih dahulu."
                 ParkingCaptureResult.PermissionMissing ->
                     if (silent) null else "Izin lokasi diperlukan untuk mengunci titik parkir."
             }
@@ -274,7 +274,7 @@ internal fun WifiMotorViewModel.performCaptureParkingSpotNow(
             transientState.update {
                 it.copy(
                     isCapturingParking = false,
-                    parkingCaptureStatus = if (silent) null else "Gagal membaca GPS HP."
+                    parkingCaptureStatus = if (silent) null else "Gagal membaca GPS ponsel."
                 )
             }
         }

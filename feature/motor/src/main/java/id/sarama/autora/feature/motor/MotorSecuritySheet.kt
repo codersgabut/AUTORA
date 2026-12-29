@@ -52,7 +52,7 @@ internal fun MotorSecuritySystemSheet(
             SecurityToggleRow(
                 iconRes = R.drawable.ic_util_rf,
                 title = "Baterai Remote Lemah",
-                subtitle = "Segera ganti baterai remote rolling code sebelum habis",
+                subtitle = "Segera ganti baterai remote terenkripsi sebelum habis",
                 isActive = true,
                 pillLabel = "GANTI",
                 accent = palette.neonAmber,

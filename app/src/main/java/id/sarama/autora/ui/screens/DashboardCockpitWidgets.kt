@@ -402,7 +402,7 @@ internal fun ActiveWarmUpCard(
                         .testTag("btn_warmup_extend")
                 ) {
                     Text(
-                        text = "+1 Mnt",
+                        text = "+1 Menit",
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,

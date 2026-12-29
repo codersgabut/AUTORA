@@ -98,10 +98,10 @@ internal fun EmergencyPinSettingsSection(
         }
         Text(
             text = when {
-                isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
-                isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Tombol Start jika HP mati."
-                emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
-                else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
+                isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel habis baterai saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
+                isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Tombol Start jika ponsel mati."
+                emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
+                else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika ponsel mati & remote tertinggal."
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -168,11 +168,11 @@ internal fun RemoteAccessSettingsSection(
     onRequirePhone: () -> Unit
 ) {
     var pickTemporary by remember(access) { mutableStateOf(access == RemoteAccess.TEMPORARY) }
-    val title = if (rollingOnly) "Boleh tanpa HP" else "Akses Remote"
+    val title = if (rollingOnly) "Boleh tanpa ponsel" else "Akses Remote"
     val summary = when (access) {
-        RemoteAccess.ALWAYS -> "Tanpa HP, selalu"
-        RemoteAccess.TEMPORARY -> "Tanpa HP, sisa ${formatRemainingMinutes(remainingMinutes)}"
-        RemoteAccess.PHONE_REQUIRED -> "Wajib dengan HP"
+        RemoteAccess.ALWAYS -> "Tanpa ponsel, selalu"
+        RemoteAccess.TEMPORARY -> "Tanpa ponsel, sisa ${formatRemainingMinutes(remainingMinutes)}"
+        RemoteAccess.PHONE_REQUIRED -> "Wajib dengan ponsel"
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -213,8 +213,8 @@ internal fun RemoteAccessSettingsSection(
         AnimatedVisibility(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 RemoteAccessOption(
-                    title = "Tanpa HP, selalu",
-                    description = "Remote menggantikan HP: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
+                    title = "Tanpa ponsel, selalu",
+                    description = "Remote menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
                     selected = access == RemoteAccess.ALWAYS && !pickTemporary,
                     enabled = isModuleConnected,
                     testTag = "rf_no_phone_opt_always",
@@ -222,8 +222,8 @@ internal fun RemoteAccessSettingsSection(
                 )
                 if (canLimitTime) {
                     RemoteAccessOption(
-                        title = "Tanpa HP, sementara",
-                        description = "Berakhir sendiri, lalu kembali ke Wajib dengan HP.",
+                        title = "Tanpa ponsel, sementara",
+                        description = "Berakhir sendiri, lalu kembali ke Wajib dengan ponsel.",
                         selected = pickTemporary,
                         enabled = isModuleConnected && emergencyPinSet,
                         testTag = "rf_no_phone_opt_temporary",
@@ -243,8 +243,8 @@ internal fun RemoteAccessSettingsSection(
                     }
                 }
                 RemoteAccessOption(
-                    title = "Wajib dengan HP",
-                    description = "Paling aman. Tombol Buka dan Mesin hanya bekerja saat HP Anda dekat; Kunci dan Cari selalu bekerja. Bila HP mati, masukkan PIN Darurat.",
+                    title = "Wajib dengan ponsel",
+                    description = "Paling aman. Tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat; Kunci dan Cari selalu bekerja. Bila ponsel mati, masukkan PIN Darurat.",
                     selected = access == RemoteAccess.PHONE_REQUIRED && !pickTemporary,
                     enabled = isModuleConnected,
                     testTag = "rf_no_phone_opt_off",
@@ -253,9 +253,9 @@ internal fun RemoteAccessSettingsSection(
                 Text(
                     text = when {
                         !isModuleConnected -> "Hubungkan kendaraan untuk mengubah pilihan ini."
-                        !emergencyPinSet -> "Selain \"selalu\" butuh PIN Darurat, supaya Anda tidak terkunci di luar saat HP mati."
-                        rollingOnly -> "Wajib dengan HP berlaku juga untuk remote biasa."
-                        else -> "Sinyal remote biasa bisa disalin orang lain. Remote rolling code tidak."
+                        !emergencyPinSet -> "Selain \"selalu\" butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati."
+                        rollingOnly -> "Wajib dengan ponsel berlaku juga untuk remote biasa."
+                        else -> "Sinyal remote biasa bisa disalin orang lain. Remote terenkripsi tidak."
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -347,7 +347,7 @@ internal fun SettingsSecurityDiagnosticsSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Peringatan Suhu Modul Tinggi$tempText — hanya peringatan, mesin & starter tetap normal.",
+                        text = "Peringatan Suhu Perangkat Tinggi$tempText — hanya peringatan, mesin & starter tetap normal.",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error
@@ -543,7 +543,7 @@ internal fun BatteryCalibrationSettingsSection(
                 }
                 if (!isModuleConnected) {
                     Text(
-                        text = "Hubungkan kendaraan untuk menyimpan kalibrasi aki ke modul.",
+                        text = "Hubungkan kendaraan untuk menyimpan kalibrasi aki ke perangkat.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

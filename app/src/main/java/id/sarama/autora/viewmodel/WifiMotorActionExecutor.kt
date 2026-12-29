@@ -16,12 +16,12 @@ internal fun WifiMotorViewModel.performExecuteAction(
     val snapshotUi = uiState.value
     val isCarModeActive = snapshotUi.isCarMode
     if (!isCarModeActive && action.isCarOnlyAction) {
-        emitCommandFeedback("Fungsi khusus Mobil diblokir saat Mode Motor.", isError = true)
+        emitCommandFeedback("Fungsi ini hanya tersedia di Mode Mobil.", isError = true)
         onFinished?.invoke(false)
         return
     }
     if (isCarModeActive && action.isMotorOnlyAction) {
-        emitCommandFeedback("Fungsi khusus Motor diblokir saat Mode Mobil.", isError = true)
+        emitCommandFeedback("Fungsi ini hanya tersedia di Mode Motor.", isError = true)
         onFinished?.invoke(false)
         return
     }
@@ -33,9 +33,9 @@ internal fun WifiMotorViewModel.performExecuteAction(
     ) {
         val hwIsCar = snapshotUi.connectedHardwareIsCar == true
         val msg = if (hwIsCar) {
-            "Modul Mobil sedang terhubung — tombol Motor diblokir. Ganti ke Mode Mobil."
+            "Terhubung ke mobil. Beralih ke Mode Mobil untuk mengendalikannya."
         } else {
-            "Modul Motor sedang terhubung — tombol Mobil diblokir. Ganti ke Mode Motor."
+            "Terhubung ke motor. Beralih ke Mode Motor untuk mengendalikannya."
         }
         emitCommandFeedback(msg, isError = true)
         onFinished?.invoke(false)
@@ -481,7 +481,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             autoScanAndSaveModuleIp(silent = false)
                         } else if (action != MotorAction.STARTER_RELEASE) {
                             emitCommandFeedback(
-                                message = "${action.label} belum terkirim — pastikan Hotspot HP aktif & ${if (isCarModeActive) "perangkat mobil" else "perangkat motor"} menyala.",
+                                message = "${action.label} belum terkirim — pastikan Hotspot ponsel aktif & ${if (isCarModeActive) "perangkat mobil" else "perangkat motor"} menyala.",
                                 isError = true,
                                 showScanAction = true
                             )
@@ -576,7 +576,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             }
                             if (action != MotorAction.STARTER_RELEASE) {
                                 emitCommandFeedback(
-                                    message = "Koneksi terputus — cek Hotspot HP atau Bluetooth lalu ketuk Sambung.",
+                                    message = "Koneksi terputus — cek Hotspot ponsel atau Bluetooth lalu ketuk Sambung.",
                                     isError = true,
                                     showScanAction = true
                                 )

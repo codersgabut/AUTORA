@@ -67,7 +67,7 @@ internal fun CarSecuritySystemSheet(
             SecurityToggleRow(
                 iconRes = R.drawable.ic_car_shield,
                 title = "Anti-Begal bekerja (tahap ${state.hijackStage})",
-                subtitle = "Bawa HP ini ke dekat mobil. Peringatan berhenti sendiri setelah HP dikenali.",
+                subtitle = "Bawa ponsel ini ke dekat mobil. Peringatan berhenti sendiri setelah ponsel dikenali.",
                 isActive = true,
                 pillLabel = "TAHAP ${state.hijackStage}",
                 accent = palette.neonRed,
@@ -78,7 +78,7 @@ internal fun CarSecuritySystemSheet(
         if (state.ignTamperActive) {
             SecurityToggleRow(
                 iconRes = R.drawable.ic_car_lock,
-                title = "Kontak Paksa Terdeteksi!",
+                title = "Upaya Menyalakan Paksa Terdeteksi",
                 subtitle = "Kontak dinyalakan paksa. Alarm dan pemutus mesin aktif.",
                 isActive = true,
                 pillLabel = "BAHAYA",
@@ -91,7 +91,7 @@ internal fun CarSecuritySystemSheet(
             SecurityToggleRow(
                 iconRes = R.drawable.ic_util_rf,
                 title = "Baterai Remote Lemah",
-                subtitle = "Segera ganti baterai remote rolling code sebelum habis",
+                subtitle = "Segera ganti baterai remote terenkripsi sebelum habis",
                 isActive = true,
                 pillLabel = "GANTI",
                 accent = palette.neonAmber,

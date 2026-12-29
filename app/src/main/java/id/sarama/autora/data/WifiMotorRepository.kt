@@ -1347,6 +1347,6 @@ class WifiMotorRepository(
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
         private const val OLD_FIRMWARE_BLUETOOTH_MESSAGE =
-            "Firmware perangkat belum mendukung ini lewat Bluetooth. Perbarui firmware, atau hubungkan lewat Hotspot HP."
+            "Perangkat lunak kendaraan belum mendukung ini lewat Bluetooth. Perbarui perangkat lunak, atau hubungkan lewat Hotspot ponsel."
     }
 }

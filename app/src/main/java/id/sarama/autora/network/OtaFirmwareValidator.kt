@@ -84,7 +84,7 @@ object OtaFirmwareValidator {
         }
         if (bytes.size > MAX_FIRMWARE_BYTES) {
             return OtaFirmwareValidationResult.Invalid(
-                "Ukuran berkas melebihi batas partisi OTA (maksimal 1,875 MB). Pastikan bukan berkas merged.bin."
+                "Ukuran berkas melebihi batas penyimpanan perangkat (maksimal 1,875 MB). Pastikan bukan berkas merged.bin."
             )
         }
         if (bytes[0] != ESP_IMAGE_MAGIC_BYTE) {
@@ -126,7 +126,7 @@ object OtaFirmwareValidator {
         }
         if (targetVariant == FirmwareHardwareVariant.ESP8266_MOTOR && bytes.size > MAX_ESP8266_FIRMWARE_BYTES) {
             return OtaFirmwareValidationResult.Invalid(
-                "Ukuran berkas ESP8266 melebihi batas aman partisi OTA (maksimal 1 MB)."
+                "Ukuran berkas ESP8266 melebihi batas aman penyimpanan perangkat (maksimal 1 MB)."
             )
         }
         val targetChip = targetVariant?.chipName

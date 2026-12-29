@@ -64,28 +64,28 @@ private val StarterBrandPresets = listOf(
     StarterBrandPreset(
         id = "yamaha_smg",
         label = "Yamaha SMG",
-        caption = "0,5 dtk • Pompa 3,5 dtk",
+        caption = "0,5 detik • Pompa 3,5 detik",
         crankMs = 500,
         pumpDelayMs = 3500
     ),
     StarterBrandPreset(
         id = "honda_acg",
         label = "Honda ACG",
-        caption = "0,7 dtk • Pompa 2,5 dtk",
+        caption = "0,7 detik • Pompa 2,5 detik",
         crankMs = 700,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "yamaha",
         label = "Injeksi Umum",
-        caption = "1,0 dtk • Pompa 2,5 dtk",
+        caption = "1,0 detik • Pompa 2,5 detik",
         crankMs = 1000,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "karbu",
         label = "Karburator",
-        caption = "1,3 dtk • Tanpa Jeda",
+        caption = "1,3 detik • Tanpa Jeda",
         crankMs = 1300,
         pumpDelayMs = 0
     )
@@ -95,28 +95,28 @@ private val CarStarterPresets = listOf(
     StarterBrandPreset(
         id = "car_efi_fast",
         label = "Mobil Injeksi",
-        caption = "1,0 dtk • Pompa 2,5 dtk",
+        caption = "1,0 detik • Pompa 2,5 detik",
         crankMs = 1000,
         pumpDelayMs = 2500
     ),
     StarterBrandPreset(
         id = "car_mpv_suv",
         label = "MPV / SUV",
-        caption = "1,2 dtk • Pompa 3,0 dtk",
+        caption = "1,2 detik • Pompa 3,0 detik",
         crankMs = 1200,
         pumpDelayMs = 3000
     ),
     StarterBrandPreset(
         id = "car_diesel",
         label = "Diesel / Glow",
-        caption = "1,5 dtk • Pompa 4,0 dtk",
+        caption = "1,5 detik • Pompa 4,0 detik",
         crankMs = 1500,
         pumpDelayMs = 4000
     ),
     StarterBrandPreset(
         id = "car_direct",
         label = "Starter Langsung",
-        caption = "1,2 dtk • Tanpa Jeda",
+        caption = "1,2 detik • Tanpa Jeda",
         crankMs = 1200,
         pumpDelayMs = 0
     )
@@ -124,7 +124,7 @@ private val CarStarterPresets = listOf(
 
 internal fun formatSecondsShort(ms: Int): String {
     val tenths = (ms / 100f).roundToInt()
-    return "${tenths / 10},${tenths % 10} dtk"
+    return "${tenths / 10},${tenths % 10} detik"
 }
 
 @Composable
@@ -191,7 +191,7 @@ internal fun StarterCalibrationDialog(
                         text = if (isModuleConnected) {
                             "• $vehicleLabel Terhubung — siap menyimpan setelan ke perangkat"
                         } else {
-                            "• Belum Terhubung — nyalakan Hotspot HP terlebih dahulu"
+                            "• Belum Terhubung — nyalakan Hotspot ponsel terlebih dahulu"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -281,7 +281,7 @@ internal fun StarterCalibrationDialog(
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }

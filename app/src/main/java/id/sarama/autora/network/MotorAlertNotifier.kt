@@ -200,14 +200,14 @@ object MotorAlertNotifier {
         } else if (shutdownSucceeded) {
             "Pemanasan Selesai: $motorName"
         } else {
-            "Timer Pemanas Selesai — Cek $motorName!"
+            "Pemanasan Selesai: Periksa $motorName"
         }
         val body = if (takenOverByDriver) {
             "Mesin dibiarkan menyala karena $motorName sudah diambil alih pengemudi. Jika tidak sedang dipakai, matikan dari aplikasi."
         } else if (shutdownSucceeded) {
             "Mesin $motorName telah dimatikan otomatis dan siap digunakan."
         } else {
-            "Waktu pemanasan habis, namun perintah matikan mesin gagal terkirim. Pastikan Hotspot terhubung dan matikan manual."
+            "Waktu pemanasan selesai, tetapi perintah mematikan mesin belum terkirim. Pastikan Hotspot terhubung, lalu matikan mesin secara manual."
         }
 
         val notification = NotificationCompat.Builder(context, WARMUP_CHANNEL_ID)
@@ -243,7 +243,7 @@ object MotorAlertNotifier {
 
         val channel = NotificationChannel(
             WALKAWAY_CHANNEL_ID,
-            "Peringatan Anti-Lupa",
+            "Pengingat Kendaraan",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Nada pengingat bawaan saat koneksi kendaraan terputus namun kontak masih menyala atau Mode Aman belum aktif."
@@ -281,7 +281,7 @@ object MotorAlertNotifier {
 
         val notification = NotificationCompat.Builder(context, WALKAWAY_CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
-            .setContentTitle("Peringatan Anti-Lupa: $motorName")
+            .setContentTitle("Pengingat Kendaraan: $motorName")
             .setContentText(reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$reason Segera periksa kendaraan Anda."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -376,10 +376,10 @@ object MotorAlertNotifier {
 
         val channel = NotificationChannel(
             LOW_BATTERY_CHANNEL_ID,
-            "Pengaman Baterai HP Kritis",
+            "Pengaman Baterai Ponsel Kritis",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Nada pengingat bawaan sebelum baterai HP habis agar menyiapkan PIN Darurat."
+            description = "Nada pengingat bawaan sebelum baterai ponsel habis agar menyiapkan PIN Darurat."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 350L, 120L, 350L, 120L, 450L)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -405,7 +405,7 @@ object MotorAlertNotifier {
         ensureLowBatteryChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = "Baterai HP $batteryPct%: Siapkan PIN Darurat"
+        val title = "Baterai ponsel $batteryPct%: Siapkan PIN Darurat"
         val body = advice
 
         val builder = NotificationCompat.Builder(context, LOW_BATTERY_CHANNEL_ID)

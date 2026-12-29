@@ -205,7 +205,7 @@ fun LowBatterySafeguardBanner(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "BATERAI HP KRITIS: SIAPKAN KUNCI / REMOTE",
+                    text = "BATERAI PONSEL KRITIS: SIAPKAN KUNCI / REMOTE",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
@@ -644,7 +644,7 @@ private fun formatParkingTime(
     val diffMinutes = diffMs / 60_000L
     return when {
         diffMinutes < 1L -> "Baru saja"
-        diffMinutes < 60L -> "$diffMinutes mnt lalu"
+        diffMinutes < 60L -> "$diffMinutes menit lalu"
         diffMinutes < 24 * 60L -> "Hari ini ${timeFormatter.format(Date(savedAtMs))}"
         else -> dateTimeFormatter.format(Date(savedAtMs))
     }

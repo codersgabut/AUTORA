@@ -100,9 +100,9 @@ internal fun remoteSummary(connected: Boolean, main: Boolean?, spare: Boolean, a
         else -> return "Belum ada. Ketuk untuk menambah"
     }
     return remotes + when (access) {
-        RemoteAccess.ALWAYS -> " · boleh tanpa HP"
-        RemoteAccess.TEMPORARY -> " · sementara tanpa HP"
-        RemoteAccess.PHONE_REQUIRED -> " · wajib dengan HP"
+        RemoteAccess.ALWAYS -> " · boleh tanpa ponsel"
+        RemoteAccess.TEMPORARY -> " · sementara tanpa ponsel"
+        RemoteAccess.PHONE_REQUIRED -> " · wajib dengan ponsel"
         null -> ""
     }
 }
@@ -276,7 +276,7 @@ internal fun BasicRemoteContent(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Boleh tanpa HP",
+                text = "Boleh tanpa ponsel",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -286,9 +286,9 @@ internal fun BasicRemoteContent(
                     !emergencyPinSet -> "Saat ini boleh, karena PIN Darurat belum dibuat."
                     access == RemoteAccess.TEMPORARY ->
                         "Boleh sementara, sisa ${formatRemainingMinutes(lending.rfNoPhoneMin)}."
-                    allowed -> "Remote ini bisa membuka dan menghidupkan walau HP Anda tidak ada."
-                    rollingNeedsPhone -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Menyalakan ini juga mengizinkan Rolling Code tanpa HP."
-                    else -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Kunci dan Cari selalu bekerja."
+                    allowed -> "Remote ini bisa membuka dan menghidupkan walau ponsel Anda tidak ada."
+                    rollingNeedsPhone -> "Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Menyalakan ini juga mengizinkan Remote Terenkripsi tanpa ponsel."
+                    else -> "Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Kunci dan Cari selalu bekerja."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -334,7 +334,7 @@ internal fun RollingRemoteContent(
             onClick = onEraseAll,
             enabled = isModuleConnected,
             modifier = Modifier.fillMaxWidth().testTag("rolling_erase")
-        ) { Text("Hapus semua remote rolling code") }
+        ) { Text("Hapus semua remote terenkripsi") }
     }
 }
 
@@ -347,8 +347,8 @@ internal fun BasicRemotePinDialog(isCar: Boolean, onCreatePin: () -> Unit, onLat
         title = { Text("Buat PIN Darurat dulu") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Sinyal remote biasa bisa disalin orang lain. Dengan PIN Darurat, remote ini hanya bisa membuka $vehicle saat HP Anda dekat.")
-                Text("Bila HP mati, Anda tetap bisa masuk dengan PIN.")
+                Text("Sinyal remote biasa bisa disalin orang lain. Dengan PIN Darurat, remote ini hanya bisa membuka $vehicle saat ponsel Anda dekat.")
+                Text("Bila ponsel mati, Anda tetap bisa masuk dengan PIN.")
                 Text("Tanpa PIN, siapa pun yang menyalin remote bisa membuka dan menghidupkan $vehicle Anda.", color = MaterialTheme.colorScheme.error)
             }
         },
@@ -610,7 +610,7 @@ internal fun BasicRemoteDialog(
                 if (isModuleConnected && !snap.remoteOn) RemoteOffWarning()
                 if (openToAnyone) {
                     Text(
-                        text = "PIN Darurat belum dibuat, jadi remote ini bisa membuka kendaraan tanpa HP Anda. Buat PIN di Setelan → Keamanan.",
+                        text = "PIN Darurat belum dibuat, jadi remote ini bisa membuka kendaraan tanpa ponsel Anda. Buat PIN di Setelan → Keamanan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -691,7 +691,7 @@ internal fun RollingRemoteDialog(
 
     AlertDialog(
         onDismissRequest = ::close,
-        title = { Text("Rolling Code · ${remoteName(remote)}") },
+        title = { Text("Remote Terenkripsi · ${remoteName(remote)}") },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),

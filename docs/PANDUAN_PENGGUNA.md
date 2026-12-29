@@ -10,8 +10,8 @@
 Terima kasih telah memilih **Autora SmartKey**. Produk ini mengubah sepeda motor Anda menjadi kendaraan dengan **keamanan anti-maling berlapis** dan **kendali pintar lokal (100% offline)** tanpa biaya langganan, tanpa server cloud, dan tanpa kuota internet.
 
 Motor Anda dapat dikendalikan dengan 4 cara yang saling melengkapi:
-1. **Aplikasi Android Autora** (via Hotspot HP lokal — respons instan 2 arah)
-2. **Remote Fisik 4 Tombol (433 MHz)** (menggantikan HP: membuka, menghidupkan, dan dibawa jalan walau HP mati)
+1. **Aplikasi Android Autora** (via Hotspot ponsel lokal — respons instan 2 arah)
+2. **Remote Fisik 4 Tombol (433 MHz)** (menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan walau ponsel mati)
 3. **Tombol Starter Stang 3x Klik** (fitur SmartKey terproteksi saat Mode Aman)
 4. **Kunci Kontak Asli Motor** (berfungsi 100% standar pabrik di Mode Normal)
 
@@ -20,38 +20,38 @@ Motor Anda dapat dikendalikan dengan 4 cara yang saling melengkapi:
 ## 1. Persiapan Sebelum Menggunakan
 
 Pastikan Anda sudah menyiapkan:
-- HP Android minimal **Android 8.0 (Oreo)** ke atas dengan aplikasi **Autora** terpasang.
-- **Hotspot HP pada frekuensi 2.4 GHz** (wajib aktifkan opsi *2.4 GHz* / *Maksimalkan Kompatibilitas*, karena modul ESP8266 bekerja di 2.4 GHz).
-- Disarankan menonaktifkan opsi *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* pada pengaturan HP Anda agar motor cepat tersambung kembali.
+- Ponsel Android minimal **Android 8.0 (Oreo)** ke atas dengan aplikasi **Autora** terpasang.
+- **Hotspot ponsel pada frekuensi 2.4 GHz** (wajib aktifkan opsi *2.4 GHz* / *Maksimalkan Kompatibilitas*, karena perangkat ESP8266 bekerja di 2.4 GHz).
+- Disarankan menonaktifkan opsi *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* pada pengaturan ponsel Anda agar motor cepat tersambung kembali.
 - **Remote Fisik 4 Tombol (433 MHz)** jika paket Anda menyertakannya (sangat disarankan untuk cadangan darurat dan fitur Mode Hemat Aki).
 
 ---
 
-## 2. Pemasangan Awal (Hubungkan Motor ke Hotspot HP)
+## 2. Pemasangan Awal (Hubungkan Motor ke Hotspot Ponsel)
 
-Langkah ini cukup dilakukan **1 kali saja** saat pertama kali memakai unit baru (atau saat Anda mengganti HP/Hotspot).
+Langkah ini cukup dilakukan **1 kali saja** saat pertama kali memakai unit baru (atau saat Anda mengganti ponsel/Hotspot).
 
-1. **Nyalakan daya modul motor** (aki motor terpasang). Modul baru akan memancarkan Wi-Fi sementara bernama **`Autora_Setup_XXXX`** (motor) atau **`Car_Setup_XXXX`** (mobil). Unit lama: `Bikora_Setup_XXXX` / `Moto_Setup_XXXX`.
-   > **Catatan Keamanan:** Demi keamanan & hemat aki, WiFi Setup akan menutup otomatis jika tidak ada perangkat tersambung selama **10 menit**. Jika sudah tertutup, matikan lalu nyalakan ulang daya modul (atau lakukan Reset WiFi dari Remote RF bila sudah pernah dipakai).
-2. Di HP Anda, buka **Pengaturan Wi-Fi** lalu sambungkan ke **`Autora_Setup_XXXX`** / **`Car_Setup_XXXX`**:
+1. **Nyalakan daya perangkat motor** (aki motor terpasang). Perangkat baru akan memancarkan Wi-Fi sementara bernama **`Autora_Setup_XXXX`** (motor) atau **`Car_Setup_XXXX`** (mobil). Unit lama: `Bikora_Setup_XXXX` / `Moto_Setup_XXXX`.
+   > **Catatan Keamanan:** Demi keamanan & hemat aki, WiFi Setup akan menutup otomatis jika tidak ada perangkat tersambung selama **10 menit**. Jika sudah tertutup, matikan lalu nyalakan ulang daya perangkat (atau lakukan Reset WiFi dari Remote RF bila sudah pernah dipakai).
+2. Di ponsel Anda, buka **Pengaturan Wi-Fi** lalu sambungkan ke **`Autora_Setup_XXXX`** / **`Car_Setup_XXXX`**:
    - **Sandi bawaan:** `srmkey1234` *(atau gunakan **Serial Number** yang tertera pada stiker/kartu boks jika unit Anda memakai stiker Serial terkunci)*.
-   - Jika HP memunculkan pesan *"WiFi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
-3. Buka aplikasi **Autora**, lalu masuk ke menu **Jaringan → Pasangkan Perangkat / Ganti HP**.
+   - Jika ponsel memunculkan pesan *"WiFi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
+3. Buka aplikasi **Autora**, lalu masuk ke menu **Jaringan → Pasangkan Perangkat / Ganti Ponsel**.
 4. Ketuk tombol **Cek Perangkat**:
    - **Kode Perangkat (Serial Number)** unit akan terdeteksi dan terisi otomatis di layar.
    - Anda dapat membiarkan kode bawaan tersebut atau menggantinya sesuai keinginan (**6 hingga 20 huruf/angka tanpa spasi**). Catat dan simpan kode ini di tempat aman!
-5. Masukkan **Nama Hotspot HP** dan **Sandi Hotspot HP** Anda (minimal 8 karakter untuk WPA2), lalu ketuk **Simpan & Aktifkan Modul**.
-6. Modul akan berbunyi **2x pendek** sebagai tanda berhasil disimpan.
-7. **Selesai!** Sekarang matikan WiFi HP, nyalakan **Hotspot HP**, tunggu **3–5 detik**, lalu ketuk **Cari & Sambungkan** di menu Jaringan. Untuk hari-hari berikutnya, cukup nyalakan Hotspot HP dan aplikasi akan menyambung otomatis.
+5. Masukkan **Nama Hotspot Ponsel** dan **Sandi Hotspot Ponsel** Anda (minimal 8 karakter untuk WPA2), lalu ketuk **Simpan ke Perangkat**.
+6. Perangkat akan berbunyi **2x pendek** sebagai tanda berhasil disimpan.
+7. **Selesai!** Sekarang matikan WiFi ponsel, nyalakan **Hotspot ponsel**, tunggu **3–5 detik**, lalu ketuk **Cari & Hubungkan** di menu Jaringan. Untuk hari-hari berikutnya, cukup nyalakan Hotspot ponsel dan aplikasi akan menyambung otomatis.
 
 ---
 
 ## 3. Mengamankan Aplikasi (Sangat Disarankan)
 
-Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah pengaturan:
+Agar orang lain yang meminjam ponsel Anda tidak bisa menyalakan motor atau mengubah pengaturan:
 1. Buka menu **Setelan → Keamanan**.
 2. Nyalakan **Kunci Aplikasi**, lalu buat **PIN 4 Digit** dan/atau **Pola (3×3)**.
-3. Opsional: aktifkan **Keamanan Bawaan HP** (sidik jari, wajah, atau kunci layar HP).
+3. Opsional: aktifkan **Keamanan Bawaan Ponsel** (sidik jari, wajah, atau kunci layar ponsel).
 4. Atur **Jeda Kunci Otomatis** (*Langsung / 15 detik / 30 detik / 1 menit*) sesuai kenyamanan.
 
 > **Proteksi Anti-Tebak:** Jika PIN/Pola salah dimasukkan **5 kali berturut-turut**, akses otomatis terkunci selama **30 detik** (tetap berlaku meski aplikasi ditutup paksa).  
@@ -63,39 +63,39 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
 
 ### A. Mode Normal (UNLOCK) — *2x Beep Pendek*
 - **Kunci kontak asli motor** dan **tombol starter stang** bekerja **100% seperti standar pabrik** (switch standar samping asli tetap memutus mesin saat turun).
-- Motor tetap bisa dinyalakan dengan kunci fisik meskipun HP tidak dibawa atau WiFi dalam Mode Hemat.
+- Motor tetap bisa dinyalakan dengan kunci fisik meskipun ponsel tidak dibawa atau WiFi dalam Mode Hemat.
 - **Fitur Handover Aman Saat Berkendara:**  
-  Jika Anda menyalakan motor dari HP/Aplikasi lalu di tengah perjalanan baterai HP hampir habis, cukup **putar kunci kontak fisik ke posisi ON** (setelah minimal 1,5 detik dari mesin menyala). Kendali otomatis berpindah ke kunci fisik (1x beep), sehingga motor **tetap menyala aman** walau HP mati.
+  Jika Anda menyalakan motor dari ponsel/Aplikasi lalu di tengah perjalanan baterai ponsel hampir habis, cukup **putar kunci kontak fisik ke posisi ON** (setelah minimal 1,5 detik dari mesin menyala). Kendali otomatis berpindah ke kunci fisik (1x beep), sehingga motor **tetap menyala aman** walau ponsel mati.
 
 ### B. Mode Aman (LOCK / Anti-Maling) — *1x Beep Pendek*
-- **Kunci kontak fisik diblokir total** — meski lubang kunci dibobol atau diputar paksa ke ON, kelistrikan dan starter tetap mati, lalu **sirine alarm berbunyi 10 detik** dan notifikasi peringatan darurat langsung masuk ke HP Anda.
+- **Kunci kontak fisik diblokir total** — meski lubang kunci dibobol atau diputar paksa ke ON, kelistrikan dan starter tetap mati, lalu **sirene alarm berbunyi 10 detik** dan notifikasi peringatan darurat langsung masuk ke ponsel Anda.
 - **Sensor Getar Anti-Maling (HW-072):**
   - Aktif otomatis saat parkir di Mode Aman (termasuk saat Mode Hemat Daya!).
   - Memiliki jeda aktivasi 2,5 detik setelah dikunci agar Anda sempat turun dari motor tanpa memicu alarm.
-  - Dilengkapi filter anti-angin dan anti-senggolan halus (butuh getaran nyata/benturan berulang baru membunyikan sirine 10 detik + notifikasi HP).
+  - Dilengkapi filter anti-angin dan anti-senggolan halus (butuh getaran nyata/benturan berulang baru membunyikan sirene 10 detik + notifikasi ponsel).
   - Sensor getar dapat dinyalakan/dimatikan sementara lewat *Kokpit → Keamanan & Sistem → Sensor Getar* (misal saat motor diparkir di lokasi ramai/parkir berdesakan). Mematikannya perlu verifikasi pemilik.
 - **Fitur SmartKey 3x Klik Starter Stang (Khusus Mode Aman):**
-  Ingin menyalakan motor tanpa mengeluarkan HP dari saku?
-  1. Pastikan Hotspot HP aktif dan HP berada **dekat motor (±1–4 meter)**.
-  2. Tekan tombol starter fisik di stang **3x cepat** → jika HP pemilik terdeteksi dekat, kontak langsung menyala (**2x beep pendek**). *(Jika tidak ada HP pemilik di dekat motor, ditolak dengan **3x beep pendek**.)*
+  Ingin menyalakan motor tanpa mengeluarkan ponsel dari saku?
+  1. Pastikan Hotspot ponsel aktif dan ponsel berada **dekat motor (±1–4 meter)**.
+  2. Tekan tombol starter fisik di stang **3x cepat** → jika ponsel pemilik terdeteksi dekat, kontak langsung menyala (**2x beep pendek**). *(Jika tidak ada ponsel pemilik di dekat motor, ditolak dengan **3x beep pendek**.)*
   3. Tunggu ±1 detik hingga pompa injeksi siap, lalu **tahan tombol starter** sebentar untuk menghidupkan mesin.
   4. Saat mesin sudah hidup, ketukan singkat 1x/2x/3x **tidak akan memutar dinamo starter** (aman untuk gigi starter; tahan lama ≥ 1 detik hanya untuk starter ulang darurat bila mesin mati mendadak).
   5. Untuk mematikan motor & langsung mengunci kembali ke Mode Aman, cukup tekan tombol starter stang **3x cepat** (**1x beep panjang**).
   6. Aturan 4 dan 5 juga berlaku bila motor dinyalakan dari **aplikasi atau remote** (tombol starter: **tahan** untuk memutar, bukan ketuk). Hanya bila dinyalakan dengan **kunci kontak asli**, tombol starter bekerja seperti pabrik dan motor dimatikan lewat kunci.
-  > Jika kontak dinyalakan lewat 3x klik tetapi dalam **60 detik** tidak distarter, modul otomatis mematikan kontak & mengunci kembali agar aki tidak tekor.
+  > Jika kontak dinyalakan lewat 3x klik tetapi dalam **60 detik** tidak distarter, perangkat otomatis mematikan kontak & mengunci kembali agar aki tidak tekor.
 
 ### C. Mode Hemat Daya / Hemat Aki (Sleep) — *3x Beep Pendek*
 Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari) agar aki motor tetap awet:
-- Radio WiFi modul **dimatikan total**, namun **Mode Aman, Alarm Kunci Paksa, Sensor Getar, dan Remote Fisik 433 MHz tetap aktif** menjaga motor.
+- Radio WiFi perangkat **dimatikan total**, namun **Mode Aman, Alarm Kunci Paksa, Sensor Getar, dan Remote Fisik 433 MHz tetap aktif** menjaga motor.
 - **2 Cara Masuk Mode Hemat Daya:**
   1. Ketuk tombol **Hemat** di aplikasi Autora *(syarat: kontak mati)*.
   2. Tekan & tahan **Tombol 1 (LOCK)** pada Remote Fisik selama **±2,4 detik** saat kontak mati.
 - **Cara Membangunkan WiFi Kembali:**  
-  - Modul dengan Bluetooth (ESP32-C3): Bluetooth tetap aktif, jadi HP tersambung sendiri saat Anda mendekat.
-  - Modul tanpa Bluetooth (ESP8266): **putar kunci kontak ke ON** atau **tekan tombol starter sekali**, lalu tunggu HP tersambung. Motor tetap terkunci. Bila HP tidak datang dalam 10 menit, modul hemat lagi.
+  - Perangkat dengan Bluetooth (ESP32-C3): Bluetooth tetap aktif, jadi ponsel tersambung sendiri saat Anda mendekat.
+  - Perangkat tanpa Bluetooth (ESP8266): **putar kunci kontak ke ON** atau **tekan tombol starter sekali**, lalu tunggu ponsel tersambung. Motor tetap terkunci. Bila ponsel tidak datang dalam 10 menit, perangkat hemat lagi.
   - Keduanya: tahan **Tombol 2 (UNLOCK)** pada Remote Fisik selama **±2,4 detik**.
 
-> *Catatan:* Saat ditinggal parkir, modul juga menghemat aki sendiri. Pada ESP8266, jeda mencari Hotspot naik bertahap menjadi 8, 12, 18, lalu 60 detik setelah 12 jam. HP tetap bisa tersambung sendiri, paling lama sekitar 1–2 menit. Bila nama Hotspot disembunyikan, bisa sampai 30 menit; putar kunci kontak agar lebih cepat.
+> *Catatan:* Saat ditinggal parkir, perangkat juga menghemat aki sendiri. Pada ESP8266, jeda mencari Hotspot naik bertahap menjadi 8, 12, 18, lalu 60 detik setelah 12 jam. Ponsel tetap bisa tersambung sendiri, paling lama sekitar 1–2 menit. Bila nama Hotspot disembunyikan, bisa sampai 30 menit; putar kunci kontak agar lebih cepat.
 
 ---
 
@@ -105,10 +105,10 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 
 | Tombol | Tekan 1x Singkat | Tekan & Tahan (±2,4 detik) | Kombinasi Khusus |
 | :--- | :--- | :--- | :--- |
-| **1 — LOCK** | Kunci **Mode Aman** *(1x pendek; ditolak saat mesin hidup)* | Kunci Mode Aman + **Mode Hemat Daya** *(3x pendek, saat kontak mati)* | **2x cepat** saat mesin hidup = sirine 10 detik |
+| **1 — LOCK** | Kunci **Mode Aman** *(1x pendek; ditolak saat mesin hidup)* | Kunci Mode Aman + **Mode Hemat Daya** *(3x pendek, saat kontak mati)* | **2x cepat** saat mesin hidup = sirene 10 detik |
 | **2 — UNLOCK** | Buka **Mode Normal** *(2x pendek)* | **Bangunkan WiFi** dari Mode Hemat *(1x panjang)* | — |
 | **3 — FINDER** | **Cari Motor** *(3×3 pendek, tetap jalan di Mode Hemat)* | — | — |
-| **4 — START/STOP** | — | **Hidupkan / Matikan Mesin**. **Jangan ditahan saat motor melaju**, karena mesin akan mati. Berlaku untuk remote biasa dan rolling code | **3x cepat (tanpa bunyi) + tahan ke-4 (±2,4 dtk)** saat Mode Normal & Kontak OFF = **Reset WiFi / Ganti HP** *(4x pendek)* |
+| **4 — START/STOP** | — | **Hidupkan / Matikan Mesin**. **Jangan ditahan saat motor melaju**, karena mesin akan mati. Berlaku untuk remote biasa dan remote terenkripsi | **3x cepat (tanpa bunyi) + tahan ke-4 (±2,4 detik)** saat Mode Normal & Kontak OFF = **Reset WiFi / Ganti Ponsel** *(4x pendek)* |
 
 **Di mobil:** Tombol 1 mengunci, Tombol 2 membuka, Tombol 3 Cari Mobil, dan Tombol 4 yang ditahan ±2 detik menghidupkan atau mematikan mesin selama **rem tangan aktif**. Mesin tidak mati sendiri, jadi **jangan menghidupkannya di garasi tertutup**. Bila ingin mati sendiri, pakai **Panaskan** di aplikasi.
 
@@ -119,25 +119,25 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - Mobil yang dikunci dari luar saat mesin hidup tetap terkunci saat mesin dimatikan.
 - Bisa dimatikan lewat **Kunci Otomatis Rem** di Setelan.
 
-**Fitur tambahan mobil (modul `v3.0.38`).** Tidak perlu perangkat atau kabel baru.
+**Fitur tambahan mobil (perangkat lunak `v3.0.38`).** Tidak perlu perangkat atau kabel baru.
 - **Peringatan pintu:** bila rem diinjak saat mesin hidup dan pintu belum rapat, terdengar 3x bip pendek.
 - **Buka Kunci Saat Rem Tangan** (bawaan Mati): rem tangan ditarik 1 detik membuka kunci, mesin tetap hidup. Selama rem tangan ditarik, rem kaki tidak mengunci lagi. Jangan aktifkan bila kabelnya tersambung ke posisi Netral pada mobil matik.
 - **ACC Tetap Hidup** (bawaan Mati): sesudah mesin dimatikan oleh pengemudi, radio tetap hidup sampai pintu dibuka, paling lama 10 menit.
-- **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, modul berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
+- **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, perangkat berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
 - **Pengingat Servis** (bawaan Mati): pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
 
 **Dua jenis remote.** Masing-masing bisa 2 buah: **Utama** dan **Cadangan**.
 
-| Jenis | Cirinya | Tanpa HP |
+| Jenis | Cirinya | Tanpa ponsel |
 | :--- | :--- | :--- |
-| **Remote Rolling Code** | Ada kartu berisi kunci 16 karakter | Bisa. Kodenya berubah terus, jadi tidak bisa disalin |
-| **Remote Biasa** (misalnya Sonoff) | Tidak ada kartu kunci | Setelah PIN Darurat dibuat, hanya bekerja saat HP Anda dekat, karena sinyalnya bisa disalin orang lain. Bisa diubah |
+| **Remote Terenkripsi** (rolling code) | Ada kartu berisi kunci 16 karakter | Bisa. Kodenya berubah terus, jadi tidak bisa disalin |
+| **Remote Biasa** (misalnya Sonoff) | Tidak ada kartu kunci | Setelah PIN Darurat dibuat, hanya bekerja saat ponsel Anda dekat, karena sinyalnya bisa disalin orang lain. Bisa diubah |
 
 ### Cara Mendaftarkan (Pairing) Remote Fisik Lewat Aplikasi
 1. Pastikan motor **terhubung**, dalam **Mode Normal (UNLOCK)**, dan **Kontak OFF**.
 2. Buka **Setelan → Perangkat → Remote**, ketuk jenis remote Anda, lalu ketuk **Utama** (verifikasi pemilik terlebih dahulu).
-3. **Remote Biasa:** ketuk **Mulai daftarkan**. Bila diminta membuat PIN Darurat, sebaiknya buat. Lalu tekan tiap tombol **2 kali** sesuai petunjuk: Kunci, Buka, Cari, Mesin. Modul berbunyi **1x** pada tekan pertama dan **2x pendek** saat tersimpan.
-4. **Remote Rolling Code:** ketik 16 karakter dari kartu, ketuk **Mulai daftarkan**, lalu tekan 4 tombol sesuai petunjuk.
+3. **Remote Biasa:** ketuk **Mulai daftarkan**. Bila diminta membuat PIN Darurat, sebaiknya buat. Lalu tekan tiap tombol **2 kali** sesuai petunjuk: Kunci, Buka, Cari, Mesin. Perangkat berbunyi **1x** pada tekan pertama dan **2x pendek** saat tersimpan.
+4. **Remote Terenkripsi:** ketik 16 karakter dari kartu, ketuk **Mulai daftarkan**, lalu tekan 4 tombol sesuai petunjuk.
 5. Remote kedua: ulangi lewat **Cadangan**.
 
 **Remote hilang?** Ketuk remote itu, lalu **Hapus remote ini**. Remote yang satunya tetap bekerja.
@@ -147,26 +147,26 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 ## 6. Fitur Pintar di Aplikasi Autora
 
 ### A. Anti-Begal & Kunci Otomatis
-- **HP hilang saat mesin hidup** (bawaan 15 detik, bisa 10 atau 20): sirine dan sein menyala, dan motor terkunci begitu kontak dimatikan. Mesin **tidak** diputus di jalan kecuali Anda menyalakannya.
-- **Mesin mati otomatis di jalan (bawaan: Mati):** nyalakan di *Setelan → Keamanan → Anti-Begal → Matikan Mesin Saat Dirampas*. Pilihannya 30 detik, 1, 2, atau 3 menit setelah sirine. **Uji dulu di tempat sepi**, karena HP mati atau aplikasi ditutup paksa juga memicunya pada motor.
-- **Bila sirine berbunyi saat Anda sendiri yang berkendara, SEGERA MENEPI.** Hitung mundur batal begitu HP tersambung lagi.
+- **Ponsel hilang saat mesin hidup** (bawaan 15 detik, bisa 10 atau 20): sirene dan sein menyala, dan motor terkunci begitu kontak dimatikan. Mesin **tidak** diputus di jalan kecuali Anda menyalakannya.
+- **Mesin mati otomatis di jalan (bawaan: Mati):** nyalakan di *Setelan → Keamanan → Anti-Begal → Matikan Mesin Saat Dirampas*. Pilihannya 30 detik, 1, 2, atau 3 menit setelah sirene. **Uji dulu di tempat sepi**, karena ponsel mati atau aplikasi ditutup paksa juga memicunya pada motor.
+- **Bila sirene berbunyi saat Anda sendiri yang berkendara, SEGERA MENEPI.** Hitung mundur batal begitu ponsel tersambung lagi.
 - **Menutup aplikasi tidak memutus sambungan.** Autora menjaganya di latar belakang dan menyambung lagi sendiri. Izinkan Autora dikecualikan dari penghemat baterai, dan jangan memakai "Paksa berhenti".
-- **Mobil:** aktif bila pintu dibuka saat mesin hidup lalu HP hilang. Ada 30 detik peringatan di kabin, lalu sirine. Mobil dikunci setelah berhenti dengan rem tangan aktif, atau diputus di jalan bila setelan di atas dinyalakan. HP yang mati lebih dari 2 menit sebelum pintu dibuka tidak memicunya.
-- **Begitu kontak dimatikan**, motor terkunci ke Mode Aman. Starter juga ditolak selama HP belum kembali. Mencabut aki tidak membatalkannya.
-- **HP mati atau hilang?** Menepi, matikan kontak, lalu masukkan **PIN Darurat**. Atur PIN ini sejak awal lewat *Setelan → Keamanan*.
-- **Motor ditinggal tanpa dikunci:** terkunci sendiri setelah 1 menit tanpa HP di dekatnya.
+- **Mobil:** aktif bila pintu dibuka saat mesin hidup lalu ponsel hilang. Ada 30 detik peringatan di kabin, lalu sirene. Mobil dikunci setelah berhenti dengan rem tangan aktif, atau diputus di jalan bila setelan di atas dinyalakan. Ponsel yang mati lebih dari 2 menit sebelum pintu dibuka tidak memicunya.
+- **Begitu kontak dimatikan**, motor terkunci ke Mode Aman. Starter juga ditolak selama ponsel belum kembali. Mencabut aki tidak membatalkannya.
+- **Ponsel mati atau hilang?** Menepi, matikan kontak, lalu masukkan **PIN Darurat**. Atur PIN ini sejak awal lewat *Setelan → Keamanan*.
+- **Motor ditinggal tanpa dikunci:** terkunci sendiri setelah 1 menit tanpa ponsel di dekatnya.
 - **PIN salah 3x:** terkunci 5 menit, lalu 15 menit, lalu 1 jam. Hitungannya tidak hilang walau aki dicabut.
-- **Remote ikut dirampas:** setelah anti-begal mengunci kendaraan, remote tidak bisa membukanya. Perlu HP pemilik atau PIN. Ini hanya bekerja bila **PIN Darurat sudah dibuat**.
+- **Remote ikut dirampas:** setelah anti-begal mengunci kendaraan, remote tidak bisa membukanya. Perlu ponsel pemilik atau PIN. Ini hanya bekerja bila **PIN Darurat sudah dibuat**.
 - **Kendaraan dipinjam:** nyalakan **Mode Peminjaman** (6 jam, 1 hari, atau 3 hari) di *Setelan → Keamanan* supaya mesin tidak mati saat peminjam menjauh dari Anda. Peminjam yang memakai PIN Tamu tidak memerlukannya.
 - **Cara peminjam membuka kunci:** buat **PIN Tamu** (6 jam, 1 hari, atau 3 hari) di *Setelan → Keamanan*. PIN itu hangus sendiri. Bisa juga memberikan remote yang sudah terdaftar.
-- **Boleh tanpa HP (*Setelan → Perangkat → Remote*):**
-  - **Remote Biasa:** satu tombol nyala/mati. Bawaannya mati pada unit baru, dan baru berlaku setelah PIN Darurat dibuat. Menyalakannya juga membuat Rolling Code menjadi Tanpa HP, selalu.
-  - **Rolling Code** punya tiga pilihan berikut.
-  - **Tanpa HP, selalu (bawaan):** remote menggantikan HP. Siapa pun yang memegang remote bisa membawa kendaraan.
-  - **Tanpa HP, sementara:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan HP.
-  - **Wajib dengan HP (paling aman):** berlaku juga untuk Remote Biasa, dan mematikan izinnya. Bila nanti Rolling Code diizinkan lagi, izin Remote Biasa harus Anda nyalakan sendiri. Buka dan Mesin dari remote hanya bekerja saat HP pemilik dekat. Kunci dan Cari selalu bekerja. **HP mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
+- **Boleh tanpa ponsel (*Setelan → Perangkat → Remote*):**
+  - **Remote Biasa:** satu tombol nyala/mati. Bawaannya mati pada unit baru, dan baru berlaku setelah PIN Darurat dibuat. Menyalakannya juga membuat Remote Terenkripsi menjadi Tanpa ponsel, selalu.
+  - **Remote Terenkripsi** punya tiga pilihan berikut.
+  - **Tanpa ponsel, selalu (bawaan):** remote menggantikan ponsel. Siapa pun yang memegang remote bisa membawa kendaraan.
+  - **Tanpa ponsel, sementara:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan ponsel.
+  - **Wajib dengan ponsel (paling aman):** berlaku juga untuk Remote Biasa, dan mematikan izinnya. Bila nanti Remote Terenkripsi diizinkan lagi, izin Remote Biasa harus Anda nyalakan sendiri. Buka dan Mesin dari remote hanya bekerja saat ponsel pemilik dekat. Kunci dan Cari selalu bekerja. **Ponsel mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
   - Unit yang diperbarui dari versi lama tetap memakai aturan lamanya sampai Anda mengubahnya, dan remote yang sudah terdaftar menjadi remote Utama.
-- **Lupa PIN:** pasang Autora di HP lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
+- **Lupa PIN:** pasang Autora di ponsel lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
 - **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
@@ -178,9 +178,9 @@ Pilih di *Setelan → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyal
 - **Menjauh saat mesin mati:** motor terkunci sendiri. Bila kontak masih ON tanpa mesin hidup, motor berbunyi 5 detik, lalu kontak mati dan motor terkunci.
 - **Menjauh saat mesin hidup:** motor berbunyi 5 detik. Kembali mendekat membatalkannya. Bila Anda terus menjauh, mesin dimatikan **asalkan standar samping turun** dan uji di bawah sudah lulus.
 - **Saat melaju, mesin tidak pernah dimatikan karena jarak**, karena standar samping sedang naik. Pemutusan mesin oleh **Anti-Begal** adalah setelan terpisah.
-- **Bila motor memakai standar tengah**, mesin tetap hidup dan aplikasi memberi tahu Anda selama HP masih terhubung.
-- **Terbuka tetapi tidak dipakai:** motor terkunci lagi setelah 45 detik. Supaya tidak buka-tutup sendiri di dekat rumah, motor baru terbuka lagi setelah HP pergi dan benar-benar terputus, atau setelah Anda pergi minimal 5 menit. Anda tetap bisa membukanya dari aplikasi atau remote.
-- Tidak dimatikan saat menjauh: motor yang dinyalakan dengan kunci fisik atau remote tanpa HP, serta saat Mode Bengkel, Mode Peminjaman, Panaskan, atau sesi PIN.
+- **Bila motor memakai standar tengah**, mesin tetap hidup dan aplikasi memberi tahu Anda selama ponsel masih terhubung.
+- **Terbuka tetapi tidak dipakai:** motor terkunci lagi setelah 45 detik. Supaya tidak buka-tutup sendiri di dekat rumah, motor baru terbuka lagi setelah ponsel pergi dan benar-benar terputus, atau setelah Anda pergi minimal 5 menit. Anda tetap bisa membukanya dari aplikasi atau remote.
+- Tidak dimatikan saat menjauh: motor yang dinyalakan dengan kunci fisik atau remote tanpa ponsel, serta saat Mode Bengkel, Mode Peminjaman, Panaskan, atau sesi PIN.
 - Mesin juga tidak menyala sendiri bila kunci kontak sempat diputar orang saat motor terkunci.
 - **Layanan Autora harus tetap berjalan** di latar belakang (notifikasi Autora terlihat). Izinkan Autora berjalan tanpa batasan baterai.
 - **Jangan pakai Buka & Nyalakan bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
@@ -194,7 +194,7 @@ Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus.
 3. Tunggu mesin langsam. Dalam 3 menit setelah mesin menyala, ketuk *Setelan → Keyless Motor → Uji Standar Samping → Mulai*.
 4. Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik.
 
-Modul ESP32-C3 membaca hasilnya sendiri dari tegangan aki. Modul ESP8266 tidak punya sensor itu, jadi aplikasi bertanya apakah mesinnya mati. Pada ESP8266, kontak juga tetap ON setelah mesin mati karena ditinggal, sehingga aplikasi mengingatkan Anda untuk mematikannya.
+Perangkat ESP32-C3 membaca hasilnya sendiri dari tegangan aki. Perangkat ESP8266 tidak punya sensor itu, jadi aplikasi bertanya apakah mesinnya mati. Pada ESP8266, kontak juga tetap ON setelah mesin mati karena ditinggal, sehingga aplikasi mengingatkan Anda untuk mematikannya.
 
 Bila mesin tidak mati, periksa kabel `STD1`/`STD2` dan switch standar samping, lalu uji lagi.
 
@@ -205,17 +205,17 @@ Bila mesin tidak mati, periksa kabel `STD1`/`STD2` dan switch standar samping, l
 - **Setelan Starter & Pompa (*Setelan → Perangkat*):**
   - Sesuaikan **Jeda Pompa Bensin** (`0 ms` untuk motor karburator, default `2500 ms` untuk motor injeksi) dan **Durasi Crank** (`400–2500 ms`, default `1000 ms` — bisa lebih singkat `500–700 ms` untuk starter ringan/ACG).
 - **Garasi:** Simpan lebih dari satu motor atau mobil dengan nama, foto, dan Kode Perangkat masing-masing. Kode Perangkat hanya diisi dan diubah di sini.
-- **Update Firmware Tanpa Kabel (WiFi OTA):** Buka *Panduan → Tentang → Perbarui Firmware Perangkat* (wajib **Terhubung**, **Mode Normal**, dan **Kontak OFF**).
+- **Pembaruan Perangkat Lunak Nirkabel:** Buka *Panduan → Tentang → Perbarui Perangkat Lunak Kendaraan* (wajib **Terhubung**, **Mode Normal**, dan **Kontak OFF**).
 
 ---
 
-## 7. Cara Ganti HP atau Ganti Nama/Sandi Hotspot
+## 7. Cara Ganti Ponsel atau Ganti Nama/Sandi Hotspot
 
-Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
+Jika Anda ganti ponsel baru atau mengubah Nama/Sandi Hotspot:
 1. Pastikan motor dalam **Mode Normal (UNLOCK)** dan **Kontak OFF**.
 2. Pada **Remote Fisik Tombol 4**, tekan **3x cepat (tanpa bunyi)** lalu langsung **tekan & tahan tombol ke-4 selama ±2,5 detik**.
-3. Modul berbunyi **4× pendek** — jaringan **`Autora_Setup_XXXX`** / **`Car_Setup_XXXX`** aktif kembali selama 10 menit.
-4. Ikuti ulang **Bagian 2 (Pemasangan Awal)** menggunakan HP/Hotspot baru Anda.
+3. Perangkat berbunyi **4× pendek** — jaringan **`Autora_Setup_XXXX`** / **`Car_Setup_XXXX`** aktif kembali selama 10 menit.
+4. Ikuti ulang **Bagian 2 (Pemasangan Awal)** menggunakan ponsel/Hotspot baru Anda.
 
 ---
 
@@ -224,13 +224,13 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 | Pola Bunyi Buzzer | Arti |
 | :--- | :--- |
 | **1x Pendek** | Kunci Mode Aman / Kontak / Starter / Siap Rekam Remote RF |
-| **2x Pendek** | Buka Mode Normal / Hotspot HP Terhubung / Kontak Nyala (3x Klik) / Remote atau Hotspot Tersimpan |
-| **3x Pendek** | 3x Klik Ditolak (HP jauh) / Masuk Mode Hemat Daya / Update OTA Selesai |
+| **2x Pendek** | Buka Mode Normal / Hotspot ponsel Terhubung / Kontak Nyala (3x Klik) / Remote atau Hotspot Tersimpan |
+| **3x Pendek** | 3x Klik Ditolak (ponsel jauh) / Masuk Mode Hemat Daya / Pembaruan Selesai |
 | **1x Panjang** | Hotspot Terputus / Mati & Kunci via 3x Klik / Bangun WiFi dari Mode Hemat / Semua Kode RF Dihapus |
-| **3×3 Pendek** *(jeda 3 dtk)* | Cari Motor atau Cari Mobil (Finder) |
-| **4x Pendek** | Masuk Mode Setup AP (Siap Ganti HP / Hotspot) |
-| **Kedip Cepat (4–5 dtk)** | HP pemilik terputus (sirine segera menyala) atau Anda menjauh saat kontak masih ON (dekati motor untuk membatalkan) |
-| **Sirine 10 Detik** | **ALARM!** Kunci kontak dipaksa ON atau Sensor Getar mendeteksi benturan saat Mode Aman |
+| **3×3 Pendek** *(jeda 3 detik)* | Cari Motor atau Cari Mobil (Finder) |
+| **4x Pendek** | Masuk Mode Setup AP (Siap Ganti Ponsel / Hotspot) |
+| **Kedip Cepat (4–5 detik)** | Ponsel pemilik terputus (sirene segera menyala) atau Anda menjauh saat kontak masih ON (dekati motor untuk membatalkan) |
+| **Sirene 10 Detik** | **ALARM!** Kunci kontak dipaksa ON atau Sensor Getar mendeteksi benturan saat Mode Aman |
 
 ---
 
@@ -238,21 +238,21 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 | Kendala | Penyebab & Solusi |
 | :--- | :--- |
-| **Wi-Fi Setup AP tidak muncul** | Mode Setup AP menutup otomatis setelah 10 menit idle, atau unit sudah tersambung ke Hotspot lama. Lepas-pasang daya modul (untuk unit baru), atau lakukan **Reset Wi-Fi lewat Tombol 4 RF** (3× cepat + tahan ke-4 saat Mode Normal & Kontak OFF). |
-| **Motor tidak tersambung ke Hotspot HP** | 1) Pastikan pita Hotspot HP di **2.4 GHz**.<br>2) Pastikan Nama & Sandi Hotspot sama persis (besar/kecil huruf berpengaruh).<br>3) Ketuk **Cari & Sambungkan** di menu Jaringan. Tombol itu mencari lewat Hotspot dan Bluetooth. Jika sebelumnya masuk **Mode Hemat Daya**, bangunkan dulu dengan memutar **kunci kontak ke ON** atau menahan **Tombol 2 RF ±2,4 dtk**. |
-| **3x klik starter stang bunyi 3x pendek & tidak menyala** | HP pemilik terlalu jauh (> 4 meter) atau Hotspot HP belum menyala. Dekatkan HP ke motor dan pastikan Hotspot aktif, lalu ulangi 3x klik cepat. |
+| **Wi-Fi Setup AP tidak muncul** | Mode Setup AP menutup otomatis setelah 10 menit idle, atau unit sudah tersambung ke Hotspot lama. Lepas-pasang daya perangkat (untuk unit baru), atau lakukan **Reset Wi-Fi lewat Tombol 4 RF** (3× cepat + tahan ke-4 saat Mode Normal & Kontak OFF). |
+| **Motor tidak tersambung ke Hotspot ponsel** | 1) Pastikan pita Hotspot ponsel di **2.4 GHz**.<br>2) Pastikan Nama & Sandi Hotspot sama persis (besar/kecil huruf berpengaruh).<br>3) Ketuk **Cari & Hubungkan** di menu Jaringan. Tombol itu mencari lewat Hotspot dan Bluetooth. Jika sebelumnya masuk **Mode Hemat Daya**, bangunkan dulu dengan memutar **kunci kontak ke ON** atau menahan **Tombol 2 RF ±2,4 detik**. |
+| **3x klik starter stang bunyi 3x pendek & tidak menyala** | Ponsel pemilik terlalu jauh (> 4 meter) atau Hotspot ponsel belum menyala. Dekatkan ponsel ke motor dan pastikan Hotspot aktif, lalu ulangi 3x klik cepat. |
 | **Alarm sensor getar terlalu sensitif** | Putar perlahan sekrup biru (trimpot) pada modul sensor getar **HW-072** berlawanan arah jarum jam hingga lampu LED `DO` padam saat motor diam. Anda juga bisa mematikan sensor getar sementara lewat tombol di aplikasi. |
-| **Tombol "Hemat" ditolak aplikasi** | Matikan kontak dan mesin dulu. Pada firmware ESP8266 sebelum 3.1.0 dan ESP32-C3 sebelum 3.0.40, Tombol 2 Remote Fisik juga harus sudah terdaftar. |
-| **Baterai HP hampir habis saat di jalan** | Putar **kunci kontak asli motor ke ON** (fitur Handover) agar kendali pindah ke kunci fisik sehingga motor tetap hidup saat HP mati. |
-| **Pairing Remote RF atau Update OTA ditolak** | Pastikan motor sudah di **Mode Normal (UNLOCK)** dan **Kontak/Mesin OFF** terlebih dahulu. |
+| **Tombol "Hemat" ditolak aplikasi** | Matikan kontak dan mesin dulu. Pada perangkat lunak ESP8266 sebelum 3.1.0 dan ESP32-C3 sebelum 3.0.40, Tombol 2 Remote Fisik juga harus sudah terdaftar. |
+| **Baterai ponsel hampir habis saat di jalan** | Putar **kunci kontak asli motor ke ON** (fitur Handover) agar kendali pindah ke kunci fisik sehingga motor tetap hidup saat ponsel mati. |
+| **Pairing Remote RF atau Pembaruan ditolak** | Pastikan motor sudah di **Mode Normal (UNLOCK)** dan **Kontak/Mesin OFF** terlebih dahulu. |
 | **Muncul pesan *"Terkunci sementara 20 detik"*** | Kode Perangkat (Serial) salah dimasukkan 6 kali berturut-turut. Tunggu 20 detik lalu periksa kembali Kode Perangkat di **Garasi** (tab Motor/Mobil → ubah kendaraan). |
 
 ---
 
 ## 10. Peringatan Keselamatan Penting
 
-- **Jangan** menjalankan **Update Firmware OTA** atau melepas aki saat proses penulisan firmware berlangsung.
-- Gunakan **Mode Stang (Glove Mode)** saat HP dipasang di holder stang.
+- **Jangan** melepas aki, mematikan ponsel, atau menutup aplikasi saat **pembaruan nirkabel** sedang berlangsung.
+- Gunakan **Mode Stang (Glove Mode)** saat ponsel dipasang di holder stang.
 - Selalu pastikan standar tengah/samping dalam posisi aman dan posisi tuas gas bebas sebelum menghidupkan mesin dari jarak jauh atau memakai **Keyless Buka & Nyalakan**.
 - Simpan **Kode Perangkat (Serial Number)** dan **Remote Fisik** Anda di tempat yang aman sebagai cadangan darurat.
 
@@ -260,7 +260,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 ## 11. Layanan & Dukungan Resmi
 
-Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hubungi tim resmi **Autora SmartKey (SaramaByteCraft)**:
+Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan perangkat lunak? Hubungi tim resmi **Autora SmartKey (SaramaByteCraft)**:
 
 - **Pengembang:** Ahmad Nurdin (SaramaByteCraft)
 - **WhatsApp:** https://wa.me/62811361414
@@ -271,7 +271,7 @@ Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hub
 
 **Motor** (Setelan → Keyless Motor):
 
-| Pilihan | Saat HP menjauh | Saat HP mendekat |
+| Pilihan | Saat ponsel menjauh | Saat ponsel mendekat |
 | --- | --- | --- |
 | Nonaktif | Tidak ada | Tidak ada |
 | Buka | Terkunci | Terbuka, mesin tetap mati |
@@ -281,8 +281,8 @@ Bila mesin masih hidup saat Anda menjauh, lihat bagian Keyless Motor di atas.
 
 **Mobil:** menjauh mengunci pintu, dan mendekat membukanya lagi. Pintu yang Anda kunci sendiri tidak dibuka oleh jarak. Bila pintu masih terbuka saat Anda menjauh, mobil berbunyi 3 kali dan aplikasi memberi tahu bahwa mobil belum terkunci.
 
-**Jarak (motor dan mobil):** berdiri di tempat kendaraan harus terbuka sambil membawa HP, lalu tekan **Kalibrasi**. Bila HP di saku membuat jaraknya tidak pas, ulangi dengan HP di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih Jauh atau kalibrasi.
+**Jarak (motor dan mobil):** berdiri di tempat kendaraan harus terbuka sambil membawa ponsel, lalu tekan **Kalibrasi**. Bila ponsel di saku membuat jaraknya tidak pas, ulangi dengan ponsel di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih Jauh atau kalibrasi.
 
 **Batas mesin 30 menit (mobil):** mesin yang dihidupkan dari tombol 4 atau aplikasi mati sendiri setelah 30 menit bila rem tangan masih aktif dan tidak ada yang mengemudi. Bip 3 kali terdengar satu menit sebelumnya. Batas ini selalu aktif.
 
-**Peringatan di aplikasi:** "Daya modul terputus" berarti modul mati total setelah terakhir terlihat terkunci. "Aki melemah" muncul bila rata-rata tiga starter terakhir di bawah 9,6 V. Batas ini belum dikalibrasi di kendaraan.
+**Peringatan di aplikasi:** "Daya perangkat terputus" berarti perangkat mati total setelah terakhir terlihat terkunci. "Aki melemah" muncul bila rata-rata tiga starter terakhir di bawah 9,6 V. Batas ini belum dikalibrasi di kendaraan.

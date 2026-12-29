@@ -106,7 +106,7 @@ class CarTelemetryTest {
             id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("power_on")
         )
         assertEquals(
-            "Restart Sistem / OTA",
+            "Restart Sistem / Pembaruan",
             id.sarama.autora.network.ModuleTelemetryParser.formatResetReason("sw")
         )
         assertTrue(id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason("brownout"))

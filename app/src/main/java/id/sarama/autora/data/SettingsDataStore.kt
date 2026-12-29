@@ -31,7 +31,7 @@ enum class VehicleMode(
     val shortLabel: String,
     val description: String
 ) {
-    AUTO("Otomatis (Kode Unit)", "Oto", "Deteksi otomatis berdasarkan kode unit modul: mobil atau sepeda motor"),
+    AUTO("Otomatis (Kode Unit)", "Oto", "Deteksi otomatis berdasarkan kode unit perangkat: mobil atau sepeda motor"),
     MOTOR("Mode Motor", "Motor", "Tampilkan kokpit dan perintah khusus sepeda motor"),
     CAR("Mode Mobil", "Mobil", "Tampilkan kokpit dan perintah khusus mobil (ACC, Kontak, Starter, Kunci Pintu, Anti-Begal, Immobilizer)");
 

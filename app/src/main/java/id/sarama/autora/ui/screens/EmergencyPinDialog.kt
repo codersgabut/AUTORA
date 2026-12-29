@@ -80,7 +80,7 @@ internal fun EmergencyPinDialog(
                     text = if (isCar) {
                         "Pilih 4 digit angka (1–5). Untuk membuka darurat saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
                     } else {
-                        "Pilih 4 digit angka (1–5) yang mudah diingat. PIN disimpan aman di memori modul dan tidak ditampilkan ulang."
+                        "Pilih 4 digit angka (1–5) yang mudah diingat. PIN disimpan aman di memori perangkat dan tidak ditampilkan ulang."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

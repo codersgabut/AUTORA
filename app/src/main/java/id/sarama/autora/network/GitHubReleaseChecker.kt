@@ -158,7 +158,7 @@ object GitHubReleaseChecker {
                         if (read <= 0) break
                         totalRead += read
                         if (totalRead > OtaFirmwareValidator.MAX_FIRMWARE_BYTES) {
-                            error("Ukuran file firmware melebihi batas aman 2 MB.")
+                            error("Ukuran file perangkat lunak melebihi batas aman 2 MB.")
                         }
                         out.write(buf, 0, read)
                         if (contentLength > 0L) {

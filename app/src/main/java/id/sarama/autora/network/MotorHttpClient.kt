@@ -91,7 +91,7 @@ sealed class MotorCommandResult {
 
         fun toShortStatusMessage(offlineLabel: String = "Terputus"): String = when (statusCode) {
             401, 404 -> "Kode ditolak"
-            429 -> "Terkunci 20 dtk"
+            429 -> "Terkunci 20 detik"
             else -> offlineLabel
         }
     }
@@ -504,7 +504,7 @@ class MotorHttpClient(
         }
         if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             return@withContext MotorCommandResult.Failure(
-                "Demi keamanan, hanya koneksi jaringan lokal atau Hotspot HP yang diizinkan."
+                "Demi keamanan, hanya koneksi jaringan lokal atau Hotspot ponsel yang diizinkan."
             )
         }
         if (!NetworkValidator.isValidPort(port)) {
@@ -624,7 +624,7 @@ class MotorHttpClient(
             val latency = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
             val reason = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Perangkat kendaraan tidak merespons — pastikan Hotspot HP aktif dan perangkat terhubung."
+                    "Perangkat kendaraan tidak merespons — pastikan Hotspot ponsel aktif dan perangkat terhubung."
                 e.message?.contains("ECONNREFUSED", ignoreCase = true) == true ->
                     "Koneksi ditolak — pastikan perangkat kendaraan aktif lalu coba cari ulang."
                 e.message?.contains("ENETUNREACH", ignoreCase = true) == true ||
@@ -918,7 +918,7 @@ class MotorHttpClient(
         } catch (e: IOException) {
             val msg = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Waktu kirim habis saat memperbarui. Dekatkan HP ke perangkat."
+                    "Waktu kirim habis saat memperbarui. Dekatkan ponsel ke perangkat."
                 else ->
                     "Gagal mengirim pembaruan ke perangkat: koneksi terputus."
             }
@@ -1089,7 +1089,7 @@ class MotorHttpClient(
             }
         } catch (e: IOException) {
             val msg = if (e.message?.contains("timeout", ignoreCase = true) == true) {
-                "Perangkat kendaraan tidak merespons — pastikan Hotspot HP aktif & terhubung."
+                "Perangkat kendaraan tidak merespons — pastikan Hotspot ponsel aktif & terhubung."
             } else {
                 "Gagal menghubungi perangkat kendaraan."
             }
@@ -1145,9 +1145,9 @@ class MotorHttpClient(
         } catch (e: IOException) {
             val msg = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Perangkat belum terhubung. Pastikan Wi-Fi HP terhubung ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX."
+                    "Perangkat belum terhubung. Pastikan Wi-Fi ponsel terhubung ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX."
                 else ->
-                    "Tidak dapat menjangkau perangkat. Hubungkan Wi-Fi HP ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
+                    "Tidak dapat menjangkau perangkat. Hubungkan Wi-Fi ponsel ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
             }
             Result.failure(IllegalStateException(msg))
         }
@@ -1178,7 +1178,7 @@ class MotorHttpClient(
             return@withContext ProvisionResult.Failure("Masukkan Kode Perangkat yang valid (minimal 6 karakter).")
         }
         if (cleanSsid.isEmpty() || cleanSsid.toByteArray(Charsets.UTF_8).size > 32) {
-            return@withContext ProvisionResult.Failure("Nama Hotspot HP harus 1 hingga 32 karakter.")
+            return@withContext ProvisionResult.Failure("Nama Hotspot ponsel harus 1 hingga 32 karakter.")
         }
         val passBytesLen = cleanPass.toByteArray(Charsets.UTF_8).size
         if (passBytesLen in 1..7 || passBytesLen > 63) {

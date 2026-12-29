@@ -37,7 +37,7 @@ import id.sarama.autora.ui.components.SecureScreenEffect
 
 internal val LENDING_HOUR_OPTIONS = listOf(6 to "6 jam", 24 to "1 hari", 72 to "3 hari")
 
-internal val CUTOFF_OPTIONS = listOf(0 to "Nonaktif", 30 to "30 dtk", 60 to "1 mnt", 120 to "2 mnt", 180 to "3 mnt")
+internal val CUTOFF_OPTIONS = listOf(0 to "Nonaktif", 30 to "30 detik", 60 to "1 menit", 120 to "2 menit", 180 to "3 menit")
 
 internal fun formatCutoffDuration(sec: Int): String = when (sec) {
     60 -> "1 menit"
@@ -61,8 +61,8 @@ internal fun CutoffSettingsSection(
             when {
                 cutoffSec <= 0 && isCar -> "Nonaktif: mobil baru terkunci setelah berhenti dan rem tangan aktif."
                 cutoffSec <= 0 -> "Nonaktif: motor baru terkunci setelah kontak dimatikan."
-                isCar -> "Bila pintu dibuka lalu HP Anda hilang: 30 detik peringatan, sirene, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau mobil masih melaju."
-                else -> "Bila HP Anda hilang: sirene menyala, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau motor masih melaju."
+                isCar -> "Bila pintu dibuka lalu ponsel Anda hilang: 30 detik peringatan, sirene, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau mobil masih melaju."
+                else -> "Bila ponsel Anda hilang: sirene menyala, lalu mesin mati ${formatCutoffDuration(cutoffSec)} kemudian walau motor masih melaju."
             }
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -79,9 +79,9 @@ internal fun CutoffSettingsSection(
         if (cutoffSec > 0) {
             Text(
                 text = if (isCar) {
-                    "Bila sirene berbunyi saat Anda sendiri yang menyetir, segera menepi. Hubungkan HP, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
+                    "Bila sirene berbunyi saat Anda sendiri yang menyetir, segera menepi. Hubungkan ponsel, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
                 } else {
-                    "HP mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirene berbunyi saat Anda berkendara, segera menepi. Hubungkan HP, atau matikan kontak dan masukkan PIN Darurat."
+                    "Ponsel mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirene berbunyi saat Anda berkendara, segera menepi. Hubungkan ponsel, atau matikan kontak dan masukkan PIN Darurat."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
@@ -92,8 +92,8 @@ internal fun CutoffSettingsSection(
 
 internal fun formatRemainingMinutes(minutes: Int): String = when {
     minutes >= 1440 -> "${minutes / 1440} hari ${(minutes % 1440) / 60} jam"
-    minutes >= 60 -> "${minutes / 60} jam ${minutes % 60} mnt"
-    else -> "$minutes mnt"
+    minutes >= 60 -> "${minutes / 60} jam ${minutes % 60} menit"
+    else -> "$minutes menit"
 }
 
 /** Selama dipinjamkan, HP pemilik yang menjauh tidak dianggap perampasan. Kunci otomatis saat parkir tetap bekerja. */
@@ -155,7 +155,7 @@ private fun LoanSection(
         }
         if (isModuleConnected && lending.guestPinMin <= 0 && lending.rollCount <= 0) {
             Text(
-                text = "Peminjam butuh " + (if (lending.basicRemoteEqual) "remote yang sudah terdaftar" else "remote rolling code") +
+                text = "Peminjam butuh " + (if (lending.basicRemoteEqual) "remote yang sudah terdaftar" else "remote terenkripsi") +
                     " atau PIN Tamu (buat di bawah) untuk membuka kunci setelah parkir.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

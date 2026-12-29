@@ -736,7 +736,7 @@ internal fun WifiMotorAppRoot(
         requestOwnerVerification(
             OwnerVerificationRequest(
                 featureName = "Pembaruan Perangkat",
-                subtitle = "Konfirmasi pemilik sebelum memperbarui firmware perangkat",
+                subtitle = "Konfirmasi pemilik sebelum memperbarui perangkat lunak kendaraan",
                 actionButtonLabel = "Lanjutkan",
                 onVerified = {
                     viewModel.resetOtaState()

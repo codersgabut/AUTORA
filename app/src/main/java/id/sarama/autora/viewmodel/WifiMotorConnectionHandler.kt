@@ -312,7 +312,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             }
             if (event.moduleTempHigh == true && !prevSnapshot.moduleTempHigh) {
                 val tStr = event.moduleTempC?.let { String.format(java.util.Locale.US, " %.0f°C", it) }.orEmpty()
-                repository.appendSecurityEvent(vehicleLogLabel, "Suhu modul tinggi$tStr (peringatan saja)", "WARN")
+                repository.appendSecurityEvent(vehicleLogLabel, "Suhu perangkat tinggi$tStr (peringatan saja)", "WARN")
             }
             if (parsed == null || !parsed.triggerAlertVibration) {
                 val prevLowBattMsg = prevSnapshot.lowBatteryAlertMessage.orEmpty()
@@ -332,7 +332,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val prevCooldownSec = transientState.value.starterCooldownSeconds
             if (incomingCooldownSec > 0 && (prevCooldownSec == 0 || incomingCooldownSec > prevCooldownSec)) {
                 emitCommandFeedback(
-                    "Dinamo starter sedang pendinginan ($incomingCooldownSec dtk) — tunggu sebentar.",
+                    "Dinamo starter sedang pendinginan ($incomingCooldownSec detik) — tunggu sebentar.",
                     isError = true
                 )
             }
@@ -367,8 +367,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     id.sarama.autora.data.ModuleHealth.Seen(incomingBootCount, parsed.lockModeAman)
                 )
                 if (id.sarama.autora.data.ModuleHealth.powerLostWhileLocked(previous, incomingBootCount, incomingResetReason)) {
-                    repository.appendSecurityEvent(vehicleLogLabel, "Daya modul terputus saat kendaraan terkunci", "ALERT")
-                    emitCommandFeedback("Daya modul sempat terputus saat terkunci. Periksa aki dan kabel.", isError = true)
+                    repository.appendSecurityEvent(vehicleLogLabel, "Daya perangkat terputus saat kendaraan terkunci", "ALERT")
+                    emitCommandFeedback("Daya perangkat sempat terputus saat terkunci. Periksa aki dan kabel.", isError = true)
                 }
             }
             transientState.update { current ->
@@ -420,7 +420,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         event.carExtras?.chargingWeak == true ->
                             "Pengisian aki lemah saat mesin hidup — periksa alternator dan sabuk kipas."
                         event.batteryOvercharge == false || event.batteryLow == false -> {
-                            if (current.lowBatteryAlertMessage?.startsWith("Baterai HP tersisa") == true) {
+                            if (current.lowBatteryAlertMessage?.startsWith("Baterai ponsel tersisa") == true) {
                                 current.lowBatteryAlertMessage
                             } else {
                                 null
@@ -525,7 +525,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {
                 emitCommandFeedback(
-                    message = "Remote ditolak. Untuk membuka atau menyalakan, HP harus di dekat kendaraan atau PIN Darurat dimasukkan." +
+                    message = "Remote ditolak. Untuk membuka atau menyalakan, ponsel harus di dekat kendaraan atau PIN Darurat dimasukkan." +
                         when {
                             transientState.value.lending?.basicWithoutPhone == false && !uiState.value.isCarMode ->
                                 " Untuk mematikan mesin, tekan tombol starter 3× cepat."
@@ -534,7 +534,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         },
                     isError = true
                 )
-                repository.appendSecurityEvent(vehicleLogLabel, "Remote ditolak: wajib dengan HP", "WARN")
+                repository.appendSecurityEvent(vehicleLogLabel, "Remote ditolak: wajib dengan ponsel", "WARN")
             }
 
             val carRemoteRejection = when (incomingStateSource) {
@@ -567,10 +567,10 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {
                 emitCommandFeedback(
-                    message = "Start mobil ditolak: HP pemilik tidak terdeteksi di dekat mobil.",
+                    message = "Start mobil ditolak: ponsel pemilik tidak terdeteksi di dekat mobil.",
                     isError = true
                 )
-                repository.appendSecurityEvent(vehicleLogLabel, "Tombol start ditekan tanpa HP pemilik", "WARN")
+                repository.appendSecurityEvent(vehicleLogLabel, "Tombol start ditekan tanpa ponsel pemilik", "WARN")
             }
 
             if (parsed != null &&
@@ -652,11 +652,11 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             repository.appendSecurityEvent(vehicleLogLabel, "Ditinggal dengan kontak menyala", "WARN")
                         }
                         "stand_ok" -> emitCommandFeedback(
-                            message = "Uji berhasil. $motorName bisa mati sendiri saat ditinggal.",
+                            message = "Uji berhasil. Mesin Mati Otomatis siap digunakan.",
                             isError = false
                         )
                         "stand_fail" -> emitCommandFeedback(
-                            message = "Mesin tidak mati saat diuji. Periksa kabel dan switch standar samping.",
+                            message = "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi.",
                             isError = true
                         )
                     }
@@ -950,7 +950,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                 transientState.update {
                     it.copy(
                         isQuickReconnecting = false,
-                        connectionState = ConnectionBannerState.Sending("Mencari kendaraan di Hotspot HP...")
+                        connectionState = ConnectionBannerState.Sending("Mencari kendaraan di Hotspot ponsel...")
                     )
                 }
                 autoScanAndSaveModuleIp()
@@ -961,7 +961,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                         isModuleConnected = false,
                         isStarterPressed = false,
                         connectionState = ConnectionBannerState.Offline(
-                            "Perangkat $vehicleLower belum merespons. Pastikan Hotspot HP atau Bluetooth aktif dan perangkat menyala."
+                            "Perangkat $vehicleLower belum merespons. Pastikan Hotspot ponsel atau Bluetooth aktif dan perangkat menyala."
                         )
                     )
                 }

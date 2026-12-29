@@ -571,7 +571,7 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Tersedia pembaruan untuk ${availableFwUpdate.variant.displayLabel}: v${availableFwUpdate.currentVersion} → v${availableFwUpdate.targetVersion}.\n\nPastikan Kontak tetap OFF dan Hotspot HP tetap aktif sebelum memulai.",
+                    text = "Tersedia pembaruan untuk ${availableFwUpdate.variant.displayLabel}: v${availableFwUpdate.currentVersion} → v${availableFwUpdate.targetVersion}.\n\nPastikan Kontak tetap OFF dan Hotspot ponsel tetap aktif sebelum memulai.",
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -685,7 +685,7 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Keyless akan menyalakan kontak & starter otomatis saat HP mendekat ke $vehicleWord.\n\nHanya aktifkan jika pengaman posisi Gigi Netral (N) sudah terpasang agar $vehicleWord tidak melompat saat gigi masuk.",
+                    text = "Mesin akan menyala otomatis saat Anda mendekat ke $vehicleWord dengan ponsel.\n\nAktifkan hanya jika sensor gigi netral (N) sudah terpasang, agar $vehicleWord tidak bergerak saat gigi masih masuk.",
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -739,11 +739,11 @@ fun DashboardScreen(
                         "• Remote Fisik (Tombol 1–4) tetap aktif seperti biasa. Kunci kontak fisik tetap terlindungi alarm selama Mode Aman dan dapat digunakan kembali setelah dibuka ke Mode Normal (Tombol 2).\n" +
                         when {
                             uiState.firmwareCapabilities.hasBle ->
-                                "• Bluetooth tetap aktif, jadi HP Anda terhubung lagi sendiri saat mendekat. Wi-Fi menyala lagi dengan menahan Tombol 2 Remote Fisik selama 2–3 detik."
+                                "• Bluetooth tetap aktif, jadi ponsel Anda terhubung lagi sendiri saat mendekat. Wi-Fi menyala lagi dengan menahan Tombol 2 Remote Fisik selama 2–3 detik."
                             uiState.lending?.supportsPasses == true ->
-                                "• Untuk menyalakan koneksi HP kembali: putar kunci kontak ke ON atau tekan tombol starter sekali (${vehicleWord.lowercase()} tetap terkunci), atau tahan Tombol 2 Remote Fisik selama 2–3 detik."
+                                "• Untuk menyalakan koneksi ponsel kembali: putar kunci kontak ke ON atau tekan tombol starter sekali (${vehicleWord.lowercase()} tetap terkunci), atau tahan Tombol 2 Remote Fisik selama 2–3 detik."
                             else ->
-                                "• Untuk menyalakan koneksi HP kembali: tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 2× bunyi pendek. Remote harus sudah terdaftar."
+                                "• Untuk menyalakan koneksi ponsel kembali: tahan Tombol 2 Remote Fisik selama 2–3 detik hingga terdengar 2× bunyi pendek. Remote harus sudah terdaftar."
                         },
                     textAlign = TextAlign.Start,
                     modifier = Modifier

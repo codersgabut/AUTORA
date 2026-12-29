@@ -243,7 +243,7 @@ fun GuideAndAboutScreen(
                                             shape = CircleShape
                                         ) {
                                             Text(
-                                                text = if (isCar) "WI-FI & BLUETOOTH" else "HOTSPOT HP • BLUETOOTH",
+                                                text = if (isCar) "WI-FI & BLUETOOTH" else "HOTSPOT PONSEL • BLUETOOTH",
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                                                 fontWeight = FontWeight.Bold,
                                                 color = hotspotBadgeTint,
@@ -671,8 +671,8 @@ fun GuideAndAboutScreen(
                                             if (latestRelease != null && connectedVariant != null) {
                                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                                 val fwStatusTitle = when {
-                                                    isFwUpToDate -> "Firmware Terbaru ($targetFwLabel)"
-                                                    fwAssetForConnected != null -> "Pembaruan Firmware Tersedia ($targetFwLabel)"
+                                                    isFwUpToDate -> "Perangkat Lunak Terbaru ($targetFwLabel)"
+                                                    fwAssetForConnected != null -> "Pembaruan Perangkat Lunak Tersedia ($targetFwLabel)"
                                                     else -> "Belum Tersedia untuk ${connectedVariant.productSeries}"
                                                 }
                                                 val fwStatusColor = when {
@@ -709,7 +709,7 @@ fun GuideAndAboutScreen(
                                             .testTag("btn_update_firmware_unified")
                                     ) {
                                         Text(
-                                            text = "Perbarui Firmware Perangkat",
+                                            text = "Perbarui Perangkat Lunak Kendaraan",
                                             style = MaterialTheme.typography.labelLarge
                                         )
                                     }

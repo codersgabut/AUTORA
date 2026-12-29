@@ -267,7 +267,7 @@ internal fun SmartCockpitHudCard(
                 }
                 HudMiniMetric(
                     icon = Icons.Filled.BatteryStd,
-                    label = if (batteryPct in 0..100) "HP $batteryPct%" else "HP --%",
+                    label = if (batteryPct in 0..100) "PONSEL $batteryPct%" else "PONSEL --%",
                     tint = when {
                         batteryPct in 0..20 -> MaterialTheme.colorScheme.error
                         batteryPct in 21..45 -> accent

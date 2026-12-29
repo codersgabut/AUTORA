@@ -83,7 +83,7 @@ internal fun CarVehicleFeaturesSettingsCard(
             SettingsSwitchRow(
                 title = "Keyless Mobil",
                 subtitle = if (isCarLive) {
-                    "Otomatis membuka kunci saat HP mendekat dan mengunci saat menjauh"
+                    "Otomatis membuka kunci saat ponsel mendekat dan mengunci saat menjauh"
                 } else offlineHint,
                 icon = Icons.Filled.Radar,
                 iconTint = if (isCarLive && settings.autoStartEnabled) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -295,7 +295,7 @@ internal fun MotorKeylessSettingsCard(
                                 !isLive -> "Hubungkan ke perangkat motor untuk mengubah setelan ini."
                                 !enabled -> "Motor hanya terbuka dan terkunci lewat aplikasi atau remote."
                                 start == false -> "Mendekat membuka kunci. Menjauh mengunci lagi."
-                                start == null -> "Mendekat menyalakan mesin. Perbarui firmware untuk pilihan Buka."
+                                start == null -> "Mendekat menyalakan mesin. Perbarui perangkat lunak untuk pilihan Buka."
                                 else -> "Mendekat membuka kunci dan menyalakan mesin. Bila Anda sendiri yang mengunci, mesin tidak ikut menyala."
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -395,12 +395,12 @@ private fun StandTestRow(
         ) {
             SettingsIconBadge(
                 icon = Icons.Filled.PowerSettingsNew,
-                contentDescription = "Matikan Mesin Saat Ditinggal",
+                contentDescription = "Mesin Mati Otomatis",
                 tint = if (standTest == StandTest.PASSED && keylessOn) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Matikan Mesin Saat Ditinggal",
+                    text = "Mesin Mati Otomatis",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -421,11 +421,11 @@ private fun StandTestRow(
                 FilledTonalButton(
                     onClick = { onExecuteAction(MotorAction.MOTOR_STAND_PASS) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Ya, Mati") }
+                ) { Text("Mesin Mati") }
                 OutlinedButton(
                     onClick = { onExecuteAction(MotorAction.MOTOR_STAND_FAIL) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Masih Hidup") }
+                ) { Text("Mesin Masih Hidup") }
             }
         } else {
             OutlinedButton(
@@ -452,8 +452,8 @@ private fun StandTestRow(
                     "1. Parkir di tempat terbuka dengan gigi netral.\n" +
                         "2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.\n" +
                         "3. Tunggu sampai mesin langsam, lalu ketuk Mulai dalam 3 menit setelah mesin menyala.\n\n" +
-                        "Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik." +
-                        if (ignitionOn) "" else "\n\nKontak masih mati. Nyalakan mesin dulu."
+                        "Mesin seharusnya langsung mati. Jangan memutar gas atau menyentuh motor selama sekitar 15 detik." +
+                        if (ignitionOn) "" else "\n\nKontak masih mati. Nyalakan mesin terlebih dahulu."
                 )
             },
             confirmButton = {
@@ -471,16 +471,16 @@ private fun StandTestRow(
 }
 
 internal fun standTestStatus(standTest: StandTest, keylessOn: Boolean): String = when (standTest) {
-    StandTest.NOT_TESTED -> "Belum aktif. Uji sekali supaya motor bisa mematikan mesin yang Anda tinggalkan."
+    StandTest.NOT_TESTED -> "Belum aktif. Lakukan uji satu kali agar mesin dapat mati otomatis saat Anda tinggalkan."
     StandTest.PASSED ->
         if (keylessOn) {
             "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
         } else {
             "Sudah lulus uji. Bekerja setelah keyless dinyalakan."
         }
-    StandTest.RUNNING -> "Sedang diuji. Jangan putar gas atau menyentuh motor."
-    StandTest.AWAITING_ANSWER -> "Apakah mesinnya mati barusan?"
-    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa kabel STD dan switch standar samping, lalu uji lagi."
+    StandTest.RUNNING -> "Sedang diuji. Jangan memutar gas atau menyentuh motor."
+    StandTest.AWAITING_ANSWER -> "Apakah mesin sudah mati?"
+    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi, lalu uji lagi."
 }
 
 @Composable
@@ -518,7 +518,7 @@ private fun KeylessRangeRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Berdiri di titik kendaraan harus terbuka sambil membawa HP, lalu ketuk Kalibrasi.",
+                    text = "Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -630,9 +630,9 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         )
                         Text(
                             text = if (!isCar && capabilities.hasBatteryAdc) {
-                                "Kalibrasi aki, tegangan starter & info diagnostik modul"
+                                "Kalibrasi aki, tegangan starter & info diagnostik perangkat"
                             } else {
-                                "Info suhu, alarm terakhir, reset & boot modul"
+                                "Suhu, alarm terakhir, serta riwayat mulai ulang perangkat"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

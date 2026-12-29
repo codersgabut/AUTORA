@@ -340,7 +340,7 @@ class FloatingControlService : Service() {
     private fun updateStopPodSubtitle(ignitionOn: Boolean) {
         val sub = podRefs[HudPodId.MATI]?.subtitleView ?: return
         if (ignitionOn) {
-            sub.text = "Tahan 1 dtk"
+            sub.text = "Tahan"
             sub.visibility = View.VISIBLE
         } else {
             sub.text = ""
@@ -665,7 +665,7 @@ class FloatingControlService : Service() {
         val matiPod = createMaterialYouPod(
             id = HudPodId.MATI,
             label = if (isCarInit) "MATI" else "MATIKAN",
-            subtitle = if (initialSnapshot.ignitionOn) "Tahan 1 dtk" else "",
+            subtitle = if (initialSnapshot.ignitionOn) "Tahan" else "",
             iconRes = id.sarama.autora.core.designsystem.R.drawable.ic_hud_power_off,
             weight = 1f,
             marginEndDp = 8
@@ -689,7 +689,7 @@ class FloatingControlService : Service() {
                         isStopHeld = true
                         applyPodVisualState(activePod, force = true)
                         updateFeedbackBar(
-                            tag = "TAHAN 1 DTK",
+                            tag = "TAHAN",
                             detail = "Tahan untuk mematikan mesin...",
                             kind = FeedbackKind.INFO,
                             isProcessing = false,
@@ -1077,7 +1077,7 @@ class FloatingControlService : Service() {
                 if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "TERKUNCI",
-                    detail = "Buka kunci HP & aplikasi terlebih dahulu",
+                    detail = "Buka kunci ponsel & aplikasi terlebih dahulu",
                     kind = FeedbackKind.FAILURE,
                     isProcessing = false,
                     autoReturnToReady = false
@@ -1102,7 +1102,7 @@ class FloatingControlService : Service() {
             if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "MODE SALAH",
-                detail = "Mode tidak cocok dengan modul terhubung",
+                detail = "Mode tidak cocok dengan perangkat terhubung",
                 kind = FeedbackKind.FAILURE,
                 isProcessing = false,
                 autoReturnToReady = true
@@ -1244,7 +1244,7 @@ class FloatingControlService : Service() {
                             applyPodVisualState(previousPod)
                             updateFeedbackBar(
                                 tag = "GAGAL",
-                                detail = "Perangkat terputus • pastikan Hotspot HP atau Bluetooth aktif",
+                                detail = "Perangkat terputus • pastikan Hotspot ponsel atau Bluetooth aktif",
                                 kind = FeedbackKind.FAILURE,
                                 isProcessing = false,
                                 autoReturnToReady = true
