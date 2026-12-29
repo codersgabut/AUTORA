@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -78,6 +79,80 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+internal const val ENGINE_OFF_HOLD_MS = 900L
+
+/**
+ * Pengaman keselamatan: bila mesin sedang hidup ([requiresHold] = true), aksi wajib ditahan ±0,9 detik
+ * agar sentuhan tak sengaja di layar HP tidak langsung mematikan mesin.
+ */
+internal fun Modifier.motorHoldWhenRunning(
+    requiresHold: Boolean,
+    onTrigger: () -> Unit,
+    holdMs: Long = ENGINE_OFF_HOLD_MS
+): Modifier = composed {
+    val haptic = LocalHapticFeedback.current
+    val latestHold by rememberUpdatedState(requiresHold)
+    val latestTrigger by rememberUpdatedState(onTrigger)
+    val progress = remember { Animatable(0f) }
+    var isHolding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isHolding) {
+        if (isHolding) {
+            progress.snapTo(0.05f)
+            progress.animateTo(1f, tween(holdMs.toInt(), easing = LinearEasing))
+        } else {
+            progress.snapTo(0f)
+        }
+    }
+
+    this
+        .drawWithContent {
+            drawContent()
+            if (isHolding && progress.value > 0.01f) {
+                val h = 3.dp.toPx()
+                val y = size.height - h
+                drawRect(
+                    color = Color(0xFFFFB300).copy(alpha = 0.24f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, h)
+                )
+                drawRect(
+                    color = Color(0xFFFFB300).copy(alpha = 0.96f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width * progress.value.coerceIn(0f, 1f), h)
+                )
+            }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                if (!latestHold) {
+                    val up = waitForUpOrCancellation()
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        latestTrigger()
+                    }
+                } else {
+                    isHolding = true
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val releasedEarly = try {
+                        withTimeoutOrNull(holdMs) {
+                            waitForUpOrCancellation()
+                            true
+                        } != null
+                    } finally {
+                        isHolding = false
+                    }
+                    if (!releasedEarly) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestTrigger()
+                        waitForUpOrCancellation()
+                    }
+                }
+            }
+        }
+}
 
 internal enum class CenterDialStage {
     KONTAK_ON,
@@ -128,6 +203,9 @@ internal data class MotorCockpitBindings(
             CenterDialStage.CRANKING -> "STARTER..."
             CenterDialStage.KONTAK_OFF -> "KONTAK OFF"
         }
+
+    val centerSubLabel: String?
+        get() = if (centerStage == CenterDialStage.KONTAK_OFF) "TAHAN 1 DTK" else null
 
     @get:DrawableRes
     val centerIconRes: Int
@@ -497,10 +575,18 @@ internal fun rememberOneButtonDialModifier(
                         }
                     }
                     engOn -> {
-                        val up = waitForUpOrCancellation()
-                        if (up != null) {
+                        if (online) {
+                            holdPhase = StarterHoldPhase.CHARGING
+                        }
+                        val releasedEarly = withTimeoutOrNull(ENGINE_OFF_HOLD_MS) {
+                            waitForUpOrCancellation()
+                            true
+                        } != null
+                        holdPhase = StarterHoldPhase.IDLE
+                        if (!releasedEarly) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             latestIgnitionOff()
+                            waitForUpOrCancellation()
                         }
                     }
                     else -> {
@@ -750,6 +836,19 @@ internal fun CyberHaloCenterStarterDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.5.sp,
+                    lineHeight = 7.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = dangerAccent.copy(alpha = 0.88f),
+                    letterSpacing = 0.2.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -769,6 +868,7 @@ internal fun CyberHaloRadialControlCluster(
     val latestModeNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
     val latestFindMotor by rememberUpdatedState(actions.callbacks.onFindMotor)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
+    val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
     val cyan = if (isDark) Color(0xFF00E5FF) else Color(0xFF0284C7)
     val green = palette.neonGreen
@@ -822,51 +922,60 @@ internal fun CyberHaloRadialControlCluster(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(cx, cy, arcInR, arcOutR, wingInR, wingOutR) {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            val dx = offset.x - cx
-                            val dy = offset.y - cy
-                            val dist = hypot(dx, dy)
-                            val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
-                            val sector = when {
-                                dist in arcInR..arcOutR && deg in leftArcStart..(leftArcStart + arcSweep) -> CyberHaloSector.AMAN
-                                dist in arcInR..arcOutR && deg in rightArcStart..(rightArcStart + arcSweep) -> CyberHaloSector.NORMAL
-                                dist in wingInR..wingOutR && deg in leftWingStart..(leftWingStart + wingSweep) -> CyberHaloSector.FIND
-                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 30f) -> CyberHaloSector.WARMUP
-                                else -> null
-                            }
-                            pressedSector = sector
-                            try {
-                                tryAwaitRelease()
-                            } finally {
-                                pressedSector = null
-                            }
-                        },
-                        onTap = { offset ->
-                            val dx = offset.x - cx
-                            val dy = offset.y - cy
-                            val dist = hypot(dx, dy)
-                            val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
-                            when {
-                                dist in arcInR..arcOutR && deg in leftArcStart..(leftArcStart + arcSweep) -> {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    latestModeAman()
-                                }
-                                dist in arcInR..arcOutR && deg in rightArcStart..(rightArcStart + arcSweep) -> {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    latestModeNormal()
-                                }
-                                dist in wingInR..wingOutR && deg in leftWingStart..(leftWingStart + wingSweep) -> {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    latestFindMotor()
-                                }
-                                dist in wingInR..wingOutR && (deg >= 342f || deg <= 30f) -> {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    latestWarmUp()
-                                }
-                            }
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val offset = down.position
+                        val dx = offset.x - cx
+                        val dy = offset.y - cy
+                        val dist = hypot(dx, dy)
+                        val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
+                        val sector = when {
+                            dist in arcInR..arcOutR && deg in leftArcStart..(leftArcStart + arcSweep) -> CyberHaloSector.AMAN
+                            dist in arcInR..arcOutR && deg in rightArcStart..(rightArcStart + arcSweep) -> CyberHaloSector.NORMAL
+                            dist in wingInR..wingOutR && deg in leftWingStart..(leftWingStart + wingSweep) -> CyberHaloSector.FIND
+                            dist in wingInR..wingOutR && (deg >= 342f || deg <= 30f) -> CyberHaloSector.WARMUP
+                            else -> null
                         }
-                    )
+                        pressedSector = sector
+                        try {
+                            if (sector == CyberHaloSector.AMAN && latestEngineStarted) {
+                                val releasedEarly = withTimeoutOrNull(ENGINE_OFF_HOLD_MS) {
+                                    waitForUpOrCancellation()
+                                    true
+                                } != null
+                                if (!releasedEarly) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    latestModeAman()
+                                    waitForUpOrCancellation()
+                                }
+                            } else {
+                                val up = waitForUpOrCancellation()
+                                if (up != null) {
+                                    when (sector) {
+                                        CyberHaloSector.AMAN -> {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestModeAman()
+                                        }
+                                        CyberHaloSector.NORMAL -> {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestModeNormal()
+                                        }
+                                        CyberHaloSector.FIND -> {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestFindMotor()
+                                        }
+                                        CyberHaloSector.WARMUP -> {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestWarmUp()
+                                        }
+                                        null -> Unit
+                                    }
+                                }
+                            }
+                        } finally {
+                            pressedSector = null
+                        }
+                    }
                 }
         ) {
             // Soft central ambient glow behind the radial cluster

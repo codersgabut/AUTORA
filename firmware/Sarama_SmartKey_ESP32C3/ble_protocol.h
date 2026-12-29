@@ -415,7 +415,8 @@ void updateBleService(unsigned long now) {
 
   if (discArmed) {
     // Auto-Start aktif: keyless_motor.h yang mengunci. Di sini hanya untuk pemilik yang memakai anti-begal tanpa Auto-Start.
-    if (bleAuthedNow || cfg.autoStartOn || antiBegalKeySec == 0 || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    if (bleAuthedNow || cfg.autoStartOn || antiBegalKeySec == 0 || cfg.modeAman || kontakOn || bengkelModeActive ||
+        (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified))) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);

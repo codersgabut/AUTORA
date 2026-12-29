@@ -418,6 +418,8 @@ void handleSetupWifiSubmit() {
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
+    emergencyPinDirty = true;
+    accessPassSave(); // Simpan ulang PIN Tamu dengan mask Kode Perangkat baru
     saveConfig();
     flushConfigNow();
     serialUpdated = true;
@@ -527,6 +529,7 @@ void setupWebRoutes() {
       while (subCmd.startsWith("/")) subCmd.remove(0, 1);
       subCmd.trim();
       if (!verifyAndConsumeHttpHmac(subCmd)) return;
+      wifiSessionVerified = true;
       if (server.method() == HTTP_GET) {
         layaniPerintahHttp(subCmd);
       } else if (subCmd.equalsIgnoreCase("setup/resetwifi")) {

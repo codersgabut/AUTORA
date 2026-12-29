@@ -51,7 +51,7 @@ u = baru(); u.kirim('keamanan/aman'); u.kirim('mesin/start', 8000); cek('Langsun
 u = baru(); u.kirim('mesin/pemanasan/60', 9000); let t = u.tel(); cek('Pemanasan menyala dan sisa waktunya terkirim', u.mesin && t.warmup && t.warmupRemSec > 0, JSON.stringify([t.warmup, t.warmupRemSec])); u.maju(62000); cek('Pemanasan mati sendiri', !u.mesin);
 u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.kirim('mesin/pemanasan/batal'); u.maju(70000); cek('Batal pemanasan: mesin tetap hidup', u.mesin);
 u = baru(); u.kunci = 1; u.maju(1000); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(2500); s = u.baca(); cek('Kunci asli + starter stang: mesin hidup, status ikut', u.mesin && s.kontakFw && s.mesinFw); u.kunci = 0; u.maju(2000); cek('Kunci OFF: mesin mati, status ikut', !u.mesin && !u.baca().kontakFw);
-u = baru(); u.kirim('keamanan/aman', 2500); u.klik(3); u.maju(2000); cek('Stang 3x saat terkunci: kontak menyala', !!(u.out & R.KONTAK)); u.starterBtn = 1; u.maju(1200); u.starterBtn = 0; u.maju(3000); cek('lalu starter stang: mesin hidup', u.mesin); u.klik(3); u.maju(2500); cek('Stang 3x lagi: mesin mati', !u.mesin);
+u = baru(); u.kirim('keamanan/aman', 2500); u.klik(3); u.maju(2000); cek('Stang 3x saat terkunci: kontak menyala', !!(u.out & R.KONTAK)); u.starterBtn = 1; u.maju(1200); u.starterBtn = 0; u.maju(3000); cek('lalu starter stang: mesin hidup', u.mesin); u.klik(3); u.maju(1500); cek('Stang 3x cepat saat hidup: mesin tetap hidup', u.mesin); u.klik(2); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(2000); cek('Stang 2x + tahan: mesin mati', !u.mesin);
 
 // --- Sakelar: status harus kembali sesuai ---
 for (const [n, on, off, k] of [['Sensor Getar', 'fitur/getar/on', 'fitur/getar/off', 'vibrationSensor'], ['Mode Senyap', 'fitur/senyap/on', 'fitur/senyap/off', 'silent'], ['Remote Fisik', 'fitur/remote_rf/on', 'fitur/remote_rf/off', 'remot'], ['Mode Bengkel', 'fitur/bengkel/on', 'fitur/bengkel/off', 'bengkel'], ['Auto-Start', 'fitur/proximity/on', 'fitur/proximity/off', 'autoStart'], ['Lampu Hazard', 'lampu/sein/on', 'lampu/sein/off', 'sein']])
@@ -78,6 +78,48 @@ u = baru(); u.kirim('rfclear', 2000); t = u.tel(); cek('Hapus kode remote', t.rf
 for (const [slot, bit] of [[1, 1], [2, 3], [3, 7], [4, 15]]) { u.kirim(`rflearn/${slot}`, 1000); const mulai = u.tel().rfLearn; for (let i = 0; i < 2; i++) { u.rf = 7000 + slot; u.maju(400); u.rf = 0; u.maju(1500); } t = u.tel(); cek(`Rekam tombol ${slot} lewat Bluetooth`, mulai === slot && t.rfLearn === 0 && t.rfMask === bit && t.rfSaveSeq === slot, JSON.stringify([mulai, t.rfLearn, t.rfMask, t.rfSaveSeq])); }
 u.kirim('rflearn/1', 1000); u.kirim('rfcancel', 1000); cek('Batal rekam', u.tel().rfLearn === 0); u.kirim('rflearn/1', 17000); cek('Rekam berhenti sendiri 15 detik', u.tel().rfLearn === 0);
 u.kirim('keamanan/aman'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat terkunci', u.tel().rfLearn === 0); u.kirim('rfclear', 1500); cek('Hapus kode ditolak saat terkunci', u.tel().rfMask === 15);
+
+// --- Regresi audit OEM ---
+u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.maju(53000); u.starterBtn = 1; u.maju(200); u.starterBtn = 0; u.maju(10000); cek('Pemanasan habis lalu dibatalkan tombol starter: mesin tetap hidup', u.mesin);
+u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.maju(53000); u.starterBtn = 1; u.maju(120); const crankSaatBatal = !!(u.x.outs() & R.STARTER); u.starterBtn = 0; u.maju(160); u.klik(2); u.maju(2000); cek('Batal pemanasan tidak bocor ke starter atau ketukan mati', u.mesin && !crankSaatBatal, JSON.stringify([u.mesin, crankSaatBatal]));
+u = baru(); u.kirim('fitur/keyless/buka'); u.jarak = 45; u.maju(40000); u.jarak = 1; u.maju(8000); const dibuka = !u.baca().aman; u.klik(3); u.maju(2000); cek('Keyless Buka lalu 3x starter: kontak menyala', dibuka && !!(u.out & R.KONTAK), JSON.stringify([dibuka, u.out]));
+// #4 Mogok dengan aki > 12,5 V: engineOn ikut reset dan starter kembali diizinkan
+u = baru(); u.kirim('kontak/on', 1500); u.x.volt(14.2); for (let t = 0; t < 3000; t += 20) u.x.step(20);
+const sempatHidup = u.tel().engineOn === true;
+u.x.volt(12.8); for (let t = 0; t < 7000; t += 20) u.x.step(20);
+const resetSetelahMogok = u.tel().engineOn === false;
+u.perintah('starter/tekan'); let crankUlang = false;
+for (let t = 0; t < 600; t += 20) { u.x.step(20); if (u.x.outs() & R.STARTER) crankUlang = true; }
+cek('Mogok aki >12,5 V: engineOn reset dan starter diizinkan', sempatHidup && resetSetelahMogok && crankUlang, JSON.stringify([sempatHidup, resetSetelahMogok, crankUlang]));
+// #7 Kontak dari aplikasi + kick starter (12,9 V pengisian lemah): tidak mati setelah 2 menit
+u = baru(); u.x.volt(12.4); u.kirim('kontak/on', 1500); u.x.volt(12.9);
+for (let t = 0; t < 150000; t += 100) u.x.step(100);
+cek('Kontak aplikasi + kick starter 12,9 V: tidak auto-off 2 menit', !!(u.x.outs() & R.KONTAK));
+// #8 Hotspot tanpa verifikasi HMAC & ganti BSSID hotspot: ditolak sebagai bukti pemilik dekat
+u = baru(); u.kirim('keamanan/aman', 2000); u.bluetooth = false; u.hotspot = false; u.maju(1000);
+u.x.wifiRaw(1, -55); for (let t = 0; t < 500; t += 20) u.x.step(20);
+for (let i = 0; i < 3; i++) { u.x.adc(0, 0); for (let t = 0; t < 120; t += 20) u.x.step(20); u.x.adc(0, 4000); for (let t = 0; t < 160; t += 20) u.x.step(20); }
+const tolakTanpaHmac = !(u.x.outs() & R.KONTAK);
+u.x.wifi(1, -55); for (let t = 0; t < 200; t += 20) u.x.step(20);
+u.x.setBssid(0x77); for (let t = 0; t < 200; t += 20) u.x.step(20);
+for (let i = 0; i < 3; i++) { u.x.adc(0, 0); for (let t = 0; t < 120; t += 20) u.x.step(20); u.x.adc(0, 4000); for (let t = 0; t < 160; t += 20) u.x.step(20); }
+const tolakBssidBerubah = !(u.x.outs() & R.KONTAK);
+cek('Hotspot tanpa HMAC / BSSID berubah: 3x starter ditolak', tolakTanpaHmac && tolakBssidBerubah, JSON.stringify([tolakTanpaHmac, tolakBssidBerubah]));
+// #9 PIN salah melewati 254x tetap terkunci (cap 252 kelipatan 3)
+u = baru(); const pinCap = u.x.ujiPinFailCap();
+cek('PIN salah >254x: cap 252 dan tetap terkunci', pinCap === 252 && u.baca().pinLock > 0, JSON.stringify([pinCap, u.baca().pinLock]));
+// #10 PIN tamu bertahan setelah Kode Perangkat diganti & reboot
+u = baru(); u.kirim('fitur/pin_tamu/set/4123/6', 1500);
+new Uint8Array(u.x.memory.buffer, u.x.inbuf(), 256).set(new TextEncoder().encode('AUTORABARU999\0'));
+u.x.gantiSerial(); u.maju(500);
+u.cabutAki(); u.maju(500); u.pasangAki(); u.maju(3000);
+const tamuBertahan = u.baca().tamu > 0;
+u.kirim('keamanan/aman', 1500); u.bluetooth = false; u.jarak = 45; u.maju(3000);
+u.starterBtn = 1; u.maju(4300); u.starterBtn = 0; u.maju(300);
+const masukPin = u.baca().pinEntry === 1;
+for (const d of [4, 1, 2, 3]) { u.klik(d); u.maju(1700); }
+u.maju(1500);
+cek('PIN tamu bertahan & bisa dipakai setelah ganti Kode Perangkat', tamuBertahan && !u.baca().aman && u.baca().tamuJalan === 1, JSON.stringify([tamuBertahan, masukPin, u.baca().aman, u.baca().tamuJalan, u.baca().pinFail, u.baca().pinIdx, u.baca().tamu]));
 
 cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, String(u.teks(u.x.telemetri()).length));
 

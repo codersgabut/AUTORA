@@ -452,15 +452,26 @@ void updateTimersAndSafety(unsigned long now) {
     }
   }
 
-  // Timer Pemanasan Mesin Native (tetap mati otomatis & aman meski HP padam/terputus)
+  // Timer Pemanasan Mesin Native: saat waktu habis, jangan matikan mesin mendadak jika motor sedang dikendarai
   if (warmupActive && (long)(now - warmupEndAtMs) >= 0) {
     warmupActive = false;
     warmupEndAtMs = 0;
-    Serial.println(F("[WARMUP] Waktu pemanasan selesai -> mematikan mesin secara otomatis."));
-    if (kontakOn && !physicalKeyOwnsKontak) {
+    if (!kontakOn || physicalKeyOwnsKontak) {
+      broadcastWsStatus();
+    } else if (!motorMungkinDikendarai()) {
+      Serial.println(F("[WARMUP] Waktu pemanasan selesai (mesin mati) -> matikan kontak."));
       actionKontakOff(true);
       forceBeepCount(2);
     } else {
+      Serial.println(F("[WARMUP] Waktu pemanasan selesai -> peringatan 5 dtk, tekan starter untuk batal."));
+      warmupWarnActive      = true;
+      warmupWarnStartedMs   = (now == 0) ? 1UL : now;
+      warmupWarnLastBlinkMs = now;
+      warmupWarnPulse       = true;
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+          !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
+        setRelay(PIN_RELAY_BEEP, true);
+      }
       broadcastWsStatus();
     }
   }
@@ -489,7 +500,7 @@ void updateTimersAndSafety(unsigned long now) {
 
   // Proteksi Anti-Begal Kunci Fisik & Auto-Lock Kunci Tertinggal (10 / 15 / 20 detik)
   {
-    const bool ownerPhoneConnected = (WiFi.status() == WL_CONNECTED);
+    const bool ownerPhoneConnected = (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified));
     if (ownerPhoneConnected) {
       rfUnlockedThisTrip = false;
       emergencyPinTripActive = false;
@@ -722,9 +733,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   // PIN benar: tanpa kunci asli pun, 3x klik tombol starter boleh menyalakan kontak untuk perjalanan ini
   const bool pinTanpaKunci = emergencyPinTripActive && !cfg.modeAman && !kontakOn;
 
-  // Izinkan polling A0 saat Kontak ON, Mode Aman, atau PIN Darurat aktif (di Mode Normal, jangan blokir starter fisik oleh paket RF)
+  // Izinkan polling A0 saat Kontak ON, Mode Aman, Mode Normal keyless (Kontak OFF), atau PIN Darurat aktif
   bool needPollA0 = ((!rfHoldInProgress || physicalStarterOwnsCrank || (!cfg.modeAman && kontakOn)) &&
-                    (kontakOn || cfg.modeAman || smartKeyStarterActive || pinTanpaKunci));
+                    (kontakOn || !sleepModeActive || pinEntryEnabled() || pinTanpaKunci));
 
   const unsigned long starterPollIntervalMs =
       (sleepModeActive && !kontakOn && !emergPinEntryActive)
@@ -755,8 +766,18 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         starterLastPressMs = now;
         wakeRadioForOwner(now);
 
+        // --- PEMBATALAN PEMANASAN LEWAT TOMBOL STARTER ---
+        if (!emergPinEntryActive && (warmupActive || warmupWarnActive)) {
+          warmupActive = false;
+          warmupEndAtMs = 0;
+          starterClickCount = 0;
+          cancelWarmupWarn();
+          queueBeep(1);
+          Serial.println(F("[WARMUP] Dibatalkan oleh tombol starter -> mesin tetap hidup."));
+          broadcastWsStatus();
+        }
         // --- MODE INPUT PIN DARURAT (4 DIGIT VIA TOMBOL STARTER) ---
-        if (emergPinEntryActive) {
+        else if (emergPinEntryActive) {
           if (!emergPinWaitEnterRelease) {
             if (emergPinCurrentClicks < 9) {
               emergPinCurrentClicks++;
@@ -765,9 +786,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             emergPinLastReleaseMs = 0;
           }
         }
-        // --- MODE NORMAL (MURNI STANDAR PABRIK) ---
-        // Jika sedang di Mode Normal dan bukan sesi SmartKey: tombol starter murni untuk memutar dinamo starter 1x
-        else if (!cfg.modeAman && !sesiStarterModul() && !pinTanpaKunci) {
+        // --- MODE NORMAL (KONTAK ON DARI KUNCI FISIK) ---
+        // Jika sedang di Mode Normal dengan kunci fisik: tombol starter murni untuk memutar dinamo starter 1x
+        else if (!cfg.modeAman && kontakOn && !sesiStarterModul() && !pinTanpaKunci) {
           if (kontakOn && !theftLockPending && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE) {
             physicalStarterOwnsCrank = true;
             starterPreDelayActive = false;
@@ -804,7 +825,8 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
                                  hasAuthenticatedWsClient() &&
                                  (currentRssi < 0) &&
                                  (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
-              bool isAuthorized = phoneNearby || rfAuthorizedStart || pinTanpaKunci;
+              bool isAuthorized = phoneNearby || rfAuthorizedStart || pinTanpaKunci ||
+                                  (!cfg.modeAman && (terbukaOlehJarak || loanActive()));
 
               if (isAuthorized) {
                 Serial.println(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
@@ -819,12 +841,12 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           }
           // KASUS 2: KONTAK SUDAH ON DARI SMARTKEY
           else if (sesiStarterModul()) {
-            // 3x Klik Cepat saat Kontak ON / Mesin Hidup -> Matikan Motor & Kunci Kembali ke Mode Aman secara halus!
-            // (Pada ketukan ke-1 & ke-2, dinamo starter TIDAK langsung diputar agar gigi dinamo tidak beradu)
-            if (starterClickCount >= 3) {
+            // Mesin belum hidup: 3x klik cepat langsung matikan kontak.
+            // Mesin mungkin sedang hidup/melaju: wajib 2x ketuk lalu TAHAN (cegah mati tak sengaja saat berkendara).
+            if (starterClickCount >= 3 && !motorMungkinDikendarai()) {
               starterClickCount = 0;
               starterLastReleaseMs = 0;
-              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON -> Matikan Motor & Kunci Mode Aman!"));
+              Serial.println(F("[SMARTKEY_STARTER] 3x Klik Cepat saat Kontak ON (mesin mati) -> Matikan Kontak & Kunci Mode Aman!"));
               if (starterOn) {
                 stopStarterOutputKeepKontak();
               }
@@ -978,8 +1000,25 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       }
     }
 
+    // Saat mesin hidup (sesi SmartKey/App): 2x ketuk lalu TAHAN (>=800ms) untuk mematikan & mengunci Mode Aman
+    if (physicalStarterStable &&
+        kontakOn &&
+        sesiStarterModul() &&
+        motorMungkinDikendarai() &&
+        starterClickCount >= 3 &&
+        starterLastPressMs > 0 &&
+        elapsedSince(now, starterLastPressMs) >= STARTER_STOP_HOLD_MS) {
+      starterClickCount = 0;
+      starterLastReleaseMs = 0;
+      Serial.println(F("[SMARTKEY_STARTER] 2x Ketuk + Tahan saat mesin hidup -> Matikan Motor & Kunci Mode Aman!"));
+      if (starterOn) {
+        stopStarterOutputKeepKontak();
+      }
+      actionMatikanFromSmartStarter();
+    }
+
     // Auto-reset hitungan ketukan jika jeda melebihi batas gap (550ms)
-    if (starterClickCount > 0 && starterClickCount < 3 && !physicalStarterStable && starterLastReleaseMs > 0) {
+    if (starterClickCount > 0 && !physicalStarterStable && starterLastReleaseMs > 0) {
       if (elapsedSince(now, starterLastReleaseMs) > STARTER_CLICK_GAP_MS) {
         starterClickCount = 0;
       }
@@ -1007,6 +1046,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   if (!smartKeyStarterActive &&
       kontakOn &&
       !engineStartedInCycle &&
+      !(klGetarMs != 0 && elapsedSince(now, klGetarMs) < 30000UL) &&
       !physicalKeyOwnsKontak &&
       !bengkelModeActive &&
       !warmupActive &&

@@ -3,11 +3,8 @@ package id.sarama.autora.ui.components
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -114,16 +112,15 @@ fun ParkingInteractiveMapView(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "parking_radar_pulse")
-    val radarPhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "parking_radar_phase"
-    )
+    val radarPulse = remember { Animatable(1f) }
+    LaunchedEffect(latitude, longitude) {
+        radarPulse.snapTo(0f)
+        radarPulse.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1600, easing = FastOutSlowInEasing)
+        )
+    }
+    val radarPhase = radarPulse.value
 
     val containerShape = RoundedCornerShape(if (interactive) 20.dp else 14.dp)
     val accent = MaterialTheme.colorScheme.primary
@@ -203,15 +200,17 @@ fun ParkingInteractiveMapView(
                 style = Stroke(width = 1.1.dp.toPx())
             )
 
-            // Animated expanding radar pulse
-            val pulseR = maxR * (0.18f + radarPhase * 0.82f)
-            val pulseAlpha = ((1f - radarPhase) * 0.55f).coerceIn(0f, 0.55f)
-            drawCircle(
-                color = radarColor.copy(alpha = pulseAlpha),
-                radius = pulseR,
-                center = center,
-                style = Stroke(width = 1.6.dp.toPx())
-            )
+            // One-shot expanding radar pulse only when coordinates update (0 FPS while idle)
+            if (radarPhase < 0.99f) {
+                val pulseR = maxR * (0.18f + radarPhase * 0.82f)
+                val pulseAlpha = ((1f - radarPhase) * 0.55f).coerceIn(0f, 0.55f)
+                drawCircle(
+                    color = radarColor.copy(alpha = pulseAlpha),
+                    radius = pulseR,
+                    center = center,
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
         }
 
         // Top-right dynamic accuracy pill (hidden when SmartParkingCard below already displays accuracy)

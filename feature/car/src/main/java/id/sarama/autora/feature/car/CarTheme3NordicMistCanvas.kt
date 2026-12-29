@@ -99,8 +99,9 @@ internal fun CarNordicMistCockpit(
                         modifier = Modifier.weight(1f).height(32.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))
+                    val carEngineOn = state.ignitionOn && state.engineStartedInCycle
                     CarRefTile(
-                        title = "KONTAK",
+                        title = if (carEngineOn) "KONTAK · TAHAN" else "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
                         accent = amber,
                         isActive = state.ignitionOn,
@@ -113,6 +114,7 @@ internal fun CarNordicMistCockpit(
                         isGlassMode = palette.isGlassMode,
                         iconSize = 13.dp,
                         fontSize = 8.0f,
+                        requiresHold = carEngineOn,
                         onClick = callbacks.onToggleKontakOn,
                         modifier = Modifier.weight(1f).height(32.dp)
                     )

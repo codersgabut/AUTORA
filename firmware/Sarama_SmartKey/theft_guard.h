@@ -113,7 +113,8 @@ static unsigned long pinLockDurationMs() {
 
 // true = baru saja terkunci
 static bool recordPinFailure(unsigned long now) {
-  if (pinFailTotal < 254) pinFailTotal++;
+  if (pinFailTotal < 252) pinFailTotal++;
+  else pinFailTotal = 252;
   persistGuardState();
   if (pinFailTotal % 3 != 0) return false;
   emergPinLockedUntilMs = now + pinLockDurationMs();
@@ -143,7 +144,7 @@ static void guardApplyAtBoot(bool tripRestored) {
 
 static void updateTheftGuard(unsigned long now) {
   const bool ownerAuthed    = hasAuthenticatedWsClient();
-  const bool ownerConnected = (WiFi.status() == WL_CONNECTED);
+  const bool ownerConnected = (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified));
   if (!ownerPaired && ownerAuthed) {
     // Pemasangan pertama selesai: aktifkan anti-begal & kunci otomatis (bisa dimatikan di aplikasi)
     // Simpan nilai anti-begal LEBIH DULU: bila daya putus di sela-selanya, langkah ini diulang saat HP tersambung lagi

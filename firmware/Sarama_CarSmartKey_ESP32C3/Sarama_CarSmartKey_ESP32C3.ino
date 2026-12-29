@@ -73,6 +73,8 @@ void startCarStaWifiServices(bool restartServers = false) {
   wifiCutoffByLowBatt    = false;
   wifiModemSleepActive   = false;
   wifiTerhubungPrev      = false;
+  wifiSessionVerified    = false;
+  wifiSessionBssidValid  = false;
   wifiConnectedSinceMs   = 0;
   battLowSinceMs         = 0;
 
@@ -98,6 +100,8 @@ void enterCarSetupApMode(bool fromRuntime) {
       MDNS.end();
       carMdnsStarted = false;
     }
+    wifiSessionVerified = false;
+    wifiSessionBssidValid = false;
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
       wsClientAuthed[i]      = false;
       wsClientNonce[i][0]    = '\0';
@@ -115,6 +119,8 @@ void enterCarSetupApMode(bool fromRuntime) {
   wifiCutoffByLowBatt    = false;
   wifiModemSleepActive   = false;
   wifiTerhubungPrev      = false;
+  wifiSessionVerified    = false;
+  wifiSessionBssidValid  = false;
   wifiConnectedSinceMs   = 0;
   battLowSinceMs         = 0;
 
@@ -348,8 +354,25 @@ void loop() {
 
   bool wifiTerhubung = (!wifiCutoffByLowBatt && WiFi.status() == WL_CONNECTED);
   if (!inSetupApMode) {
+    if (wifiTerhubung) {
+      const uint8_t* curBssid = WiFi.BSSID();
+      if (curBssid != nullptr) {
+        if (wifiSessionBssidValid && memcmp(wifiSessionBssid, curBssid, 6) != 0) {
+          wifiSessionVerified = false;
+          for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+            wsClientAuthed[i] = false;
+            wsClientNonce[i][0] = '\0';
+          }
+          SARAMA_LOGLN(F("[WiFi] BSSID hotspot berubah -> sesi verifikasi Wi-Fi direset."));
+        }
+        memcpy(wifiSessionBssid, curBssid, 6);
+        wifiSessionBssidValid = true;
+      }
+    }
     if (!wifiTerhubung && wifiTerhubungPrev) {
       wifiConnectedSinceMs = 0;
+      wifiSessionVerified = false;
+      wifiSessionBssidValid = false;
       for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
         wsClientAuthed[i] = false;
         wsClientConnectedMs[i] = 0;

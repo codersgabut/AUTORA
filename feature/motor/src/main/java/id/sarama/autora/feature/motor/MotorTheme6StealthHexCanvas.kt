@@ -85,10 +85,8 @@ internal fun StealthHexMotorCockpit(
                 isDark = isDark,
                 isGlass = isGlass,
                 ledOnEnd = true,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    actions.callbacks.onModeAman()
-                },
+                requiresHold = actions.engineStarted,
+                onClick = actions.callbacks.onModeAman,
                 modifier = Modifier.weight(1f)
             )
             StealthHexHeaderButton(
@@ -197,6 +195,7 @@ private fun StealthHexHeaderButton(
     isDark: Boolean,
     isGlass: Boolean = false,
     ledOnEnd: Boolean,
+    requiresHold: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -224,7 +223,10 @@ private fun StealthHexHeaderButton(
                 color = if (isActive) accent else if (isDark) Color(0xFF3E4C5E) else Color(0xFF94A3B8),
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .motorHoldWhenRunning(
+                requiresHold = requiresHold,
+                onTrigger = onClick
+            )
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         // Subtle corner LED tick indicator
@@ -441,6 +443,18 @@ private fun StealthHexReactorDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.2.sp,
+                    lineHeight = 7.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ringColor.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

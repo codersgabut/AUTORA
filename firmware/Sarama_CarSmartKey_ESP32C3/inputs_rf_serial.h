@@ -696,10 +696,33 @@ void prosesInputFisikMobil(unsigned long now) {
     SARAMA_LOGLN(F("[ALARM] 30 menit tenang -> hitungan siklus sensor getar direset."));
   }
 
+  // Jika dikunci saat pintu masih terbuka, tunda aktivasi alarm pintu sampai pintu benar-benar ditutup rapat
+  if (!pintuTerkunci && !cfg.modeAman) {
+    pintuTungguTutup     = false;
+    pintuTutupDebounceMs = 0;
+  } else if (kontakHidup) {
+    pintuTungguTutup     = false;
+    pintuTutupDebounceMs = 0;
+  } else if (pintuTungguTutup) {
+    if (!pintuBuka) {
+      if (pintuTutupDebounceMs == 0) {
+        pintuTutupDebounceMs = (now == 0) ? 1UL : now;
+      } else if (elapsedSince(now, pintuTutupDebounceMs) >= 400UL) {
+        pintuTungguTutup     = false;
+        pintuTutupDebounceMs = 0;
+        bip(1, 140, 0);
+        kedipSein(1);
+        SARAMA_LOGLN(F("[LOCK] Pintu sudah ditutup -> alarm pintu aktif."));
+      }
+    } else {
+      pintuTutupDebounceMs = 0;
+    }
+  }
+
   // Keselamatan: selama kontak ON mobil mungkin sedang melaju. Alarm di sini mengaktifkan Mode Aman (memutus IMMO_CUT),
   // jadi tidak boleh pernah terpicu saat kontak/starter aktif. Pembukaan paksa saat Remote Start ditangani blok Anti-Hijack di atas.
   const bool alarmSiaga = (pintuTerkunci || cfg.modeAman) && !kontakHidup && !mesinHidup && startState == START_IDLE &&
-                          !alarmPintuAktif && !bengkelModeActive;
+                          !alarmPintuAktif && !bengkelModeActive && !pintuTungguTutup;
   if (alarmSiaga && pintuBuka) {
     // Pintu dibuka paksa SELALU langsung memicu sirine penuh (tanpa peringatan singkat / tanpa masa tenang)
     if (doorStartMs == 0) doorStartMs = now;

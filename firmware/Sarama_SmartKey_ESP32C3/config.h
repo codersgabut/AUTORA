@@ -67,7 +67,7 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 const float BATTERY_DIVIDER_RATIO    = (220.0f + 33.0f) / 33.0f; // 7.6667x identik 100k/15k (15V aki -> 1.96V ADC)
 const float BATTERY_DIODE_DROP_V     = 0.48f;                    // Kompensasi jatuh tegangan Schottky 100V D2 SS310
 const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok konvensional -> mesin pasti hidup
-const float BATTERY_ENGINE_DELTA_V   = 0.45f;                    // Kenaikan relatif >= +0.45V dari tegangan istirahat sebelum kontak ON
+const float BATTERY_ENGINE_DELTA_V   = 0.25f;                    // Kenaikan relatif >= +0.25V dari tegangan istirahat sebelum kontak ON (mendukung kick-starter / kiprok lemah)
 const float BATTERY_ENGINE_DELTA_MIN_V = 12.75f;                 // Lantai minimal deteksi delta-voltase agar bebas noise beban
 const float BATTERY_ENGINE_STALL_V   = 12.50f;                   // Ambang stall anti-flicker (aman untuk smart charging idle ~12.6-13.0V)
 const float BATTERY_SMART_RISE_MIN_V = 12.85f;                   // Lantai minimal deteksi smart charging setelah crank sag
@@ -138,6 +138,7 @@ const unsigned long STARTER_CLICK_GAP_MS         = 550UL;
 const unsigned long STARTER_INJECTION_DELAY_MS   = 800UL;
 const unsigned long STARTER_CRANK_HOLD_MS        = 280UL;
 const unsigned long STARTER_RESTART_HOLD_MS      = 950UL;
+const unsigned long STARTER_STOP_HOLD_MS         = 800UL;
 const unsigned long SMARTKEY_IDLE_KONTAK_MS      = 60000UL;
 const int8_t        SMARTKEY_STARTER_MIN_RSSI_DBM = -78;
 const unsigned long RF_DEBOUNCE_MS             = 900UL;

@@ -257,6 +257,7 @@ static void prosesPesanWs(uint8_t num, String msg) {
     }
     resetAuthFailures(peerIp);
     wsClientSessionAuthed[num] = true;
+    wifiSessionVerified = true;
     lastConnectedActivityMs = now;
     sendWsStatusTo(num);
     return;

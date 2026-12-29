@@ -118,7 +118,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Starter Fisik 3× Klik (Darurat)",
-                detail = "Saat ponsel pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tahan tombol starter untuk menghidupkan mesin. Tekan 3× cepat lagi untuk mematikan, juga bila motor dinyalakan dari aplikasi atau remote."
+                detail = "Saat ponsel pemilik dekat (Mode Aman atau baru dibuka Keyless), tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tahan tombol starter untuk menghidupkan mesin. Saat mesin hidup, matikan lewat 2× ketuk lalu tahan (di layar aplikasi, tahan KONTAK OFF atau MODE AMAN ±1 detik)."
             )
         )
     ),

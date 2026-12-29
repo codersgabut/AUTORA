@@ -321,6 +321,7 @@ internal fun CarArmoredGearCockpit(
                         modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(102.dp))
+                    val carEngineOn = state.ignitionOn && state.engineStartedInCycle
                     CarArmorWingTile(
                         title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
@@ -329,6 +330,8 @@ internal fun CarArmoredGearCockpit(
                         isDark = isDark,
                         armor = armor,
                         isGlassMode = palette.isGlassMode,
+                        requiresHold = carEngineOn,
+                        subTitle = if (carEngineOn) "TAHAN 1 DTK" else null,
                         onClick = callbacks.onToggleKontakOn,
                         modifier = Modifier.weight(1f).height(58.dp)
                     )
@@ -399,11 +402,15 @@ private fun CarArmorWingTile(
     isDark: Boolean,
     armor: ArmoredGearPalette,
     isGlassMode: Boolean,
+    requiresHold: Boolean = false,
+    subTitle: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val clickPressed by interactionSource.collectIsPressedAsState()
+    var holdPressed by remember { mutableStateOf(false) }
+    val isPressed = clickPressed || holdPressed
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.955f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
@@ -506,10 +513,21 @@ private fun CarArmorWingTile(
                 }
                 pts.forEach { drawSingleRivet(it, rr, isDark, armor.rivetTint) }
             }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+            .then(
+                if (requiresHold) {
+                    Modifier.carHoldWhenRunning(
+                        requiresHold = true,
+                        accent = armor.glow,
+                        onTrigger = onClick,
+                        onHoldingChanged = { holdPressed = it }
+                    )
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                }
             )
             .padding(
                 start = if (corner == CarQuadCorner.TOP_LEFT || corner == CarQuadCorner.BOTTOM_LEFT) 8.dp else 14.dp,
@@ -543,6 +561,19 @@ private fun CarArmorWingTile(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
+            if (subTitle != null) {
+                Text(
+                    text = subTitle,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.2.sp,
+                    lineHeight = 7.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = armor.glow.copy(alpha = 0.90f),
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

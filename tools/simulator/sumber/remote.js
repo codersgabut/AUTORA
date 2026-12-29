@@ -43,7 +43,7 @@ module.exports = (baru, cek, jenis) => {
   tanpaHp(IZIN_MATI, 'fitur/pinjam/6'); u.tahan('biasa', 1, 300); u.tahan('biasa', 2, 300); cek('Sedang dipinjamkan: remote biasa membuka', !terkunci());
   tanpaHp(IZIN_MATI, 'fitur/rf_tanpa_hp/off', 'fitur/rf_biasa_tanpa_hp/on'); u.tahan('biasa', 1, 300); u.tahan('biasa', 2, 300); s = u.baca(); cek('Izin remote biasa dinyalakan saat "Wajib dengan HP": keduanya jadi Tanpa HP selalu', !s.aman && s.rfnp === 1 && s.rfMin === 65535);
   if (motor) {
-    tanpaHp(IZIN_MATI); u.tahan('rolling', 4, 3200, 8000); const hidup = u.mesin; u.maju(20000); u.tahan('biasa', 4, 3200, 2500); cek('Tanpa izin: rekaman tombol 4 tidak mematikan motor yang dikendarai', hidup && u.mesin); u.klik(3); u.maju(2500); cek('Pengendara tetap bisa mematikan dengan starter 3x', !u.mesin);
+    tanpaHp(IZIN_MATI); u.tahan('rolling', 4, 3200, 8000); const hidup = u.mesin; u.maju(20000); u.tahan('biasa', 4, 3200, 2500); cek('Tanpa izin: rekaman tombol 4 tidak mematikan motor yang dikendarai', hidup && u.mesin); u.klik(2); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(2000); cek('Pengendara tetap bisa mematikan dengan starter 2x lalu tahan', !u.mesin);
   }
 
   // --- "Wajib dengan HP" berlaku untuk kedua jenis, dan izin remote biasa tidak pernah menyala sendiri ---

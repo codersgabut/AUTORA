@@ -24,6 +24,8 @@ void startSetupApService() {
   wifiRadioParkedOff = false;
   wifiParkedByLowBatt = false;
   wifiWasConnected = false;
+  wifiSessionVerified = false;
+  wifiSessionBssidValid = false;
   hotspotEverConnected = false;
   wifiConnectBeepDone = false;
   wifiDisconnectBeepDone = false;
@@ -110,6 +112,8 @@ void parkWifiRadioForBlePowerSave() {
   }
   stopUdpDiscoveryService();
   wifiWasConnected     = false;
+  wifiSessionVerified  = false;
+  wifiSessionBssidValid = false;
   wifiModemSleepActive = false;
   wifiRadioParkedOff   = true;
   wifiWakeWindowUntilMs = 0;
@@ -163,6 +167,8 @@ void startWifiServices() {
   lastConnectedActivityMs   = now;
   lastWifiActiveOrEngagedMs = now;
   wifiWasConnected          = false;
+  wifiSessionVerified       = false;
+  wifiSessionBssidValid     = false;
   disconnectStartedMs     = 0;
   failSafeTriggered       = false;
 
@@ -318,6 +324,20 @@ void updateWifiStation(unsigned long now) {
       }
     }
 
+    const uint8_t* curBssid = WiFi.BSSID();
+    if (curBssid != nullptr) {
+      if (wifiSessionBssidValid && memcmp(wifiSessionBssid, curBssid, 6) != 0) {
+        wifiSessionVerified = false;
+        for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+          wsClientSessionAuthed[i] = false;
+          wsClientNonce[i][0] = '\0';
+        }
+        SARAMA_LOGLN(F("[WiFi] BSSID hotspot berubah -> sesi verifikasi Wi-Fi direset."));
+      }
+      memcpy(wifiSessionBssid, curBssid, 6);
+      wifiSessionBssidValid = true;
+    }
+
     if (!wifiWasConnected) {
       wifiWasConnected     = true;
       hotspotEverConnected = true;
@@ -362,6 +382,8 @@ void updateWifiStation(unsigned long now) {
 
   if (wifiWasConnected) {
     wifiWasConnected     = false;
+    wifiSessionVerified  = false;
+    wifiSessionBssidValid = false;
     wifiConnectedSinceMs = 0;
     disconnectStartedMs  = now;
     wifiConnectBeepDone = false;

@@ -118,36 +118,27 @@ fun ConnectionStatusRadarPill(
     }
     val pillShape = RoundedCornerShape(999.dp)
 
-    val infiniteTransition = rememberInfiniteTransition(label = "conn_radar_pill")
-    val radarProgress by infiniteTransition.animateFloat(
+    val isConnecting = state == ConnectionVisualState.CONNECTING
+    val infiniteTransition = if (isConnecting) rememberInfiniteTransition(label = "conn_radar_pill") else null
+    val radarProgressState = infiniteTransition?.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = when (state) {
-                    ConnectionVisualState.CONNECTING -> 1100
-                    ConnectionVisualState.CONNECTED -> 1900
-                    ConnectionVisualState.DISCONNECTED -> 2600
-                },
-                easing = if (state == ConnectionVisualState.CONNECTING) LinearEasing else FastOutSlowInEasing
-            ),
-            repeatMode = if (state == ConnectionVisualState.DISCONNECTED) RepeatMode.Reverse else RepeatMode.Restart
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
         ),
         label = "conn_radar_progress"
     )
-    val sweepAngleState = if (state == ConnectionVisualState.CONNECTING) {
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "conn_radar_sweep"
-        )
-    } else {
-        null
-    }
+    val sweepAngleState = infiniteTransition?.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "conn_radar_sweep"
+    )
+    val radarProgress = radarProgressState?.value ?: 0f
     val sweepAngle = sweepAngleState?.value ?: 0f
 
     val semanticText = when (state) {
@@ -204,10 +195,9 @@ fun ConnectionStatusRadarPill(
 
                 when (state) {
                     ConnectionVisualState.DISCONNECTED -> {
-                        // Calm breathing core + subtle open arc indicating disconnected link
-                        val coreAlpha = 0.45f + radarProgress * 0.45f
+                        // Static calm open arc + core dot (0 FPS while idle)
                         drawArc(
-                            color = accent.copy(alpha = 0.32f),
+                            color = accent.copy(alpha = 0.36f),
                             startAngle = -55f,
                             sweepAngle = 110f,
                             useCenter = false,
@@ -216,7 +206,7 @@ fun ConnectionStatusRadarPill(
                             style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round)
                         )
                         drawArc(
-                            color = accent.copy(alpha = 0.32f),
+                            color = accent.copy(alpha = 0.36f),
                             startAngle = 125f,
                             sweepAngle = 110f,
                             useCenter = false,
@@ -225,7 +215,7 @@ fun ConnectionStatusRadarPill(
                             style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round)
                         )
                         drawCircle(
-                            color = accent.copy(alpha = coreAlpha),
+                            color = accent.copy(alpha = 0.85f),
                             radius = size.minDimension * 0.21f,
                             center = center
                         )
@@ -258,16 +248,13 @@ fun ConnectionStatusRadarPill(
                     }
 
                     ConnectionVisualState.CONNECTED -> {
-                        // Smooth sonar heartbeat pulse
-                        val sonarR = size.minDimension * (0.18f + radarProgress * 0.32f)
-                        val sonarA = ((1f - radarProgress) * 0.52f).coerceIn(0f, 0.52f)
+                        // Crisp static halo ring (0 FPS while stable) + one-shot lock burst on reconnect
                         drawCircle(
-                            color = accent.copy(alpha = sonarA),
-                            radius = sonarR,
+                            color = accent.copy(alpha = 0.28f),
+                            radius = size.minDimension * 0.42f,
                             center = center,
                             style = Stroke(width = strokeW)
                         )
-                        // One-shot lock burst ring
                         if (lockBurst.value < 1f) {
                             drawCircle(
                                 color = accent.copy(alpha = (1f - lockBurst.value) * 0.85f),

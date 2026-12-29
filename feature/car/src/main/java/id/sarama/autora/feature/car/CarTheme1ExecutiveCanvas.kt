@@ -195,6 +195,7 @@ internal fun CarExecutiveChampagneCockpit(
                         onClick = callbacks.onToggleAcc,
                         modifier = Modifier.fillMaxWidth().height(60.dp)
                     )
+                    val carEngineOn = state.ignitionOn && state.engineStartedInCycle
                     CarRefTile(
                         title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
@@ -210,6 +211,8 @@ internal fun CarExecutiveChampagneCockpit(
                         isGlassMode = palette.isGlassMode,
                         iconSize = 16.dp,
                         fontSize = 8.3f,
+                        requiresHold = carEngineOn,
+                        subTitle = if (carEngineOn) "TAHAN 1 DTK" else null,
                         onClick = callbacks.onToggleKontakOn,
                         modifier = Modifier.fillMaxWidth().height(60.dp)
                     )

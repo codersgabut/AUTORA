@@ -125,10 +125,8 @@ internal fun QuadrantGaugeMotorCockpit(
                 accent = amber,
                 isActive = actions.lockAman,
                 isDark = isDark,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    actions.callbacks.onModeAman()
-                },
+                requiresHold = actions.engineStarted,
+                onClick = actions.callbacks.onModeAman,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .size(qW, qH)
@@ -264,13 +262,17 @@ private fun QuadrantContentOverlay(
     accent: Color,
     isActive: Boolean,
     isDark: Boolean,
+    requiresHold: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .motorHoldWhenRunning(
+                requiresHold = requiresHold,
+                onTrigger = onClick
+            )
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -397,6 +399,18 @@ private fun QuadrantGaugeCenterDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.4.sp,
+                    lineHeight = 7.2.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = red.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

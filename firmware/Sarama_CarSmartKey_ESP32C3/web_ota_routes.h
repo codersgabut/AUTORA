@@ -136,6 +136,7 @@ void handleCarProvisionWifi() {
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
+    accessPassSave(); // Simpan ulang PIN Tamu dengan mask Kode Perangkat baru
   }
 
   copySafeCString(cfg.ssid, sizeof(cfg.ssid), ssid.c_str());
@@ -428,6 +429,7 @@ void daftarkanRoutes() {
       while (subCmd.startsWith("/")) subCmd.remove(0, 1);
       subCmd.trim();
       if (!verifyAndConsumeHttpHmac(subCmd)) return;
+      wifiSessionVerified = true;
       if (server.method() == HTTP_GET) {
         layaniPerintahHttp(subCmd);
       } else if (subCmd.equalsIgnoreCase("setup/resetwifi")) {

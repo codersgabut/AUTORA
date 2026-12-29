@@ -7,7 +7,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -93,6 +95,7 @@ internal fun CarbonConsoleMotorCockpit(
     val latestNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
     val latestFind by rememberUpdatedState(actions.callbacks.onFindMotor)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
+    val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -156,25 +159,37 @@ internal fun CarbonConsoleMotorCockpit(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(w, cx, dialCy, cutR) {
-                        detectTapGestures(
-                            onPress = { offset ->
-                                pressedButton = hitTestCarbonButton(offset)
-                                try {
-                                    tryAwaitRelease()
-                                } finally {
-                                    pressedButton = null
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val btn = hitTestCarbonButton(down.position)
+                            pressedButton = btn
+                            try {
+                                if (btn == CarbonDeckButton.AMAN && latestEngineStarted) {
+                                    val releasedEarly = withTimeoutOrNull(ENGINE_OFF_HOLD_MS) {
+                                        waitForUpOrCancellation()
+                                        true
+                                    } != null
+                                    if (!releasedEarly) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        latestAman()
+                                        waitForUpOrCancellation()
+                                    }
+                                } else {
+                                    val up = waitForUpOrCancellation()
+                                    if (up != null) {
+                                        when (btn) {
+                                            CarbonDeckButton.AMAN -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestAman() }
+                                            CarbonDeckButton.NORMAL -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestNormal() }
+                                            CarbonDeckButton.FIND -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestFind() }
+                                            CarbonDeckButton.WARMUP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestWarmUp() }
+                                            null -> Unit
+                                        }
+                                    }
                                 }
-                            },
-                            onTap = { offset ->
-                                when (hitTestCarbonButton(offset)) {
-                                    CarbonDeckButton.AMAN -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestAman() }
-                                    CarbonDeckButton.NORMAL -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestNormal() }
-                                    CarbonDeckButton.FIND -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestFind() }
-                                    CarbonDeckButton.WARMUP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestWarmUp() }
-                                    null -> Unit
-                                }
+                            } finally {
+                                pressedButton = null
                             }
-                        )
+                        }
                     }
             ) {
                 val frameColor = if (isDark) Color(0xFF53687D) else Color(0xFF94A3B8)
@@ -509,6 +524,18 @@ private fun CarbonMetallicCenterDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.2.sp,
+                    lineHeight = 7.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ringColor.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

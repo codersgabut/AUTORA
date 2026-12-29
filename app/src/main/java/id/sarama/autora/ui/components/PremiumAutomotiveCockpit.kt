@@ -1,11 +1,7 @@
 package id.sarama.autora.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -370,16 +366,6 @@ private fun VehicleDisconnectedPill(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val pulseTransition = rememberInfiniteTransition(label = "vehicle_offline_dot")
-    val dotAlpha by pulseTransition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "vehicle_offline_dot_alpha"
-    )
     val pillShape = RoundedCornerShape(999.dp)
     val bgColor = if (isDark) Color(0xE8101824) else Color(0xF0FFFFFF)
     val borderColor = accent.copy(alpha = if (isDark) 0.52f else 0.42f)
@@ -403,7 +389,7 @@ private fun VehicleDisconnectedPill(
         Box(
             modifier = Modifier
                 .size(7.dp)
-                .alpha(dotAlpha)
+                .alpha(0.92f)
                 .clip(CircleShape)
                 .background(accent)
         )

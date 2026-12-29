@@ -92,6 +92,9 @@ bool starterPreDelayActive      = false;
 bool sleepModeActive            = false;
 bool alarmTriggered             = false; // Aktif 10 dtk saat D2 dipaksa ON di Mode Aman
 bool wifiWasConnected           = false;
+bool wifiSessionVerified        = false;
+uint8_t wifiSessionBssid[6]     = {0};
+bool wifiSessionBssidValid      = false;
 bool hotspotEverConnected       = false;
 bool wifiConnectBeepDone        = false;
 bool wifiDisconnectBeepDone     = false;
@@ -164,6 +167,11 @@ bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
 
+bool warmupWarnActive           = false;
+unsigned long warmupWarnStartedMs   = 0;
+unsigned long warmupWarnLastBlinkMs = 0;
+bool warmupWarnPulse            = false;
+void cancelWarmupWarn();
 static inline bool hasAuthenticatedWsClient() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     if (wsClientSessionAuthed[i]) return true;

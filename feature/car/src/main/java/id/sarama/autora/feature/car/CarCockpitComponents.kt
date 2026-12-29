@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -75,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -968,6 +971,90 @@ internal fun CarReferenceStarterDial(
     }
 }
 
+internal const val CAR_KONTAK_OFF_HOLD_MS = 900L
+
+/**
+ * Pengaman keselamatan: saat mesin mobil hidup ([requiresHold] = true), tombol KONTAK
+ * wajib ditahan ±0,9 detik (dengan indikator progres) agar sentuhan tak sengaja tidak mematikan mesin.
+ */
+internal fun Modifier.carHoldWhenRunning(
+    requiresHold: Boolean,
+    accent: Color,
+    onTrigger: () -> Unit,
+    onHoldingChanged: (Boolean) -> Unit = {},
+    holdMs: Long = CAR_KONTAK_OFF_HOLD_MS
+): Modifier = composed {
+    val haptic = LocalHapticFeedback.current
+    val latestHold by rememberUpdatedState(requiresHold)
+    val latestTrigger by rememberUpdatedState(onTrigger)
+    val latestHoldingChanged by rememberUpdatedState(onHoldingChanged)
+    val progress = remember { Animatable(0f) }
+    var isHolding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isHolding) {
+        if (isHolding) {
+            progress.snapTo(0.05f)
+            progress.animateTo(1f, tween(holdMs.toInt(), easing = LinearEasing))
+        } else {
+            progress.snapTo(0f)
+        }
+    }
+
+    this
+        .drawWithContent {
+            drawContent()
+            if (isHolding && progress.value > 0.01f) {
+                val h = 3.dp.toPx()
+                val y = size.height - h
+                drawRect(
+                    color = accent.copy(alpha = 0.22f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, h)
+                )
+                drawRect(
+                    color = accent.copy(alpha = 0.96f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width * progress.value.coerceIn(0f, 1f), h)
+                )
+            }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                if (!latestHold) {
+                    latestHoldingChanged(true)
+                    val up = try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        latestHoldingChanged(false)
+                    }
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        latestTrigger()
+                    }
+                } else {
+                    isHolding = true
+                    latestHoldingChanged(true)
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val releasedEarly = try {
+                        withTimeoutOrNull(holdMs) {
+                            waitForUpOrCancellation()
+                            true
+                        } != null
+                    } finally {
+                        isHolding = false
+                        latestHoldingChanged(false)
+                    }
+                    if (!releasedEarly) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestTrigger()
+                        waitForUpOrCancellation()
+                    }
+                }
+            }
+        }
+}
+
 // ============================================================================
 // RIPPLE-FREE REFERENCE ACTION TILE (SUPPORTS HORIZONTAL, VERTICAL, CARBON,
 // SIDE-PIN ACCENTS, RIVETS, AND TACTILE ROCKER SWITCHES)
@@ -993,11 +1080,15 @@ internal fun CarRefTile(
     isGlassMode: Boolean = false,
     iconSize: Dp = 16.dp,
     fontSize: Float = 9.5f,
+    requiresHold: Boolean = false,
+    subTitle: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val clickPressed by interactionSource.collectIsPressedAsState()
+    var holdPressed by remember { mutableStateOf(false) }
+    val isPressed = clickPressed || holdPressed
 
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.955f else 1f,
@@ -1135,10 +1226,21 @@ internal fun CarRefTile(
                 }
             }
             .border(borderW, borderCol, shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+            .then(
+                if (requiresHold) {
+                    Modifier.carHoldWhenRunning(
+                        requiresHold = true,
+                        accent = accent,
+                        onTrigger = onClick,
+                        onHoldingChanged = { holdPressed = it }
+                    )
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                }
             )
             .padding(horizontal = if (riveted) 7.5.dp else 6.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
@@ -1190,6 +1292,19 @@ internal fun CarRefTile(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
+                if (subTitle != null) {
+                    Text(
+                        text = subTitle,
+                        fontFamily = ChakraPetchFamily,
+                        fontSize = 6.2.sp,
+                        lineHeight = 7.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent.copy(alpha = 0.90f),
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

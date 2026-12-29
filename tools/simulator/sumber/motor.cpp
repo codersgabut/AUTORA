@@ -17,7 +17,11 @@ EXP(fob) void fob(uint32_t hi,uint32_t lo,uint32_t serial,int cnt,int btn,int te
 EXP(kl) uint32_t kl(uint32_t d,uint32_t hi,uint32_t lo,int dec){uint64_t k=(uint64_t)hi<<32|lo;return dec?keeloqDecrypt(d,k):keeloqEncrypt(d,k);}
 EXP(restart) int restart(){return gRestart;}
 EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!gLink&&gSrv.cb){gLink=true;gAuthReply.clear();gSrv.cb->onConnect(&gSrv,gCi);}else if(!on&&gLink)gSrv.disconnect(1);}
-EXP(wifi) void wifi(int on,int rssi){gWifi=on;gWifiRssi=rssi;wsClientSessionAuthed[0]=on!=0;} // Hotspot HP pemilik: tersambung dan terverifikasi
+EXP(wifi) void wifi(int on,int rssi){gWifi=on;gWifiRssi=rssi;wsClientSessionAuthed[0]=on!=0;wifiSessionVerified=on!=0;} // Hotspot HP pemilik: tersambung dan terverifikasi
+EXP(wifiRaw) void wifiRaw(int on,int rssi){gWifi=on;gWifiRssi=rssi;wsClientSessionAuthed[0]=false;wifiSessionVerified=false;} // Hotspot tanpa verifikasi sesi HMAC
+EXP(setBssid) void setBssid(int lastByte){WiFi.bssid[5]=(uint8_t)lastByte;}
+EXP(gantiSerial) void gantiSerial(){copySafeCString(cfg.deviceSerial,sizeof(cfg.deviceSerial),gIn);saveConfig();accessPassSave();flushConfigNow();}
+EXP(ujiPinFailCap) int ujiPinFailCap(){bool locked=false;for(int i=0;i<260;i++)locked=recordPinFailure(gNow);return locked?pinFailTotal:-1;}
 EXP(cmd) void cmd(){phoneWrite(gIn);}
 EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
 EXP(telemetri) const char*telemetri(){return gTel.c_str();}

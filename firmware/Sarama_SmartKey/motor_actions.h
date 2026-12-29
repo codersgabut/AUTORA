@@ -6,7 +6,7 @@
 
 inline bool isAppWifiControlAllowed() {
   if (inSetupApMode) return false;
-  return !cfg.modeAman || (WiFi.status() == WL_CONNECTED) || rfAuthorizedStart;
+  return !cfg.modeAman || (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) || rfAuthorizedStart;
 }
 
 static inline bool clearActiveAlarmIfAny() {
@@ -118,6 +118,7 @@ void actionKontakOff(bool skipBeep = false) {
   warmupActive = false;
   warmupEndAtMs = 0;
   cancelAutoOffWarning();
+  cancelWarmupWarn();
   releaseStarter();
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn = false;
@@ -261,6 +262,7 @@ void applyModeAman(bool withBeep, bool deferFlush) {
 
 void actionModeAman(bool deferFlush = false) {
   cancelAutoOffWarning();
+  cancelWarmupWarn();
   asalKunci = KUNCI_MANUAL;
   keylessLupakan();
   applyModeAman(true, deferFlush);
@@ -794,12 +796,13 @@ void actionPemanasanStart(unsigned long durationMs = WARMUP_DEFAULT_MS) {
 }
 
 void actionPemanasanBatal() {
-  if (!warmupActive) {
+  if (!warmupActive && !warmupWarnActive) {
     broadcastWsStatus();
     return;
   }
   warmupActive = false;
   warmupEndAtMs = 0;
+  cancelWarmupWarn();
   queueBeep(1);
   Serial.println(F("[WARMUP] Timer pemanasan mesin dibatalkan."));
   broadcastWsStatus();

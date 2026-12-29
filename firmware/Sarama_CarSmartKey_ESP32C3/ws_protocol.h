@@ -76,6 +76,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       token.trim();
       if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, peerIp, now)) {
         wsClientAuthed[num] = true;
+        wifiSessionVerified = true;
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
       } else {

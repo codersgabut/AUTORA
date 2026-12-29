@@ -366,10 +366,10 @@ internal fun TurbineWingMotorCockpit(
                     .width(with(density) { (cx - dialR - 18.dp.toPx()).coerceAtLeast(48f).toDp() })
                     .height(60.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.callbacks.onModeAman()
-                    },
+                    .motorHoldWhenRunning(
+                        requiresHold = actions.engineStarted,
+                        onTrigger = actions.callbacks.onModeAman
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -630,6 +630,18 @@ private fun TurbineCenterDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.5.sp,
+                    lineHeight = 7.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = red.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

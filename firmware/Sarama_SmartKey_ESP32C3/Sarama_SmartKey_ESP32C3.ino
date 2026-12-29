@@ -306,16 +306,24 @@ void loop() {
         ((cachedBatteryVolts - kontakPreCrankBaseV) >= BATTERY_ENGINE_DELTA_V);
       if (!starterOn && dsPhase == DS_IDLE && (cachedBatteryVolts >= BATTERY_ENGINE_RUNNING_V || deltaRunning)) {
         engineStallLowVoltTicks = 0;
+        if (cachedBatteryVolts > enginePeakRunningV) {
+          enginePeakRunningV = cachedBatteryVolts;
+        }
         if (!engineRunningDetectedByVolt) {
           engineRunningDetectedByVolt = true;
           engineStartedInCycle = true;
           broadcastWsStatus();
         }
-      } else if (!starterOn && dsPhase == DS_IDLE && engineRunningDetectedByVolt &&
-                 cachedBatteryVolts > 5.0f && cachedBatteryVolts <= BATTERY_ENGINE_STALL_V) {
+      } else if (!starterOn && dsPhase == DS_IDLE && engineRunningDetectedByVolt && cachedBatteryVolts > 5.0f &&
+                 (cachedBatteryVolts <= BATTERY_ENGINE_STALL_V ||
+                  (enginePeakRunningV >= BATTERY_ENGINE_RUNNING_V &&
+                   cachedBatteryVolts <= (enginePeakRunningV - 0.70f) &&
+                   cachedBatteryVolts < 13.20f))) {
         if (++engineStallLowVoltTicks >= 3) {
           engineStallLowVoltTicks = 0;
           engineRunningDetectedByVolt = false;
+          engineStartedInCycle = false;
+          enginePeakRunningV = 0.0f;
           broadcastWsStatus();
         }
       } else {

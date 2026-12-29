@@ -441,6 +441,8 @@ void aksiKunciPintu(bool olehMenjauh) {
   bool doorOpen          = (digitalRead(PIN_SENSOR) == LOW);
   autoLockedByAway       = olehMenjauh;
   pintuTerkunci          = true;
+  pintuTungguTutup       = doorOpen;
+  pintuTutupDebounceMs   = 0;
   kunciDariDalam         = kontakHidup && !remoteStartActive && remSejakPintu;
   bukaSaatMatiPerlu      = kunciDariDalam; // Dikunci dari luar (pengemudi sudah turun) tidak dibuka otomatis
   tundaKunciOtomatis     = false;
@@ -469,6 +471,8 @@ void aksiKunciPintu(bool olehMenjauh) {
 void aksiBukaPintu(unsigned long jedaPulsaMs) {
   amanSebelumStartLuar = false;
   pintuTerkunci      = false;
+  pintuTungguTutup   = false;
+  pintuTutupDebounceMs = 0;
   kunciDariDalam     = false;
   bukaSaatMatiPerlu  = false;
   autoLockedByAway   = false;

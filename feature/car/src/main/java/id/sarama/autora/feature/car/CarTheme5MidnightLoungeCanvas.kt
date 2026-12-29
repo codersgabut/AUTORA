@@ -113,6 +113,7 @@ internal fun CarMidnightLoungeCockpit(
                         modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))
+                    val carEngineOn = state.ignitionOn && state.engineStartedInCycle
                     CarRefTile(
                         title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
@@ -126,6 +127,8 @@ internal fun CarMidnightLoungeCockpit(
                         isGlassMode = palette.isGlassMode,
                         iconSize = 16.dp,
                         fontSize = 8.9f,
+                        requiresHold = carEngineOn,
+                        subTitle = if (carEngineOn) "TAHAN 1 DTK" else null,
                         onClick = callbacks.onToggleKontakOn,
                         modifier = Modifier.weight(1f).height(58.dp)
                     )

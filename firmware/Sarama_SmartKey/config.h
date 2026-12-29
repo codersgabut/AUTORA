@@ -117,6 +117,7 @@ const unsigned long STARTER_CLICK_GAP_MS         = 550UL;       // Jeda maksimum
 const unsigned long STARTER_INJECTION_DELAY_MS   = 800UL;       // Jeda aman pompa injeksi setelah kontak ON sebelum boleh starter
 const unsigned long STARTER_CRANK_HOLD_MS        = 280UL;       // Tahan >=280ms saat Kontak ON (belum hidup) untuk memutar dinamo; ketukan singkat tidak memutar dinamo
 const unsigned long STARTER_RESTART_HOLD_MS      = 950UL;       // Jika mesin sudah hidup, ketukan cepat 1x/2x/3x 100% tidak memutar dinamo (tahan >=950ms hanya untuk starter ulang darurat)
+const unsigned long STARTER_STOP_HOLD_MS         = 800UL;       // Saat mesin hidup, matikan lewat 2x ketuk lalu tahan >=800ms (cegah tertekan tak sengaja saat melaju)
 const unsigned long SMARTKEY_IDLE_KONTAK_MS      = 60000UL;     // Auto-OFF kontak & kunci kembali ke Mode Aman jika 1 menit tanpa perintah starter setelah 3x klik
 const int8_t        SMARTKEY_STARTER_MIN_RSSI_DBM = -78;        // Batas kedekatan sinyal HP (~1-4 m) agar 3x klik starter stang di Mode Aman tidak bisa dipakai saat HP jauh (15-20 m)
 const unsigned long RF_DEBOUNCE_MS             = 500UL;       // Anti-dobel tekan sinyal remote 433MHz (Tombol 1, 2, 3) — responsif tanpa pantulan

@@ -6,7 +6,7 @@
 
 inline bool isAppWifiControlAllowed() {
   if (inSetupApMode) return false;
-  return !cfg.modeAman || (WiFi.status() == WL_CONNECTED) || bleClientAuthed || rfAuthorizedStart;
+  return !cfg.modeAman || (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) || bleClientAuthed || rfAuthorizedStart;
 }
 
 static inline bool clearActiveAlarmIfAny() {
@@ -60,6 +60,8 @@ void actionKontakOn() {
   rfAuthorizedStart = false;
   keylessLupakan();
   cancelAutoOffWarning();
+  cancelWarmupWarn();
+  enginePeakRunningV = 0.0f;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -89,6 +91,8 @@ void actionKontakOff(bool skipBeep = false) {
   warmupActive = false;
   warmupEndAtMs = 0;
   cancelAutoOffWarning();
+  cancelWarmupWarn();
+  enginePeakRunningV = 0.0f;
   setRelay(PIN_RELAY_STARTER, false);
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn = false;
@@ -155,6 +159,16 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
     return;
   }
   float liveV = kontakOn ? readBatteryVoltageV() : 0.0f;
+  const bool stalledFromCharge = kontakOn &&
+                                 (enginePeakRunningV >= BATTERY_ENGINE_RUNNING_V) &&
+                                 (liveV > 5.0f) &&
+                                 (liveV <= (enginePeakRunningV - 0.60f)) &&
+                                 (liveV < 13.20f);
+  if (stalledFromCharge) {
+    engineRunningDetectedByVolt = false;
+    engineStartedInCycle = false;
+    enginePeakRunningV = 0.0f;
+  }
   if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive ||
       (kontakOn && (engineStartedInCycle || engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V))) {
     // Proses starter/langsung hidup sudah berjalan atau mesin sudah hidup di siklus ini — perintah ke-2 diblokir
@@ -212,6 +226,8 @@ void applyModeAman(bool withBeep) {
   bengkelModeStartedMs = 0;
   warmupActive = false;
   warmupEndAtMs = 0;
+  cancelWarmupWarn();
+  enginePeakRunningV = 0.0f;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   keyAntiBegalStartedMs = 0;
@@ -431,6 +447,15 @@ void actionStarterPress(int8_t wsClientNum = -1) {
   }
   // Proteksi OEM Anti-Grind: blokir starter jika mesin sudah hidup (pengisian kiprok >= 13.4V)
   float liveV = readBatteryVoltageV();
+  const bool stalledFromCharge = (enginePeakRunningV >= BATTERY_ENGINE_RUNNING_V) &&
+                                 (liveV > 5.0f) &&
+                                 (liveV <= (enginePeakRunningV - 0.60f)) &&
+                                 (liveV < 13.20f);
+  if (stalledFromCharge) {
+    engineRunningDetectedByVolt = false;
+    engineStartedInCycle = false;
+    enginePeakRunningV = 0.0f;
+  }
   if (engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {
     if (liveV >= BATTERY_ENGINE_RUNNING_V) {
       engineRunningDetectedByVolt = true;
@@ -860,12 +885,13 @@ void actionPemanasanStart(unsigned long durationMs = WARMUP_DEFAULT_MS) {
 }
 
 void actionPemanasanBatal() {
-  if (!warmupActive) {
+  if (!warmupActive && !warmupWarnActive) {
     broadcastWsStatus();
     return;
   }
   warmupActive = false;
   warmupEndAtMs = 0;
+  cancelWarmupWarn();
   queueBeep(1);
   SARAMA_LOGLN(F("[WARMUP] Timer pemanasan mesin dibatalkan."));
   broadcastWsStatus();

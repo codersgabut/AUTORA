@@ -166,8 +166,9 @@ internal fun CarUrbanEvCockpit(
                 onClick = callbacks.onToggleAcc,
                 modifier = Modifier.weight(1f).height(33.dp)
             )
+            val carEngineOn = state.ignitionOn && state.engineStartedInCycle
             CarRefTile(
-                title = "KONTAK",
+                title = if (carEngineOn) "KONTAK · TAHAN" else "KONTAK",
                 iconRes = R.drawable.ic_dial_contact,
                 accent = iceBlue,
                 isActive = state.ignitionOn,
@@ -180,6 +181,7 @@ internal fun CarUrbanEvCockpit(
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
                 fontSize = 8.9f,
+                requiresHold = carEngineOn,
                 onClick = callbacks.onToggleKontakOn,
                 modifier = Modifier.weight(1f).height(33.dp)
             )

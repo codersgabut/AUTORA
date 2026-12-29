@@ -28,7 +28,7 @@ static uint8_t klBacaJarak(bool& tersambung) {
     else if (bleRssiAvg >= (float)buka) hasil = 2;
     else if (bleRssiAvg > (float)kunci) hasil = 1;
   }
-  if (WiFi.status() == WL_CONNECTED) {
+  if (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) {
     const int raw = WiFi.RSSI();
     uint8_t w = 0;
     tersambung = true;

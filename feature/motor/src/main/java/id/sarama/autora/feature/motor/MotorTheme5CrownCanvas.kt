@@ -7,7 +7,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -97,6 +99,7 @@ internal fun TacticalCrownMotorCockpit(
     val latestNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
     val latestFind by rememberUpdatedState(actions.callbacks.onFindMotor)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
+    val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -175,25 +178,37 @@ internal fun TacticalCrownMotorCockpit(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(w, cx, cy, cutR) {
-                        detectTapGestures(
-                            onPress = { offset ->
-                                pressedButton = hitTestCrown(offset)
-                                try {
-                                    tryAwaitRelease()
-                                } finally {
-                                    pressedButton = null
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val btn = hitTestCrown(down.position)
+                            pressedButton = btn
+                            try {
+                                if (btn == CrownClusterButton.AMAN && latestEngineStarted) {
+                                    val releasedEarly = withTimeoutOrNull(ENGINE_OFF_HOLD_MS) {
+                                        waitForUpOrCancellation()
+                                        true
+                                    } != null
+                                    if (!releasedEarly) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        latestAman()
+                                        waitForUpOrCancellation()
+                                    }
+                                } else {
+                                    val up = waitForUpOrCancellation()
+                                    if (up != null) {
+                                        when (btn) {
+                                            CrownClusterButton.AMAN -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestAman() }
+                                            CrownClusterButton.NORMAL -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestNormal() }
+                                            CrownClusterButton.FIND -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestFind() }
+                                            CrownClusterButton.WARMUP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestWarmUp() }
+                                            null -> Unit
+                                        }
+                                    }
                                 }
-                            },
-                            onTap = { offset ->
-                                when (hitTestCrown(offset)) {
-                                    CrownClusterButton.AMAN -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestAman() }
-                                    CrownClusterButton.NORMAL -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestNormal() }
-                                    CrownClusterButton.FIND -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestFind() }
-                                    CrownClusterButton.WARMUP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); latestWarmUp() }
-                                    null -> Unit
-                                }
+                            } finally {
+                                pressedButton = null
                             }
-                        )
+                        }
                     }
             ) {
                 // Soft ambient center glow
@@ -580,6 +595,18 @@ private fun TacticalCrownCenterDial(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            actions.centerSubLabel?.let { sub ->
+                Text(
+                    text = sub,
+                    fontFamily = ChakraPetchFamily,
+                    fontSize = 6.0.sp,
+                    lineHeight = 6.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = innerColor.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

@@ -51,7 +51,8 @@ static unsigned long pinLockDurationMs() {
 
 // true = baru saja terkunci
 static bool recordPinFailure(unsigned long now) {
-  if (pinFailTotal < 254) pinFailTotal++;
+  if (pinFailTotal < 252) pinFailTotal++;
+  else pinFailTotal = 252;
   persistGuardState();
   if (pinFailTotal % 3 != 0) return false;
   emergPinLockedUntilMs = now + pinLockDurationMs();

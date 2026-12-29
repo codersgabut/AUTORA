@@ -25,7 +25,7 @@ static const float         UJI_BEDA_V              = 0.50f;
 static const float         UJI_MATI_V              = 13.20f;
 
 enum JarakHp : uint8_t { JARAK_JAUH, JARAK_ANTARA, JARAK_DEKAT };
-enum UjiMesin : uint8_t { UJI_TIDAK, UJI_PERGI, UJI_PASANG };
+enum UjiMesin : uint8_t { UJI_TIDAK, UJI_PERGI, UJI_PASANG, UJI_WARMUP };
 
 static bool          klSambungan      = false; // Ada sambungan HP pemilik saat ini
 static bool          klPernahTerlihat = false; // HP pernah berada di sekitar motor sejak keadaan kunci/kontak terakhir berubah
@@ -63,7 +63,7 @@ static JarakHp klBacaJarak() {
     else if (bleRssiAvg > (float)kunciDbm) antara = true;
   }
 #endif
-  if (WiFi.status() == WL_CONNECTED) {
+  if (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) {
     klSambungan = true;
     const int raw = WiFi.RSSI();
     if (raw >= 0 || raw < -100) {
@@ -159,6 +159,14 @@ static void klUjiSelesai(bool mesinMati, unsigned long now) {
       forceLongBeepCount(1);
     }
     broadcastWsStatus();
+  } else if (jenis == UJI_WARMUP) {
+    if (mesinMati) {
+      actionKontakOff(true);
+      forceBeepCount(2);
+    } else {
+      // Standar samping naik (motor sedang dipakai) — jangan matikan mesin di jalan
+      broadcastWsStatus();
+    }
   } else if (mesinMati) {
     klKejadian("auto_off");
     klKunciKarenaPergi(now);
@@ -249,7 +257,37 @@ static inline bool klBuzzerBebas() {
 #if defined(ESP32)
   if (bleAntiBegalWarnActive) return false;
 #endif
-  return beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive;
+  return beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !warmupWarnActive;
+}
+
+void cancelWarmupWarn() {
+  if (!warmupWarnActive) return;
+  warmupWarnActive      = false;
+  warmupWarnPulse       = false;
+  warmupWarnStartedMs   = 0;
+  warmupWarnLastBlinkMs = 0;
+  if (klBuzzerBebas() && !autoOffWarnActive) setRelay(PIN_RELAY_BEEP, false);
+}
+
+static void klWarmupWarnLoop(unsigned long now) {
+  if (!warmupWarnActive) return;
+  if (!kontakOn || physicalKeyOwnsKontak || theftLockPending || bengkelModeActive) {
+    cancelWarmupWarn();
+    return;
+  }
+  if (elapsedSince(now, warmupWarnStartedMs) < AUTO_OFF_WARN_MS) {
+    if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive &&
+        !keyAntiBegalWarnActive && !autoOffWarnActive &&
+        elapsedSince(now, warmupWarnLastBlinkMs) >= AUTO_OFF_WARN_BLINK_MS) {
+      warmupWarnLastBlinkMs = now;
+      warmupWarnPulse = !warmupWarnPulse;
+      setRelay(PIN_RELAY_BEEP, warmupWarnPulse);
+    }
+    return;
+  }
+  cancelWarmupWarn();
+  actionKontakOff(true);
+  forceBeepCount(2);
 }
 
 void cancelAutoOffWarning() {
@@ -305,6 +343,7 @@ void updateKeyless(unsigned long now) {
   if (ENABLE_VIBRATION_SENSOR_D0 && digitalRead(PIN_VIBRATION_SENSOR) == (VIBRATION_SENSOR_ACTIVE_LOW ? LOW : HIGH)) klGetarMs = klBukanNol(now);
   klBypassLoop(now);
   klUjiLoop(now);
+  klWarmupWarnLoop(now);
   if (kontakOn) keylessLupakan(); // Sudah dipakai: riwayat kunci sebelumnya selesai
 
   static uint8_t keadaanLama = 0xFF;

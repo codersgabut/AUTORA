@@ -115,7 +115,8 @@ static unsigned long pinLockDurationMs() {
 
 // true = baru saja terkunci
 static bool recordPinFailure(unsigned long now) {
-  if (pinFailTotal < 254) pinFailTotal++;
+  if (pinFailTotal < 252) pinFailTotal++;
+  else pinFailTotal = 252;
   persistGuardState();
   if (pinFailTotal % 3 != 0) return false;
   emergPinLockedUntilMs = now + pinLockDurationMs();
@@ -145,7 +146,7 @@ static void guardApplyAtBoot(bool tripRestored) {
 
 static void updateTheftGuard(unsigned long now) {
   const bool ownerAuthed    = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
-  const bool ownerConnected = (WiFi.status() == WL_CONNECTED) || (bleClientConnected && bleClientAuthed);
+  const bool ownerConnected = (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) || (bleClientConnected && bleClientAuthed);
   if (!ownerPaired && ownerAuthed) {
     // Pemasangan pertama selesai: aktifkan anti-begal & kunci otomatis (bisa dimatikan di aplikasi)
     // Simpan nilai anti-begal LEBIH DULU: bila daya putus di sela-selanya, langkah ini diulang saat HP tersambung lagi
@@ -194,7 +195,7 @@ static void updateTheftGuard(unsigned long now) {
 
   // Motor ditinggal dalam Mode Normal tanpa HP pemilik di dekatnya -> kunci sendiri
   static unsigned long unattendedSinceMs = 0;
-  const bool ownerClose = (WiFi.status() == WL_CONNECTED) ||
+  const bool ownerClose = (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) ||
                           (bleClientConnected && bleClientAuthed && (bleRssiSamples < 2 || bleRssiAvg >= -88.0f));
   if (ownerPaired && antiBegalKeySec > 0 && !ownerClose && !kontakOn && !cfg.modeAman && !bengkelModeActive &&
       !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE && !inSetupApMode && !sleepModeActive &&
