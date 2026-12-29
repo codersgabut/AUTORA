@@ -1,6 +1,6 @@
 # PCB Sarama Smart Key Controller — V3.1-X1-ECO (Box Hitam X1 `70 × 45 mm`, Hemat Aki + Sensor Getar On-Board)
 
-Desain PCB produksi ultra-kompak **`V3.1-X1-ECO`** berukuran **`70,0 × 45,0 mm`** (4 coakan sudut `6,5 × 6,5 mm`) agar **langsung pas masuk ke dalam Box Plastik Hitam X1 (`75 × 50 × 25 mm`)** tanpa modul eksternal yang menggantung, dengan **4 optimasi hemat aki**, **sensor getar *on-board***, seluruh proteksi otomotif penuh, serta **100% kompatibel firmware `v3.0.0-sarama-ota`** (`firmware/Sarama_SmartKey/config.h` tanpa perubahan pin).
+Desain PCB produksi ultra-kompak **`V3.1-X1-ECO`** berukuran **`70,0 × 45,0 mm`** (4 coakan sudut `6,5 × 6,5 mm`) agar **langsung pas masuk ke dalam Box Plastik Hitam X1 (`75 × 50 × 25 mm`)** tanpa modul eksternal yang menggantung, dengan **4 optimasi hemat aki**, **sensor getar *on-board***, seluruh proteksi otomotif penuh, serta **100% kompatibel firmware `Sarama_SmartKey v3.1.7`** *(dan seri sebelumnya sejak `v3.0.0-sarama-ota`, [`firmware/Sarama_SmartKey/config.h`](../../firmware/Sarama_SmartKey/config.h) tanpa perubahan pin)*.
 
 ---
 
@@ -62,5 +62,5 @@ Desain PCB produksi ultra-kompak **`V3.1-X1-ECO`** berukuran **`70,0 × 45,0 mm`
 
 1. **Solder sisi Top:** Pasang & solder **soket female 2×8 WeMos**, **6× Relay HKE**, **Elko `C1`**, **kapsul `SW-420` (`SW2`)**, dan **header `JP1`**, lalu potong semua kaki bawah rata (`≤ 1,5 mm`).
 2. **Tes buck `TPS54302` tanpa WeMos:** Beri `12 V` ke `B+` dan `GND` → pastikan LED daya `PWR` (`D3`, sisi bawah) menyala dan tegangan di pin **`5V`** soket WeMos terbaca **`4,80–4,95 V`**.
-3. **Kalibrasi sensor getar *on-board*:** Pasang WeMos (`v3.0.0-sarama-ota`), putar trimpot **`SENS`** (`RV1`, sisi bawah) dengan obeng mini hingga LED **`VIB`** (`D8`) **padam stabil saat diam**, lalu sentil bodi PCB → LED `VIB` harus berkedip hijau dan `D0` terbaca `HIGH`.
+3. **Kalibrasi sensor getar *on-board*:** Pasang WeMos (`Sarama_SmartKey v3.1.7`), putar trimpot **`SENS`** (`RV1`, sisi bawah) dengan obeng mini hingga LED **`VIB`** (`D8`) **padam stabil saat diam**, lalu sentil bodi PCB → LED `VIB` harus berkedip hijau dan `D0` terbaca `HIGH`.
 4. **Pemasangan di motor:** Ikat kencang Box Hitam X1 ke rangka/bodi kaku motor (jangan digantung di kabel) agar getaran tersalur ke `SW-420`, dan jauhkan sirine SFM-27 dari dinding box. *(Opsional: potong jumper tembaga `SJ1` di sebelah LED `PWR` jika ingin arus LED 0 mA total).*

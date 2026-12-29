@@ -351,25 +351,94 @@ object GitHubReleaseChecker {
         )
     }
 
+    private val PRERELEASE_PREFIX_REGEX = Regex("^(alpha|beta|pre|rc)(?:[.\\-0-9].*)?$", RegexOption.IGNORE_CASE)
+    private val PRE_TOKEN_SPLIT_REGEX = Regex("(?<=[a-zA-Z])(?=[0-9])|(?<=[0-9])(?=[a-zA-Z])")
+
+    private data class ParsedSemVer(
+        val core: List<Int>,
+        val preRelease: List<String>
+    )
+
     fun normalizeVersion(raw: String): String {
         val trimmed = raw.trim()
             .removePrefix("v")
             .removePrefix("V")
-        val core = trimmed.substringBefore('-').substringBefore('+').trim()
-        return core.ifBlank { trimmed }
+        val withoutMeta = trimmed.substringBefore('+').trim()
+        val dashIdx = withoutMeta.indexOf('-')
+        if (dashIdx < 0) {
+            return withoutMeta.ifBlank { trimmed }
+        }
+        val core = withoutMeta.substring(0, dashIdx).trim()
+        if (core.isBlank()) return withoutMeta.ifBlank { trimmed }
+        var suffix = withoutMeta.substring(dashIdx + 1).trim()
+        // Buang penanda build non-prerelease (-release, -debug) di akhir, termasuk 2.7.11-beta.1-debug
+        while (suffix.isNotEmpty()) {
+            val lower = suffix.lowercase(java.util.Locale.ROOT)
+            when {
+                lower == "release" || lower == "debug" -> suffix = ""
+                lower.endsWith("-release") -> suffix = suffix.dropLast("-release".length).trimEnd('-')
+                lower.endsWith("-debug") -> suffix = suffix.dropLast("-debug".length).trimEnd('-')
+                else -> break
+            }
+        }
+        if (suffix.isNotEmpty() && PRERELEASE_PREFIX_REGEX.matches(suffix)) {
+            return "$core-${suffix.lowercase(java.util.Locale.ROOT)}"
+        }
+        return core
+    }
+
+    private fun parseSemVer(raw: String): ParsedSemVer? {
+        val normalized = normalizeVersion(raw)
+        val coreStr = normalized.substringBefore('-')
+        val coreParts = parseNumericParts(coreStr)
+        if (coreParts.isEmpty()) return null
+        val preStr = normalized.substringAfter('-', "")
+        val preParts = if (preStr.isBlank()) {
+            emptyList()
+        } else {
+            preStr.split('.', '-')
+                .filter { it.isNotBlank() }
+                .flatMap { segment ->
+                    if (segment.all { it.isDigit() }) {
+                        listOf(segment)
+                    } else {
+                        segment.split(PRE_TOKEN_SPLIT_REGEX).filter { it.isNotBlank() }
+                    }
+                }
+        }
+        return ParsedSemVer(core = coreParts, preRelease = preParts)
     }
 
     fun isNewerVersion(candidate: String, current: String): Boolean {
-        val candidateParts = parseNumericParts(normalizeVersion(candidate))
-        val currentParts = parseNumericParts(normalizeVersion(current))
-        if (candidateParts.isEmpty() || currentParts.isEmpty()) return false
-        val maxLen = maxOf(candidateParts.size, currentParts.size)
+        val cand = parseSemVer(candidate) ?: return false
+        val curr = parseSemVer(current) ?: return false
+        val maxLen = maxOf(cand.core.size, curr.core.size)
         for (i in 0 until maxLen) {
-            val c = candidateParts.getOrElse(i) { 0 }
-            val cur = currentParts.getOrElse(i) { 0 }
+            val c = cand.core.getOrElse(i) { 0 }
+            val cur = curr.core.getOrElse(i) { 0 }
             if (c != cur) return c > cur
         }
-        return false
+        // Aturan SemVer 2.0.0: rilis stabil (tanpa pre-release) lebih baru daripada pre-release pada core yang sama.
+        if (cand.preRelease.isEmpty() && curr.preRelease.isEmpty()) return false
+        if (cand.preRelease.isEmpty()) return true
+        if (curr.preRelease.isEmpty()) return false
+
+        val minPre = minOf(cand.preRelease.size, curr.preRelease.size)
+        for (i in 0 until minPre) {
+            val cPart = cand.preRelease[i]
+            val curPart = curr.preRelease[i]
+            if (cPart == curPart) continue
+            val cNum = cPart.toBigIntegerOrNull()
+            val curNum = curPart.toBigIntegerOrNull()
+            if (cNum != null && curNum != null) {
+                if (cNum != curNum) return cNum > curNum
+                continue
+            }
+            if (cNum != null) return false
+            if (curNum != null) return true
+            return cPart > curPart
+        }
+        return cand.preRelease.size > curr.preRelease.size
     }
 
     /**

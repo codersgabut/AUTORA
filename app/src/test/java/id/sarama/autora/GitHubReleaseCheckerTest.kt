@@ -16,6 +16,10 @@ class GitHubReleaseCheckerTest {
         assertEquals("3.3.12", GitHubReleaseChecker.normalizeVersion("v3.3.12-release"))
         assertEquals("3.3.12", GitHubReleaseChecker.normalizeVersion("V3.3.12"))
         assertEquals("3.4.0", GitHubReleaseChecker.normalizeVersion("3.4.0+build12"))
+        assertEquals("2.7.15", GitHubReleaseChecker.normalizeVersion("2.7.15-debug"))
+        assertEquals("2.7.11-beta.1", GitHubReleaseChecker.normalizeVersion("v2.7.11-beta.1"))
+        assertEquals("2.7.11-beta.1", GitHubReleaseChecker.normalizeVersion("2.7.11-beta.1-debug"))
+        assertEquals("2.7.11-rc.2", GitHubReleaseChecker.normalizeVersion("v2.7.11-RC.2+build7"))
     }
 
     @Test
@@ -25,6 +29,32 @@ class GitHubReleaseCheckerTest {
         assertTrue(GitHubReleaseChecker.isNewerVersion("v4.0.0-release", "3.9.99"))
         assertFalse(GitHubReleaseChecker.isNewerVersion("v3.3.12-release", "3.3.12"))
         assertFalse(GitHubReleaseChecker.isNewerVersion("v3.3.11-release", "3.3.12"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("v2.7.15", "2.7.15-debug"))
+    }
+
+    @Test
+    fun isNewerVersion_handlesSemVerPreReleasePrecedence() {
+        // Rilis stabil selalu lebih baru dibanding pra-rilis pada core yang sama
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.11", "2.7.11-beta.1"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("v2.7.11", "2.7.11-beta.1-debug"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.11-release", "2.7.11-rc.2"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("2.7.11-beta.1", "2.7.11"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("2.7.11-rc.1", "2.7.11"))
+
+        // Urutan antar pra-rilis (numerik & tahap alpha < beta < pre < rc)
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.4", "2.7.10-beta.3"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.14", "2.7.10-beta.4"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.3", "2.7.10-beta.4"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.4", "2.7.10-beta.4"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.1", "2.7.10-alpha.9"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-pre.1", "2.7.10-beta.14"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-rc.1", "2.7.10-pre.2"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-beta.1", "2.7.10-beta"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.10-beta10", "2.7.10-beta2"))
+
+        // Core lebih tinggi tetap menang atas stabil versi lebih rendah
+        assertTrue(GitHubReleaseChecker.isNewerVersion("2.7.12-beta.1", "2.7.11"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion("2.7.11", "2.7.12-beta.1"))
     }
 
     @Test

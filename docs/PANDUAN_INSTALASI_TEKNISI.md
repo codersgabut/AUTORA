@@ -1,12 +1,16 @@
 # Panduan Instalasi & Wiring Teknisi — Autora SmartKey
 
-**Hardware:** PCB Sarama Controller `2025_V3.0` + Wemos D1 Mini (`ESP8266`)  
+**Hardware:**
+- Motor Legacy (`ESP8266`): PCB Sarama Controller `2025_V3.0` / [`PCB_MOTOR_ESP8266_X1_V3.1`](../hardware/PCB_MOTOR_ESP8266_X1_V3.1/README.md) (WeMos D1 Mini, Box X1)
+- Motor Produksi (`ESP32-C3`): [`PCB_MOTOR_ESP32C3_X1_V4.0`](../hardware/PCB_MOTOR_ESP32C3_X1_V4.0/README.md) (Full 6-Relay, Box X1)
+- Mobil CAR PRO (`ESP32-C3`): [`PCB_MOBIL_ESP32C3_X3_V4.3`](../hardware/PCB_MOBIL_ESP32C3_X3_V4.3/README.md) (8-Relay + True Immobilizer, Box X3)
+
 **Firmware:** `Sarama_SmartKey v3.1.7` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.42` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.38` *(Mobil Box X3)*  
-**Target Kendaraan:** Yamaha NMAX 155 & sepeda motor injeksi/karburator 12V umum
+**Target Kendaraan:** Yamaha NMAX 155, sepeda motor injeksi/karburator 12V umum, dan mobil 12V *(untuk pinout soket PCB `V4.0`/`V4.3`, lihat dokumentasi PCB masing-masing di atas)*
 
 ---
 
-## 1. Pemetaan Pin PCB Sarama Controller (V3.0)
+## 1. Pemetaan Pin PCB Motor ESP8266 (V3.0 / V3.1)
 
 Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/config.h`](../firmware/Sarama_SmartKey/config.h):
 
