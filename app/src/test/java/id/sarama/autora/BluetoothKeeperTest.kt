@@ -10,6 +10,7 @@ import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.network.MotorBleClient
 import id.sarama.autora.network.SimpleJsonParser
 import id.sarama.autora.service.MotorDiscoveryService
+import id.sarama.autora.ui.screens.remoteSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -116,6 +117,15 @@ class BluetoothKeeperTest {
         // Firmware lama: mengikuti pilihan yang berlaku untuk semua remote
         assertEquals(RemoteAccess.ALWAYS, access(allow = true, pin = true, lending = open.copy(basicWithoutPhone = null)))
         assertFalse(open.copy(basicWithoutPhone = null).supportsTwoBasicRemotes)
+    }
+
+    @Test
+    fun `closed remote menu still tells what is registered`() {
+        assertEquals("Utama + Cadangan · wajib dengan HP", remoteSummary(true, main = true, spare = true, access = RemoteAccess.PHONE_REQUIRED))
+        assertEquals("Cadangan terdaftar · boleh tanpa HP", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
+        assertEquals("Belum ada. Ketuk untuk menambah", remoteSummary(true, main = false, spare = false, access = RemoteAccess.ALWAYS))
+        assertEquals("Ketuk untuk melihat", remoteSummary(true, main = null, spare = false, access = null))
+        assertEquals("Sambungkan kendaraan dulu", remoteSummary(false, main = true, spare = true, access = RemoteAccess.ALWAYS))
     }
 
     @Test

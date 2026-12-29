@@ -39,7 +39,7 @@ Firmware juga menerima remote yang diprogram pemasok dengan metode *normal learn
 ## 3. Pendaftaran di aplikasi
 
 1. Sambungkan HP, buka **Mode Normal**, dan matikan kontak.
-2. Buka **Setelan -> Perangkat -> Remote**, ketuk **Utama** (atau **Cadangan**) di Remote Rolling Code, lalu masukkan 16 karakter kunci.
+2. Buka **Setelan -> Perangkat -> Remote -> Remote Rolling Code**, ketuk **Utama** (atau **Cadangan**), lalu masukkan 16 karakter kunci.
 3. Tekan tombol **KUNCI**, **BUKA**, **CARI**, dan **START** satu per satu. Modul berbunyi 1x tiap tombol dan 3x saat selesai.
 4. Bila tidak lagi memakai remote biasa, hapus: ketuk remote itu di Remote Biasa, lalu **Hapus remote ini**. Remote biasa masih bisa ditiru.
 
@@ -47,7 +47,7 @@ Maksimal 2 remote, dan masing-masing bisa dihapus sendiri. Bunyi 1x panjang bera
 
 ## 4. Fungsi tombol
 
-Bawaan rolling code: **Tanpa HP, selalu**, jadi remote menggantikan HP. Ubah di *Setelan -> Perangkat -> Remote -> Boleh tanpa HP*.
+Bawaan rolling code: **Tanpa HP, selalu**, jadi remote menggantikan HP. Ubah di *Setelan -> Perangkat -> Remote -> Remote Rolling Code -> Boleh tanpa HP*.
 
 | Tombol | Fungsi | Tanpa HP (selalu, atau 6 jam, 1 hari, 3 hari) | Wajib dengan HP |
 | :--- | :--- | :--- | :--- |

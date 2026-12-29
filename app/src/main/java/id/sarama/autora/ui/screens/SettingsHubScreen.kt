@@ -283,6 +283,7 @@ fun SettingsHubScreen(
     var vibSensitivityExpanded by remember { mutableStateOf(false) }
     var antiBegalExpanded by remember { mutableStateOf(false) }
     var remoteAccessExpanded by remember { mutableStateOf(false) }
+    var openRemoteType by remember { mutableStateOf<RemoteType?>(null) }
     var batteryCalExpanded by remember { mutableStateOf(false) }
     var techOptionsExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
@@ -584,38 +585,96 @@ fun SettingsHubScreen(
                             )
                             val lending = uiState.lending
                             val separateAccess = lending?.supportsTwoBasicRemotes == true
-                            GroupedSettingsPanel {
-                                BasicRemoteCard(
-                                    isModuleConnected = uiState.isModuleConnected,
-                                    emergencyPinSet = uiState.emergencyPinSet,
-                                    lending = lending,
-                                    access = basicRemoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending),
-                                    rollingNeedsPhone = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending) == RemoteAccess.PHONE_REQUIRED,
-                                    onOpenRemote = { remote ->
-                                        selectedRemote = remote
-                                        requestProtectedAccess(ProtectedSettingsAction.RF_PAIRING)
-                                    },
-                                    onAllowWithoutPhone = {
-                                        requestProtectedAccess(ProtectedSettingsAction.ALLOW_BASIC_WITHOUT_PHONE)
-                                    },
-                                    onRequirePhone = {
-                                        if (uiState.emergencyPinSet) {
-                                            onSendLendingCommand(BASIC_PHONE_REQUIRED_COMMAND, BASIC_PHONE_REQUIRED_MESSAGE)
-                                        } else {
-                                            // Tanpa PIN, pemilik terkunci di luar saat HP mati: buat PIN dulu, lalu pindah sendiri
-                                            afterPin = AfterPin.REQUIRE_PHONE_FOR_BASIC
-                                            requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
-                                        }
-                                    }
-                                )
+                            val basicAccess = basicRemoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
+                            val rollingAccess = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
+                            val rolling = lending?.takeIf { it.supportsPasses }
+                            fun toggle(type: RemoteType) {
+                                openRemoteType = type.takeIf { it != openRemoteType }
+                                remoteAccessExpanded = false
                             }
-                            val timedAccess = lending?.takeIf { it.supportsPasses }
-                            if (timedAccess != null || capabilities.hasRfNoPhone) {
-                                GroupedSettingsPanel {
-                                    timedAccess?.let {
-                                        RollingRemoteCard(
+                            GroupedSettingsPanel {
+                                RemoteTypeSection(
+                                    title = "Remote Biasa",
+                                    summary = remoteSummary(
+                                        connected = uiState.isModuleConnected,
+                                        main = lending?.basicMask?.let { basicButtonCount(it, REMOTE_MAIN) > 0 },
+                                        spare = lending?.basicMask?.let { basicButtonCount(it, REMOTE_SPARE) > 0 } ?: false,
+                                        access = basicAccess.takeIf { separateAccess }
+                                    ),
+                                    hint = "Tanpa kartu kunci, misalnya Sonoff. Sinyalnya bisa disalin orang lain.",
+                                    warning = null,
+                                    expanded = openRemoteType == RemoteType.BASIC,
+                                    testTag = "remote_type_basic",
+                                    onToggle = { toggle(RemoteType.BASIC) }
+                                ) {
+                                    BasicRemoteContent(
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        emergencyPinSet = uiState.emergencyPinSet,
+                                        lending = lending,
+                                        access = basicAccess,
+                                        rollingNeedsPhone = rollingAccess == RemoteAccess.PHONE_REQUIRED,
+                                        onOpenRemote = { remote ->
+                                            selectedRemote = remote
+                                            requestProtectedAccess(ProtectedSettingsAction.RF_PAIRING)
+                                        },
+                                        onAllowWithoutPhone = {
+                                            requestProtectedAccess(ProtectedSettingsAction.ALLOW_BASIC_WITHOUT_PHONE)
+                                        },
+                                        onRequirePhone = {
+                                            if (uiState.emergencyPinSet) {
+                                                onSendLendingCommand(BASIC_PHONE_REQUIRED_COMMAND, BASIC_PHONE_REQUIRED_MESSAGE)
+                                            } else {
+                                                // Tanpa PIN, pemilik terkunci di luar saat HP mati: buat PIN dulu, lalu pindah sendiri
+                                                afterPin = AfterPin.REQUIRE_PHONE_FOR_BASIC
+                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                            }
+                                        }
+                                    )
+                                }
+                                val accessSection: @Composable () -> Unit = {
+                                    RemoteAccessSettingsSection(
+                                        isCar = isCar,
+                                        isModuleConnected = uiState.isModuleConnected,
+                                        access = rollingAccess,
+                                        remainingMinutes = rolling?.rfNoPhoneMin ?: 0,
+                                        canLimitTime = rolling != null,
+                                        emergencyPinSet = uiState.emergencyPinSet,
+                                        rollingOnly = separateAccess,
+                                        expanded = remoteAccessExpanded,
+                                        onToggleExpanded = { remoteAccessExpanded = !remoteAccessExpanded },
+                                        onAllowWithoutPhone = { hours ->
+                                            pendingRfHours = hours
+                                            requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
+                                        },
+                                        onRequirePhone = {
+                                            if (uiState.emergencyPinSet) {
+                                                onSelectRfAllowNoPhone(false)
+                                            } else {
+                                                afterPin = AfterPin.REQUIRE_PHONE
+                                                requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                            }
+                                        }
+                                    )
+                                }
+                                if (rolling != null) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    RemoteTypeSection(
+                                        title = "Remote Rolling Code",
+                                        summary = remoteSummary(
+                                            connected = uiState.isModuleConnected,
+                                            main = rolling.isRollingRegistered(REMOTE_MAIN),
+                                            spare = rolling.isRollingRegistered(REMOTE_SPARE),
+                                            access = rollingAccess.takeIf { separateAccess }
+                                        ),
+                                        hint = "Lebih aman: kodenya berubah setiap ditekan. Ada kartu berisi kunci 16 karakter.",
+                                        warning = if (rolling.rollBattLow) "Baterai remote lemah. Segera ganti." else null,
+                                        expanded = openRemoteType == RemoteType.ROLLING,
+                                        testTag = "remote_type_rolling",
+                                        onToggle = { toggle(RemoteType.ROLLING) }
+                                    ) {
+                                        RollingRemoteContent(
                                             isModuleConnected = uiState.isModuleConnected,
-                                            lending = it,
+                                            lending = rolling,
                                             onOpenRemote = { remote ->
                                                 selectedRemote = remote
                                                 requestProtectedAccess(ProtectedSettingsAction.ROLLING_REGISTER)
@@ -624,33 +683,11 @@ fun SettingsHubScreen(
                                                 onSendLendingCommand("rolling/hapus", "Semua remote rolling code dihapus.")
                                             }
                                         )
-                                    }
-                                    if (capabilities.hasRfNoPhone) {
-                                        RemoteAccessSettingsSection(
-                                            isCar = isCar,
-                                            isModuleConnected = uiState.isModuleConnected,
-                                            access = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending),
-                                            remainingMinutes = timedAccess?.rfNoPhoneMin ?: 0,
-                                            canLimitTime = timedAccess != null,
-                                            emergencyPinSet = uiState.emergencyPinSet,
-                                            rollingOnly = separateAccess,
-                                            expanded = remoteAccessExpanded,
-                                            onToggleExpanded = { remoteAccessExpanded = !remoteAccessExpanded },
-                                            onAllowWithoutPhone = { hours ->
-                                                pendingRfHours = hours
-                                                requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
-                                            },
-                                            onRequirePhone = {
-                                                if (uiState.emergencyPinSet) {
-                                                    onSelectRfAllowNoPhone(false)
-                                                } else {
-                                                    afterPin = AfterPin.REQUIRE_PHONE
-                                                    requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
-                                                }
-                                            }
-                                        )
+                                        if (capabilities.hasRfNoPhone && separateAccess) accessSection()
                                     }
                                 }
+                                // Firmware lama: satu izin untuk semua remote, jadi tidak ditaruh di dalam salah satu jenis
+                                if (capabilities.hasRfNoPhone && !separateAccess) accessSection()
                             }
                         }
                     }

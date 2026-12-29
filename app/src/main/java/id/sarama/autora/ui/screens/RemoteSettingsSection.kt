@@ -1,5 +1,6 @@
 package id.sarama.autora.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,14 +8,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +85,27 @@ internal fun nextRemoteQueue(queue: List<Int>, savedBefore: Set<Int>, isRegister
     return rest + savedBefore.filter { it != queue.firstOrNull() && it !in rest && !isRegistered(it) }.sorted()
 }
 
+/** Jenis remote yang sedang dibuka di menu. Hanya satu yang terbuka supaya menunya tetap pendek. */
+internal enum class RemoteType { BASIC, ROLLING }
+
+/** Ringkasan satu baris saat menu tertutup. [main] null = firmware lama yang belum melaporkan remotenya. */
+internal fun remoteSummary(connected: Boolean, main: Boolean?, spare: Boolean, access: RemoteAccess?): String {
+    if (!connected) return "Sambungkan kendaraan dulu"
+    val remotes = when {
+        main == null -> "Ketuk untuk melihat"
+        main && spare -> "Utama + Cadangan"
+        main -> "Utama terdaftar"
+        spare -> "Cadangan terdaftar"
+        else -> return "Belum ada. Ketuk untuk menambah"
+    }
+    return remotes + when (access) {
+        RemoteAccess.ALWAYS -> " · boleh tanpa HP"
+        RemoteAccess.TEMPORARY -> " · sementara tanpa HP"
+        RemoteAccess.PHONE_REQUIRED -> " · wajib dengan HP"
+        null -> ""
+    }
+}
+
 private data class RemoteButton(val number: Int, val name: String, val usage: String)
 
 private fun remoteButtons(isCar: Boolean): List<RemoteButton> = if (isCar) {
@@ -103,16 +130,55 @@ private fun okTint(): Color = if (isCockpitDarkTheme()) StatusOnline else Status
 @Composable
 private fun warnTint(): Color = if (isCockpitDarkTheme()) StatusWarning else StatusWarningLight
 
+/** Satu jenis remote di menu: tertutup hanya satu baris, isinya baru muncul setelah diketuk. */
 @Composable
-private fun CardTitle(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(text = body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun RemoteTypeSection(
+    title: String,
+    summary: String,
+    hint: String,
+    warning: String?,
+    expanded: Boolean,
+    testTag: String,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onToggle)
+                .padding(vertical = 4.dp)
+                .testTag(testTag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(text = summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (warning != null) {
+                    Text(text = warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (expanded) "Tutup $title" else "Buka $title",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                content()
+            }
+        }
     }
 }
 
@@ -162,7 +228,7 @@ private fun basicStatus(count: Int?): String = when (count) {
 
 /** Remote kode tetap seperti Sonoff. Firmware lama hanya mengenal satu remote dan tidak punya izin sendiri. */
 @Composable
-internal fun BasicRemoteCard(
+internal fun BasicRemoteContent(
     isModuleConnected: Boolean,
     emergencyPinSet: Boolean,
     lending: LendingStatus?,
@@ -176,7 +242,6 @@ internal fun BasicRemoteCard(
     val mask = lending?.basicMask
     val mainCount = mask?.let { basicButtonCount(it, REMOTE_MAIN) }
     val spareCount = mask?.let { basicButtonCount(it, REMOTE_SPARE) } ?: 0
-    CardTitle("Remote Biasa", "Remote 4 tombol tanpa kartu kunci, misalnya Sonoff. Sinyalnya bisa disalin orang lain.")
     RemoteRow(
         remote = REMOTE_MAIN,
         status = if (isModuleConnected) basicStatus(mainCount) else "Sambungkan kendaraan dulu",
@@ -232,13 +297,12 @@ internal fun BasicRemoteCard(
 
 /** Remote rolling code (HCS300/HCS301), maksimal dua. */
 @Composable
-internal fun RollingRemoteCard(
+internal fun RollingRemoteContent(
     isModuleConnected: Boolean,
     lending: LendingStatus,
     onOpenRemote: (Int) -> Unit,
     onEraseAll: () -> Unit
 ) {
-    CardTitle("Remote Rolling Code · Lebih aman", "Kodenya berubah setiap ditekan, jadi tidak bisa disalin. Ada kartu berisi kunci 16 karakter.")
     val hasMain = lending.isRollingRegistered(REMOTE_MAIN)
     for (remote in listOf(REMOTE_MAIN, REMOTE_SPARE)) {
         val registered = lending.isRollingRegistered(remote)
@@ -254,13 +318,6 @@ internal fun RollingRemoteCard(
             enabled = isModuleConnected && (registered || remote == REMOTE_MAIN || hasMain),
             testTag = "remote_rolling_${if (remote == REMOTE_MAIN) "main" else "spare"}",
             onClick = { onOpenRemote(remote) }
-        )
-    }
-    if (lending.rollBattLow) {
-        Text(
-            text = "Baterai remote lemah. Segera ganti.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
         )
     }
     // Firmware lama hanya bisa menghapus semuanya sekaligus

@@ -99,7 +99,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Daftarkan Remote",
-                detail = "Buka Setelan → Perangkat → Remote, lalu ketuk Utama atau Cadangan. Ada kartu berisi 16 karakter? Pilih Remote Rolling Code. Tidak ada (misalnya Sonoff)? Pilih Remote Biasa. Aplikasi memandu 4 tombolnya satu per satu. Tiap jenis bisa 2 remote, dan masing-masing bisa dihapus sendiri."
+                detail = "Buka Setelan → Perangkat → Remote. Ada kartu berisi 16 karakter? Ketuk Remote Rolling Code. Tidak ada (misalnya Sonoff)? Ketuk Remote Biasa. Lalu ketuk Utama atau Cadangan. Aplikasi memandu 4 tombolnya satu per satu. Tiap jenis bisa 2 remote, dan masing-masing bisa dihapus sendiri."
             ),
             GuideTopic(
                 title = "Remote Tanpa HP atau Wajib dengan HP (Anti-Replay)",
@@ -223,7 +223,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Anti-Replay",
-                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Daftarkan di Setelan → Perangkat → Remote: ketuk Utama atau Cadangan, lalu ikuti panduannya. Remote berkartu 16 karakter masuk Rolling Code; lainnya (misalnya Sonoff) masuk Remote Biasa. Rolling code menggantikan HP. Remote biasa bisa disalin orang lain, jadi setelah PIN Darurat dibuat ia hanya membuka mobil saat HP Anda dekat. Ubah lewat Boleh tanpa HP di tiap jenis."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 dtk): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Daftarkan di Setelan → Perangkat → Remote: ketuk jenis remotenya, lalu Utama atau Cadangan. Remote berkartu 16 karakter masuk Rolling Code; lainnya (misalnya Sonoff) masuk Remote Biasa. Rolling code menggantikan HP. Remote biasa bisa disalin orang lain, jadi setelah PIN Darurat dibuat ia hanya membuka mobil saat HP Anda dekat. Ubah lewat Boleh tanpa HP di tiap jenis."
             ),
             GuideTopic(
                 title = "Sensor Pintu, Rem & Getar",
