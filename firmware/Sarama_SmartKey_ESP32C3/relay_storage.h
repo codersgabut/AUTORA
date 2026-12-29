@@ -16,6 +16,7 @@ static inline uint8_t motorEmergPinMaskByte(uint8_t idx) {
 }
 
 inline void setRelay(uint8_t pin, bool on) {
+  if (pin == PIN_RELAY_STANDAR) bypassStandarOn = on;
   if (pin == PIN_RELAY_BEEP) {
     digitalWrite(pin, (PIN_BEEP_ACTIVE_LOW ? !on : on) ? HIGH : LOW);
   } else {
@@ -228,7 +229,9 @@ static void writeAllToNvs() {
 }
 
 void persistKeylessStart() {
-  if (nvsStorageReady) autoraPrefs.putUChar("kls", keylessStart ? 1 : 0);
+  if (!nvsStorageReady) return;
+  autoraPrefs.putUChar("kls", keylessStart ? 1 : 0);
+  autoraPrefs.putUChar("std", standarTeruji ? 1 : 0);
 }
 
 void persistGuardState() {
@@ -384,7 +387,10 @@ void loadConfig() {
     rfAllowNoPhone = (autoraPrefs.getUChar("rfnp", 0) == 1);
     rfAllowNoPhoneDirty = false;
 
-    keylessStart = (autoraPrefs.getUChar("kls", 1) == 1);
+    // Belum pernah dipilih: pemilik yang sudah memakai Auto-Start tetap menyala sendiri, lainnya hanya buka kunci
+    keylessStart = (autoraPrefs.getUChar("kls", cfg.autoStartOn ? 1 : 0) == 1);
+    standarTeruji = (autoraPrefs.getUChar("std", 0) == 1);
+    standarUji = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
 
     int16_t parsedMv = autoraPrefs.getShort("boff", 0);
     if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {
@@ -839,10 +845,11 @@ void enterPowerSaveSleep() {
   }
   if (!cfg.modeAman) {
     cfg.modeAman = true;
+    asalKunci = KUNCI_MANUAL;
+    keylessLupakan();
     saveConfig();
   }
   // Setelan Remote Fisik pemilik tidak diubah (remote bisa saja hilang): Bluetooth tetap menyala, jadi HP selalu bisa tersambung.
-  autoStartLockedAway = false;
   flushConfigNow();
   allRelaysOffSafe();
   // 3x beep + kedip sein konfirmasi masuk Mode Hemat Daya sebelum WiFi dimatikan

@@ -144,6 +144,14 @@ u = baru(); u.kirim('fitur/kunci_otomatis/off'); u.rem = 1; u.maju(300); u.tombo
 // --- Mendekat, menjauh, ditinggal ---
 u = baru(); u.kirim('fitur/proximity/on'); u.pintu = 1; u.maju(500); u.pintu = 0; u.jarak = 45; s = u.maju(20000); cek('Keyless: menjauh = terkunci', s.aman && s.terkunci); u.jarak = 1; s = u.maju(8000); cek('Keyless: mendekat = terbuka', !s.aman && !s.terkunci);
 u = baru(); u.kirim('fitur/proximity/on'); u.kirim('pintu/kunci'); u.jarak = 45; u.maju(20000); u.jarak = 1; s = u.maju(8000); cek('Keyless: dikunci sendiri tidak terbuka otomatis', !!s.aman);
+{ // Keyless: buka-tutup berulang, pintu tidak dibuka, pintu masih terbuka, dan jalur hotspot
+  const siap = () => { const k = baru(); k.kirim('fitur/proximity/on'); k.pintu = 1; k.maju(500); k.pintu = 0; k.maju(500); return k; };
+  { const k = siap(); k.jarak = 45; k.maju(20000); k.jarak = 1; k.maju(8000); const buka = !k.baca().terkunci; k.maju(46000); const kunci = !!k.baca().terkunci; k.maju(3 * 60000); const diam = !!k.baca().terkunci; k.jarak = 45; k.maju(40000); k.jarak = 1; k.maju(8000);
+    cek('Keyless: terbuka tetapi pintu tidak dibuka 45 detik = terkunci lagi, terbuka setelah benar-benar pergi', buka && kunci && diam && !k.baca().terkunci, JSON.stringify([buka, kunci, diam, k.baca().terkunci])); }
+  { const k = siap(); let buka = 0, dulu = 0; for (let t = 0; t < 30 * 60; t++) { k.jarak = t % 60 < 30 ? 6 : 1; k.maju(1000); const s2 = k.baca().terkunci; if (dulu && !s2) buka++; dulu = s2; } cek('Keyless: sinyal naik turun 30 menit tidak buka-tutup berulang', buka <= 6, `terbuka ${buka}x`); }
+  { const k = siap(); k.pintu = 1; k.maju(1000); k.jarak = 12; const a = k.maju(12000); const ingat = !a.terkunci && k.sumber.has('door_open'); k.pintu = 0; const b = k.maju(4000); cek('Keyless: ditinggal dengan pintu terbuka = diingatkan, terkunci setelah pintu ditutup', ingat && !!b.terkunci, JSON.stringify([ingat, b.terkunci, [...k.sumber]])); }
+  { const k = siap(); k.hotspot = true; k.maju(2000); k.bluetooth = false; k.maju(8000); const tetap = !k.baca().terkunci; k.jarak = 45; k.maju(20000); const kunci = !!k.baca().terkunci; k.jarak = 1; k.maju(8000); cek('Keyless lewat hotspot saja: tetap terbuka di dekat, terkunci saat pergi, terbuka saat kembali', tetap && kunci && !k.baca().terkunci, JSON.stringify([tetap, kunci, k.baca().terkunci])); }
+}
 u = baru(); u.pintu = 1; u.maju(500); u.pintu = 0; u.jarak = 45; s = u.maju(125000); cek('Ditinggal tanpa dikunci: terkunci sendiri', s.aman && s.terkunci);
 u = baru(); u.kirim('pintu/kunci'); u.kirim('pintu/buka'); s = u.maju(47000); cek('Dibuka tapi tidak dimasuki: terkunci lagi 45 detik', s.aman && s.terkunci);
 

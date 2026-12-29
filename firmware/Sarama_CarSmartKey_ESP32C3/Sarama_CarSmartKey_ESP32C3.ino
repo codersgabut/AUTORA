@@ -24,6 +24,7 @@
 #include "car_storage.h"
 #include "car_actions.h"
 #include "ble_protocol.h"
+#include "keyless_mobil.h"
 #include "ws_protocol.h"
 #include "inputs_rf_serial.h"
 #include "http_auth.h"
@@ -591,7 +592,7 @@ void loop() {
   updateStartMesin();
   hitungJamMesin(now);
 
-  prosesProximityWiFi();
+  updateKeylessMobil(millis());
   prosesRemoteRF(now);
   prosesInputFisikMobil(now);
 

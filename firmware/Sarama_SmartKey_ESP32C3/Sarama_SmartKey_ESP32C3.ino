@@ -49,6 +49,7 @@
 #include "remote_biasa.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
+#include "keyless_motor.h"
 #include "motor_commands.h"
 #include "ws_protocol.h"
 #include "ble_protocol.h"
@@ -390,9 +391,6 @@ void loop() {
         webSocket.loop();
         updatePeriodicWsTelemetry(millis());
       }
-      if (!inSetupApMode) {
-        updateAutoStartRssi(millis());
-      }
     }
     processSerialCommand();
   } else {
@@ -400,7 +398,7 @@ void loop() {
   }
 
   now = millis();
-  updateAutoOffWarningLoop(now);
+  updateKeyless(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
   updateStatusGuard(now);

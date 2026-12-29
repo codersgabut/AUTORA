@@ -473,7 +473,8 @@ void prosesInputFisikMobil(unsigned long now) {
       carAutoRelockArmed     = false;
       carAutoRelockStartedMs = 0;
       setModeAman(true);
-      aksiKunciPintu();
+      aksiKunciPintu(true);
+      tungguPergiLama = true; // Terbuka tetapi pintu tidak dibuka: jangan langsung terbuka lagi selama HP masih di sekitar mobil
       SARAMA_LOGLN(F("[OEM RE-ARM] 45 dtk setelah Unlock tanpa buka pintu/kontak -> Auto-Relock & Mode Aman aktif!"));
     }
   }
@@ -894,44 +895,5 @@ void prosesRemoteRF(unsigned long now) {
       setStateSource("rf_blocked");
       broadcastStatusAll();
     }
-  }
-}
-
-void prosesProximityWiFi() {
-  static unsigned long lastWifiProxMs = 0;
-  static uint8_t wifiNearTicks = 0;
-  static uint8_t wifiAwayTicks = 0;
-  if (!cfg.modeProximity || (bleClientConnected && bleClientAuthed) || wifiCutoffByLowBatt || WiFi.status() != WL_CONNECTED ||
-      ((kontakHidup || mesinHidup) && !remoteStartActive) || startState != START_IDLE || bengkelModeActive) {
-    wifiNearTicks = 0;
-    wifiAwayTicks = 0;
-    return;
-  }
-  unsigned long now = millis();
-  if (elapsedSince(now, lastWifiProxMs) < 1000UL) return;
-  lastWifiProxMs = now;
-  int rssi = WiFi.RSSI();
-  if (rssi >= 0 || rssi <= -120) {
-    wifiNearTicks = 0;
-    wifiAwayTicks = 0;
-    return;
-  }
-  if (siapBukaProximity && autoLockedByAway && rssi >= cfg.rssiBuka && hasAuthenticatedWsClient()) {
-    wifiAwayTicks = 0;
-    if (++wifiNearTicks >= 2) {
-      wifiNearTicks = 0;
-      setModeAman(false);
-      aksiBukaPintu();
-    }
-  } else if (siapKunciProximity && !kontakHidup && rssi <= cfg.rssiKunci && hasAuthenticatedWsClient()) {
-    wifiNearTicks = 0;
-    if (++wifiAwayTicks >= 3) {
-      wifiAwayTicks = 0;
-      setModeAman(true);
-      aksiKunciPintu(true);
-    }
-  } else {
-    wifiNearTicks = 0;
-    wifiAwayTicks = 0;
   }
 }

@@ -450,8 +450,9 @@ void aksiKunciPintu(bool olehMenjauh) {
   vibLastFullAlarmMs     = 0;
   carAutoRelockArmed     = false;
   carAutoRelockStartedMs = 0;
-  siapBukaProximity      = true;
-  siapKunciProximity     = false;
+  terbukaOlehJarak       = false;
+  tungguPergiLama        = false;
+  hpPergi                = false;
   mulaiPulsaPintu(PIN_KUNCI);
   if (doorOpen) {
     // Peringatan OEM: 3x beep cepat (abaikan silent mode) bila pintu belum tertutup rapat saat dikunci manual
@@ -471,8 +472,9 @@ void aksiBukaPintu(unsigned long jedaPulsaMs) {
   kunciDariDalam     = false;
   bukaSaatMatiPerlu  = false;
   autoLockedByAway   = false;
-  siapKunciProximity = true;
-  siapBukaProximity  = false;
+  terbukaOlehJarak   = false;
+  tungguPergiLama    = false;
+  hpPergi            = false;
   alarmPintuAktif    = false;
   alarmPintuStartedMs = 0;
   alarmVibCycleCount = 0;

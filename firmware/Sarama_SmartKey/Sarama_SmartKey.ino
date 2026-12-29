@@ -66,6 +66,7 @@
 #include "remote_biasa.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
+#include "keyless_motor.h"
 #include "motor_commands.h"
 #include "ws_protocol.h"
 #include "http_auth.h"
@@ -269,7 +270,6 @@ void loop() {
     }
     processSerialCommand();
     if (!inSetupApMode) {
-      updateAutoStartRssi(millis());
       if (psRadioAsleep) {
         delay(2);
       }
@@ -282,7 +282,7 @@ void loop() {
 
   now = millis();
   updateRf433Receiver(now);
-  updateAutoOffWarningLoop(now);
+  updateKeyless(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
   if (!sleepModeActive) updateStatusGuard(now);

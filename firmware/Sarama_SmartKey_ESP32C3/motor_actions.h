@@ -29,8 +29,6 @@ void actionKontakOnPhysicalFactory(bool withBeep = true) {
   clearActiveAlarmIfAny();
   cancelAutoOffWarning();
   rfAuthorizedStart = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -60,10 +58,7 @@ void actionKontakOn() {
     saveConfig();
   }
   rfAuthorizedStart = false;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
@@ -94,9 +89,6 @@ void actionKontakOff(bool skipBeep = false) {
   warmupActive = false;
   warmupEndAtMs = 0;
   cancelAutoOffWarning();
-  autoStartReady = false; // Cegah langsung menyala lagi saat motor baru dimatikan di dekat motor
-  nearCount = 0;
-  awayCount = 0;
   setRelay(PIN_RELAY_STARTER, false);
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn = false;
@@ -182,10 +174,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   }
   rfAuthorizedStart = fromRf;
   rfStartButuhHp    = fromRf && !rfTanpaHpBoleh(rfPacketRolling);
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
@@ -218,10 +207,6 @@ void applyModeAman(bool withBeep) {
   guestTrip = false;
   stopFinderSequenceCompletely();
   cancelAutoOffWarning();
-  autoStartRelocked = false;
-  autoStartReady = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
   bengkelModeStartedMs = 0;
@@ -248,13 +233,13 @@ void applyModeAman(bool withBeep) {
     return;
   }
   cfg.modeAman = true;
+  asalKunci = KUNCI_MANUAL; // Pengunci otomatis menggantinya lewat kunciOtomatis()
+  keylessLupakan();
   dsPhase = DS_IDLE;
   starterOn = false;
   starterPreDelayActive = false;
   physicalKeyOwnsKontak = false;
   physicalStarterOwnsCrank = false;
-  nearCount = 0;
-  awayCount = 0;
   kontakOn = false;
   kontakTurnedOnAtMs = 0;
   starterClickCount = 0;
@@ -283,26 +268,22 @@ void applyModeAman(bool withBeep) {
 }
 
 void actionModeAman() {
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  asalKunci = KUNCI_MANUAL;
+  keylessLupakan();
   applyModeAman(true);
 }
 
 void actionModeNormal() {
   stopFinderSequenceCompletely();
   if (!cfg.modeAman && !alarmTriggered) {
+    keylessLupakan();
     // Mode Normal sudah aktif — perintah ke-2 diblokir
     broadcastWsStatus();
     return;
   }
   cfg.modeAman = false;
   smartKeyStarterActive = false;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   clearActiveAlarmIfAny();
   // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
   // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
@@ -336,10 +317,7 @@ void actionKontakOnFromSmartStarter() {
     saveConfig();
   }
   smartKeyStarterActive = true;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
@@ -384,10 +362,7 @@ void wakeFromPowerSaveSleep() {
     autoRelockArmed = false;
     autoRelockStartedMs = 0;
   }
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
   smartKeyStarterActive = false;
   if (!kontakOn) {
@@ -438,8 +413,7 @@ void stopStarterOutputKeepKontak() {
   smartCrankRiseTicks = 0;
   smartCrankRiseSinceMs = 0;
   setRelay(PIN_RELAY_STARTER, false);
-  // Jika memakai kunci fisik (Mode Normal), biarkan D7 OFF agar standar samping bekerja sesuai pabrik;
-  // jika dari Aplikasi/RF, pertahankan D7 ON selama Kontak ON agar motor tidak mati oleh standar samping
+  // Kunci fisik: D7 OFF sejak awal. Aplikasi/RF: D7 dilepas oleh keyless_motor.h (3 menit setelah menyala atau saat pemilik menjauh)
   if (physicalKeyOwnsKontak || !kontakOn) {
     setRelay(PIN_RELAY_STANDAR, false);
   }
@@ -485,8 +459,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
     cfg.modeAman = false;
     saveConfig();
   }
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
+  keylessLupakan();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
 
@@ -511,74 +484,6 @@ void actionStarterRelease() {
   broadcastWsStatus();
 }
 
-void cancelAutoOffWarning() {
-  if (!autoOffWarnActive) return;
-  autoOffWarnActive      = false;
-  autoOffWarnPulse       = false;
-  autoOffWarnStartedMs   = 0;
-  autoOffWarnLastBlinkMs = 0;
-  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
-      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
-    setRelay(PIN_RELAY_BEEP, false);
-  }
-}
-
-bool canAutoOffByDistance() {
-  return cfg.autoStartOn &&
-         kontakOn &&
-         !cfg.modeAman &&
-         !alarmTriggered &&
-         !theftLockPending &&
-         !physicalKeyOwnsKontak &&
-         !rfTripExempt() &&
-         !bengkelModeActive &&
-         !loanActive() &&
-         !warmupActive &&
-         !guestTrip &&
-         !emergencyPinTripActive;
-}
-
-void startAutoOffWarning(unsigned long now) {
-  if (autoOffWarnActive || !canAutoOffByDistance()) return;
-  autoOffWarnActive      = true;
-  autoOffWarnStartedMs   = (now == 0) ? 1 : now;
-  autoOffWarnLastBlinkMs = now;
-  autoOffWarnPulse       = true;
-  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
-      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
-    setRelay(PIN_RELAY_BEEP, true);
-  }
-  SARAMA_LOGLN(F("[AUTO-OFF] HP menjauh saat mesin hidup -> peringatan buzzer 5 detik."));
-}
-
-void updateAutoOffWarningLoop(unsigned long now) {
-  if (kontakOn && unlockedByManualProx) {
-    unlockedByManualProx = false;
-  }
-  if (!autoOffWarnActive) return;
-  if (!canAutoOffByDistance()) {
-    cancelAutoOffWarning();
-    return;
-  }
-  if (elapsedSince(now, autoOffWarnStartedMs) >= AUTO_OFF_WARN_MS) {
-    cancelAutoOffWarning();
-    lastAutoEvent = "auto_off";
-    autoEventSeq++;
-    setStateSource("auto");
-    applyModeAman(true);
-    markAutoStartAway(now);
-    SARAMA_LOGLN(F("[AUTO-OFF] Peringatan selesai -> mesin mati & terkunci Mode Aman otomatis (1A)."));
-    return;
-  }
-  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
-      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive &&
-      elapsedSince(now, autoOffWarnLastBlinkMs) >= AUTO_OFF_WARN_BLINK_MS) {
-    autoOffWarnLastBlinkMs = now;
-    autoOffWarnPulse = !autoOffWarnPulse;
-    setRelay(PIN_RELAY_BEEP, autoOffWarnPulse);
-  }
-}
-
 void actionAutoStartOn() {
   if (cfg.autoStartOn) {
     // Auto Start sudah ON — anti perintah 2x
@@ -586,16 +491,10 @@ void actionAutoStartOn() {
     return;
   }
   cfg.autoStartOn = true;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
-  awayCount = 0;
-  nearCount = 0;
-  autoDeadbandTicks = 0;
   autoRssiInit = false;
-  autoStartReady = (!kontakOn && !cfg.modeAman && WiFi.status() == WL_CONNECTED);
+  persistKeylessStart(); // Tingkat keyless ikut tersimpan, supaya bawaan pabrik tidak menggantikannya setelah restart
   queueBeep(2);
   saveConfig();
   broadcastWsStatus();
@@ -608,15 +507,8 @@ void actionAutoStartOff() {
     return;
   }
   cfg.autoStartOn = false;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   cancelAutoOffWarning();
-  awayCount = 0;
-  nearCount = 0;
-  autoDeadbandTicks = 0;
-  autoStartReady = false;
   queueBeep(1);
   saveConfig();
   broadcastWsStatus();
@@ -819,10 +711,10 @@ void actionDisableEmergencyPin() {
 }
 
 void actionKeylessStart(bool aktif) {
-  if (keylessStart != aktif) {
-    keylessStart = aktif;
-    persistKeylessStart();
-    nearCount = 0;
+  const bool berubah = keylessStart != aktif;
+  keylessStart = aktif;
+  persistKeylessStart();
+  if (berubah) {
     queueBeep(aktif ? 2 : 1);
   }
   broadcastWsStatus();
@@ -833,9 +725,6 @@ bool actionKalibrasiJarak() {
   const int r = (bleClientConnected && bleClientAuthed && bleRssiSamples >= 3) ? (int)lroundf(bleRssiAvg) : (WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0);
   if (r >= 0 || r <= -120) return false;
   cfg.rssiThreshold = (int8_t)constrain(r - 2, (int)AUTO_START_RSSI_MIN, (int)AUTO_START_RSSI_MAX);
-  nearCount = 0;
-  awayCount = 0;
-  autoDeadbandTicks = 0;
   saveConfig();
   queueBeep(2);
   broadcastWsStatus();
@@ -849,9 +738,6 @@ void actionJarakPlus() {
   }
   cfg.rssiThreshold -= 3;
   if (cfg.rssiThreshold < AUTO_START_RSSI_MIN) cfg.rssiThreshold = AUTO_START_RSSI_MIN;
-  nearCount = 0;
-  awayCount = 0;
-  autoDeadbandTicks = 0;
   saveConfig();
   queueBeep(1);
   broadcastWsStatus();
@@ -864,9 +750,6 @@ void actionJarakMin() {
   }
   cfg.rssiThreshold += 3;
   if (cfg.rssiThreshold > AUTO_START_RSSI_MAX) cfg.rssiThreshold = AUTO_START_RSSI_MAX;
-  nearCount = 0;
-  awayCount = 0;
-  autoDeadbandTicks = 0;
   saveConfig();
   queueBeep(1);
   broadcastWsStatus();
@@ -922,11 +805,7 @@ void actionModeBengkelOn() {
   autoRelockStartedMs = 0;
   clearActiveAlarmIfAny();
   cancelAutoOffWarning();
-  autoStartReady = false;
-  autoStartLockedAway = false;
-  autoStartRelocked = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
+  keylessLupakan();
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();

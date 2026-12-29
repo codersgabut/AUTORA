@@ -414,9 +414,8 @@ void updateBleService(unsigned long now) {
   }
 
   if (discArmed) {
-    const bool allowBleAutoLock = cfg.autoStartOn || (antiBegalKeySec > 0);
-    const bool needManualAwayArm = cfg.autoStartOn && cfg.modeAman && !autoStartLockedAway && !autoStartRelocked && !manualLockAwayArmed;
-    if (bleAuthedNow || !allowBleAutoLock || (cfg.modeAman && !autoStartRelocked && !needManualAwayArm) || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
+    // Auto-Start aktif: keyless_motor.h yang mengunci. Di sini hanya untuk pemilik yang memakai anti-begal tanpa Auto-Start.
+    if (bleAuthedNow || cfg.autoStartOn || antiBegalKeySec == 0 || cfg.modeAman || kontakOn || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
@@ -424,25 +423,8 @@ void updateBleService(unsigned long now) {
       portENTER_CRITICAL(&bleMux);
       bleDisconnectAutoLockArmed = false;
       portEXIT_CRITICAL(&bleMux);
-      if (needManualAwayArm) {
-        // 2A: Mode Aman manual & HP menjauh sampai BLE putus -> siap buka otomatis tanpa start saat kembali
-        manualLockAwayArmed = true;
-        SARAMA_LOGLN(F("[BLE PROX] Mode Aman manual + BLE putus 5 dtk -> 2A siap buka saat kembali."));
-      } else if (!cfg.modeAman && unlockedByManualProx) {
-        // 2A: sempat terbuka oleh proximity tapi tidak dipakai -> kunci kembali tetap di mode 2A
-        unlockedByManualProx = false;
-        applyModeAman(true);
-        flushConfigNow();
-        manualLockAwayArmed = true;
-        SARAMA_LOGLN(F("[BLE PROX] 2A tidak dipakai + BLE putus 5 dtk -> kembali Mode Aman 2A."));
-      } else {
-        if (!cfg.modeAman) {
-          applyModeAman(true);
-          flushConfigNow();
-        }
-        markAutoStartAway(now);
-        SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk saat parkir -> Auto-Lock Mode Aman!"));
-      }
+      kunciOtomatis(true);
+      SARAMA_LOGLN(F("[BLE] Terputus 5 dtk saat parkir -> kunci otomatis."));
     }
   }
 
@@ -452,7 +434,7 @@ void updateBleService(unsigned long now) {
   const unsigned long bleKeylessWarnMs    = (antiBegalKeySec == 10) ? 6000UL  : BLE_ANTIBEGAL_WARN_START_MS;
   const bool bleOwnedIgnition = kontakOn && !physicalKeyOwnsKontak && !rfTripExempt() && !bengkelModeActive && (WiFi.status() != WL_CONNECTED) &&
                                 (antiBegalJalan() || !motorMungkinDikendarai());
-  if (antiBegalArmed && !bleAuthedNow && bleOwnedIgnition) {
+  if (antiBegalArmed && !bleAuthedNow && bleOwnedIgnition && !keylessSedangMemutus()) {
     unsigned long lostMs = elapsedSince(now, discAt);
     if (lostMs >= bleKeylessTimeoutMs) {
       portENTER_CRITICAL(&bleMux);
@@ -464,7 +446,6 @@ void updateBleService(unsigned long now) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
-      if (cfg.modeAman) markAutoStartAway(now);
       SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine, lalu mesin diputus otomatis."));
     } else if (lostMs >= bleKeylessWarnMs) {
       if (!bleAntiBegalWarnActive) {
@@ -513,10 +494,8 @@ void updateBleService(unsigned long now) {
     applyBleAdvertisingInterval(true);
   }
 
-  // BLE 5.0 RSSI Telemetry + Proximity Keyless (1A Mode Normal: mendekat hidup, menjauh buzzer 5 dtk -> mati & kunci; 2A Mode Aman manual: mendekat buka saja)
+  // Rata-rata sinyal Bluetooth, dipakai keyless_motor.h dan ownerPhoneNear()
   static unsigned long lastBleRssiCheckMs = 0;
-  static uint8_t bleNearTicks = 0;
-  static uint8_t bleAwayTicks = 0;
   bool rssiReady = false;
   uint16_t connHandleSnap = 0xFFFF;
   portENTER_CRITICAL(&bleMux);
@@ -525,15 +504,7 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
     bleRssiSamples = 0;
-    bleNearTicks = 0;
-    bleAwayTicks = 0;
     return;
-  }
-  const bool proximityActive = cfg.autoStartOn && !bengkelModeActive;
-  if (!proximityActive) {
-    bleNearTicks = 0;
-    bleAwayTicks = 0;
-    cancelAutoOffWarning();
   }
   if (elapsedSince(now, lastBleRssiCheckMs) >= 1000UL) {
     lastBleRssiCheckMs = now;
@@ -542,96 +513,6 @@ void updateBleService(unsigned long now) {
       bleLastRssi = rssi;
       bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
       if (bleRssiSamples < 255) bleRssiSamples++;
-      if (proximityActive) {
-        const int8_t bleUnlockRssi = (int8_t)constrain((int)cfg.rssiThreshold - 3, -84, -48);
-        const int8_t bleLockRssi   = (int8_t)constrain((int)bleUnlockRssi - 14, -96, -62);
-        if (kontakOn) {
-          // 1A: Mesin hidup -> menjauh konsisten 5 dtk memulai peringatan buzzer 5 dtk sebelum mati & terkunci
-          bleNearTicks = 0;
-          if (canAutoOffByDistance()) {
-            if (rssi <= bleLockRssi) {
-              if (!autoOffWarnActive && ++bleAwayTicks >= AUTO_OFF_AWAY_TICKS_BLE) {
-                bleAwayTicks = 0;
-                startAutoOffWarning(now);
-              }
-            } else {
-              bleAwayTicks = 0;
-              cancelAutoOffWarning();
-            }
-          } else {
-            bleAwayTicks = 0;
-            cancelAutoOffWarning();
-          }
-        } else if (cfg.modeAman && autoStartLockedAway && rssi >= bleUnlockRssi) {
-          // 1A: Kembali mendekat setelah terkunci otomatis -> buka + langsung hidup
-          bleAwayTicks = 0;
-          if (++bleNearTicks >= 2) {
-            bleNearTicks = 0;
-            const bool bolehHidup = !alarmTriggered && !autoStartTampered && !robberyLock && !theftLockPending &&
-                                    !physicalKeyStable && !readPhysicalKontakOn() && autoStartAwayMs != 0 &&
-                                    elapsedSince(now, autoStartAwayMs) >= AUTO_START_MIN_AWAY_MS;
-            autoStartLockedAway = false;
-            if (sleepModeActive) { // Mode Hemat setelah 12 jam: Bluetooth cukup, radio Wi-Fi tetap mati
-              sleepModeActive = false;
-              if (WiFi.getMode() == WIFI_OFF) wifiRadioParkedOff = true;
-            }
-            actionModeNormal();
-            if (keylessStart && bolehHidup && dsPhase == DS_IDLE) { // Sama dengan jalur Hotspot: sekali menyala untuk setiap kedatangan
-              autoStartReady = false;
-              lastAutoEvent = "auto_on";
-              autoEventSeq++;
-              actionLangsungHidup();
-            }
-            SARAMA_LOG(F("[BLE PROX] HP dekat (RSSI="));
-            SARAMA_LOG((int)rssi);
-            SARAMA_LOGLN(F(" dBm) -> Auto-Unlock Mode Normal!"));
-          }
-        } else if (cfg.modeAman && !autoStartLockedAway && manualLockAwayArmed && rssi >= bleUnlockRssi) {
-          // 2A: Mode Aman manual & HP sempat menjauh -> mendekat hanya membuka kunci (mesin tetap mati)
-          bleAwayTicks = 0;
-          if (++bleNearTicks >= 2) {
-            bleNearTicks = 0;
-            if (!alarmTriggered && !robberyLock && !theftLockPending &&
-                !physicalKeyStable && !readPhysicalKontakOn()) {
-              manualLockAwayArmed = false;
-              if (sleepModeActive) {
-                sleepModeActive = false;
-                if (WiFi.getMode() == WIFI_OFF) wifiRadioParkedOff = true;
-              }
-              actionModeNormal();
-              unlockedByManualProx = true;
-              SARAMA_LOG(F("[BLE PROX 2A] HP dekat (RSSI="));
-              SARAMA_LOG((int)rssi);
-              SARAMA_LOGLN(F(" dBm) -> Buka Kunci saja (tanpa start)."));
-            }
-          }
-        } else if (rssi <= bleLockRssi) {
-          bleNearTicks = 0;
-          if (++bleAwayTicks >= 3) {
-            bleAwayTicks = 0;
-            if (cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) {
-              // 2A: pengguna mengunci manual lalu berjalan menjauh -> aktifkan siap-buka 2A
-              manualLockAwayArmed = true;
-              SARAMA_LOGLN(F("[BLE PROX 2A] HP menjauh setelah kunci manual -> siap buka saat kembali."));
-            } else if (!cfg.modeAman && unlockedByManualProx) {
-              // 2A: dibuka oleh proximity tapi tidak dinyalakan lalu pergi lagi -> kunci lagi tetap di 2A
-              unlockedByManualProx = false;
-              applyModeAman(true);
-              manualLockAwayArmed = true;
-              SARAMA_LOGLN(F("[BLE PROX 2A] HP menjauh tanpa start -> kunci ulang Mode Aman 2A."));
-            } else if (!cfg.modeAman || autoStartRelocked) {
-              if (!cfg.modeAman) applyModeAman(true);
-              markAutoStartAway(now);
-              SARAMA_LOG(F("[BLE PROX] HP menjauh (RSSI="));
-              SARAMA_LOG((int)rssi);
-              SARAMA_LOGLN(F(" dBm) -> Auto-Lock Mode Aman!"));
-            }
-          }
-        } else {
-          bleNearTicks = 0;
-          bleAwayTicks = 0;
-        }
-      }
     }
   }
 }

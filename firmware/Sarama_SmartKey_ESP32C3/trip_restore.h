@@ -24,7 +24,7 @@ struct TripSnapshot {
 enum : uint32_t {
   TRIP_KONTAK = 1U << 0, TRIP_KEY = 1U << 1, TRIP_RF = 1U << 2, TRIP_ENGINE = 1U << 3,
   TRIP_CRANKED = 1U << 4, TRIP_SMART = 1U << 5, TRIP_PIN = 1U << 6, TRIP_RFTRIP = 1U << 7, TRIP_BENGKEL = 1U << 8,
-  TRIP_OWNER = 1U << 9, TRIP_GUEST = 1U << 10, TRIP_RFHP = 1U << 11
+  TRIP_OWNER = 1U << 9, TRIP_GUEST = 1U << 10, TRIP_RFHP = 1U << 11, TRIP_BYPASS = 1U << 12
 };
 
 static RTC_NOINIT_ATTR TripSnapshot tripRtc;
@@ -45,6 +45,7 @@ static uint32_t tripCurrentFlags() {
   if (ownerSeenThisTrip)      f |= TRIP_OWNER;
   if (guestTrip)              f |= TRIP_GUEST;
   if (rfStartButuhHp)         f |= TRIP_RFHP;
+  if (bypassStandarOn)        f |= TRIP_BYPASS;
   return f;
 }
 
@@ -111,7 +112,7 @@ static void tripRestoreRelaysEarly() {
     return;
   }
   if (flags & TRIP_KONTAK) {
-    if ((flags & TRIP_KEY) == 0) setRelay(PIN_RELAY_STANDAR, true);
+    if ((flags & (TRIP_KEY | TRIP_BYPASS)) == TRIP_BYPASS) setRelay(PIN_RELAY_STANDAR, true);
     setRelay(PIN_RELAY_KONTAK, true);
   }
 }
@@ -120,7 +121,7 @@ static void tripRestoreRelaysEarly() {
 static bool tripApplyState() {
   const uint32_t flags = tripFlagsAtBoot;
   if ((flags & TRIP_KONTAK) == 0) return false;
-  if ((flags & TRIP_KEY) == 0) setRelay(PIN_RELAY_STANDAR, true);
+  if ((flags & (TRIP_KEY | TRIP_BYPASS)) == TRIP_BYPASS) setRelay(PIN_RELAY_STANDAR, true);
   setRelay(PIN_RELAY_KONTAK, true);
   if (cfg.modeAman) { // Pembukaan Mode Aman belum sempat tersimpan sebelum restart
     cfg.modeAman = false;

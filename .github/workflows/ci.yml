@@ -38,6 +38,7 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       esp8266: ${{ steps.filter.outputs.esp8266 }}
       esp32c3: ${{ steps.filter.outputs.esp32c3 }}
+      simulator: ${{ steps.filter.outputs.simulator }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -59,6 +60,7 @@ jobs:
             echo "android=true" >> "$GITHUB_OUTPUT"
             echo "esp8266=true" >> "$GITHUB_OUTPUT"
             echo "esp32c3=true" >> "$GITHUB_OUTPUT"
+            echo "simulator=true" >> "$GITHUB_OUTPUT"
             echo "Release tag or manual dispatch -> build all requested targets."
             exit 0
           fi
@@ -78,6 +80,7 @@ jobs:
           ANDROID=false
           ESP8266=false
           ESP32C3=false
+          SIMULATOR=false
 
           if echo "$CHANGED" | grep -qE '^(app/|core/|feature/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradlew|\.github/workflows/ci\.yml$)'; then
             ANDROID=true
@@ -88,11 +91,15 @@ jobs:
           if echo "$CHANGED" | grep -qE '^(firmware/Sarama_SmartKey_ESP32C3/|firmware/Sarama_CarSmartKey_ESP32C3/|firmware/verify_protocol_sync\.sh$|\.github/workflows/ci\.yml$)'; then
             ESP32C3=true
           fi
+          if echo "$CHANGED" | grep -qE '^(firmware/Sarama_SmartKey_ESP32C3/|firmware/Sarama_CarSmartKey_ESP32C3/|tools/simulator/|\.github/workflows/ci\.yml$)'; then
+            SIMULATOR=true
+          fi
 
           echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
           echo "esp8266=$ESP8266" >> "$GITHUB_OUTPUT"
           echo "esp32c3=$ESP32C3" >> "$GITHUB_OUTPUT"
-          echo "Result -> android=$ANDROID esp8266=$ESP8266 esp32c3=$ESP32C3"
+          echo "simulator=$SIMULATOR" >> "$GITHUB_OUTPUT"
+          echo "Result -> android=$ANDROID esp8266=$ESP8266 esp32c3=$ESP32C3 simulator=$SIMULATOR"
 
   android-build-and-test:
     name: Android Test & Build Release APK
@@ -348,16 +355,36 @@ jobs:
             build_firmware_car_c3/Sarama_CarSmartKey_ESP32C3.ino.bin
           retention-days: 3
 
+  firmware-simulator:
+    name: Firmware Simulator Tests
+    needs: detect-changes
+    if: needs.detect-changes.outputs.simulator == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install compiler
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install ziglang==0.17.1
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+
+      - name: Build firmware for the simulator and run every scenario
+        run: bash tools/simulator/sumber/build.sh
+
   publish-release:
     name: Publish GitHub Release Assets
     environment: production-release
     permissions:
       contents: write
-    needs: [android-build-and-test, firmware-esp8266-compile, firmware-esp32c3-compile]
+    needs: [android-build-and-test, firmware-esp8266-compile, firmware-esp32c3-compile, firmware-simulator]
     if: >-
       !cancelled() &&
       needs.firmware-esp8266-compile.result == 'success' &&
       needs.firmware-esp32c3-compile.result == 'success' &&
+      needs.firmware-simulator.result == 'success' &&
       (
         (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.android-build-and-test.result == 'success') ||
         (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && (inputs.firmware_only || needs.android-build-and-test.result == 'success'))

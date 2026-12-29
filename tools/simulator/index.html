@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulator Autora SmartKey</title>
-<meta name="claude:search" content="Simulator interaktif Autora SmartKey untuk motor dan mobil: layar HP yang meniru aplikasi aslinya, kunci kontak putar, tombol start, panel dasbor, papan relay modul, dan remote. Firmware asli berjalan di halaman. Ada 36 skenario begal, maling, HP mati, dan modul restart yang bisa dijalankan otomatis dengan hasil lulus atau gagal. Tampilan gelap bergaya kokpit.">
+<meta name="claude:search" content="Simulator interaktif Autora SmartKey untuk motor dan mobil: layar HP yang meniru aplikasi aslinya, kunci kontak putar, tombol start, panel dasbor, papan relay modul, dan remote. Firmware asli berjalan di halaman. Ada puluhan skenario keyless, begal, maling, HP mati, dan modul restart yang bisa dijalankan otomatis dengan hasil lulus atau gagal. Tampilan gelap bergaya kokpit.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--gnd:#071722;--pan:#0d2230;--pan2:#133042;--tepi:#24465a;--ink:#eaf4fa;--redup:#9db8c8;--ak:#00d2ff;--akt:#04202b;--merah:#ff5a52;--hijau:#10e88a;--kuning:#ffb020}
@@ -40,6 +40,7 @@ header .isi{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify
 #startbox{display:grid;justify-items:center;gap:8px;text-align:center}
 .start{width:112px;height:112px;border-radius:50%;border:0;color:#dfe7ec;font:700 13px/1.15 "DM Sans",sans-serif;background:radial-gradient(circle at 50% 30%,#4a5157,#1b1f23 60%,#0c0e10);box-shadow:0 0 0 5px #0a0c0e,0 0 0 8px #8d969c,0 0 0 9px #333,0 8px 14px #000b;display:grid;place-content:center;gap:3px;justify-items:center}.start i{width:26px;height:5px;border-radius:4px;background:#33393e}.start.acc i{background:#ffb020;box-shadow:0 0 10px #ffb020}.start.run i{background:#10e88a;box-shadow:0 0 10px #10e88a}.start:active,.start.tekan{transform:scale(.95)}
 .start.merah{width:96px;height:96px;border-radius:26px;background:linear-gradient(#e2473f,#a51d17);color:#fff}
+#standar{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:12px;font-size:14px}#standar div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#standar button{font-size:14px;padding-inline:4px}
 #saklar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin-top:14px}#saklar button{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 3px;font-size:14px;line-height:1.2}#saklar svg{width:44px;height:36px}#saklar .g{transition:transform .18s;transform-box:view-box}
 </style>
 <header><div class="isi"><h1>Simulator Autora SmartKey</h1><div class="baris" role="group" aria-label="Kendaraan"><button id="pilih-motor" aria-pressed="true">Motor</button><button id="pilih-mobil" aria-pressed="false">Mobil</button></div>
@@ -54,7 +55,7 @@ header .isi{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify
 <p id="teksket" class="jarakisi" aria-live="polite">Memuat firmware…</p>
 <div id="ringkas"></div>
 </section>
-<section id="kendali" aria-label="Panel kemudi"><svg id="dasbor" viewBox="0 0 520 190" role="img" aria-label="Panel instrumen"></svg><div id="fisik"><div id="kontak"></div><div id="startbox"></div></div><div id="saklar"></div></section>
+<section id="kendali" aria-label="Panel kemudi"><svg id="dasbor" viewBox="0 0 520 190" role="img" aria-label="Panel instrumen"></svg><div id="fisik"><div id="kontak"></div><div id="startbox"></div></div><div id="saklar"></div><div id="standar"><b id="standarjudul">Standar</b><div role="group" aria-labelledby="standarjudul"><button id="st-naik">Naik</button><button id="st-samping">Samping</button><button id="st-tengah">Tengah</button></div></div></section>
 </div>
 
 <style>
@@ -80,7 +81,7 @@ header .isi{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify
 #roti{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:max-content;max-width:88%;background:#e9eef2;color:#12202b;border-radius:18px;padding:8px 15px;font-size:13px;font-weight:600;text-align:center;z-index:8;pointer-events:none}
 #gelap{position:absolute;inset:0;background:#000;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;color:#aeb8be;text-align:center;font-size:14px}[hidden]{display:none!important}
 .hal{display:grid;gap:9px}.hal h3{margin-top:4px}.hal p{color:#b6c7d3;font-size:13px}
-.hal .kecil{justify-self:start}.pilih{padding:9px 11px}#layar .pilih[aria-pressed=true]{background:var(--ak);color:var(--akt)}
+.hal .kecil{justify-self:start}.pilih{padding:9px 11px}#layar .jl[aria-pressed=true]{color:#f1f5f9}#layar .pilih[aria-pressed=true]{background:var(--ak);color:var(--akt)}
 </style>
 <section id="telepon" aria-label="HP pemilik dengan aplikasi Autora"><div id="rangka"><button id="daya" aria-label="Matikan atau hidupkan HP" title="Matikan atau hidupkan HP"></button><div id="layar"><div id="bar"><span id="jam"></span><span id="barkanan"></span></div><div id="muka"></div><nav id="nav" aria-label="Menu aplikasi"></nav>
 <button id="putus" hidden></button><div id="banner" hidden><b>PERINGATAN MODE AMAN!</b><p id="isibanner"></p><button id="b-kunci">Kunci Aman</button><button id="b-tutup">Tutup</button></div><div id="roti" role="status" hidden></div><div id="lembar" hidden></div><div id="gelap" hidden><svg width="58" height="30" viewBox="0 0 58 30"><rect x="1.5" y="1.5" width="49" height="27" rx="6" fill="none" stroke="#69747c" stroke-width="3"/><path d="M54 10v10" stroke="#69747c" stroke-width="4" stroke-linecap="round"/><rect x="6" y="6" width="6" height="18" rx="2" fill="#ff5a52"/></svg><span>HP pemilik mati</span><button id="nyala">Nyalakan HP</button></div></div></div></section>

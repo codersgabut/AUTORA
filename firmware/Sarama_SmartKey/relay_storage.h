@@ -5,6 +5,7 @@
 // ============================================================================
 
 inline void setRelay(uint8_t pin, bool on) {
+  if (pin == PIN_RELAY_STANDAR) bypassStandarOn = on;
   if (pin == PIN_RELAY_BEEP) {
     digitalWrite(pin, on ? LOW : HIGH); // D4 Active-LOW: HIGH=Diam, LOW=Bunyi
   } else {
@@ -271,6 +272,7 @@ void flushConfigNow() {
 void persistKeylessStart() {
   vault.write(EEPROM_EXT_KEYLESS_ADDR, EEPROM_EXT_KEYLESS_MAGIC);
   vault.write(EEPROM_EXT_KEYLESS_ADDR + 1, keylessStart ? 1 : 0);
+  vault.write(EEPROM_EXT_KEYLESS_ADDR + 2, standarTeruji ? 0xC1 : 0xC0);
   vault.commit();
 }
 
@@ -481,7 +483,11 @@ void loadConfig() {
   }
   emergencyPinDirty = false;
 
-  keylessStart = !(vault.read(EEPROM_EXT_KEYLESS_ADDR) == EEPROM_EXT_KEYLESS_MAGIC && vault.read(EEPROM_EXT_KEYLESS_ADDR + 1) == 0);
+  // Belum pernah dipilih: pemilik yang sudah memakai Auto-Start tetap menyala sendiri, lainnya hanya buka kunci
+  const bool keylessTersimpan = vault.read(EEPROM_EXT_KEYLESS_ADDR) == EEPROM_EXT_KEYLESS_MAGIC;
+  keylessStart  = keylessTersimpan ? vault.read(EEPROM_EXT_KEYLESS_ADDR + 1) != 0 : cfg.autoStartOn;
+  standarTeruji = keylessTersimpan && vault.read(EEPROM_EXT_KEYLESS_ADDR + 2) == 0xC1;
+  standarUji    = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
   rfAllowNoPhone = (vault.read(EEPROM_EXT_RF_NOPHONE_ADDR) == EEPROM_EXT_RF_NOPHONE_MAGIC &&
                     vault.read(EEPROM_EXT_RF_NOPHONE_ADDR + 1) == 1);
   rfAllowNoPhoneDirty = false;
@@ -644,11 +650,12 @@ void enterPowerSaveSleep(bool quiet = false) {
   }
   if (!cfg.modeAman) {
     cfg.modeAman = true;
+    asalKunci = KUNCI_MANUAL;
+    keylessLupakan();
     saveConfig();
   }
   // Setelan Remote Fisik pemilik tidak diubah: kunci kontak dan tombol starter selalu bisa membangunkan WiFi.
   sleepAgainWhenIdle  = false;
-  autoStartLockedAway = false;
   flushConfigNow();
   allRelaysOffSafe();
   // 3x beep konfirmasi masuk Mode Hemat Daya sebelum WiFi dimatikan

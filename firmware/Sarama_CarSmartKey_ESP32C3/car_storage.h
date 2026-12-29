@@ -264,8 +264,6 @@ void loadConfig() {
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM/NVS, pastikan status terkunci & alarm pintu/getar langsung siaga
   if (cfg.modeAman) {
     pintuTerkunci      = true;
-    siapBukaProximity  = true;
-    siapKunciProximity = false;
   }
 }
 

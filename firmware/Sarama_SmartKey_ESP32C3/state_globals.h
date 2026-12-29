@@ -55,7 +55,7 @@ PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
 static const int     EEPROM_EXT_KEYLESS_ADDR  = 440;
 static const uint8_t EEPROM_EXT_KEYLESS_MAGIC = 0xB3;
-bool         keylessStart = true; // Keyless tingkat penuh: mendekat juga menyalakan mesin. false = hanya kunci dan buka
+bool         keylessStart = false; // Tingkat "Buka & Nyalakan". Bawaan hanya membuka: mesin dinyalakan pemilik dengan tombol starter
 void         persistKeylessStart();
 static const int     EEPROM_EXT_VIB_ADDR  = 400;
 static const uint8_t EEPROM_EXT_VIB_MAGIC = 0xA5;
@@ -335,28 +335,32 @@ unsigned long rfLearnStartedMs        = 0;
 
 // --- Auto-start RSSI ---
 unsigned long lastAutoCheckMs     = 0;
-uint8_t       awayCount           = 0;
-uint8_t       nearCount           = 0;
-uint8_t       autoDeadbandTicks   = 0;
-bool          autoStartReady         = false;
-bool          autoStartLockedAway    = false;
-bool          autoStartRelocked      = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
+enum AsalKunci : uint8_t { KUNCI_OTOMATIS, KUNCI_MANUAL };
+AsalKunci     asalKunci              = KUNCI_MANUAL; // Siapa yang mengunci terakhir. Hanya kunci otomatis yang boleh berlanjut menyalakan mesin
+bool          terbukaOlehJarak       = false; // Dibuka karena HP mendekat dan belum dipakai: bila terkunci lagi, asal kuncinya tetap
+bool          tungguPergiLama        = false; // Tadi terbuka tetapi tidak dipakai: cegah buka-tutup berulang
+bool          hpPergi                = false; // HP pemilik sudah pergi sejak motor terkunci
+unsigned long hpPergiMs              = 0;
 bool          autoStartTampered      = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
-unsigned long autoStartAwayMs        = 0;     // Saat HP pemilik dipastikan pergi
-bool          autoOffWarnActive      = false; // 1A: sedang bunyi peringatan 5 dtk sebelum mesin dimatikan otomatis oleh jarak
+bool          autoOffWarnActive      = false; // HP menjauh saat kontak ON: buzzer 5 dtk
 bool          autoOffWarnPulse       = false;
 unsigned long autoOffWarnStartedMs   = 0;
 unsigned long autoOffWarnLastBlinkMs = 0;
-bool          manualLockAwayArmed    = false; // 2A: Mode Aman manual & HP sempat menjauh -> mendekat hanya membuka kunci (tanpa start)
-bool          unlockedByManualProx   = false; // 2A: dibuka proximity dari Mode Aman manual; bila tidak dipakai kembali ke 2A (bukan 1A)
-static inline void markAutoStartAway(unsigned long now) {
-  autoStartLockedAway = cfg.autoStartOn;
-  autoStartRelocked   = false;
-  autoStartTampered   = false;
-  manualLockAwayArmed = false;
-  unlockedByManualProx = false;
-  autoStartAwayMs     = (now == 0) ? 1 : now;
+// Relay bypass standar samping. Mati otomatis hanya aktif setelah uji pemasangan membuktikan standar samping mematikan mesin.
+enum StandarUji : uint8_t { STANDAR_BELUM, STANDAR_LULUS, STANDAR_BERJALAN, STANDAR_TUNGGU_JAWABAN, STANDAR_GAGAL };
+bool          bypassStandarOn        = false;
+bool          standarTeruji          = false;
+StandarUji    standarUji             = STANDAR_BELUM;
+static inline void keylessLupakan() {
+  terbukaOlehJarak = false;
+  tungguPergiLama  = false;
+  hpPergi          = false;
 }
+void          kunciOtomatis(bool withBeep);
+void          updateKeyless(unsigned long now);
+bool          keylessSedangMemutus();
+bool          actionUjiStandar();
+bool          actionJawabUjiStandar(bool mesinMati);
 float         autoRssiFiltered    = 0.0f;
 bool          autoRssiInit        = false;
 uint32_t      autoEventSeq        = 0;
@@ -396,9 +400,6 @@ void        actionKontakOnFromSmartStarter();
 void        actionMatikanFromSmartStarter();
 bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);
 void        cancelAutoOffWarning();
-bool        canAutoOffByDistance();
-void        startAutoOffWarning(unsigned long now);
-void        updateAutoOffWarningLoop(unsigned long now);
 
 // --- Penjaga Anti-Begal & Anti-Maling ---
 bool          ownerPaired       = false; // HP pemilik pernah terverifikasi; unit pabrik tidak mengunci sendiri

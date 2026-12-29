@@ -89,6 +89,9 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   if (cmd.equalsIgnoreCase("fitur/proximity/off"))    { actionAutoStartOff(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/keyless/buka"))  { actionKeylessStart(false); actionAutoStartOn(); return MOTOR_CMD_OK; } // Hanya kunci dan buka
   if (cmd.equalsIgnoreCase("fitur/keyless/penuh")) { actionKeylessStart(true); actionAutoStartOn(); return MOTOR_CMD_OK; }  // Sekaligus menyalakan
+  if (cmd.equalsIgnoreCase("fitur/standar/uji"))      return hasilIsian(actionUjiStandar());
+  if (cmd.equalsIgnoreCase("fitur/standar/lulus"))    return hasilIsian(actionJawabUjiStandar(true));
+  if (cmd.equalsIgnoreCase("fitur/standar/gagal"))    return hasilIsian(actionJawabUjiStandar(false));
   if (cmd.equalsIgnoreCase("fitur/proximity/kalibrasi")) return actionKalibrasiJarak() ? MOTOR_CMD_OK : MOTOR_CMD_INVALID;
   if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))   { actionJarakPlus(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))  { actionJarakMin(); return MOTOR_CMD_OK; }
@@ -215,6 +218,8 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     // Tidak perlu remote terdaftar: ESP32-C3 bangun lewat Bluetooth, ESP8266 lewat kunci kontak atau tombol starter
     if (!cfg.modeAman) {
       cfg.modeAman = true;
+      asalKunci = KUNCI_MANUAL;
+      keylessLupakan();
       saveConfig();
     }
     flushConfigNow();

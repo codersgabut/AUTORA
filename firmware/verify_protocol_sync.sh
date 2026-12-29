@@ -207,12 +207,14 @@ for H in rolling_remote.h access_pass.h remote_biasa.h shared_utils.h auth_locko
     fi
   done
 done
-if cmp -s "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "firmware/Sarama_SmartKey/motor_commands.h"; then
-  echo "OK: motor_commands.h identik di kedua firmware motor"
-else
-  echo "FAIL: motor_commands.h berbeda antara ESP8266 dan Motor C3"
-  FAIL=1
-fi
+for H in motor_commands.h keyless_motor.h; do
+  if cmp -s "firmware/Sarama_SmartKey_ESP32C3/${H}" "firmware/Sarama_SmartKey/${H}"; then
+    echo "OK: ${H} identik di kedua firmware motor"
+  else
+    echo "FAIL: ${H} berbeda antara ESP8266 dan Motor C3"
+    FAIL=1
+  fi
+done
 check_eq "Motor ESP8266 RF_STATIC_ALLOW_UNLOCK_START" "$(extract_define "$ESP8266_CFG" "RF_STATIC_ALLOW_UNLOCK_START")" "false"
 check_contains "Remote biasa hanya ikut izin Tanpa HP bila diizinkan sendiri" "firmware/Sarama_SmartKey_ESP32C3/access_pass.h" "return rfAllowNoPhone && (rolling || rfBiasaTanpaHp);"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
@@ -280,11 +282,15 @@ check_contains "Mobil remote rampasan tidak bisa membuka" "firmware/Sarama_CarSm
 check_contains "Motor C3 remote wajib dengan HP" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
 check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear()"
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
-check_contains "Motor C3 Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "startAutoOffWarning(now);"
-check_contains "Motor C3 WiFi Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey_ESP32C3/wifi_manager.h" "startAutoOffWarning(now);"
-check_contains "ESP8266 WiFi Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey/wifi_manager.h" "startAutoOffWarning(now);"
-check_contains "Motor C3 Mode Aman 2A buka kunci tanpa start" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "unlockedByManualProx = true;"
-check_contains "ESP8266 Mode Aman 2A buka kunci tanpa start" "firmware/Sarama_SmartKey/wifi_manager.h" "unlockedByManualProx = true;"
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
+  check_contains "${FW_DIR} keyless diputuskan di satu tempat" "firmware/${FW_DIR}/${FW_DIR}.ino" "updateKeyless(now);"
+  check_contains "${FW_DIR} kunci manual tidak menyalakan mesin" "firmware/${FW_DIR}/keyless_motor.h" "asal == KUNCI_OTOMATIS && keylessStart && !autoStartTampered"
+  check_contains "${FW_DIR} mesin ditinggal hanya melepas bypass yang sudah teruji" "firmware/${FW_DIR}/keyless_motor.h" "} else if (standarTeruji && bypassStandarOn) {"
+  check_contains "${FW_DIR} keyless bawaan hanya membuka kunci" "firmware/${FW_DIR}/state_globals.h" "keylessStart *= false;"
+  check_contains "${FW_DIR} status mengirim hasil uji standar" "firmware/${FW_DIR}/ws_protocol.h" "standTest"
+done
+check_contains "Mobil keyless diputuskan di satu tempat" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "updateKeylessMobil(millis());"
+check_contains "Mobil yang dikunci pemilik tidak dibuka oleh jarak" "firmware/Sarama_CarSmartKey_ESP32C3/keyless_mobil.h" "if (!autoLockedByAway) return;"
 if grep -q '"jok/buka"' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"; then
   echo "FAIL: perintah jok/buka masih ada di motor_commands.h"
   FAIL=1

@@ -82,7 +82,6 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     unsigned long nowMs = millis();
     bleConnectedAtMs = (nowMs == 0) ? 1UL : nowMs;
     if (!REQUIRE_SERIAL_LOCK) {
-      bleDisconnectAutoLockArmed = false;
     }
     bleDisconnectStopStarter = false;
     portEXIT_CRITICAL(&bleMux);
@@ -105,9 +104,7 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleCmdTail = 0;
     bleCmdCount = 0;
     if (wasAuthed) {
-      bleDisconnectAutoLockArmed = true;
       bleDisconnectStopStarter = true;
-      bleDisconnectedAtMs = millis();
     }
     bleLastActivityMs = millis();
     portEXIT_CRITICAL(&bleMux);
@@ -240,8 +237,6 @@ void updateBleService(unsigned long now) {
         if (bleClientConnected) {
           bleClientAuthed = true;
           bleClientNonce[0] = '\0';
-          bleDisconnectAutoLockArmed = false;
-          bleDisconnectedAtMs = 0;
         }
         portEXIT_CRITICAL(&bleMux);
         needNotify = true;
@@ -311,42 +306,19 @@ void updateBleService(unsigned long now) {
     sendBleRawText(st.c_str(), st.length());
   }
 
-  bool discArmed = false;
-  bool bleAuthedNow = false;
   bool bleUnauthConnected = false;
   uint16_t unauthConnHandle = 0xFFFF;
   unsigned long connAt = 0;
-  unsigned long discAt = 0;
   portENTER_CRITICAL(&bleMux);
-  discArmed = bleDisconnectAutoLockArmed;
-  bleAuthedNow = bleClientConnected && bleClientAuthed;
   bleUnauthConnected = bleClientConnected && !bleClientAuthed && REQUIRE_SERIAL_LOCK;
   unauthConnHandle = bleConnHandle;
   connAt = bleConnectedAtMs;
-  discAt = bleDisconnectedAtMs;
   portEXIT_CRITICAL(&bleMux);
 
   if (bleUnauthConnected && connAt != 0 && elapsedSince(now, connAt) >= 6000UL && carBleServer != nullptr && unauthConnHandle != 0xFFFF) {
     const char* err = "{\"type\":\"error\",\"code\":\"AUTH_TIMEOUT\",\"message\":\"Waktu verifikasi BLE habis.\"}";
     sendBleRawText(err, strlen(err));
     carBleServer->disconnect(unauthConnHandle);
-  }
-
-  if (discArmed) {
-    if (bleAuthedNow || !cfg.modeProximity || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || WiFi.status() == WL_CONNECTED) {
-      portENTER_CRITICAL(&bleMux);
-      bleDisconnectAutoLockArmed = false;
-      portEXIT_CRITICAL(&bleMux);
-    } else if (elapsedSince(now, discAt) >= 5000UL) {
-      if (digitalRead(PIN_SENSOR) != LOW) {
-        portENTER_CRITICAL(&bleMux);
-        bleDisconnectAutoLockArmed = false;
-        portEXIT_CRITICAL(&bleMux);
-        setModeAman(true);
-        aksiKunciPintu(true);
-        SARAMA_LOGLN(F("[BLE PROX] BLE terputus 5 dtk -> Auto-Lock & Mode Aman Aktif!"));
-      }
-    }
   }
 
   bool bleConnectedSnap = false;
@@ -368,7 +340,6 @@ void updateBleService(unsigned long now) {
   }
 
   static unsigned long lastBleRssiMs = 0;
-  static uint8_t nearTicks = 0, awayTicks = 0;
   bool rssiReady = false;
   uint16_t connHandleSnap = 0xFFFF;
   portENTER_CRITICAL(&bleMux);
@@ -377,13 +348,7 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
     bleRssiSamples = 0;
-    nearTicks = awayTicks = 0;
     return;
-  }
-  // Mobil yang dihidupkan dari luar tetap terbuka saat pemilik mendekat, tetapi tidak pernah dikunci oleh jarak selagi mesin hidup
-  const bool proximityActive = cfg.modeProximity && ((!kontakHidup && !mesinHidup) || remoteStartActive) && startState == START_IDLE && !bengkelModeActive;
-  if (!proximityActive) {
-    nearTicks = awayTicks = 0;
   }
   if (elapsedSince(now, lastBleRssiMs) >= 1000UL) {
     lastBleRssiMs = now;
@@ -392,33 +357,6 @@ void updateBleService(unsigned long now) {
       bleLastRssi = rssi;
       bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
       if (bleRssiSamples < 255) bleRssiSamples++;
-      if (proximityActive) {
-        const int8_t bleUnlockRssi = (cfg.rssiBuka < -30 && cfg.rssiBuka > -92)
-                                       ? (int8_t)(cfg.rssiBuka - 3)
-                                       : BLE_PROXIMITY_UNLOCK_RSSI;
-        const int8_t bleLockRssi   = (cfg.rssiKunci < cfg.rssiBuka && cfg.rssiKunci > -100)
-                                       ? (int8_t)(cfg.rssiKunci - 3)
-                                       : BLE_PROXIMITY_LOCK_RSSI;
-        if (pintuTerkunci && autoLockedByAway && rssi >= bleUnlockRssi) {
-          awayTicks = 0;
-          if (++nearTicks >= 2) {
-            nearTicks = 0;
-            setModeAman(false);
-            aksiBukaPintu();
-          }
-        } else if (!pintuTerkunci && !kontakHidup && rssi <= bleLockRssi) {
-          nearTicks = 0;
-          if (digitalRead(PIN_SENSOR) == LOW) {
-            awayTicks = 0; // Tunda auto-lock selama pintu masih terbuka
-          } else if (++awayTicks >= 3) {
-            awayTicks = 0;
-            setModeAman(true);
-            aksiKunciPintu(true);
-          }
-        } else {
-          nearTicks = awayTicks = 0;
-        }
-      }
     }
   }
 }

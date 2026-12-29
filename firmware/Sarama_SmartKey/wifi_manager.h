@@ -43,7 +43,6 @@ void startSetupApService() {
   disconnectStartedMs = 0;
   failSafeTriggered = false;
   rfAuthorizedStart = false;
-  autoStartReady = false;
   hotspotCountdownWarnActive = false;
   hotspotWarnPulse = false;
   lastConnectedActivityMs = now;
@@ -335,12 +334,6 @@ void updateWifiStation(unsigned long now) {
       startMdnsService();
       startUdpDiscoveryService();
       autoRssiInit = false;
-      autoDeadbandTicks = 0;
-      if (cfg.autoStartOn && !kontakOn && (!cfg.modeAman || autoStartLockedAway)) {
-        autoStartReady = true;
-        nearCount = 0;
-        awayCount = 0;
-      }
       if (!wifiConnectBeepDone) {
         wifiConnectBeepDone = true;
         forceBeepCount(2); // 2x beep pendek (abaikan silent mode) konfirmasi Hotspot HP terhubung
@@ -354,11 +347,7 @@ void updateWifiStation(unsigned long now) {
     wifiWasConnected     = false;
     disconnectStartedMs  = now;
     wifiConnectBeepDone = false;
-    autoStartReady      = false;
     autoRssiInit        = false;
-    nearCount           = 0;
-    awayCount           = 0;
-    autoDeadbandTicks   = 0;
     if (mdnsRunning) {
       MDNS.end();
       mdnsRunning = false;
@@ -387,6 +376,7 @@ void updateWifiStation(unsigned long now) {
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       wifiOwnedIgnition &&
+      !keylessSedangMemutus() &&
       lostMs >= lossWarnStartMs &&
       lostMs < lossTimeoutMs) {
     if (!hotspotCountdownWarnActive) {
@@ -415,6 +405,7 @@ void updateWifiStation(unsigned long now) {
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
+      !keylessSedangMemutus() &&
       lostMs >= lossTimeoutMs) {
     if (rfTripExempt() || (kontakOn && emergencyPinTripActive) || physicalKeyOwnsKontak || bengkelModeActive ||
         (motorMungkinDikendarai() && !antiBegalJalan())) {
@@ -426,17 +417,13 @@ void updateWifiStation(unsigned long now) {
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
-      bool shouldAutoRearmOnReturn = cfg.autoStartOn && (!cfg.modeAman || autoStartRelocked || autoStartLockedAway) && !unlockedByManualProx;
-      bool shouldArmManualProx = cfg.autoStartOn && ((cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) || (!cfg.modeAman && unlockedByManualProx));
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
       if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
-      applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn || unlockedByManualProx);
-      if (shouldAutoRearmOnReturn) markAutoStartAway(now);
-      else if (shouldArmManualProx) manualLockAwayArmed = true;
+      kunciOtomatis(wasEngineOrKontakActive || !cfg.autoStartOn || terbukaOlehJarak);
     }
   }
 
@@ -661,111 +648,5 @@ void updateWifiStation(unsigned long now) {
     }
     WiFi.hostname(buildDeviceHostname());
     beginWifiFastOrFull();
-  }
-}
-
-void updateAutoStartRssi(unsigned long now) {
-  if (!cfg.autoStartOn || sleepModeActive || bengkelModeActive) {
-    cancelAutoOffWarning();
-    return;
-  }
-  if (elapsedSince(now, lastAutoCheckMs) < AUTO_START_CHECK_MS) return;
-  lastAutoCheckMs = now;
-
-  if (WiFi.status() == WL_CONNECTED) {
-    int rawRssi = WiFi.RSSI();
-    if (rawRssi >= 0 || rawRssi < -100) return;
-
-    // Filter EMA + batasi lonjakan sesaat (+/- 8 dBm) agar pembacaan jarak jauh/dekat stabil
-    if (!autoRssiInit) {
-      autoRssiFiltered = (float)rawRssi;
-      autoRssiInit = true;
-    } else {
-      int prev = roundRssiFloat(autoRssiFiltered);
-      int delta = rawRssi - prev;
-      if (delta > 8) delta = 8;
-      if (delta < -8) delta = -8;
-      float clamped = (float)(prev + delta);
-      autoRssiFiltered = (autoRssiFiltered * 0.60f) + (clamped * 0.40f);
-    }
-
-    int smoothRssi = roundRssiFloat(autoRssiFiltered);
-    int offCutoff = (int)cfg.rssiThreshold - (int)AUTO_START_HYSTERESIS_DBM;
-
-    if (smoothRssi >= cfg.rssiThreshold) {
-      awayCount = 0;
-      autoDeadbandTicks = 0;
-      cancelAutoOffWarning();
-      if (!kontakOn && !alarmTriggered && !robberyLock && !theftLockPending && dsPhase == DS_IDLE && hasAuthenticatedWsClient()) {
-        if (autoStartReady && (!cfg.modeAman || (autoStartLockedAway && !autoStartTampered))) {
-          // 1A: Kembali mendekat dari Mode Normal / terkunci otomatis -> langsung hidup
-          nearCount++;
-          if (nearCount >= 2) {
-            nearCount = 0;
-            autoStartReady = false;
-            if (keylessStart) {
-              lastAutoEvent = "auto_on";
-              autoEventSeq++;
-              actionLangsungHidup();
-            } else if (cfg.modeAman) {
-              actionModeNormal(); // Tingkat "kunci dan buka": mendekat hanya membuka
-            }
-          }
-        } else if (cfg.modeAman && !autoStartLockedAway && manualLockAwayArmed &&
-                   !physicalKeyStable && !readPhysicalKontakOn()) {
-          // 2A: Mode Aman manual & HP sempat menjauh -> mendekat membuka kunci saja (tanpa start)
-          nearCount++;
-          if (nearCount >= 2) {
-            nearCount = 0;
-            manualLockAwayArmed = false;
-            actionModeNormal();
-            unlockedByManualProx = true;
-          }
-        } else {
-          nearCount = 0;
-        }
-      } else {
-        nearCount = 0;
-      }
-    } else if (smoothRssi < offCutoff) {
-      nearCount = 0;
-      autoDeadbandTicks = 0;
-      if (kontakOn) {
-        // 1A: Mesin hidup -> menjauh konsisten memulai peringatan buzzer 5 dtk sebelum mati & terkunci
-        if (canAutoOffByDistance()) {
-          if (!autoOffWarnActive && ++awayCount >= AUTO_OFF_AWAY_TICKS_WIFI) {
-            awayCount = 0;
-            startAutoOffWarning(now);
-          }
-        } else {
-          awayCount = 0;
-          cancelAutoOffWarning();
-        }
-      } else {
-        cancelAutoOffWarning();
-        awayCount++;
-        if (awayCount >= 3) {
-          awayCount = 0;
-          if (cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) {
-            // 2A: HP menjauh setelah kunci manual -> siap buka saat kembali
-            manualLockAwayArmed = true;
-          } else if (!cfg.modeAman && unlockedByManualProx) {
-            // 2A: dibuka proximity tapi tidak jadi dipakai -> kunci lagi tetap di 2A
-            unlockedByManualProx = false;
-            applyModeAman(true);
-            manualLockAwayArmed = true;
-          } else {
-            autoStartReady = true;
-            if (autoStartRelocked) markAutoStartAway(now);
-          }
-        }
-      }
-    } else {
-      autoDeadbandTicks++;
-      if (autoDeadbandTicks >= 2) {
-        awayCount = 0;
-        nearCount = 0;
-      }
-    }
   }
 }

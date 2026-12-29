@@ -40,7 +40,7 @@ typedef int portMUX_TYPE;
 #define portENTER_CRITICAL(x) (void)(x)
 #define portEXIT_CRITICAL(x) (void)(x)
 #define digitalPinToInterrupt(x) (x)
-extern unsigned long gNow; extern int gPin[64]; extern int gAdc[64]; extern float gVolt; extern unsigned long gRf; extern int gRssi; extern int gRestart; extern int gReset; extern uint8_t gShift,gLatch;
+extern unsigned long gNow; extern int gPin[64]; extern int gAdc[64]; extern float gVolt; extern unsigned long gRf; extern int gRssi; extern int gWifi; extern int gWifiRssi; extern int gRestart; extern int gReset; extern uint8_t gShift,gLatch;
 inline unsigned long millis(){return gNow;} extern unsigned long gUs; inline unsigned long micros(){return gNow*1000+gUs;}
 inline void delay(int){} inline void delayMicroseconds(int){} inline void yield(){}
 inline void pinMode(int,int){} inline void analogReadResolution(int){} inline void analogSetAttenuation(int){} inline void setCpuFrequencyMhz(int){}
@@ -76,7 +76,7 @@ struct IPAddress{int v=0;IPAddress(){}IPAddress(int){}IPAddress(int,int,int,int)
 inline void SerialT::print(const IPAddress&){logPut("192.168.43.10");}
 enum wl_status_t{WL_IDLE_STATUS=0,WL_NO_SSID_AVAIL=1,WL_CONNECTED=3,WL_CONNECT_FAILED=4,WL_CONNECTION_LOST=5,WL_DISCONNECTED=6};
 enum{WIFI_OFF=0,WIFI_STA=1,WIFI_AP=2};enum{WIFI_POWER_15dBm=1,WIFI_POWER_17dBm=2,WIFI_POWER_8_5dBm,WIFI_POWER_11dBm,WIFI_POWER_13dBm,WIFI_POWER_19_5dBm};
-struct WiFiT{int m=0;String macAddress(){return String("00:11:22:33:44:55");}wl_status_t status(){return WL_DISCONNECTED;}int RSSI(){return 0;}int getMode(){return m;}void mode(int x){m=x;}template<class...A>void begin(A...){}template<class...A>void disconnect(A...){}
+struct WiFiT{int m=0;String macAddress(){return String("00:11:22:33:44:55");}wl_status_t status(){return gWifi?WL_CONNECTED:WL_DISCONNECTED;}int RSSI(){return gWifi?gWifiRssi:0;}int getMode(){return m;}void mode(int x){m=x;}template<class...A>void begin(A...){}template<class...A>void disconnect(A...){}
  template<class...A>void softAP(A...){}template<class...A>void softAPConfig(A...){}void softAPdisconnect(bool){}int softAPgetStationNum(){return 0;}void setSleep(bool){}void persistent(bool){}void setAutoReconnect(bool){}void setHostname(const char*){}void setTxPower(int){}IPAddress localIP(){return IPAddress();}void macAddress(uint8_t*m){for(int i=0;i<6;i++)m[i]=i*17+3;}}; extern WiFiT WiFi;
 struct MDNST{template<class...A>void addService(A...){}template<class...A>void addServiceTxt(A...){}bool begin(const char*){return true;}void end(){}}; extern MDNST MDNS;
 struct WiFiUDP{bool begin(int){return true;}void stop(){}int parsePacket(){return 0;}int read(char*,int){return 0;}IPAddress remoteIP(){return IPAddress();}int remotePort(){return 0;}template<class...A>void beginPacket(A...){}template<class...A>void write(A...){}void endPacket(){}};

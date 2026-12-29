@@ -93,7 +93,7 @@ static void cutEngineForTheft(unsigned long now) {
 // Dipanggil saat HP pemilik hilang melewati batas waktu.
 static void onOwnerLost(unsigned long now) {
   if (!motorMungkinDikendarai()) {
-    applyModeAman(true);
+    kunciOtomatis(true);
     flushConfigNow();
     return;
   }
@@ -203,8 +203,7 @@ static void updateTheftGuard(unsigned long now) {
       unattendedSinceMs = (now == 0) ? 1 : now;
     } else if (elapsedSince(now, unattendedSinceMs) >= UNATTENDED_LOCK_MS) {
       unattendedSinceMs = 0;
-      applyModeAman(true);
-      markAutoStartAway(now);
+      kunciOtomatis(true);
       flushConfigNow();
     }
   } else {

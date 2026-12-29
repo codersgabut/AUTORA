@@ -480,13 +480,9 @@ void updateTimersAndSafety(unsigned long now) {
         applyModeAman(false);
         flushConfigNow();
         forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
-      } else if (unlockedByManualProx) {
-        // 2A: dibuka proximity dari Mode Aman manual, 45 dtk tidak dipakai -> kunci ulang tetap di 2A
-        unlockedByManualProx = false;
-        applyModeAman(true);
       } else {
-        applyModeAman(true);
-        autoStartRelocked = cfg.autoStartOn; // Bukan kunci manual: Auto-Start tetap berlaku setelah HP pergi lalu kembali
+        kunciOtomatis(true);
+        tungguPergiLama = true; // Terbuka tetapi tidak dipakai: jangan langsung terbuka lagi selama HP masih di sekitar motor
       }
     }
   }
