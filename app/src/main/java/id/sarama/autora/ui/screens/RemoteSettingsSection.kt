@@ -537,7 +537,8 @@ internal fun BasicRemoteDialog(
                 when {
                     prerequisite != null -> NoticeCard(warnTint()) { NoticeText(prerequisite, bold = true) }
                     current != null && learning -> NoticeCard(warnTint()) {
-                        NoticeText("Tekan tombol di remote untuk: ${current.name}", bold = true)
+                        NoticeText("Tekan ${if (supportsTwoRemotes) "2 kali " else ""}tombol di remote untuk: ${current.name}", bold = true)
+                        if (supportsTwoRemotes) NoticeText("Tekan, lepas, lalu tekan lagi tombol yang sama.")
                         NoticeText("Bebas tombol yang mana, asal belum dipakai untuk fungsi lain.")
                         LinearProgressIndicator(
                             progress = { (snap.learnRemainingSec / LEARN_SECONDS.toFloat()).coerceIn(0f, 1f) },
@@ -580,7 +581,7 @@ internal fun BasicRemoteDialog(
                     rfState.isError && rfState.statusMessage != null ->
                         NoticeCard(MaterialTheme.colorScheme.error) { NoticeText(rfState.statusMessage) }
                     registeredCount == 0 -> NoticeCard(MaterialTheme.colorScheme.primary) {
-                        NoticeText("Pegang remotenya dekat kendaraan. Anda akan diminta menekan 4 tombol, satu per satu.")
+                        NoticeText("Pegang remotenya dekat kendaraan. Anda akan dipandu untuk 4 tombol, satu per satu.")
                     }
                 }
                 if (prerequisite == null && queue.isEmpty() && registeredCount < BUTTON_COUNT) {

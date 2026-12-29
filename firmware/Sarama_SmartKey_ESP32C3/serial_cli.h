@@ -193,10 +193,10 @@ void handleSerialLine(String cmd) {
       return;
     }
   }
-  if (cmd.equalsIgnoreCase("rf learn 1") || cmd.equalsIgnoreCase("rf learn lock") || cmd.equalsIgnoreCase("rf learn aman"))     { setRfLearnMode(RF_LEARN_AMAN, millis());      Serial.println(F("Tekan TOMBOL 1 (LOCK / Mode Aman) dalam 15 dtk..."));         return; }
-  if (cmd.equalsIgnoreCase("rf learn 2") || cmd.equalsIgnoreCase("rf learn unlock") || cmd.equalsIgnoreCase("rf learn normal")) { setRfLearnMode(RF_LEARN_NORMAL, millis());    Serial.println(F("Tekan TOMBOL 2 (UNLOCK / Mode Normal) dalam 15 dtk..."));     return; }
-  if (cmd.equalsIgnoreCase("rf learn 3") || cmd.equalsIgnoreCase("rf learn finder") || cmd.equalsIgnoreCase("rf learn beep"))   { setRfLearnMode(RF_LEARN_BEEP, millis());      Serial.println(F("Tekan TOMBOL 3 (Finder Motor) dalam 15 dtk..."));             return; }
-  if (cmd.equalsIgnoreCase("rf learn 4") || cmd.equalsIgnoreCase("rf learn start"))                                             { setRfLearnMode(RF_LEARN_STARTSTOP, millis()); Serial.println(F("Tekan TOMBOL 4 (Start/Matikan) dalam 15 dtk..."));             return; }
+  if (cmd.equalsIgnoreCase("rf learn 1") || cmd.equalsIgnoreCase("rf learn lock") || cmd.equalsIgnoreCase("rf learn aman"))     { setRfLearnMode(RF_LEARN_AMAN, millis());      Serial.println(F("Tekan TOMBOL 1 (LOCK / Mode Aman) DUA KALI dalam 15 dtk..."));         return; }
+  if (cmd.equalsIgnoreCase("rf learn 2") || cmd.equalsIgnoreCase("rf learn unlock") || cmd.equalsIgnoreCase("rf learn normal")) { setRfLearnMode(RF_LEARN_NORMAL, millis());    Serial.println(F("Tekan TOMBOL 2 (UNLOCK / Mode Normal) DUA KALI dalam 15 dtk..."));     return; }
+  if (cmd.equalsIgnoreCase("rf learn 3") || cmd.equalsIgnoreCase("rf learn finder") || cmd.equalsIgnoreCase("rf learn beep"))   { setRfLearnMode(RF_LEARN_BEEP, millis());      Serial.println(F("Tekan TOMBOL 3 (Finder Motor) DUA KALI dalam 15 dtk..."));             return; }
+  if (cmd.equalsIgnoreCase("rf learn 4") || cmd.equalsIgnoreCase("rf learn start"))                                             { setRfLearnMode(RF_LEARN_STARTSTOP, millis()); Serial.println(F("Tekan TOMBOL 4 (Start/Matikan) DUA KALI dalam 15 dtk..."));             return; }
 }
 
 void processSerialCommand() {

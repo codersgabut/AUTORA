@@ -1183,6 +1183,7 @@ bool startCarRfLearnSlot(RfLearnSlot slot) {
   }
   rfMesinSeqCount  = 0;
   rfMesinLastSeqMs = 0;
+  rfMulaiRekam();
   rfLearnSlot = slot;
   rfLearnStartMs = millis();
   bip(1, 120, 0, true);

@@ -75,7 +75,7 @@ u = baru(); u.kirim('kontak/on'); u.kirim('daya/hemat', 2000); cek('Hemat Daya d
 
 // --- Mendaftarkan remote lewat Bluetooth ---
 u = baru(); u.kirim('rfclear', 2000); t = u.tel(); cek('Hapus kode remote', t.rfMask === 0, String(t.rfMask));
-for (const [slot, bit] of [[1, 1], [2, 3], [3, 7], [4, 15]]) { u.kirim(`rflearn/${slot}`, 1000); const mulai = u.tel().rfLearn; u.rf = 7000 + slot; u.maju(400); u.rf = 0; u.maju(1500); t = u.tel(); cek(`Rekam tombol ${slot} lewat Bluetooth`, mulai === slot && t.rfLearn === 0 && t.rfMask === bit && t.rfSaveSeq === slot, JSON.stringify([mulai, t.rfLearn, t.rfMask, t.rfSaveSeq])); }
+for (const [slot, bit] of [[1, 1], [2, 3], [3, 7], [4, 15]]) { u.kirim(`rflearn/${slot}`, 1000); const mulai = u.tel().rfLearn; for (let i = 0; i < 2; i++) { u.rf = 7000 + slot; u.maju(400); u.rf = 0; u.maju(1500); } t = u.tel(); cek(`Rekam tombol ${slot} lewat Bluetooth`, mulai === slot && t.rfLearn === 0 && t.rfMask === bit && t.rfSaveSeq === slot, JSON.stringify([mulai, t.rfLearn, t.rfMask, t.rfSaveSeq])); }
 u.kirim('rflearn/1', 1000); u.kirim('rfcancel', 1000); cek('Batal rekam', u.tel().rfLearn === 0); u.kirim('rflearn/1', 17000); cek('Rekam berhenti sendiri 15 detik', u.tel().rfLearn === 0);
 u.kirim('keamanan/aman'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat terkunci', u.tel().rfLearn === 0); u.kirim('rfclear', 1500); cek('Hapus kode ditolak saat terkunci', u.tel().rfMask === 15);
 

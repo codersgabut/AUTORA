@@ -136,7 +136,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 ### Cara Mendaftarkan (Pairing) Remote Fisik Lewat Aplikasi
 1. Pastikan motor **terhubung**, dalam **Mode Normal (UNLOCK)**, dan **Kontak OFF**.
 2. Buka **Setelan → Perangkat → Remote**, ketuk jenis remote Anda, lalu ketuk **Utama** (verifikasi pemilik terlebih dahulu).
-3. **Remote Biasa:** ketuk **Mulai daftarkan**. Bila diminta membuat PIN Darurat, sebaiknya buat. Lalu tekan tombol remote sesuai petunjuk: Kunci, Buka, Cari, Mesin. Modul berbunyi **2x pendek** tiap tombol tersimpan.
+3. **Remote Biasa:** ketuk **Mulai daftarkan**. Bila diminta membuat PIN Darurat, sebaiknya buat. Lalu tekan tiap tombol **2 kali** sesuai petunjuk: Kunci, Buka, Cari, Mesin. Modul berbunyi **1x** pada tekan pertama dan **2x pendek** saat tersimpan.
 4. **Remote Rolling Code:** ketik 16 karakter dari kartu, ketuk **Mulai daftarkan**, lalu tekan 4 tombol sesuai petunjuk.
 5. Remote kedua: ulangi lewat **Cadangan**.
 

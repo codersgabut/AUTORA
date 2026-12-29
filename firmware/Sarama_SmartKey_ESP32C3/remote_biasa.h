@@ -9,6 +9,8 @@
 
 static const unsigned long RFB_LEPAS_MS = 600UL; // Sinyal yang sama hilang selama ini = tombol sudah dilepas
 
+static const unsigned long RFB_JEDA_MS  = 200UL; // Jeda sinyal selama ini = tekan yang baru, bukan tombol yang masih ditahan
+
 static uint32_t* const rfUtama[4] = RFB_UTAMA;
 static uint32_t        rfCadangan[4] = {0, 0, 0, 0};
 static uint32_t        rfAbaikanKode = 0; // Tombol yang baru direkam dan mungkin masih ditekan
@@ -68,6 +70,21 @@ static bool rfMasihDitahan(uint32_t code, unsigned long now) {
   }
   rfAbaikanMs = now;
   return true;
+}
+
+// Tombol baru disimpan setelah ditekan dua kali dengan kode yang sama, supaya sinyal remote orang lain yang lewat sekali, atau
+// sinyal yang salah terbaca, tidak ikut terdaftar.
+enum RfTekan : uint8_t { RF_MASIH_DITEKAN, RF_TEKAN_PERTAMA, RF_TEKAN_KEDUA };
+static uint32_t      rfCalonKode = 0;
+static unsigned long rfCalonMs   = 0;
+static inline void rfMulaiRekam() { rfCalonKode = 0; }
+static RfTekan rfTerimaRekaman(uint32_t code, unsigned long now) {
+  const bool sama = (code == rfCalonKode);
+  const bool tekanBaru = (unsigned long)(now - rfCalonMs) >= RFB_JEDA_MS;
+  rfCalonKode = code;
+  rfCalonMs   = now;
+  if (!sama) return RF_TEKAN_PERTAMA;
+  return tekanBaru ? RF_TEKAN_KEDUA : RF_MASIH_DITEKAN;
 }
 
 // Pemanggil menyimpan cfg bila berhasil. false = tombol itu sudah dipakai remote yang satunya. Di remote yang sama, kodenya pindah fungsi.

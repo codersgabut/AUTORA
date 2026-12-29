@@ -35,7 +35,7 @@ Alat meja kerja (standalone workbench tool) berbasis **WeMos D1 Mini (ESP8266)**
 4. Ketik Serial Unit motor (misal `SRMBE7370B3`) lalu klik **"Generate 4 Kode"**.
 5. Klik **"Pancar 5 dtk"** pada Kolom 1–4 sambil menempelkan remote duplikator kosong (`< 2 cm`) dan menahan tombol fisik remote hingga LED remote berkedip cepat.
 6. Setelah terisi, tekan tombol 1–4 pada remote untuk verifikasi otomatis (kolom menyala hijau **`COCOK`**).
-7. Daftarkan ke modul lewat aplikasi: Mode Normal, kontak OFF, lalu **Setelan → Perangkat → Remote → Remote Biasa → Utama**. Ketuk **Mulai daftarkan**, lalu tekan tombol remote sesuai petunjuk di layar.
+7. Daftarkan ke modul lewat aplikasi: Mode Normal, kontak OFF, lalu **Setelan → Perangkat → Remote → Remote Biasa → Utama**. Ketuk **Mulai daftarkan**, lalu tekan tiap tombol remote 2 kali sesuai petunjuk di layar.
 
 **Remote yang cocok:** remote duplikator/copy kosong 4 tombol, **433,92 MHz**, jenis *fixed code / learning code*. Remote EV1527 biasa sudah punya kode dari pabrik dan tidak bisa diisi (tetap bisa langsung didaftarkan). HCS301 kosong tidak bisa diisi dengan alat ini.
 

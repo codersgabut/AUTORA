@@ -232,6 +232,9 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} Wajib dengan HP mencabut izin remote biasa" "firmware/${FW_DIR}/motor_actions.h" "if (!allow) cabutIzinRemoteBiasa();"
 done
 check_contains "Mobil Wajib dengan HP mencabut izin remote biasa" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (jam == 0) cabutIzinRemoteBiasa();"
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
+  check_contains "${FW_DIR} rekam remote butuh dua kali tekan" "firmware/${FW_DIR}/inputs_rf_serial.h" "if (tekan != RF_TEKAN_KEDUA) return;"
+done
 check_contains "ESP8266 remote wajib dengan HP" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
 check_contains "ESP8266 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "ESP8266 penyimpanan tahan putus daya" "firmware/Sarama_SmartKey/relay_storage.h" "vault.begin();"

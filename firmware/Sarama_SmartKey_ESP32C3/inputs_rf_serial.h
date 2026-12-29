@@ -7,6 +7,7 @@
 void setRfLearnMode(RfLearnTarget target, unsigned long now) {
   bool enteringLearn = (target != RF_LEARN_NONE && rfLearnTarget != target);
   rfLearnTarget = target;
+  rfMulaiRekam();
   rfLearnStartedMs = (target == RF_LEARN_NONE) ? 0 : now;
   rfSwitch.setReceiveTolerance((target == RF_LEARN_NONE) ? RF_TOLERANCE_NORMAL : RF_TOLERANCE_LEARN);
   if (enteringLearn) {
@@ -86,12 +87,14 @@ void updateRf433Receiver(unsigned long now) {
     if (rfMasihDitahan((uint32_t)code, now)) return;
   }
 
-  // Mode Rekam / Pairing Kode Remote RF (cukup tekan singkat untuk semua slot 1..4)
+  // Mode Rekam / Pairing Kode Remote RF: tekan tombol yang sama dua kali
   if (rfLearnTarget != RF_LEARN_NONE && !rfPacketRolling) {
-    if (code == lastRfCode && elapsedSince(now, lastRfMs) < 350UL) return;
+    uint32_t learnedCode = (uint32_t)code;
+    const RfTekan tekan = rfTerimaRekaman(learnedCode, now);
+    if (tekan == RF_TEKAN_PERTAMA) forceBeepCount(1); // Tekan sekali lagi untuk menyimpan
+    if (tekan != RF_TEKAN_KEDUA) return;
     lastRfCode = code;
     lastRfMs   = now;
-    uint32_t learnedCode = (uint32_t)code;
     rfAbaikanSampaiLepas(learnedCode, now);
     if (!rfRekamKode((uint8_t)rfLearnTarget, learnedCode)) {
       SARAMA_LOGLN(F("[RF] Ditolak: tombol ini sudah terdaftar di remote yang satunya."));

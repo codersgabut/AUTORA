@@ -4,7 +4,7 @@ module.exports = (baru, cek, jenis) => {
   let u, s, t;
   const tel = () => JSON.parse(u.teks(u.x.telemetri()) || '{}');
   const tekan = (kode, ms = 300, lepas = 1500) => { u.rf = kode; u.maju(ms); u.rf = 0; return u.maju(lepas); };
-  const rekam = (nomor, kode, ms = 400) => { u.kirim(`rflearn/${nomor}`, 1000); tekan(kode, ms); return tel(); };
+  const rekam = (nomor, kode, ms = 400) => { u.kirim(`rflearn/${nomor}`, 1000); tekan(kode, 300, 500); tekan(kode, ms); return tel(); };
   const terkunci = () => !!u.baca().aman;
   const tanpaHp = (...atur) => { u = baru(); for (const c of atur) u.kirim(c); u.hpHidup = false; u.maju(40000); };
   const IZIN_MATI = 'fitur/rf_biasa_tanpa_hp/off';
@@ -26,7 +26,15 @@ module.exports = (baru, cek, jenis) => {
 
   // --- Tombol yang masih ditekan setelah direkam ---
   u = baru(); rekam(1, 7001, 4000); cek('Tombol Kunci tetap ditekan setelah direkam: tidak mengunci', !terkunci()); tekan(7001); cek('Setelah dilepas, tombol itu bekerja', terkunci());
-  u = baru(); u.kirim('rflearn/1', 1000); u.rf = 7001; u.maju(600); u.perintah('rflearn/2'); u.maju(2000); t = tel(); cek('Tombol yang ditahan tidak terekam untuk fungsi berikutnya', t.rfLearn === 2 && (t.rfMask & 3) === 3, JSON.stringify([t.rfLearn, t.rfMask])); u.rf = 0; u.maju(900); tekan(7002); cek('Tombol berikutnya terekam', tel().rfLearn === 0); tekan(7001); const k = terkunci(); tekan(7002); cek('Keduanya bekerja sesuai fungsinya', k && !terkunci());
+  u = baru(); u.kirim('rflearn/1', 1000); tekan(7001, 300, 500); u.rf = 7001; u.maju(600); u.perintah('rflearn/2'); u.maju(2000); t = tel(); cek('Tombol yang ditahan tidak terekam untuk fungsi berikutnya', t.rfLearn === 2 && (t.rfMask & 3) === 3, JSON.stringify([t.rfLearn, t.rfMask])); u.rf = 0; u.maju(900); tekan(7002, 300, 500); tekan(7002); cek('Tombol berikutnya terekam', tel().rfLearn === 0); tekan(7001); const k = terkunci(); tekan(7002); cek('Keduanya bekerja sesuai fungsinya', k && !terkunci());
+
+  // --- Harus ditekan dua kali dengan kode yang sama ---
+  const belum = (nama) => { t = tel(); cek(nama, t.rfLearn === 5 && t.rfMask === 15, JSON.stringify([t.rfLearn, t.rfMask])); };
+  u = baru(); u.kirim('rflearn/5', 1000); tekan(8005); belum('Sekali tekan belum tersimpan'); tekan(8005); cek('Tekan kedua tersimpan', tel().rfLearn === 0 && tel().rfMask === 31);
+  u = baru(); u.kirim('rflearn/5', 1000); tekan(8005, 5000); belum('Ditahan lama tetap dihitung satu tekan');
+  u = baru(); u.kirim('rflearn/5', 1000); tekan(9999); tekan(8005); belum('Remote tetangga lewat sekali: tidak ada yang tersimpan'); tekan(8005); cek('Remote sendiri tersimpan', tel().rfMask === 31); tekan(9999); const asing = terkunci(); tekan(8005); cek('Yang tersimpan remote sendiri, bukan tetangga', !asing && terkunci());
+  u = baru(); u.kirim('rflearn/5', 1000); tekan(8005); u.kirim('rfcancel'); u.kirim('rflearn/5', 1000); tekan(8005); belum('Tekan dari perekaman yang dibatalkan tidak ikut dihitung');
+  u = baru(); u.kirim('rflearn/5', 1000); tekan(8005, 200, 300); tekan(8005, 200, 1500); cek('Dua tekan cepat diterima', tel().rfMask === 31);
 
   // --- Remote biasa tanpa izin "Tanpa HP" ---
   u = baru(); u.kirim(IZIN_MATI); t = tel(); cek('Izin remote biasa dimatikan, izin rolling tetap', t.rfBiasaBebas === false && t.rfAllowNoPhone === true); u.tahan('biasa', 1, 300); u.tahan('biasa', 2, 300); cek('HP dekat: remote biasa tetap membuka', !terkunci());

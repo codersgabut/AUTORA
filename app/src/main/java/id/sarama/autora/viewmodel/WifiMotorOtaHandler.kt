@@ -282,7 +282,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                     RfLearnOutcome.USED_BY_OTHER_REMOTE ->
                         "Tombol ini sudah terdaftar di remote yang satunya. Tekan tombol dari remote yang sedang didaftarkan." to true
                     RfLearnOutcome.NO_SIGNAL ->
-                        "Tidak ada sinyal remote yang masuk. Dekatkan remote ke kendaraan, lalu coba lagi." to true
+                        "Sinyal remote belum lengkap. Dekatkan remote ke kendaraan, lalu tekan tombol yang sama 2 kali." to true
                     // Pembaruan berkala tidak menghapus pesan; pesan hilang saat layar dibuka lagi atau perekaman dimulai
                     null -> if (silent) {
                         transientState.value.rfPairingState.let { it.statusMessage to it.isError }

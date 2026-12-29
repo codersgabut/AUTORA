@@ -778,7 +778,9 @@ void prosesRemoteRF(unsigned long now) {
   }
 
   if (rfLearnSlot != RF_LEARN_NONE && !rfPacketRolling) {
-    if (val == lastRfCode && elapsedSince(now, lastRfMs) < 400UL) return;
+    const RfTekan tekan = rfTerimaRekaman((uint32_t)val, now);
+    if (tekan == RF_TEKAN_PERTAMA) bip(1, 120, 0, true); // Tekan sekali lagi untuk menyimpan
+    if (tekan != RF_TEKAN_KEDUA) return;
     lastRfCode = val;
     lastRfMs   = now;
     rfAbaikanSampaiLepas((uint32_t)val, now);
