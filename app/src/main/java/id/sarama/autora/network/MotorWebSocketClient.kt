@@ -122,7 +122,6 @@ class MotorWebSocketClient(
     private var isConnecting: Boolean = false
     private var supportsAckCorrelation: Boolean = false
     private var sessionUsesChallengeAuth: Boolean = false
-    private var autoReconnectEnabled: Boolean = true
     private var isAutoReconnectPaused: Boolean = false
     private var manualDisconnectRequested: Boolean = false
     private var reconnectAttempt: Int = 0
@@ -165,32 +164,6 @@ class MotorWebSocketClient(
         val clean = sanitizeToken(serialNumber)
         synchronized(lock) {
             lastSerial = clean
-        }
-    }
-
-    fun setAutoReconnectEnabled(enabled: Boolean) {
-        var jobToCancel: Job? = null
-        val shouldSchedule: Boolean
-        synchronized(lock) {
-            autoReconnectEnabled = enabled
-            if (!enabled) {
-                jobToCancel = reconnectJob
-                reconnectJob = null
-                reconnectGeneration++
-                reconnectAttempt = 0
-                shouldSchedule = false
-            } else {
-                shouldSchedule = !manualDisconnectRequested &&
-                    !isOpen &&
-                    !isConnecting &&
-                    reconnectJob?.isActive != true &&
-                    NetworkValidator.isPrivateLanIp(desiredIp) &&
-                    NetworkValidator.isValidPort(desiredPort)
-            }
-        }
-        jobToCancel?.cancel()
-        if (shouldSchedule) {
-            scheduleReconnectIfNeeded()
         }
     }
 
@@ -319,7 +292,6 @@ class MotorWebSocketClient(
         synchronized(lock) {
             isAutoReconnectPaused = false
             shouldRetry = retryImmediately &&
-                autoReconnectEnabled &&
                 !manualDisconnectRequested &&
                 !isOpen &&
                 !isConnecting
@@ -531,7 +503,7 @@ class MotorWebSocketClient(
         val delayMs: Long
         val gen: Long
         synchronized(lock) {
-            if (manualDisconnectRequested || !autoReconnectEnabled || isAutoReconnectPaused) return
+            if (manualDisconnectRequested || isAutoReconnectPaused) return
             if (isOpen || isConnecting) return
             if (reconnectJob?.isActive == true) return
             if (!NetworkValidator.isPrivateLanIp(desiredIp) || !NetworkValidator.isValidPort(desiredPort)) return
@@ -563,7 +535,6 @@ class MotorWebSocketClient(
             synchronized(lock) {
                 if (reconnectGeneration != gen ||
                     manualDisconnectRequested ||
-                    !autoReconnectEnabled ||
                     isOpen ||
                     isConnecting ||
                     desiredIp != targetIp ||

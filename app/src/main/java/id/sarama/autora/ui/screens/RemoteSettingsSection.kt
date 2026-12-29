@@ -426,7 +426,7 @@ private fun ButtonRow(button: RemoteButton, registered: Boolean, waiting: Boolea
 @Composable
 private fun RemoteOffWarning() {
     Text(
-        text = "Remote Fisik sedang dimatikan. Nyalakan di Kokpit → Keamanan & Sistem supaya remote bekerja.",
+        text = "Remote Fisik sedang dimatikan. Nyalakan di Setelan → Perangkat → Remote supaya remote bekerja.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error
     )

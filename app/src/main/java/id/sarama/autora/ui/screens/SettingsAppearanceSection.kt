@@ -11,13 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessHigh
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +63,7 @@ internal fun SettingsThemeModeRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = if (isDark) Icons.Filled.DarkMode else Icons.Filled.BrightnessHigh,
+                icon = if (isDark) SettingsIcons.darkTheme else SettingsIcons.lightTheme,
                 contentDescription = "Tema Tampilan",
                 tint = appearanceTint
             )
@@ -148,7 +143,7 @@ internal fun SettingsKeepScreenOnRow(
         } else {
             "Layar tidak redup saat ponsel terpasang di stang motor"
         },
-        icon = Icons.Filled.WbSunny,
+        icon = SettingsIcons.keepScreenOn,
         iconTint = appearanceTint,
         checked = settings.keepScreenOn,
         testTag = "switch_keep_screen_on",
@@ -185,7 +180,7 @@ internal fun SettingsInteractionControlsSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.Explore,
+                icon = SettingsIcons.menuPosition,
                 contentDescription = "Posisi Menu",
                 tint = appearanceTint
             )
@@ -258,7 +253,7 @@ internal fun SettingsInteractionControlsSection(
         } else {
             "Getar ringan singkat saat tombol ditekan (bunyi penanda tetap dari motor)"
         },
-        icon = Icons.Filled.Vibration,
+        icon = SettingsIcons.touchHaptic,
         iconTint = appearanceTint,
         checked = settings.hapticEnabled,
         testTag = "switch_haptic",

@@ -121,7 +121,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 
 **Fitur tambahan mobil (perangkat lunak `v3.0.38`).** Tidak perlu perangkat atau kabel baru.
 - **Peringatan pintu:** bila rem diinjak saat mesin hidup dan pintu belum rapat, terdengar 3x bip pendek.
-- **Buka Kunci Saat Rem Tangan** (bawaan Mati): rem tangan ditarik 1 detik membuka kunci, mesin tetap hidup. Selama rem tangan ditarik, rem kaki tidak mengunci lagi. Jangan aktifkan bila kabelnya tersambung ke posisi Netral pada mobil matik.
+- **Buka Kunci Saat Rem Tangan** (bawaan Mati, di *Setelan → Perangkat → Opsi Teknisi & Diagnostik*): rem tangan ditarik 1 detik membuka kunci, mesin tetap hidup. Selama rem tangan ditarik, rem kaki tidak mengunci lagi. Jangan aktifkan bila kabelnya tersambung ke posisi Netral pada mobil matik.
 - **ACC Tetap Hidup** (bawaan Mati): sesudah mesin dimatikan oleh pengemudi, radio tetap hidup sampai pintu dibuka, paling lama 10 menit.
 - **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, perangkat berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
 - **Pengingat Servis** (bawaan Mati): pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
@@ -140,6 +140,8 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 4. **Remote Terenkripsi:** ketik 16 karakter dari kartu, ketuk **Mulai daftarkan**, lalu tekan 4 tombol sesuai petunjuk.
 5. Remote kedua: ulangi lewat **Cadangan**.
 
+**Memblokir semua remote sementara:** matikan **Remote Fisik** di *Setelan → Perangkat → Remote*.
+
 **Remote hilang?** Ketuk remote itu, lalu **Hapus remote ini**. Remote yang satunya tetap bekerja.
 
 ---
@@ -150,7 +152,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Ponsel hilang saat mesin hidup** (bawaan 15 detik, bisa 10 atau 20): sirene dan sein menyala, dan motor terkunci begitu kontak dimatikan. Mesin **tidak** diputus di jalan kecuali Anda menyalakannya.
 - **Mesin mati otomatis di jalan (bawaan: Mati):** nyalakan di *Setelan → Keamanan → Anti-Begal → Matikan Mesin Saat Dirampas*. Pilihannya 30 detik, 1, 2, atau 3 menit setelah sirene. **Uji dulu di tempat sepi**, karena ponsel mati atau aplikasi ditutup paksa juga memicunya pada motor.
 - **Bila sirene berbunyi saat Anda sendiri yang berkendara, SEGERA MENEPI.** Hitung mundur batal begitu ponsel tersambung lagi.
-- **Menutup aplikasi tidak memutus sambungan.** Autora menjaganya di latar belakang dan menyambung lagi sendiri. Izinkan Autora dikecualikan dari penghemat baterai, dan jangan memakai "Paksa berhenti".
+- **Menutup aplikasi tidak memutus sambungan.** Autora selalu menjaganya di latar belakang dan menyambung lagi sendiri; tidak ada tombol untuk mematikannya, karena kendaraan menganggap ponsel yang hilang sebagai perampasan. Setelah ponsel dimulai ulang, buka Autora satu kali. Izinkan Autora dikecualikan dari penghemat baterai, dan jangan memakai "Paksa berhenti".
 - **Mobil:** aktif bila pintu dibuka saat mesin hidup lalu ponsel hilang. Ada 30 detik peringatan di kabin, lalu sirene. Mobil dikunci setelah berhenti dengan rem tangan aktif, atau diputus di jalan bila setelan di atas dinyalakan. Ponsel yang mati lebih dari 2 menit sebelum pintu dibuka tidak memicunya.
 - **Begitu kontak dimatikan**, motor terkunci ke Mode Aman. Starter juga ditolak selama ponsel belum kembali. Mencabut aki tidak membatalkannya.
 - **Ponsel mati atau hilang?** Menepi, matikan kontak, lalu masukkan **PIN Darurat**. Atur PIN ini sejak awal lewat *Setelan → Keamanan*.
@@ -171,7 +173,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
 ### B. Keyless Motor (Mendekat & Menjauh)
-Pilih di *Setelan → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyalakan**.
+Pilih di *Setelan → Perangkat → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyalakan**. **Jarak Buka** dan **Mesin Mati Otomatis** baru tampil setelah Keyless aktif.
 
 - **Mendekat:** motor membuka kunci sendiri. Pada pilihan **Buka & Nyalakan**, mesin ikut menyala, satu kali untuk setiap kedatangan.
 - **Bila Anda sendiri yang mengunci:** saat Anda kembali, motor hanya membuka kunci. Mesinnya tidak ikut menyala.
@@ -187,7 +189,7 @@ Pilih di *Setelan → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyal
 
 **Uji Standar Samping (sekali, setelah pemasangan)**
 
-Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus.
+Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus. Aktifkan Keyless lebih dulu supaya tombol ujinya tampil.
 
 1. Parkir di tempat terbuka dengan gigi netral.
 2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.
@@ -202,7 +204,7 @@ Bila mesin tidak mati, periksa kabel `STD1`/`STD2` dan switch standar samping, l
 - **Mode Stang (Glove Mode):** Tampilan tombol ekstra besar untuk berkendara memakai sarung tangan; layar otomatis tetap menyala.
 - **Timer Pemanas Mesin (Warm-Up):** Pilih durasi pemanasan (mis. 2–5 menit); mesin otomatis dimatikan saat timer habis lengkap dengan notifikasi.
 - **Lokasi Parkir GPS:** Simpan lokasi motor saat parkir dengan 1 ketukan, lalu buka navigasi Google Maps saat mencari motor di parkiran luas (tetap menyimpan estimasi terbaik ≤ 40 m di area parkir tertutup/basement).
-- **Setelan Starter & Pompa (*Setelan → Perangkat*):**
+- **Setelan Starter & Pompa (*Setelan → Perangkat → Opsi Teknisi & Diagnostik*):**
   - Sesuaikan **Jeda Pompa Bensin** (`0 ms` untuk motor karburator, default `2500 ms` untuk motor injeksi) dan **Durasi Crank** (`400–2500 ms`, default `1000 ms` — bisa lebih singkat `500–700 ms` untuk starter ringan/ACG).
 - **Garasi:** Simpan lebih dari satu motor atau mobil dengan nama, foto, dan Kode Perangkat masing-masing. Kode Perangkat hanya diisi dan diubah di sini.
 - **Pembaruan Perangkat Lunak Nirkabel:** Buka *Panduan → Tentang → Perbarui Perangkat Lunak Kendaraan* (wajib **Terhubung**, **Mode Normal**, dan **Kontak OFF**).

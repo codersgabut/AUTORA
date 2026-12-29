@@ -72,7 +72,6 @@ import androidx.compose.ui.window.DialogProperties
 fun FirstRunSecuritySetupDialog(
     onSaveSetup: (serial: String, pin: String, pinConfirm: String) -> String?,
     onSkip: () -> Unit,
-    onCompleted: () -> Unit,
     onOpenWifiProvisioning: () -> Unit
 ) {
     var currentStep by remember { mutableIntStateOf(0) }
@@ -112,7 +111,6 @@ fun FirstRunSecuritySetupDialog(
             currentStep = if (validationError.contains("Kode", ignoreCase = true)) 0 else 1
             return
         }
-        onCompleted()
         if (thenOpenPairing) onOpenWifiProvisioning()
     }
 

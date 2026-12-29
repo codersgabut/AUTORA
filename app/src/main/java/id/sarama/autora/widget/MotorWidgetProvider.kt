@@ -52,8 +52,7 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 // Ensure live WebSocket stream is connected only when Hotspot is active or host identity is verified via /setup/info.
                 val netSnap = repo.inspectLocalNetwork()
                 val activePort = motor?.port ?: settings.activePort
-                if (settings.autoReconnectEnabled &&
-                    activeSerial.trim().length >= 6 &&
+                if (activeSerial.trim().length >= 6 &&
                     ipLabel.isNotBlank() &&
                     !repo.isWebSocketConnectedTo(ipLabel) &&
                     netSnap.hasLocalLan &&

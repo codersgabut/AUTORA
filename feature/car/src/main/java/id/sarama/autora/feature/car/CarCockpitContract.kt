@@ -63,7 +63,6 @@ data class CarCockpitCallbacks(
     val onOpenWarmUp: () -> Unit,
     val onToggleSilence: () -> Unit,
     val onToggleVibration: () -> Unit = {},
-    val onToggleRemoteRf: () -> Unit = {},
     val onToggleValetMode: () -> Unit = {},
     val onStarterPressDown: () -> Unit = {},
     val onStarterRelease: () -> Unit = {}

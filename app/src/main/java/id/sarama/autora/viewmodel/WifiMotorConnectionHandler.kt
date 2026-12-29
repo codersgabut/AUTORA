@@ -965,8 +965,7 @@ internal fun WifiMotorViewModel.performQuickReconnect(autoFallbackScan: Boolean)
                         )
                     )
                 }
-                if (settings.autoReconnectEnabled &&
-                    hadActiveConnection &&
+                if (hadActiveConnection &&
                     transientState.value.localNetwork.hasLocalLan
                 ) {
                     startAutoReconnectLoop(immediate = false)
@@ -1206,7 +1205,7 @@ internal fun WifiMotorViewModel.verifyDisconnectAfterWsDrop() {
         val hasLan = snapshot.hasLocalLan
         val reachable = if (hasLan) isModuleStillReachable(settings) else false
         if (reachable) {
-            if (settings.autoReconnectEnabled && !transientState.value.isWebSocketConnected) {
+            if (!transientState.value.isWebSocketConnected) {
                 if (!repository.retryWebSocketNow(resetBackoff = false)) {
                     ensureWebSocketConnected()
                 }
@@ -1235,10 +1234,8 @@ internal suspend fun WifiMotorViewModel.handleConfirmedDisconnect(
                 when {
                     networkDropped ->
                         "Koneksi Wi-Fi/Hotspot terputus — akan menyambung otomatis saat terhubung kembali."
-                    settings.autoReconnectEnabled ->
-                        "Sinyal perangkat terputus — menyambung ulang otomatis..."
                     else ->
-                        "Sinyal perangkat terputus."
+                        "Sinyal perangkat terputus — menyambung ulang otomatis..."
                 }
             )
         )
@@ -1252,10 +1249,8 @@ internal suspend fun WifiMotorViewModel.handleConfirmedDisconnect(
     if (networkDropped) {
         stopAutoReconnectLoop()
         repository.suspendWebSocketForNetworkLoss("WiFi/Hotspot terputus")
-        if (settings.autoReconnectEnabled) startAutoReconnectLoop(immediate = true) // Lewat Bluetooth
-    } else if (settings.autoReconnectEnabled) {
-        startAutoReconnectLoop(immediate = true)
     }
+    startAutoReconnectLoop(immediate = true) // Tanpa Hotspot: lewat Bluetooth
 }
 
 internal fun WifiMotorViewModel.performOnNetworkAvailabilityChanged(available: Boolean) {
@@ -1264,39 +1259,37 @@ internal fun WifiMotorViewModel.performOnNetworkAvailabilityChanged(available: B
         val snapshot = refreshLocalNetworkNow()
         val settings = repository.getSettingsOnce()
         if (available) {
-            if (settings.autoReconnectEnabled) {
-                val bleOnlyActive = transientState.value.isBleActive && repository.isBleConnectedAndAuthed()
-                if (!transientState.value.isWebSocketConnected &&
-                    (snapshot.isHotspotActive || (transientState.value.isModuleConnected && !bleOnlyActive))
-                ) {
-                    if (!repository.retryWebSocketNow(resetBackoff = true) && transientState.value.isModuleConnected) {
-                        ensureWebSocketConnected()
+            val bleOnlyActive = transientState.value.isBleActive && repository.isBleConnectedAndAuthed()
+            if (!transientState.value.isWebSocketConnected &&
+                (snapshot.isHotspotActive || (transientState.value.isModuleConnected && !bleOnlyActive))
+            ) {
+                if (!repository.retryWebSocketNow(resetBackoff = true) && transientState.value.isModuleConnected) {
+                    ensureWebSocketConnected()
+                }
+            }
+            if (!transientState.value.isModuleConnected && snapshot.hasLocalLan) {
+                startAutoReconnectLoop(immediate = true)
+            }
+            // On phones supporting concurrent WiFi + Hotspot ("WiFi Sharing"), connecting to
+            // a home router can trigger a brief SoftAP channel switch that drops ESP8266 for
+            // 2–5 seconds (and may assign a new DHCP IP). Verify after settling and recover
+            // automatically without disturbing an already healthy WebSocket stream.
+            if (snapshot.isConcurrentWifiAndHotspot) {
+                concurrentWifiVerifyJob?.cancel()
+                concurrentWifiVerifyJob = viewModelScope.launch {
+                    kotlinx.coroutines.delay(2500L)
+                    id.sarama.autora.network.LocalSubnetBinder.invalidateCache()
+                    val settledSnapshot = refreshLocalNetworkNow()
+                    val settledSettings = repository.getSettingsOnce()
+                    if (!settledSnapshot.hasLocalLan) {
+                        return@launch
                     }
-                }
-                if (!transientState.value.isModuleConnected && snapshot.hasLocalLan) {
-                    startAutoReconnectLoop(immediate = true)
-                }
-                // On phones supporting concurrent WiFi + Hotspot ("WiFi Sharing"), connecting to
-                // a home router can trigger a brief SoftAP channel switch that drops ESP8266 for
-                // 2–5 seconds (and may assign a new DHCP IP). Verify after settling and recover
-                // automatically without disturbing an already healthy WebSocket stream.
-                if (snapshot.isConcurrentWifiAndHotspot) {
-                    concurrentWifiVerifyJob?.cancel()
-                    concurrentWifiVerifyJob = viewModelScope.launch {
-                        kotlinx.coroutines.delay(2500L)
-                        id.sarama.autora.network.LocalSubnetBinder.invalidateCache()
-                        val settledSnapshot = refreshLocalNetworkNow()
-                        val settledSettings = repository.getSettingsOnce()
-                        if (!settledSettings.autoReconnectEnabled || !settledSnapshot.hasLocalLan) {
-                            return@launch
-                        }
-                        val wsAgeMs = System.currentTimeMillis() - lastWsStatusPushAtMs
-                        val wsHealthy = transientState.value.isWebSocketConnected &&
-                            lastWsStatusPushAtMs > 0L &&
-                            wsAgeMs < 6000L
-                        if (!wsHealthy) {
-                            quickReconnect(autoFallbackScan = settledSettings.autoIpMode)
-                        }
+                    val wsAgeMs = System.currentTimeMillis() - lastWsStatusPushAtMs
+                    val wsHealthy = transientState.value.isWebSocketConnected &&
+                        lastWsStatusPushAtMs > 0L &&
+                        wsAgeMs < 6000L
+                    if (!wsHealthy) {
+                        quickReconnect(autoFallbackScan = settledSettings.autoIpMode)
                     }
                 }
             }
@@ -1349,7 +1342,6 @@ internal fun WifiMotorViewModel.performResumeConnectionOnForeground() {
     viewModelScope.launch {
         val current = transientState.value
         val settings = repository.getSettingsOnce()
-        if (!settings.autoReconnectEnabled) return@launch
 
         // Jika sudah terhubung penuh via WebSocket atau BLE 5.0, jangan memicu refresh jaringan atau UI.
         if (current.isModuleConnected && (current.isWebSocketConnected || (current.isBleActive && repository.isBleConnectedAndAuthed()))) {
@@ -1398,7 +1390,7 @@ internal suspend fun WifiMotorViewModel.triggerWalkAwayCheckIfNeeded(
     settings: AppSettings
 ) {
     val safety = repository.lastModuleSafety
-    if (!wasConnected || !(settings.walkAwayAlertEnabled || (wasIgnitionOn && safety.willCutEngine))) return
+    if (!wasConnected) return
     if (!wasIgnitionOn && wasLockedAman) return
     if (repository.isBleConnectedAndAuthed()) return // Wi-Fi putus, tetapi HP masih di dekat kendaraan
 
@@ -1420,7 +1412,6 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
     autoReconnectJob = viewModelScope.launch {
         try {
             val initSettings = repository.getSettingsOnce()
-            if (!initSettings.autoReconnectEnabled) return@launch
 
             val initialNet = refreshLocalNetworkNow()
             if (!initialNet.hasLocalLan) {
@@ -1457,7 +1448,6 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
             var attempt = 0
             while (!transientState.value.isModuleConnected) {
                 val settings = repository.getSettingsOnce()
-                if (!settings.autoReconnectEnabled) break
 
             val preNet = refreshLocalNetworkNow()
             if (!preNet.hasLocalLan) break

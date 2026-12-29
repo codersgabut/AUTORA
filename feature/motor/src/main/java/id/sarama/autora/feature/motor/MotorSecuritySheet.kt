@@ -20,9 +20,9 @@ internal fun MotorSecuritySystemBar(
         isDark = palette.isDark,
         isGlassMode = palette.isGlassMode,
         accent = if (actions.valetOn) palette.neonGold else accent,
-        iconRes = R.drawable.ic_act_shock,
-        hint = "Getar, Senyap, Hemat Daya, Remote, Bengkel",
-        featureCount = 5,
+        iconRes = R.drawable.ic_security_system,
+        hint = "Getar, Senyap, Hemat Daya, Bengkel",
+        featureCount = 4,
         pills = buildList {
             if (actions.valetOn) add(SecurityPill("BENGKEL", palette.neonGold))
             if (actions.rollingBatteryLow) add(SecurityPill("BATERAI REMOTE", palette.neonAmber))
@@ -44,7 +44,7 @@ internal fun MotorSecuritySystemSheet(
     val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
     SecuritySystemSheet(
         title = "Keamanan & Sistem Motor",
-        subtitle = "Kontrol tambahan agar kokpit utama tetap ringkas. Anti-Begal diatur di Setelan → Keamanan.",
+        subtitle = "Kontrol harian. Anti-Begal dan Remote Fisik diatur di Setelan.",
         isDark = isDark,
         onDismiss = onDismiss
     ) {
@@ -99,15 +99,6 @@ internal fun MotorSecuritySystemSheet(
                 onDismiss()
                 actions.onRequestPowerSave()
             }
-        )
-        SecurityToggleRow(
-            iconRes = R.drawable.ic_util_rf,
-            title = "Remote Fisik",
-            subtitle = if (actions.remoteRfOn) "Diizinkan mengontrol motor" else "Diblokir sementara",
-            isActive = actions.remoteRfOn,
-            accent = palette.neonAmber,
-            isDark = isDark,
-            onClick = actions.onToggleRemoteRf
         )
         SecurityToggleRow(
             iconRes = R.drawable.ic_util_workshop,

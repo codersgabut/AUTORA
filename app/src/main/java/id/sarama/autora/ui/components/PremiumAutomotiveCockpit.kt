@@ -82,7 +82,6 @@ fun PremiumAutomotiveCockpit(
     onToggleFloating: () -> Unit = {},
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
-    onToggleRemoteFisik: () -> Unit = {},
     viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
 ) {
@@ -266,7 +265,6 @@ fun PremiumAutomotiveCockpit(
                                 onToggleKeyless = onToggleAutoStart,
                                 onRequestPowerSave = onRequestSleepMode,
                                 onToggleValetMode = onToggleValetMode,
-                                onToggleRemoteRf = onToggleRemoteFisik,
                                 onStarterPressDown = onStarterPressDown,
                                 onStarterRelease = onStarterRelease
                             )
@@ -333,7 +331,6 @@ fun PremiumAutomotiveCockpit(
                             onOpenWarmUp = onOpenWarmUpSheet,
                             onToggleSilence = onToggleSilence,
                             onToggleVibration = onToggleVibrationSensor,
-                            onToggleRemoteRf = onToggleRemoteFisik,
                             onToggleValetMode = onToggleValetMode,
                             onStarterPressDown = onStarterPressDown,
                             onStarterRelease = onStarterRelease

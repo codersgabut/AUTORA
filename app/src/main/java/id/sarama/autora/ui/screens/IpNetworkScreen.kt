@@ -25,15 +25,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Radar
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -93,8 +90,6 @@ fun IpNetworkScreen(
     onResetModuleWifiToSetupAp: () -> Unit = {},
     onClearHotspotProvisionMessage: () -> Unit = {},
     onConsumeOpenWifiProvisioning: () -> Unit = {},
-    onToggleAutoReconnect: (Boolean) -> Unit = {},
-    onToggleBackgroundDiscovery: (Boolean) -> Unit = {},
     onExecuteAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -483,7 +478,6 @@ fun IpNetworkScreen(
             }
 
             item(key = "network_auto_connect_card") {
-                val settings = uiState.settings
                 val bgState = uiState.backgroundDiscoveryState
                 val bgStatusColor = when {
                     bgState.phase == DiscoveryPhase.CONNECTED -> onlineTint
@@ -495,40 +489,34 @@ fun IpNetworkScreen(
                     contentSpacing = 8.dp
                 ) {
                     Text(
-                        text = "KONEKSI OTOMATIS",
+                        text = "SAMBUNGAN OTOMATIS",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    SettingsSwitchRow(
-                        title = "Sambung Otomatis",
-                        subtitle = "Menyambungkan $vehicleLower lewat Bluetooth atau Hotspot ponsel",
-                        icon = Icons.Filled.Sync,
-                        iconTint = infoTint,
-                        checked = settings.autoReconnectEnabled,
-                        testTag = "switch_auto_reconnect",
-                        onCheckedChange = onToggleAutoReconnect
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    SettingsSwitchRow(
-                        title = "Tetap Terhubung di Latar Belakang",
-                        subtitle = if (settings.backgroundDiscoveryEnabled && bgState.isRunning) {
-                            bgState.statusText
-                        } else {
-                            "Menjaga sambungan ke $vehicleLower walau aplikasi ditutup"
-                        },
-                        icon = Icons.Filled.Radar,
-                        iconTint = if (settings.backgroundDiscoveryEnabled) bgStatusColor else infoTint,
-                        checked = settings.backgroundDiscoveryEnabled,
-                        testTag = "switch_background_discovery",
-                        onCheckedChange = onToggleBackgroundDiscovery
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().testTag("row_auto_connect"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SettingsIconBadge(
+                            icon = SettingsIcons.autoConnect,
+                            contentDescription = "Sambungan otomatis",
+                            tint = bgStatusColor
+                        )
+                        Text(
+                            text = "Selalu aktif. Autora menjaga sambungan ke $vehicleLower lewat Bluetooth atau Hotspot ponsel, juga saat aplikasi ditutup.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     var batteryExempt by remember { mutableStateOf(BatteryExemption.isExempt(context)) }
                     LifecycleResumeEffect(context) {
                         batteryExempt = BatteryExemption.isExempt(context)
                         onPauseOrDispose { }
                     }
-                    if (settings.backgroundDiscoveryEnabled && !batteryExempt) {
+                    if (!batteryExempt) {
                         Text(
                             text = "Penghemat baterai ponsel masih bisa menutup Autora dan memutus sambungan.",
                             style = MaterialTheme.typography.bodySmall,
@@ -539,39 +527,30 @@ fun IpNetworkScreen(
                             modifier = Modifier.testTag("btn_battery_exemption")
                         ) { Text("Izinkan tetap berjalan") }
                     }
-                    AnimatedVisibility(visible = settings.backgroundDiscoveryEnabled) {
-                        val endpointLabel = if (bgState.lastDiscoveredIp != null) {
-                            "Perangkat Terdeteksi"
-                        } else if (bgState.isRunning) {
-                            "Pencarian Aktif"
-                        } else {
-                            "Menunggu koneksi..."
-                        }
-                        Row(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("card_bg_discovery_status"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .testTag("card_bg_discovery_status"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(bgStatusColor)
-                            )
-                            Text(
-                                text = endpointLabel,
-                                fontFamily = JetBrainsMonoFamily,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = bgStatusColor,
-                                maxLines = 2
-                            )
-                        }
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(bgStatusColor)
+                        )
+                        Text(
+                            text = if (bgState.isRunning) bgState.statusText else "Menunggu kendaraan ditambahkan",
+                            fontFamily = JetBrainsMonoFamily,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = bgStatusColor,
+                            maxLines = 2
+                        )
                     }
                 }
             }

@@ -345,14 +345,6 @@ class WifiMotorViewModel(
             }
         }
         viewModelScope.launch {
-            repository.settingsFlow
-                .map { it.autoReconnectEnabled }
-                .distinctUntilChanged()
-                .collect { enabled ->
-                    repository.setWebSocketAutoReconnect(enabled)
-                }
-        }
-        viewModelScope.launch {
             repository.commandEvents.collect { event ->
                 syncExternalCommandEvent(event.action, event.result)
             }
@@ -1335,11 +1327,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateFirstRunSetupCompleted(true) }
     }
 
-    fun toggleBackgroundDiscovery(enabled: Boolean) {
-        if (uiState.value.settings.backgroundDiscoveryEnabled == enabled) return
-        viewModelScope.launch { repository.updateBackgroundDiscoveryEnabled(enabled) }
-    }
-
     fun saveAppPinWithConfirm(pin1: String, pin2: String, requireOnLaunch: Boolean): Boolean {
         val clean1 = pin1.trim()
         val clean2 = pin2.trim()
@@ -1435,16 +1422,6 @@ class WifiMotorViewModel(
     fun toggleAlarmNotification(enabled: Boolean) {
         if (uiState.value.settings.alarmNotificationEnabled == enabled) return
         viewModelScope.launch { repository.updateAlarmNotificationEnabled(enabled) }
-    }
-
-    fun toggleWalkAwayAlert(enabled: Boolean) {
-        if (uiState.value.settings.walkAwayAlertEnabled == enabled) return
-        viewModelScope.launch {
-            repository.updateWalkAwayAlertEnabled(enabled)
-            if (!enabled) {
-                transientState.update { it.copy(walkAwayAlertMessage = null) }
-            }
-        }
     }
 
     private fun isCurrentlyLockedOut(): Boolean {
@@ -1756,32 +1733,6 @@ class WifiMotorViewModel(
 
     fun updateBackgroundDimLevel(level: Float) {
         viewModelScope.launch { repository.updateBackgroundDimLevel(level) }
-    }
-
-    fun toggleAutoReconnect(enabled: Boolean) {
-        if (uiState.value.settings.autoReconnectEnabled == enabled) return
-        viewModelScope.launch {
-            repository.updateAutoReconnect(enabled)
-            repository.setWebSocketAutoReconnect(enabled)
-            if (enabled) {
-                val snapshot = refreshLocalNetworkNow()
-                if (!transientState.value.isWebSocketConnected &&
-                    (snapshot.isHotspotActive || transientState.value.isModuleConnected)
-                ) {
-                    if (!repository.retryWebSocketNow(resetBackoff = true) && transientState.value.isModuleConnected) {
-                        ensureWebSocketConnected()
-                    }
-                }
-                if (shouldResumeAutoReconnect()) {
-                    startAutoReconnectLoop(immediate = true)
-                }
-            } else {
-                stopAutoReconnectLoop()
-                transientState.update {
-                    it.copy(isWebSocketReconnecting = false, wsReconnectAttempt = 0)
-                }
-            }
-        }
     }
 
     fun toggleGloveMode() {

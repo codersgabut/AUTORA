@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AssistChip
@@ -64,7 +63,7 @@ internal fun EmergencyPinSettingsSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.Password,
+                icon = SettingsIcons.emergencyPin,
                 contentDescription = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
                 tint = iconTint
             )

@@ -167,7 +167,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                     }
                     emitCommandFeedback(message = result.message, isError = false)
                     delay(3800L)
-                    if (sessionGeneration == otaSessionGen && uiState.value.settings.autoReconnectEnabled) {
+                    if (sessionGeneration == otaSessionGen) {
                         if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
                             ensureWebSocketConnected()
                         }

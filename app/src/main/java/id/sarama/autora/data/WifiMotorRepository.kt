@@ -591,11 +591,6 @@ class WifiMotorRepository(
         settingsStore.updateAlarmNotificationEnabled(enabled)
     }
 
-    suspend fun updateWalkAwayAlertEnabled(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(walkAwayAlertEnabled = enabled)
-        settingsStore.updateWalkAwayAlertEnabled(enabled)
-    }
-
     suspend fun updateFirstRunSetupCompleted(completed: Boolean) {
         cachedSettings = cachedSettings?.copy(firstRunSetupCompleted = completed)
         settingsStore.updateFirstRunSetupCompleted(completed)
@@ -722,16 +717,6 @@ class WifiMotorRepository(
     suspend fun updateKeepScreenOn(enabled: Boolean) {
         cachedSettings = cachedSettings?.copy(keepScreenOn = enabled)
         settingsStore.updateKeepScreenOn(enabled)
-    }
-
-    suspend fun updateAutoReconnect(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(autoReconnectEnabled = enabled)
-        settingsStore.updateAutoReconnect(enabled)
-    }
-
-    suspend fun updateBackgroundDiscoveryEnabled(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(backgroundDiscoveryEnabled = enabled)
-        settingsStore.updateBackgroundDiscoveryEnabled(enabled)
     }
 
     suspend fun updateFloatingRunning(running: Boolean) {
@@ -919,10 +904,6 @@ class WifiMotorRepository(
 
     fun retryWebSocketNow(resetBackoff: Boolean = true): Boolean {
         return webSocketClient.retryNow(resetBackoff = resetBackoff)
-    }
-
-    fun setWebSocketAutoReconnect(enabled: Boolean) {
-        webSocketClient.setAutoReconnectEnabled(enabled)
     }
 
     fun pauseWebSocketAutoReconnect() {

@@ -15,7 +15,6 @@
     <string name="notif_discovery_title">Autora Menjaga Sambungan</string>
     <string name="notif_discovery_scanning">Mencari kendaraan di dekat ponsel…</string>
     <string name="action_scan_now">Cari</string>
-    <string name="action_stop_service">Hentikan</string>
     <string name="action_close">Tutup</string>
     <string name="toast_wifi_connected_title">Terhubung ke Kendaraan</string>
     <string name="toast_wifi_disconnected_title">Koneksi Kendaraan Terputus</string>

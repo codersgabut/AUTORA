@@ -13,7 +13,7 @@ import id.sarama.autora.ui.components.SecurityToggleRow
 
 /**
  * Bar "Keamanan & Sistem" Mobil. Peringatan penting (kontak paksa, pembegalan) selalu tampil paling depan.
- * Anti-Begal dan Alarm Rem hanya bisa diubah di Setelan → Keamanan, karena butuh verifikasi pemilik.
+ * Anti-Begal, Alarm Rem Parkir, dan Remote Fisik hanya bisa diubah di Setelan.
  */
 @Composable
 internal fun CarSecuritySystemBar(
@@ -30,9 +30,9 @@ internal fun CarSecuritySystemBar(
         isGlassMode = palette.isGlassMode,
         accent = if (state.valetModeOn) palette.neonGold else accent,
         alertColor = palette.neonRed.takeIf { isCritical },
-        iconRes = if (isCritical) R.drawable.ic_car_lock else R.drawable.ic_car_shield,
-        hint = "Getar, Senyap, Remote, Bengkel",
-        featureCount = 4,
+        iconRes = if (isCritical) R.drawable.ic_car_siren else R.drawable.ic_security_system,
+        hint = "Getar, Senyap, Bengkel",
+        featureCount = 3,
         pills = buildList {
             if (state.ignTamperActive) add(SecurityPill("KONTAK PAKSA!", palette.neonRed))
             if (hijackActive) add(SecurityPill("BEGAL TAHAP ${state.hijackStage}!", palette.neonRed))
@@ -58,7 +58,7 @@ internal fun CarSecuritySystemSheet(
     val isDark = palette.isDark
     SecuritySystemSheet(
         title = "Keamanan & Sistem Mobil",
-        subtitle = "Anti-Begal dan Alarm Rem diatur di Setelan → Keamanan.",
+        subtitle = "Kontrol harian. Anti-Begal, Alarm Rem Parkir, dan Remote Fisik diatur di Setelan.",
         isDark = isDark,
         onDismiss = onDismiss
     ) {
@@ -77,7 +77,7 @@ internal fun CarSecuritySystemSheet(
         }
         if (state.ignTamperActive) {
             SecurityToggleRow(
-                iconRes = R.drawable.ic_car_lock,
+                iconRes = R.drawable.ic_dial_contact,
                 title = "Upaya Menyalakan Paksa Terdeteksi",
                 subtitle = "Kontak dinyalakan paksa. Alarm dan pemutus mesin aktif.",
                 isActive = true,
@@ -120,15 +120,6 @@ internal fun CarSecuritySystemSheet(
             accent = palette.neonCyan,
             isDark = isDark,
             onClick = callbacks.onToggleSilence
-        )
-        SecurityToggleRow(
-            iconRes = R.drawable.ic_util_rf,
-            title = "Remote Fisik",
-            subtitle = if (state.remoteRfOn) "Diizinkan mengontrol mobil" else "Diblokir sementara",
-            isActive = state.remoteRfOn,
-            accent = palette.neonAmber,
-            isDark = isDark,
-            onClick = callbacks.onToggleRemoteRf
         )
         SecurityToggleRow(
             iconRes = R.drawable.ic_util_workshop,

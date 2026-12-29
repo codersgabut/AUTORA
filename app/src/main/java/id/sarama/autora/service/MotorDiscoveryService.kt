@@ -87,13 +87,9 @@ class MotorDiscoveryService : Service() {
     private var mdnsCollectorJob: Job? = null
     private var discoveryLoopJob: Job? = null
     private var wsSafetyMonitorJob: Job? = null
-    private var autoReconnectSyncJob: Job? = null
     private var bleKeeperJob: Job? = null
     private val bleWakeSignal = Channel<Unit>(capacity = Channel.CONFLATED)
 
-    /** Pengguna menekan Hentikan saat mesin hidup lewat Bluetooth: layanan baru berhenti setelah kontak dimatikan. */
-    @Volatile
-    private var stopWhenIgnitionOff: Boolean = false
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var hotspotStateReceiver: BroadcastReceiver? = null
     private var batteryStateReceiver: BroadcastReceiver? = null
@@ -149,20 +145,13 @@ class MotorDiscoveryService : Service() {
                     // Satisfy Android 12+ foreground contract if a stop arrived right after startForegroundService()
                     ensureForegroundStarted()
                 }
-                if (engineHeldByBle()) {
-                    stopWhenIgnitionOff = true
-                    updateState(
-                        isRunning = true,
-                        phase = _state.value.phase,
-                        statusText = "Mesin masih hidup. Layanan berhenti setelah kontak dimatikan."
-                    )
-                    return START_STICKY
-                }
-                persistDisabledAndStop()
+                // stop() sudah menurunkan penanda ini; bila naik lagi, ada permintaan mulai yang lebih baru
+                if (isStartPendingOrRunning.get()) return START_STICKY
+                runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_SCAN_NOW -> {
-                stopWhenIgnitionOff = false
                 isStartPendingOrRunning.set(true)
                 if (!ensureForegroundStarted()) {
                     isStartPendingOrRunning.set(false)
@@ -175,7 +164,6 @@ class MotorDiscoveryService : Service() {
             }
         }
 
-        stopWhenIgnitionOff = false
         isStartPendingOrRunning.set(true)
         if (!ensureForegroundStarted()) {
             isStartPendingOrRunning.set(false)
@@ -186,9 +174,6 @@ class MotorDiscoveryService : Service() {
         signalWake(forceFullScan = false)
         return START_STICKY
     }
-
-    private fun engineHeldByBle(): Boolean =
-        lastKnownIgnitionOn && repository.isBleConnectedAndAuthed() && !repository.isWebSocketConnectedNow()
 
     /**
      * Menjaga sambungan Bluetooth selama layanan hidup, tidak bergantung pada layar aplikasi. Saat mesin hidup, percobaan
@@ -203,8 +188,7 @@ class MotorDiscoveryService : Service() {
             val motor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
             val serial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings?.deviceSerial.orEmpty()).trim()
             val linked = repository.isBleConnectedAndAuthed() || repository.isWebSocketConnectedNow()
-            val possible = settings?.autoReconnectEnabled == true &&
-                serial.length >= 6 &&
+            val possible = serial.length >= 6 &&
                 motor?.lastHandshakeJson?.contains("ESP8266", ignoreCase = true) != true &&
                 !repository.isOtaInProgress &&
                 repository.canAttemptBleConnect()
@@ -230,10 +214,6 @@ class MotorDiscoveryService : Service() {
                 misses = 0
                 signalWake(forceFullScan = false)
                 continue
-            }
-            if (stopWhenIgnitionOff && !urgent) {
-                persistDisabledAndStop()
-                return
             }
             misses = (misses + 1).coerceAtMost(100)
             waitBle(computeBleRetryDelayMs(misses, urgent))
@@ -333,11 +313,6 @@ class MotorDiscoveryService : Service() {
             }
         }
 
-        if (autoReconnectSyncJob?.isActive != true) {
-            autoReconnectSyncJob = serviceScope.launch {
-                runAutoReconnectSync()
-            }
-        }
     }
 
     @Volatile
@@ -363,10 +338,6 @@ class MotorDiscoveryService : Service() {
                     lastKnownIgnitionOn = parsed.ignitionOn
                     lastKnownLockModeAman = parsed.lockModeAman
                     lastKnownAlarmTriggered = parsed.triggerAlertVibration
-                    if (stopWhenIgnitionOff && !parsed.ignitionOn) {
-                        persistDisabledAndStop()
-                        return@collect
-                    }
 
                     if (parsed.triggerAlertVibration && !wasAlarm) {
                         val settings = repository.getSettingsOnce()
@@ -421,8 +392,7 @@ class MotorDiscoveryService : Service() {
                         hasObservedConnectedStatus = false
                         isModuleReachable = false
                         val safety = repository.lastModuleSafety
-                        val engineAtRisk = wasIgnitionOn && safety.willCutEngine // Tetap diberi tahu walau Anti-Lupa dimatikan
-                        if (wasConnected && (wasIgnitionOn || !wasLocked) && (settings.walkAwayAlertEnabled || engineAtRisk)) {
+                        if (wasConnected && (wasIgnitionOn || !wasLocked)) {
                             val motorName = selectedMotor?.name ?: "Autora"
                             val reason = safety.connectionLostReason(motorName, wasIgnitionOn)
                             repository.notifyWalkAwayAlert(motorName = motorName, reason = reason)
@@ -526,12 +496,6 @@ class MotorDiscoveryService : Service() {
         }
     }
 
-    private suspend fun runAutoReconnectSync() {
-        repository.settingsFlow.collect { settings ->
-            repository.setWebSocketAutoReconnect(settings.autoReconnectEnabled)
-        }
-    }
-
     private fun registerNetworkCallbackIfNeeded() {
         if (networkCallback != null) return
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
@@ -580,12 +544,6 @@ class MotorDiscoveryService : Service() {
             wakeSignal.tryReceive()
 
             val settings = runCatching { repository.getSettingsOnce() }.getOrNull()
-            if (settings != null && !settings.backgroundDiscoveryEnabled && !(stopWhenIgnitionOff && lastKnownIgnitionOn)) {
-                stopMdnsCollector()
-                stopSelf()
-                return
-            }
-
             if (repository.isOtaInProgress) {
                 stopMdnsCollector()
                 waitUntilNextCycle(ONLINE_HEALTH_INTERVAL_MS)
@@ -618,7 +576,6 @@ class MotorDiscoveryService : Service() {
                     isRunning = true,
                     phase = if (bleLinked) DiscoveryPhase.CONNECTED else DiscoveryPhase.WAITING_NETWORK,
                     statusText = when {
-                        bleLinked && stopWhenIgnitionOff -> "Mesin masih hidup. Layanan berhenti setelah kontak dimatikan."
                         bleLinked -> "Terhubung lewat Bluetooth"
                         repository.canAttemptBleConnect() -> "Menunggu kendaraan di dekat ponsel..."
                         else -> "Nyalakan Bluetooth atau Hotspot ponsel"
@@ -982,22 +939,6 @@ class MotorDiscoveryService : Service() {
         }
     }
 
-    private fun persistDisabledAndStop() {
-        isStartPendingOrRunning.set(false)
-        val app = application as WifiMotorApp
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            withTimeoutOrNull(1200L) {
-                runCatching { app.repository.updateBackgroundDiscoveryEnabled(false) }
-            }
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                if (!isStartPendingOrRunning.get()) {
-                    runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-                    stopSelf()
-                }
-            }
-        }
-    }
-
     private fun buildNotification(contentText: String): Notification {
         val openAppIntent = PendingIntent.getActivity(
             this,
@@ -1011,12 +952,6 @@ class MotorDiscoveryService : Service() {
             Intent(this, MotorDiscoveryService::class.java).apply { action = ACTION_SCAN_NOW },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val stopIntent = PendingIntent.getService(
-            this,
-            12,
-            Intent(this, MotorDiscoveryService::class.java).apply { action = ACTION_STOP },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
@@ -1026,7 +961,6 @@ class MotorDiscoveryService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent)
             .addAction(0, getString(R.string.action_scan_now), scanNowIntent)
-            .addAction(0, getString(R.string.action_stop_service), stopIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }

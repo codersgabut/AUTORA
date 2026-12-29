@@ -112,7 +112,6 @@ internal data class MotorCockpitBindings(
     val onOpenWarmUpSheet: () -> Unit get() = callbacks.onOpenWarmUp
     val onRequestPowerSave: () -> Unit get() = callbacks.onRequestPowerSave
     val onToggleValetMode: () -> Unit get() = callbacks.onToggleValetMode
-    val onToggleRemoteRf: () -> Unit get() = callbacks.onToggleRemoteRf
 
     val centerStage: CenterDialStage
         get() = when {

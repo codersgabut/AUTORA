@@ -590,7 +590,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             if (networkDropped) {
                                 stopAutoReconnectLoop()
                                 repository.suspendWebSocketForNetworkLoss("Wi-Fi/Hotspot terputus")
-                            } else if (settings.autoReconnectEnabled) {
+                            } else {
                                 startAutoReconnectLoop(immediate = false)
                             }
                         }

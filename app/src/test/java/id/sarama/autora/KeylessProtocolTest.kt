@@ -52,9 +52,8 @@ class KeylessProtocolTest {
 
     @Test
     fun `an untested motor is never described as able to stop the engine`() {
-        assertTrue(standTestStatus(StandTest.NOT_TESTED, keylessOn = true).startsWith("Belum aktif"))
-        assertTrue(standTestStatus(StandTest.PASSED, keylessOn = true).startsWith("Aktif"))
-        assertFalse(standTestStatus(StandTest.PASSED, keylessOn = false).startsWith("Aktif"))
+        assertTrue(standTestStatus(StandTest.NOT_TESTED).startsWith("Belum aktif"))
+        assertTrue(standTestStatus(StandTest.PASSED).startsWith("Aktif"))
     }
 
     @Test

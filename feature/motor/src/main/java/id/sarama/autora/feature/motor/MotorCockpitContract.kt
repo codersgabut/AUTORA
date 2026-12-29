@@ -50,7 +50,6 @@ data class MotorCockpitCallbacks(
     val onToggleKeyless: () -> Unit,
     val onRequestPowerSave: () -> Unit = {},
     val onToggleValetMode: () -> Unit = {},
-    val onToggleRemoteRf: () -> Unit = {},
     val onStarterPressDown: () -> Unit = {},
     val onStarterRelease: () -> Unit = {}
 )

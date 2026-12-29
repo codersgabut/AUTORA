@@ -113,6 +113,8 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 - [ ] **Remote saat mesin hidup:** tekan LOCK singkat. Mesin **tidak boleh mati**.
 - [ ] **Ponsel hilang saat mesin hidup:** matikan Bluetooth & Hotspot ponsel. Sirene menyala dan starter ditolak. Matikan kontak: unit terkunci.
 - [ ] **Setelan bawaan:** *Matikan Mesin Saat Dirampas* harus **Mati** pada unit baru.
+- [ ] **Selalu aktif:** tab Jaringan dan Setelan tidak punya tombol untuk mematikan sambungan otomatis, sambungan latar belakang, atau Pengingat Kendaraan, dan notifikasi Autora tidak punya tombol Hentikan. Perbarui aplikasi di ponsel yang dulu mematikannya: ketiganya harus aktif lagi.
+- [ ] **Setelan bersyarat:** matikan Keyless: Jarak Buka (dan Mesin Mati Otomatis di motor) hilang. Aktifkan lagi: keduanya tampil.
 - [ ] **Aplikasi ditutup, tanpa Hotspot:** geser Autora dari daftar aplikasi dan matikan layar 10 menit dengan mesin hidup. Sambungan harus tetap ada. Lalu matikan-nyalakan Bluetooth ponsel tanpa membuka aplikasi: harus tersambung lagi dalam 1 menit.
 - [ ] **Mesin mati otomatis (uji di tempat, standar tengah / rem tangan):** setel ke 1 menit, biarkan mesin hidup. Motor harus mati sekitar 75 detik setelah ponsel dimatikan, lalu terkunci. Mobil: buka-tutup pintu, bawa ponsel menjauh, dan mesin mati sekitar 90 detik kemudian dengan kontak tetap ON 1 menit.
 - [ ] **Batal:** matikan Bluetooth ponsel 40 detik, lalu nyalakan lagi. Mesin **tidak boleh mati**.

@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +50,7 @@ internal fun SecurityEventLogSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SettingsIconBadge(
-                        icon = Icons.Filled.Schedule,
+                        icon = SettingsIcons.eventLog,
                         contentDescription = "Riwayat Keamanan",
                         tint = securityTint
                     )

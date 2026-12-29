@@ -10,14 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Radar
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -45,26 +37,22 @@ import androidx.compose.ui.unit.dp
 import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.CarExtras
-import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.network.StandTest
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import id.sarama.autora.viewmodel.WifiMotorUiState
 
-internal fun shouldShowTechnicianSection(
-    isCar: Boolean,
-    capabilities: FirmwareCapabilities,
-    moduleTempHigh: Boolean,
-    lastAlarmReason: String?,
-    moduleResetReason: String?,
-    hasCrankHistory: Boolean = false
-): Boolean {
-    if (!isCar && capabilities.hasBatteryAdc) return true
-    if (hasCrankHistory) return true
-    val hasTempWarning = capabilities.hasTempSensor && moduleTempHigh
-    val hasLastAlarm = capabilities.hasLastAlarmReason &&
-        ModuleTelemetryParser.formatLastAlarmReason(lastAlarmReason) != null
-    val hasResetReason = ModuleTelemetryParser.formatResetReason(moduleResetReason) != null
-    return hasTempWarning || hasLastAlarm || hasResetReason
+/** Data tambahan mobil. Null bila perangkat lunaknya belum mendukung; saat terputus ditampilkan nilai bawaan. */
+private fun carExtrasForDisplay(uiState: WifiMotorUiState): CarExtras? {
+    if (uiState.carExtras != null || uiState.isModuleConnected || uiState.isWebSocketConnected) return uiState.carExtras
+    return CarExtras(
+        unlockOnHandbrake = false,
+        retainedAcc = false,
+        chargingWeak = false,
+        serviceIntervalHours = 0,
+        serviceRemainingHours = 0,
+        engineHours = 0,
+        serviceDue = false
+    )
 }
 
 @Composable
@@ -76,16 +64,14 @@ internal fun CarVehicleFeaturesSettingsCard(
 ) {
     val settings = uiState.settings
     val isCarLive = uiState.isModuleConnected || uiState.isWebSocketConnected
-    val offlineHint = "Hubungkan ke perangkat mobil untuk mengubah setelan ini."
+    val extras = carExtrasForDisplay(uiState)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("FITUR KENDARAAN MOBIL")
         GroupedSettingsPanel {
             SettingsSwitchRow(
                 title = "Keyless Mobil",
-                subtitle = if (isCarLive) {
-                    "Otomatis membuka kunci saat ponsel mendekat dan mengunci saat menjauh"
-                } else offlineHint,
-                icon = Icons.Filled.Radar,
+                subtitle = "Otomatis membuka kunci saat ponsel mendekat dan mengunci saat menjauh",
+                icon = SettingsIcons.keyless,
                 iconTint = if (isCarLive && settings.autoStartEnabled) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 checked = settings.autoStartEnabled,
                 hardwareLocked = !isCarLive,
@@ -97,13 +83,23 @@ internal fun CarVehicleFeaturesSettingsCard(
                     )
                 }
             )
+            if (extras != null && settings.autoStartEnabled) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                KeylessRangeRow(
+                    enabled = isCarLive,
+                    iconTint = securityTint,
+                    nearLabel = "Lebih Dekat",
+                    farLabel = "Lebih Jauh",
+                    onNear = { onExecuteCarAction(MotorAction.CAR_RANGE_NEAR) },
+                    onFar = { onExecuteCarAction(MotorAction.CAR_RANGE_FAR) },
+                    onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) }
+                )
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             SettingsSwitchRow(
                 title = "Kunci Otomatis Rem",
-                subtitle = if (isCarLive) {
-                    "Mengunci saat rem diinjak sesudah starter, membuka lagi saat mesin dimatikan"
-                } else offlineHint,
-                icon = Icons.Filled.Lock,
+                subtitle = "Mengunci saat rem diinjak sesudah starter, membuka lagi saat mesin dimatikan",
+                icon = SettingsIcons.brakeAutoLock,
                 iconTint = if (isCarLive && uiState.carAutoLockRemOn) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 checked = uiState.carAutoLockRemOn,
                 hardwareLocked = !isCarLive,
@@ -115,53 +111,12 @@ internal fun CarVehicleFeaturesSettingsCard(
                     )
                 }
             )
-            val extras = uiState.carExtras ?: if (!isCarLive) {
-                CarExtras(
-                    unlockOnHandbrake = false,
-                    retainedAcc = false,
-                    chargingWeak = false,
-                    serviceIntervalHours = 0,
-                    serviceRemainingHours = 0,
-                    engineHours = 0,
-                    serviceDue = false
-                )
-            } else null
             if (extras != null) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                KeylessRangeRow(
-                    enabled = isCarLive,
-                    iconTint = securityTint,
-                    nearLabel = "Lebih Dekat",
-                    farLabel = "Lebih Jauh",
-                    onNear = { onExecuteCarAction(MotorAction.CAR_RANGE_NEAR) },
-                    onFar = { onExecuteCarAction(MotorAction.CAR_RANGE_FAR) },
-                    onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                SettingsSwitchRow(
-                    title = "Buka Kunci Saat Rem Tangan",
-                    subtitle = if (isCarLive) {
-                        "Rem tangan ditarik membuka kunci. Jangan aktifkan bila kabelnya terhubung ke posisi Netral"
-                    } else offlineHint,
-                    icon = Icons.Filled.LockOpen,
-                    iconTint = if (isCarLive && extras.unlockOnHandbrake) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                    checked = extras.unlockOnHandbrake,
-                    hardwareLocked = !isCarLive,
-                    testTag = "switch_car_handbrake_unlock",
-                    onCheckedChange = { enabled ->
-                        onExecuteCarAction(
-                            if (enabled) MotorAction.CAR_HANDBRAKE_UNLOCK_ON
-                            else MotorAction.CAR_HANDBRAKE_UNLOCK_OFF
-                        )
-                    }
-                )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 SettingsSwitchRow(
                     title = "ACC Tetap Hidup",
-                    subtitle = if (isCarLive) {
-                        "Radio tetap hidup setelah mesin mati sampai pintu dibuka, paling lama 10 menit"
-                    } else offlineHint,
-                    icon = Icons.Filled.PowerSettingsNew,
+                    subtitle = "Radio tetap hidup setelah mesin mati sampai pintu dibuka, paling lama 10 menit",
+                    icon = SettingsIcons.retainedAcc,
                     iconTint = if (isCarLive && extras.retainedAcc) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
                     checked = extras.retainedAcc,
                     hardwareLocked = !isCarLive,
@@ -207,7 +162,7 @@ private fun ServiceReminderRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.Schedule,
+                icon = SettingsIcons.serviceReminder,
                 contentDescription = "Pengingat Servis",
                 tint = if (extras.serviceDue) warningTint else iconTint
             )
@@ -261,7 +216,7 @@ internal fun MotorKeylessSettingsCard(
     val isLive = uiState.isModuleConnected || uiState.isWebSocketConnected
     val enabled = uiState.settings.autoStartEnabled
     val start = uiState.motorKeylessStart // null = firmware lama: hanya nonaktif atau penuh
-    val showOpenAndRange = !isLive || start != null
+    val supportsOpenOnly = !isLive || start != null
     var confirmFull by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("KEYLESS MOTOR")
@@ -279,7 +234,7 @@ internal fun MotorKeylessSettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SettingsIconBadge(
-                        icon = Icons.Filled.Radar,
+                        icon = SettingsIcons.keyless,
                         contentDescription = "Keyless",
                         tint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -292,7 +247,6 @@ internal fun MotorKeylessSettingsCard(
                         )
                         Text(
                             text = when {
-                                !isLive -> "Hubungkan ke perangkat motor untuk mengubah setelan ini."
                                 !enabled -> "Motor hanya terbuka dan terkunci lewat aplikasi atau remote."
                                 start == false -> "Mendekat membuka kunci. Menjauh mengunci lagi."
                                 start == null -> "Mendekat menyalakan mesin. Perbarui perangkat lunak untuk pilihan Buka."
@@ -310,7 +264,7 @@ internal fun MotorKeylessSettingsCard(
                         onClick = { onExecuteAction(MotorAction.AUTO_START_OFF) },
                         label = { Text("Nonaktif") }
                     )
-                    if (showOpenAndRange) {
+                    if (supportsOpenOnly) {
                         FilterChip(
                             selected = enabled && start == false,
                             enabled = isLive,
@@ -326,7 +280,7 @@ internal fun MotorKeylessSettingsCard(
                     )
                 }
             }
-            if (showOpenAndRange) {
+            if (enabled && supportsOpenOnly) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 KeylessRangeRow(
                     enabled = isLive,
@@ -338,11 +292,10 @@ internal fun MotorKeylessSettingsCard(
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) }
                 )
             }
-            uiState.motorStandTest?.let { standTest ->
+            uiState.motorStandTest?.takeIf { enabled }?.let { standTest ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 StandTestRow(
                     standTest = standTest,
-                    keylessOn = enabled,
                     ignitionOn = uiState.ignitionOn,
                     iconTint = accentTint,
                     onExecuteAction = onExecuteAction
@@ -375,7 +328,6 @@ internal fun MotorKeylessSettingsCard(
 @Composable
 private fun StandTestRow(
     standTest: StandTest,
-    keylessOn: Boolean,
     ignitionOn: Boolean,
     iconTint: Color,
     onExecuteAction: (MotorAction) -> Unit
@@ -394,9 +346,9 @@ private fun StandTestRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.PowerSettingsNew,
+                icon = SettingsIcons.engineAutoOff,
                 contentDescription = "Mesin Mati Otomatis",
-                tint = if (standTest == StandTest.PASSED && keylessOn) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (standTest == StandTest.PASSED) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -406,7 +358,7 @@ private fun StandTestRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = standTestStatus(standTest, keylessOn),
+                    text = standTestStatus(standTest),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (standTest == StandTest.FAILED) {
                         MaterialTheme.colorScheme.error
@@ -470,14 +422,9 @@ private fun StandTestRow(
     }
 }
 
-internal fun standTestStatus(standTest: StandTest, keylessOn: Boolean): String = when (standTest) {
+internal fun standTestStatus(standTest: StandTest): String = when (standTest) {
     StandTest.NOT_TESTED -> "Belum aktif. Lakukan uji satu kali agar mesin dapat mati otomatis saat Anda tinggalkan."
-    StandTest.PASSED ->
-        if (keylessOn) {
-            "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
-        } else {
-            "Sudah lulus uji. Bekerja setelah keyless dinyalakan."
-        }
+    StandTest.PASSED -> "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
     StandTest.RUNNING -> "Sedang diuji. Jangan memutar gas atau menyentuh motor."
     StandTest.AWAITING_ANSWER -> "Apakah mesin sudah mati?"
     StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi, lalu uji lagi."
@@ -506,7 +453,7 @@ private fun KeylessRangeRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.MyLocation,
+                icon = SettingsIcons.openRange,
                 contentDescription = "Jarak Buka",
                 tint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -563,7 +510,7 @@ private fun CrankHistoryRow(history: List<Float>, warningTint: Color, okTint: Co
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SettingsIconBadge(
-            icon = Icons.Filled.BatteryStd,
+            icon = SettingsIcons.starterVoltage,
             contentDescription = "Tegangan Starter",
             tint = if (weak) warningTint else okTint
         )
@@ -595,8 +542,12 @@ internal fun TechnicianDiagnosticsSettingsCard(
     onToggleExpanded: () -> Unit,
     batteryCalExpanded: Boolean,
     onToggleBatteryCalExpanded: () -> Unit,
-    onSaveBatteryOffsetMv: (Int) -> Unit
+    onSaveBatteryOffsetMv: (Int) -> Unit,
+    onOpenStarterCalibration: () -> Unit,
+    onExecuteCarAction: (MotorAction) -> Unit
 ) {
+    val settings = uiState.settings
+    val isLive = uiState.isModuleConnected || uiState.isWebSocketConnected
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("TEKNISI & DIAGNOSTIK")
         GroupedSettingsPanel {
@@ -617,7 +568,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SettingsIconBadge(
-                        icon = Icons.Filled.Build,
+                        icon = SettingsIcons.technician,
                         contentDescription = "Opsi Teknisi & Diagnostik",
                         tint = if (uiState.moduleTempHigh) warningTint else connectionTint
                     )
@@ -629,10 +580,10 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (!isCar && capabilities.hasBatteryAdc) {
-                                "Kalibrasi aki, tegangan starter & info diagnostik perangkat"
-                            } else {
-                                "Suhu, alarm terakhir, serta riwayat mulai ulang perangkat"
+                            text = when {
+                                isCar -> "Starter & pompa, rem tangan, dan diagnostik perangkat"
+                                capabilities.hasBatteryAdc -> "Starter & pompa, kalibrasi aki, dan diagnostik perangkat"
+                                else -> "Starter & pompa dan diagnostik perangkat"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -648,6 +599,40 @@ internal fun TechnicianDiagnosticsSettingsCard(
             }
             AnimatedVisibility(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    val pumpSummary = if (settings.fuelPumpDelayMs == 0) {
+                        if (isCar) "Starter Langsung" else "Karburator (Langsung)"
+                    } else {
+                        "Jeda Pompa ${formatSecondsShort(settings.fuelPumpDelayMs)}"
+                    }
+                    SettingsNavRow(
+                        title = "Setelan Starter & Pompa",
+                        subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
+                        icon = SettingsIcons.starterPump,
+                        iconTint = connectionTint,
+                        testTag = "tile_starter_calibration",
+                        onClick = onOpenStarterCalibration
+                    )
+                    if (isCar) {
+                        carExtrasForDisplay(uiState)?.let { extras ->
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            SettingsSwitchRow(
+                                title = "Buka Kunci Saat Rem Tangan",
+                                subtitle = "Rem tangan ditarik membuka kunci. Jangan aktifkan bila kabelnya terhubung ke posisi Netral",
+                                icon = SettingsIcons.handbrakeUnlock,
+                                iconTint = if (isLive && extras.unlockOnHandbrake) connectionTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                checked = extras.unlockOnHandbrake,
+                                hardwareLocked = !isLive,
+                                testTag = "switch_car_handbrake_unlock",
+                                onCheckedChange = { enabled ->
+                                    onExecuteCarAction(
+                                        if (enabled) MotorAction.CAR_HANDBRAKE_UNLOCK_ON
+                                        else MotorAction.CAR_HANDBRAKE_UNLOCK_OFF
+                                    )
+                                }
+                            )
+                        }
+                    }
                     if (!isCar && capabilities.hasBatteryAdc) {
                         BatteryCalibrationSettingsSection(
                             isModuleConnected = uiState.isModuleConnected,

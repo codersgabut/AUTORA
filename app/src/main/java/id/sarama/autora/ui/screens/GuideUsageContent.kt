@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 
 internal data class GuideTopic(
@@ -28,7 +27,7 @@ internal val motorGuideCategories = listOf(
         number = "01",
         title = "Koneksi & Pemasangan",
         summary = "Pasang perangkat baru, sambung otomatis, ganti ponsel & garasi",
-        icon = Icons.Filled.WifiTethering,
+        icon = SettingsIcons.autoConnect,
         showWifiAction = true,
         topics = listOf(
             GuideTopic(
@@ -37,7 +36,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
-                detail = "Cukup aktifkan Hotspot ponsel atau Bluetooth (\"Autora_XXXX\") di dekat motor. Aplikasi terhubung otomatis dalam 3–5 detik lewat jalur tercepat (Wi-Fi atau Bluetooth)."
+                detail = "Cukup aktifkan Hotspot ponsel atau Bluetooth (\"Autora_XXXX\") di dekat motor. Aplikasi terhubung otomatis dalam 3–5 detik lewat jalur tercepat (Wi-Fi atau Bluetooth). Sambungan ini selalu aktif, juga saat aplikasi ditutup. Setelah ponsel dimulai ulang, buka Autora satu kali."
             ),
             GuideTopic(
                 title = "Ganti Ponsel atau Hotspot",
@@ -107,11 +106,11 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
-                detail = "Nyalakan atau matikan Sensor Getar di Kokpit → Keamanan & Sistem (mematikannya perlu verifikasi pemilik), dan atur sensitivitasnya di Setelan. Jika kontak tidak dinyalakan selama 45 detik setelah Mode Normal, sistem otomatis mengunci kembali ke Mode Aman."
+                detail = "Nyalakan atau matikan Sensor Getar di Kokpit → Keamanan & Sistem (mematikannya perlu verifikasi pemilik), dan atur sensitivitasnya di Setelan → Keamanan. Jika kontak tidak dinyalakan selama 45 detik setelah Mode Normal, sistem otomatis mengunci kembali ke Mode Aman."
             ),
             GuideTopic(
                 title = "Anti-Begal & Pengingat Kendaraan",
-                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Pengingat Kendaraan memberi notifikasi saat menjauh namun kontak masih ON."
+                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Pengingat Kendaraan selalu aktif: ponsel memberi notifikasi saat Anda menjauh dan kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan Ponsel",
@@ -140,7 +139,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
-                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Setelan Starter & Pompa."
+                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa."
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
@@ -164,7 +163,7 @@ internal val carGuideCategories = listOf(
         number = "01",
         title = "Koneksi & Pemasangan",
         summary = "Pasang perangkat mobil, koneksi ganda, ganti ponsel & garasi",
-        icon = Icons.Filled.WifiTethering,
+        icon = SettingsIcons.autoConnect,
         showWifiAction = true,
         topics = listOf(
             GuideTopic(
@@ -173,7 +172,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
-                detail = "Aktifkan Hotspot ponsel atau Bluetooth (\"Autora_XXXX\") di dekat mobil untuk koneksi ganda 2-arah yang cepat dan stabil."
+                detail = "Aktifkan Hotspot ponsel atau Bluetooth (\"Autora_XXXX\") di dekat mobil. Aplikasi terhubung sendiri dan sambungannya selalu aktif, juga saat aplikasi ditutup. Setelah ponsel dimulai ulang, buka Autora satu kali."
             ),
             GuideTopic(
                 title = "Ganti Ponsel atau Hotspot",
@@ -202,7 +201,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless Mobil, Kunci Otomatis Rem, Jarak Buka, Buka Kunci Saat Rem Tangan, ACC Tetap Hidup, dan Pengingat Servis. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Keyless Mobil, Jarak Buka (tampil saat Keyless aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Pengingat Servis, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
@@ -235,7 +234,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Pengingat Kendaraan",
-                detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan Ponsel di Setelan untuk mengunci aplikasi serta peringatan otomatis saat menjauh dan kontak masih ON."
+                detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan Ponsel di Setelan → Keamanan untuk mengunci aplikasi. Pengingat Kendaraan selalu aktif dan memberi notifikasi saat Anda menjauh dan kontak masih ON."
             )
         )
     ),
@@ -252,7 +251,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Setelan Starter & Proteksi Alternator",
-                detail = "Sesuaikan durasi starter di Setelan. Sistem memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan dinamo starter."
+                detail = "Sesuaikan durasi starter di Setelan → Perangkat → Opsi Teknisi & Diagnostik. Sistem memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan dinamo starter."
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Diagnostik",

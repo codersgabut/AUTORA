@@ -123,7 +123,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 }
 
                 // Keep live WebSocket link warm for instant RF remote / physical key synchronization.
-                if (ipLabel.isNotBlank() && !wsConnected && settings.autoReconnectEnabled && netSnap.hasLocalLan) {
+                if (ipLabel.isNotBlank() && !wsConnected && netSnap.hasLocalLan) {
                     repo.connectWebSocket(ip = ipLabel, serialNumber = activeSerial.trim())
                 }
 

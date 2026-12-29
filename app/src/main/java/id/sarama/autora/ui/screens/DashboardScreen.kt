@@ -73,7 +73,6 @@ fun DashboardScreen(
     onCancelWarmUpKeepRunning: () -> Unit,
     onToggleAutoStart: () -> Unit,
     onToggleSilence: () -> Unit,
-    onToggleRemoteFisik: () -> Unit,
     onToggleVibrationSensor: () -> Unit = {},
     onPromptOffline: () -> Unit = {},
     onRefreshNetwork: () -> Unit,
@@ -371,10 +370,6 @@ fun DashboardScreen(
                             if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
                             if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
                             onToggleValetMode()
-                        },
-                        onToggleRemoteFisik = {
-                            if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                            onToggleRemoteFisik()
                         },
                         onOpenWarmUpSheet = {
                             if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit

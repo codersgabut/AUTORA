@@ -65,7 +65,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 
 ## 3. Penyesuaian untuk Jenis Motor (Injeksi vs Karburator)
 
-Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melalui aplikasi (**Setelan → Perangkat → Setelan Starter & Pompa**) atau Serial Monitor (`starter set <crankMs> <pumpMs>`):
+Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melalui aplikasi (**Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa**) atau Serial Monitor (`starter set <crankMs> <pumpMs>`):
 
 | Jenis Motor | Jeda Pompa Bensin (`fuelPumpDelayMs`) | Durasi Crank (`starterCrankMs`) |
 | :--- | :---: | :---: |
@@ -85,7 +85,7 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
    - Guncang motor setelah 3 detik → sirene sensor getar berbunyi 10 detik + notifikasi masuk ke ponsel.
    - Uji **3x klik starter stang** saat ponsel dekat (±1–2 m) → kontak ON (2x beep), tahan starter → mesin hidup, 3x klik lagi → mesin mati & terkunci aman.
    - Uji **saling menggantikan**: nyalakan dari aplikasi lalu matikan dari remote, dan sebaliknya; lalu matikan dengan 3x klik stang. Setiap kali, tombol di aplikasi harus ikut berubah dalam ±1 detik.
-5. Jalankan **Uji Standar Samping** di *Setelan → Keyless Motor* (standar samping turun, gigi netral, mesin langsam). Sebelum uji ini lulus, motor tidak mematikan mesin yang ditinggal.
+5. Jalankan **Uji Standar Samping** di *Setelan → Perangkat → Keyless Motor* (aktifkan Keyless dulu supaya tombolnya tampil; standar samping turun, gigi netral, mesin langsam). Sebelum uji ini lulus, motor tidak mematikan mesin yang ditinggal.
 6. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
 7. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke ponsel pembeli.
 

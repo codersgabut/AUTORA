@@ -90,7 +90,6 @@ data class AppSettings(
     val autoLockDelay: AutoLockDelay = AutoLockDelay.SECONDS_30,
     val safeHoldButtonsEnabled: Boolean = true,
     val alarmNotificationEnabled: Boolean = true,
-    val walkAwayAlertEnabled: Boolean = true,
     val firstRunSetupCompleted: Boolean = false,
     val autoStartEnabled: Boolean = false,
     val silenceMode: Boolean = false,
@@ -104,8 +103,6 @@ data class AppSettings(
     val carTheme: id.sarama.autora.ui.theme.CarCockpitTheme = id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
     val valetModeEnabled: Boolean = false,
     val keepScreenOn: Boolean = false,
-    val autoReconnectEnabled: Boolean = true,
-    val backgroundDiscoveryEnabled: Boolean = true,
     val floatingServiceRunning: Boolean = false,
     val customBackgroundPath: String = "",
     val backgroundDimLevel: Float = 0.45f,
@@ -218,7 +215,6 @@ class SettingsDataStore(private val context: Context) {
         val SAFE_HOLD_BUTTONS = booleanPreferencesKey("safe_hold_buttons")
         val FINGERPRINT_MOTOR_CONTROL_ENABLED = booleanPreferencesKey("fingerprint_motor_control_enabled")
         val ALARM_NOTIFICATION = booleanPreferencesKey("alarm_notification")
-        val WALK_AWAY_ALERT = booleanPreferencesKey("walk_away_alert")
         val FIRST_RUN_SETUP_COMPLETED = booleanPreferencesKey("first_run_setup_completed")
         val AUTO_START_ENABLED = booleanPreferencesKey("auto_start_enabled")
         val SILENCE_MODE = booleanPreferencesKey("silence_mode")
@@ -233,8 +229,6 @@ class SettingsDataStore(private val context: Context) {
         val CAR_THEME = stringPreferencesKey("car_cockpit_theme")
         val VALET_MODE_ENABLED = booleanPreferencesKey("valet_mode_enabled")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
-        val AUTO_RECONNECT_ENABLED = booleanPreferencesKey("auto_reconnect_enabled")
-        val BACKGROUND_DISCOVERY_ENABLED = booleanPreferencesKey("background_discovery_enabled")
         val FLOATING_RUNNING = booleanPreferencesKey("floating_running")
         val CUSTOM_BACKGROUND_PATH = stringPreferencesKey("custom_background_path")
         val BACKGROUND_DIM_LEVEL = floatPreferencesKey("background_dim_level")
@@ -326,7 +320,6 @@ class SettingsDataStore(private val context: Context) {
             autoLockDelay = AutoLockDelay.fromStored(prefs[Keys.AUTO_LOCK_DELAY]),
             safeHoldButtonsEnabled = true, // Wajib aktif otomatis di Mode Stang (OEM safety)
             alarmNotificationEnabled = true, // Wajib aktif otomatis saat kontak dipaksa ON di Mode Aman
-            walkAwayAlertEnabled = prefs[Keys.WALK_AWAY_ALERT] ?: true,
             firstRunSetupCompleted = prefs[Keys.FIRST_RUN_SETUP_COMPLETED]
                 ?: (storedSerial.length >= 6 || hasPinCredential || hasPatternCredential || fingerprintEnabled),
             autoStartEnabled = prefs[Keys.AUTO_START_ENABLED] ?: false,
@@ -349,8 +342,6 @@ class SettingsDataStore(private val context: Context) {
                 ?: id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
             valetModeEnabled = prefs[Keys.VALET_MODE_ENABLED] ?: false,
             keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
-            autoReconnectEnabled = prefs[Keys.AUTO_RECONNECT_ENABLED] ?: true,
-            backgroundDiscoveryEnabled = prefs[Keys.BACKGROUND_DISCOVERY_ENABLED] ?: true,
             floatingServiceRunning = prefs[Keys.FLOATING_RUNNING] ?: false,
             customBackgroundPath = prefs[Keys.CUSTOM_BACKGROUND_PATH] ?: "",
             backgroundDimLevel = (prefs[Keys.BACKGROUND_DIM_LEVEL] ?: 0.45f).coerceIn(0.15f, 0.85f),
@@ -600,18 +591,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateAutoReconnect(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.AUTO_RECONNECT_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateBackgroundDiscoveryEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.BACKGROUND_DISCOVERY_ENABLED] = enabled
-        }
-    }
-
     suspend fun updateFloatingServiceRunning(running: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FLOATING_RUNNING] = running
@@ -627,12 +606,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateBackgroundDimLevel(level: Float) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.BACKGROUND_DIM_LEVEL] = level.coerceIn(0.15f, 0.85f)
-        }
-    }
-
-    suspend fun updateWalkAwayAlertEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.WALK_AWAY_ALERT] = enabled
         }
     }
 

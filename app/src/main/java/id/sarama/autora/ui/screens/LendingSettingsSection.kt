@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -109,7 +106,6 @@ private fun LoanSection(
 ) {
     var hours by remember { mutableStateOf(6) }
     val vehicle = if (isCar) "Mobil" else "Motor"
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -117,7 +113,7 @@ private fun LoanSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.LockOpen,
+                icon = SettingsIcons.lending,
                 contentDescription = "Mode Peminjaman",
                 tint = iconTint
             )
@@ -126,8 +122,6 @@ private fun LoanSection(
                 SectionBody(
                     if (loanMin > 0) {
                         "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir."
-                    } else if (!isModuleConnected) {
-                        "Hubungkan kendaraan untuk mengaktifkan Mode Peminjaman."
                     } else {
                         "Nyalakan sebelum orang lain membawa ${vehicle.lowercase()} Anda, supaya sirene tidak berbunyi dan mesin tidak mati di jalan. Tidak perlu bila peminjam memakai PIN Tamu."
                     }
@@ -178,8 +172,8 @@ internal fun LendingSettingsSection(
 ) {
     lending.loanMin?.let { loanMin ->
         LoanSection(isCar, isModuleConnected, lending, loanMin, iconTint, onStartLoan, onEndLoan)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -187,7 +181,7 @@ internal fun LendingSettingsSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.Key,
+                icon = SettingsIcons.guestPin,
                 contentDescription = "PIN Tamu",
                 tint = iconTint
             )
@@ -197,8 +191,6 @@ internal fun LendingSettingsSection(
                     when {
                         lending.guestPinMin > 0 ->
                             "Aktif, hangus dalam ${formatRemainingMinutes(lending.guestPinMin)}. Cara pakainya sama dengan PIN Darurat."
-                        !isModuleConnected ->
-                            "Hubungkan kendaraan untuk membuat PIN Tamu sementara."
                         else ->
                             "Untuk meminjamkan kendaraan tanpa memberi tahu PIN Anda. PIN hangus sendiri setelah 6 jam, 1 hari, atau 3 hari."
                     }

@@ -87,7 +87,7 @@ internal suspend fun WifiMotorViewModel.performForegroundHotspotAutoDetectCycle(
     val settings = repository.getSettingsOnce()
     val motor = repository.getSelectedMotorOnce()
     val activeSerial = motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings.deviceSerial
-    if ((!settings.autoIpMode && !settings.autoReconnectEnabled) || activeSerial.trim().length < 6) return
+    if (activeSerial.trim().length < 6) return
 
     val snapshot = refreshLocalNetworkNow()
     val hasHotspotOrLocalLan = snapshot.hasLocalLan
@@ -98,7 +98,7 @@ internal suspend fun WifiMotorViewModel.performForegroundHotspotAutoDetectCycle(
     }
 
     // Jika Hotspot/WiFi baru aktif kembali, segera coba sambungkan ulang WebSocket & loop auto-reconnect
-    if (settings.autoReconnectEnabled && !current.isWebSocketConnected) {
+    if (!current.isWebSocketConnected) {
         if (snapshot.isHotspotActive || current.isModuleConnected) {
             if (!repository.retryWebSocketNow(resetBackoff = false)) {
                 ensureWebSocketConnected()

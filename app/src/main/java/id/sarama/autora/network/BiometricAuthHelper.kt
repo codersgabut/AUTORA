@@ -100,6 +100,9 @@ object BiometricAuthHelper {
             status == BiometricAvailability.DEVICE_CREDENTIAL_ONLY
     }
 
+    fun hasFingerprintSensor(context: Context): Boolean =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
+
     fun isStrongFingerprintAvailable(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) return false

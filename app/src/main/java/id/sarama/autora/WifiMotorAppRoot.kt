@@ -1,5 +1,6 @@
 package id.sarama.autora
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import id.sarama.autora.R
 import id.sarama.autora.ui.theme.CarCockpitTheme
 import id.sarama.autora.ui.theme.MotorCockpitTheme
@@ -395,31 +396,6 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    val walkAwayNotifPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {
-        // Enable Walk-Away Alert regardless; if denied, in-app banner & vibration still work
-        viewModel.toggleWalkAwayAlert(true)
-    }
-
-    fun handleToggleWalkAwayAlert(enabled: Boolean) {
-        if (!enabled) {
-            viewModel.toggleWalkAwayAlert(false)
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasNotif = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!hasNotif) {
-                walkAwayNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                return
-            }
-        }
-        viewModel.toggleWalkAwayAlert(true)
-    }
-
     fun handleToggleAlarmNotification(enabled: Boolean) {
         if (!enabled) {
             viewModel.toggleAlarmNotification(false)
@@ -517,42 +493,6 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    val backgroundDiscoveryNotifLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {
-        viewModel.toggleBackgroundDiscovery(true)
-        if (uiState.settings.hasValidSerial) {
-            MotorDiscoveryService.start(context)
-        }
-    }
-
-    fun handleToggleBackgroundDiscovery(enabled: Boolean) {
-        if (!enabled) {
-            viewModel.toggleBackgroundDiscovery(false)
-            MotorDiscoveryService.stop(context)
-            return
-        }
-        if (!uiState.settings.hasValidSerial) {
-            viewModel.toggleBackgroundDiscovery(true)
-            viewModel.emitCommandFeedback(
-                message = "Pencarian latar belakang akan aktif otomatis setelah Kode Perangkat diisi."
-            )
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasNotif = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!hasNotif) {
-                backgroundDiscoveryNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                return
-            }
-        }
-        viewModel.toggleBackgroundDiscovery(true)
-        MotorDiscoveryService.start(context)
-    }
-
     fun handleRequestAddQuickTile() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val statusBarManager = context.getSystemService(StatusBarManager::class.java)
@@ -594,16 +534,15 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    // Sync background mDNS & ARP discovery service with persisted preference while Activity is foreground
+    // Sambungan latar belakang selalu aktif: kendaraan menganggap ponsel yang hilang sebagai perampasan
     LaunchedEffect(
         lifecycleOwner,
         uiState.hasLoadedSettings,
-        uiState.settings.backgroundDiscoveryEnabled,
         uiState.settings.hasValidSerial
     ) {
         if (!uiState.hasLoadedSettings) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (uiState.settings.backgroundDiscoveryEnabled && uiState.settings.hasValidSerial) {
+            if (uiState.settings.hasValidSerial) {
                 if (!MotorDiscoveryService.isRunning) {
                     MotorDiscoveryService.start(context)
                 }
@@ -613,20 +552,32 @@ internal fun WifiMotorAppRoot(
         }
     }
 
+    // Alarm, Pengingat Kendaraan, dan sambungan latar belakang selalu aktif, jadi izin notifikasi diminta sekali di awal
+    var notifPermissionAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(uiState.hasLoadedSettings, uiState.settings.firstRunSetupCompleted, uiState.settings.hasValidSerial) {
+        if (!notifPermissionAsked &&
+            uiState.hasLoadedSettings &&
+            uiState.settings.firstRunSetupCompleted &&
+            uiState.settings.hasValidSerial &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermissionAsked = true
+            alarmNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     // Continuous foreground Hotspot auto-reconnect & auto-IP watcher while offline
     // Only runs when Phone Hotspot (or Setup AP 192.168.4.x) is active — never scans home/office WiFi routers.
     LaunchedEffect(
         lifecycleOwner,
         uiState.hasLoadedSettings,
         uiState.isModuleConnected,
-        uiState.settings.autoReconnectEnabled,
-        uiState.settings.autoIpMode,
         uiState.localNetwork.hasLocalLan
     ) {
         if (uiState.hasLoadedSettings &&
             !uiState.isModuleConnected &&
-            uiState.localNetwork.hasLocalLan &&
-            (uiState.settings.autoReconnectEnabled || uiState.settings.autoIpMode)
+            uiState.localNetwork.hasLocalLan
         ) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var tick = 0
@@ -777,10 +728,6 @@ internal fun WifiMotorAppRoot(
     val onToggleFloatingStable = remember { { currentToggleFloating() } }
     val currentToggleAlarmNotif by rememberUpdatedState(::handleToggleAlarmNotification)
     val onToggleAlarmNotifStable = remember { { enabled: Boolean -> currentToggleAlarmNotif(enabled) } }
-    val currentToggleWalkAway by rememberUpdatedState(::handleToggleWalkAwayAlert)
-    val onToggleWalkAwayStable = remember { { enabled: Boolean -> currentToggleWalkAway(enabled) } }
-    val currentToggleBgDiscovery by rememberUpdatedState(::handleToggleBackgroundDiscovery)
-    val onToggleBgDiscoveryStable = remember { { enabled: Boolean -> currentToggleBgDiscovery(enabled) } }
     val currentRequestAddQuickTile by rememberUpdatedState(::handleRequestAddQuickTile)
     val onRequestAddQuickTileStable = remember { { currentRequestAddQuickTile() } }
     val onPickCustomBackgroundStable = remember(backgroundPickerLauncher) {
@@ -1005,7 +952,6 @@ internal fun WifiMotorAppRoot(
                                 onCancelWarmUpKeepRunning = viewModel::cancelWarmUpKeepRunning,
                                 onToggleAutoStart = viewModel::toggleAutoStart,
                                 onToggleSilence = viewModel::toggleSilenceMode,
-                                onToggleRemoteFisik = viewModel::toggleRemoteFisik,
                                 onToggleVibrationSensor = viewModel::toggleVibrationSensor,
                                 onPromptOffline = viewModel::promptConnectDevice,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
@@ -1058,8 +1004,6 @@ internal fun WifiMotorAppRoot(
                                 onResetModuleWifiToSetupAp = viewModel::resetModuleWifiToSetupAp,
                                 onClearHotspotProvisionMessage = viewModel::clearHotspotProvisionMessage,
                                 onConsumeOpenWifiProvisioning = viewModel::consumeOpenWifiProvisioning,
-                                onToggleAutoReconnect = viewModel::toggleAutoReconnect,
-                                onToggleBackgroundDiscovery = onToggleBgDiscoveryStable,
                                 onExecuteAction = viewModel::executeAction
                             )
                         }
@@ -1077,7 +1021,6 @@ internal fun WifiMotorAppRoot(
                                 onLockAppNow = viewModel::lockAppIfProtected,
                                 onToggleSafeHoldButtons = viewModel::toggleSafeHoldButtons,
                                 onToggleAlarmNotification = onToggleAlarmNotifStable,
-                                onToggleWalkAwayAlert = onToggleWalkAwayStable,
                                 onSelectVibrationLevel = viewModel::setVibrationSensitivityLevel,
                                 onSelectAntiBegalKeySec = viewModel::setAntiBegalKeySec,
                                 onSelectRfAllowNoPhone = viewModel::setRfAllowNoPhone,
@@ -1105,7 +1048,6 @@ internal fun WifiMotorAppRoot(
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onExecuteCarAction = viewModel::executeAction,
                                 onToggleRemoteFisik = viewModel::toggleRemoteFisik,
-                                onToggleVibrationSensor = viewModel::toggleVibrationSensor
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {
@@ -1203,17 +1145,6 @@ internal fun WifiMotorAppRoot(
         FirstRunSecuritySetupDialog(
             onSaveSetup = viewModel::completeFirstRunSecuritySetup,
             onSkip = viewModel::skipFirstRunSecuritySetup,
-            onCompleted = {
-                if (uiState.settings.alarmNotificationEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val hasNotif = ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                    if (!hasNotif) {
-                        alarmNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-            },
             onOpenWifiProvisioning = {
                 viewModel.requestOpenWifiProvisioning()
                 openNetworkRoute()
