@@ -170,18 +170,33 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
-### B. Auto-Start (Otomatis Hidup/Mati Saat Mendekat & Menjauh — Logika 1A + 2A)
-- **Saat di Mode Normal (1A — Otomatis Penuh):**
-  - Saat Anda kembali mendekat ke motor lewat Bluetooth (ESP32-C3) atau Hotspot HP, motor otomatis membuka kunci, menyalakan kontak, lalu menghidupkan mesin (1× per kedatangan).
-  - Saat Anda menjauh ketika mesin hidup (bukan lewat kunci fisik, bukan Remote RF tanpa HP, bukan Mode Bengkel, Mode Peminjaman, Pemanasan, atau sesi PIN), modul memberi **peringatan buzzer cepat 5 detik** — jika Anda mendekat lagi peringatan batal seketika, jika terus menjauh mesin mati bersih dan otomatis terkunci Mode Aman agar siap hidup otomatis saat kembali.
-- **Saat Dikunci Manual ke Mode Aman (2A — Buka Kunci Saja):**
-  - Bila Anda menekan tombol **Kunci (Mode Aman)** secara manual sebelum pergi, motor tetap terkunci selama Anda masih di dekatnya.
-  - Setelah Anda menjauh lalu kembali mendekat, motor **hanya membuka kunci ke Mode Normal** (mesin tetap mati — aman di garasi/parkiran sempit). Jika tidak dinyalakan dalam 45 detik atau Anda menjauh lagi, motor mengunci kembali tetap di mode 2A. Begitu mesin dinyalakan, mode 1A berlaku kembali.
+### B. Keyless Motor (Mendekat & Menjauh)
+Pilih di *Setelan → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyalakan**.
+
+- **Mendekat:** motor membuka kunci sendiri. Pada pilihan **Buka & Nyalakan**, mesin ikut menyala, satu kali untuk setiap kedatangan.
+- **Bila Anda sendiri yang mengunci:** saat Anda kembali, motor hanya membuka kunci. Mesinnya tidak ikut menyala.
+- **Menjauh saat mesin mati:** motor terkunci sendiri. Bila kontak masih ON tanpa mesin hidup, motor berbunyi 5 detik, lalu kontak mati dan motor terkunci.
+- **Menjauh saat mesin hidup:** motor berbunyi 5 detik. Kembali mendekat membatalkannya. Bila Anda terus menjauh, mesin dimatikan **asalkan standar samping turun** dan uji di bawah sudah lulus.
+- **Saat melaju, mesin tidak pernah dimatikan karena jarak**, karena standar samping sedang naik. Pemutusan mesin oleh **Anti-Begal** adalah setelan terpisah.
+- **Bila motor memakai standar tengah**, mesin tetap hidup dan aplikasi memberi tahu Anda selama HP masih terhubung.
+- **Terbuka tetapi tidak dipakai:** motor terkunci lagi setelah 45 detik. Supaya tidak buka-tutup sendiri di dekat rumah, motor baru terbuka lagi setelah HP pergi dan benar-benar terputus, atau setelah Anda pergi minimal 5 menit. Anda tetap bisa membukanya dari aplikasi atau remote.
+- Tidak dimatikan saat menjauh: motor yang dinyalakan dengan kunci fisik atau remote tanpa HP, serta saat Mode Bengkel, Mode Peminjaman, Panaskan, atau sesi PIN.
+- Mesin juga tidak menyala sendiri bila kunci kontak sempat diputar orang saat motor terkunci.
 - **Layanan Autora harus tetap berjalan** di latar belakang (notifikasi Autora terlihat). Izinkan Autora berjalan tanpa batasan baterai.
-- Mesin menyala sekali untuk setiap kedatangan. Lewat Bluetooth, HP harus pergi minimal 30 detik.
-- Mesin tidak menyala sendiri bila kunci kontak sempat diputar orang saat motor terkunci.
-- **Jangan aktifkan Auto-Start bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
-- **Keamanan Jarak:** Jika motor terkunci otomatis karena Anda pergi jauh, **Mode Aman tetap terkunci** walau sinyal WiFi sudah tertangkap di jarak 15–20 meter — kunci baru terbuka saat HP benar-benar mendekat (dan tidak pernah membatalkan alarm yang sedang berbunyi).
+- **Jangan pakai Buka & Nyalakan bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
+
+**Uji Standar Samping (sekali, setelah pemasangan)**
+
+Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus.
+
+1. Parkir di tempat terbuka dengan gigi netral.
+2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.
+3. Tunggu mesin langsam. Dalam 3 menit setelah mesin menyala, ketuk *Setelan → Keyless Motor → Uji Standar Samping → Mulai*.
+4. Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik.
+
+Modul ESP32-C3 membaca hasilnya sendiri dari tegangan aki. Modul ESP8266 tidak punya sensor itu, jadi aplikasi bertanya apakah mesinnya mati. Pada ESP8266, kontak juga tetap ON setelah mesin mati karena ditinggal, sehingga aplikasi mengingatkan Anda untuk mematikannya.
+
+Bila mesin tidak mati, periksa kabel `STD1`/`STD2` dan switch standar samping, lalu uji lagi.
 
 ### C. Fitur Kenyamanan Lainnya
 - **Mode Stang (Glove Mode):** Tampilan tombol ekstra besar untuk berkendara memakai sarung tangan; layar otomatis tetap menyala.
@@ -214,7 +229,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 | **1x Panjang** | Hotspot Terputus / Mati & Kunci via 3x Klik / Bangun WiFi dari Mode Hemat / Semua Kode RF Dihapus |
 | **3×3 Pendek** *(jeda 3 dtk)* | Cari Motor atau Cari Mobil (Finder) |
 | **4x Pendek** | Masuk Mode Setup AP (Siap Ganti HP / Hotspot) |
-| **Kedip Cepat (4–5 dtk)** | HP pemilik terputus (sirine segera menyala) atau menjauh saat Auto-Start aktif (mesin segera mati & terkunci; dekati motor untuk membatalkan) |
+| **Kedip Cepat (4–5 dtk)** | HP pemilik terputus (sirine segera menyala) atau Anda menjauh saat kontak masih ON (dekati motor untuk membatalkan) |
 | **Sirine 10 Detik** | **ALARM!** Kunci kontak dipaksa ON atau Sensor Getar mendeteksi benturan saat Mode Aman |
 
 ---
@@ -238,7 +253,7 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 - **Jangan** menjalankan **Update Firmware OTA** atau melepas aki saat proses penulisan firmware berlangsung.
 - Gunakan **Mode Stang (Glove Mode)** saat HP dipasang di holder stang.
-- Selalu pastikan standar tengah/samping dalam posisi aman dan posisi tuas gas bebas sebelum menghidupkan mesin dari jarak jauh atau menggunakan **Auto-Start**.
+- Selalu pastikan standar tengah/samping dalam posisi aman dan posisi tuas gas bebas sebelum menghidupkan mesin dari jarak jauh atau memakai **Keyless Buka & Nyalakan**.
 - Simpan **Kode Perangkat (Serial Number)** dan **Remote Fisik** Anda di tempat yang aman sebagai cadangan darurat.
 
 ---
@@ -258,14 +273,16 @@ Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hub
 
 | Pilihan | Saat HP menjauh | Saat HP mendekat |
 | --- | --- | --- |
-| Mati | Tidak ada | Tidak ada |
-| Buka | Terkunci (bila mesin hidup: peringatan 5 dtk → mati & terkunci) | Terbuka (mesin tetap mati) |
-| Buka dan nyalakan | Terkunci (bila mesin hidup: peringatan 5 dtk → mati & terkunci) | Mode Normal: terbuka & menyala • Mode Aman manual: terbuka saja (tanpa start) |
+| Nonaktif | Tidak ada | Tidak ada |
+| Buka | Terkunci | Terbuka, mesin tetap mati |
+| Buka & Nyalakan | Terkunci | Terbuka dan mesin menyala. Bila Anda sendiri yang mengunci, hanya terbuka |
 
-Mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah.
+Bila mesin masih hidup saat Anda menjauh, lihat bagian Keyless Motor di atas.
+
+**Mobil:** menjauh mengunci pintu, dan mendekat membukanya lagi. Pintu yang Anda kunci sendiri tidak dibuka oleh jarak. Bila pintu masih terbuka saat Anda menjauh, mobil berbunyi 3 kali dan aplikasi memberi tahu bahwa mobil belum terkunci.
 
 **Jarak (motor dan mobil):** berdiri di tempat kendaraan harus terbuka sambil membawa HP, lalu tekan **Kalibrasi**. Bila HP di saku membuat jaraknya tidak pas, ulangi dengan HP di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih Jauh atau kalibrasi.
 
-**Batas mesin 30 menit (mobil):** mesin yang dihidupkan dari tombol 4 atau aplikasi mati sendiri setelah 30 menit bila rem tangan masih aktif dan tidak ada yang mengemudi. Bip 3 kali terdengar satu menit sebelumnya. Bisa dimatikan di Setelan.
+**Batas mesin 30 menit (mobil):** mesin yang dihidupkan dari tombol 4 atau aplikasi mati sendiri setelah 30 menit bila rem tangan masih aktif dan tidak ada yang mengemudi. Bip 3 kali terdengar satu menit sebelumnya. Batas ini selalu aktif.
 
 **Peringatan di aplikasi:** "Daya modul terputus" berarti modul mati total setelah terakhir terlihat terkunci. "Aki melemah" muncul bila rata-rata tiga starter terakhir di bawah 9,6 V. Batas ini belum dikalibrasi di kendaraan.

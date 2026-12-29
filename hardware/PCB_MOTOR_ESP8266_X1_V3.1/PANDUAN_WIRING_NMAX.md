@@ -20,9 +20,9 @@ Lihat PCB dari **sisi atas (komponen)**. Ke-16 lubang tersusun zig-zag **8 kolom
 | 4 | Luar #2 | **`IGN`** | **PINK** | `AWG 22` | Ke **kaki KANAN urutan ke-3 dari bawah** kotak sekring NMAX *(deteksi kunci kontak fisik ON/OFF)*. |
 | 5 | Dalam #3 | **`+SIR`** | **TOSKA** | `AWG 20–22` | Ke kutub **`(+)` Sirine SFM-27 12V**. |
 | 6 | Luar #3 | **`-SIR`** | **HITAM** | `AWG 20–22` | Ke kutub **`(-)` Sirine SFM-27 12V** *(GND langsung dari PCB, bersebelahan dengan `+SIR`)*. |
-| 7 | Dalam #4 | **`JOK`** | **UNGU** | `AWG 18–20` | *(Opsional)* Ke kutub **`(+)` Selenoid Jok / Aksesori 12V** (kutub `(-)` selenoid ke massa/rangka). Jika tidak dipakai, biarkan kosong/isolasi. |
+| 7 | Dalam #4 | **`JOK`** | **UNGU** | `AWG 18–20` | **Cadangan nonaktif.** Fitur buka jok sudah dihapus dan pad ini tidak pernah aktif di firmware `v3.1.9+`. Biarkan kosong/isolasi. |
 | 8 | Luar #4 | **`STD2`** | **HIJAU 2** | `AWG 20–22` | **Paralel** ke 2 kabel **switch standar samping** NMAX *(tanpa potong kabel asli; `STD1` & `STD2` bebas dibolak-balik)*. |
-| 9 | Dalam #5 | **`STD1`** | **HIJAU 1** | `AWG 20–22` | Pasangan `STD2` (kontak kering relay `K4` untuk bypass standar saat starter via App/RF). |
+| 9 | Dalam #5 | **`STD1`** | **HIJAU 1** | `AWG 20–22` | Pasangan `STD2` (kontak kering relay `K4` untuk bypass standar saat starter via App/RF; juga wajib untuk fitur mematikan mesin yang ditinggal). |
 | 10 | Luar #5 | **`STR2`** | **ORANGE 2** | `AWG 20` | Ke 2 jalur **tombol starter arah bendik/ECU** *(yang sudah dipisah dari saklar stang; `STR1` & `STR2` bebas dibolak-balik)*. |
 | 11 | Dalam #6 | **`STR1`** | **ORANGE 1** | `AWG 20` | Pasangan `STR2` (kontak kering relay `K2` pemutar starter, otomatis aktif bareng relay rem `K3`). |
 | 12 | Luar #6 | **`REM2`** | **BIRU 2** | `AWG 20–22` | **Paralel** ke 2 kabel **switch rem kiri/kanan** NMAX *(tanpa potong; `REM1` & `REM2` bebas dibolak-balik)*. |

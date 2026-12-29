@@ -43,7 +43,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif, dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
-- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Auto-Start Proximity (1A+2A) & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
+- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Keyless Motor & Kontrol Wi-Fi Modul (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirine, Mode Aman/Normal, Mode Bengkel, Mode Sarung Tangan, Pemanasan Mesin (maks. 10 mnt Motor / 15 mnt Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir (presisi GPS `<5m` dengan rata-rata berbobot & fallback indoor `<=20m`).
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start.
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
 - **Akses Cepat & Kontrol Alternatif:** Floating Control Overlay, Quick Settings Tile, dan Widget Layar Utama.
@@ -56,7 +56,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ### 2. Firmware Motor ESP32-C3 (`Sarama_SmartKey_ESP32C3` — `v3.0.44`)
 - **BLE 5.0 Direct (`Autora_XXXX`) + Wi-Fi + RF 433MHz** pada PCB `PCB_MOTOR_ESP32C3_X1_V4.0` (6-Relay 15A bebas boot-glitch).
-- **Auto-Start Proximity 1A + 2A:** di Mode Normal, mendekat menghidupkan mesin (1× per kedatangan) dan menjauh saat mesin hidup memberi peringatan buzzer cepat 5 detik (batal otomatis jika mendekat lagi) sebelum mematikan mesin & mengunci Mode Aman; di Mode Aman manual, mendekat hanya membuka kunci (tanpa start mesin) layaknya keyless OEM.
+- **Keyless Motor:** mendekat membuka kunci, dan pada pilihan Buka & Nyalakan mesin ikut menyala. Motor yang dikunci sendiri oleh pemilik hanya terbuka. Menjauh mengunci motor. Mesin yang ditinggal dimatikan lewat switch standar samping asli setelah peringatan 5 detik, dan hanya bila Uji Standar Samping sudah lulus, sehingga motor yang melaju tidak pernah mati karena jarak.
 - **Smart Crank & Monitor Aki 12V (`VBAT`):** Auto-cutoff dinamo starter saat alternator mengisi (`>13,4 V`), proteksi cooldown dinamo (maks 3x crank/20 detik + beep feedback cooldown 5 detik), auto-OFF kontak idle 2 menit (hanya bila starter belum pernah diputar; setelah itu cukup beep pengingat), batas 5 siklus alarm getar penuh (reset 30 menit; alarm kunci D2 tanpa batas), peringatan aki lemah (`<11,6 V`), peringatan overcharge kiprok (`>14,8 V`), peringatan suhu modul (`≥80°C`), `lastAlarmReason`, serta verifikasi boot sehat / auto-rollback OTA.
 - **Setup AP Produksi Terkunci (`COMMERCIAL_LOCKED_SETUP_AP = true`)** dengan timeout idle 10 menit dan proteksi brute-force Serial (lockout 20 detik setelah 6 gagal).
 

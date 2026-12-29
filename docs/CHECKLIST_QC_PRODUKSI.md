@@ -61,9 +61,13 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] Kontak ON dari aplikasi tanpa starter: mati sendiri setelah 2 menit.
 - [ ] **Bangun dari Mode Hemat (ESP8266):** aktifkan Hemat dari aplikasi, tunggu 1 menit, lalu putar kunci kontak ON. HP tersambung lagi dan unit **tetap terkunci**.
 - [ ] **Data tahan putus daya (ESP8266):** daftarkan Hotspot dan remote, lalu cabut-pasang aki 10 kali, sebagian tepat saat menekan Kunci di aplikasi. Hotspot, remote, dan Kode Perangkat harus tetap ada.
-- [ ] **Auto-Start 1A + 2A (motor di standar tengah, gigi netral, di tempat terbuka):**
-  - Mode Normal (1A): aktifkan Auto-Start, jangan tekan Kunci, bawa HP pergi 5 menit lalu kembali → mesin hidup sendiri. Lalu bawa HP menjauh saat mesin hidup → buzzer peringatan cepat 5 detik lalu mesin mati bersih & terkunci otomatis (ulangi dengan kembali mendekat sebelum 5 detik → peringatan batal & mesin tetap hidup).
-  - Mode Aman manual (2A): tekan Kunci sebelum pergi, bawa HP pergi lalu kembali → kunci terbuka ke Mode Normal tanpa menyalakan mesin.
+- [ ] **Keyless dan mesin yang ditinggal (di tempat terbuka, gigi netral):**
+  - **Uji Standar Samping:** standar samping turun, mesin langsam, ketuk Mulai. Mesin langsung mati. ESP32-C3 menampilkan lulus sendiri; ESP8266 bertanya, lalu jawab **Ya, Mati**.
+  - **Buka & Nyalakan:** jangan tekan Kunci, bawa HP pergi 5 menit lalu kembali. Mesin menyala sendiri.
+  - **Dikunci pemilik:** tekan Kunci sebelum pergi, lalu kembali. Motor terbuka dan mesin **tetap mati**.
+  - **Standar samping turun, mesin hidup, HP menjauh:** buzzer 5 detik, mesin mati. ESP32-C3 lalu mematikan kontak dan terkunci tanpa sirine. Ulangi dan mendekat sebelum 5 detik: mesin tetap hidup.
+  - **Standar tengah, mesin hidup, HP menjauh:** buzzer 5 detik, mesin **tetap hidup**, kontak tetap ON.
+  - **Standar samping naik (roda belakang terangkat, dijaga dua orang), HP menjauh:** mesin **tidak boleh mati**. Bila mati, unit gagal QC.
 - [ ] Remote biasa maupun rolling code, mesin hidup: tombol 1 ditekan singkat **tidak** mematikan mesin. Tombol 4 ditekan singkat juga tidak, dan ditahan 3 detik **mematikan**.
 
 ## 5. QC tambahan mobil
@@ -164,8 +168,11 @@ Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log
 ## Uji keyless, jarak, dan batas mesin (motor v3.0.44 / v3.1.9, mobil v3.0.40)
 
 - [ ] Motor pilihan **Buka**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
-- [ ] Motor pilihan **Buka dan nyalakan**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).
-- [ ] Pilihan keyless tetap sama setelah aki dilepas.
+- [ ] Motor pilihan **Buka & Nyalakan**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).
+- [ ] Pilihan keyless dan hasil Uji Standar Samping tetap sama setelah aki dilepas.
+- [ ] Motor terbuka karena didekati lalu tidak dipakai: terkunci lagi setelah 45 detik dan tidak buka-tutup sendiri selama HP tetap di sekitar motor.
+- [ ] Uji jalan 15 menit dengan HP di saku atau bagasi: mesin dan kontak tidak pernah mati.
+- [ ] Mobil: menjauh dengan satu pintu terbuka. Terdengar 3 bip, aplikasi memberi tahu, dan mobil terkunci setelah pintu ditutup.
 - [ ] Kalibrasi jarak motor dan mobil: terbuka di titik kalibrasi, terkunci saat menjauh, diulang dengan HP di saku.
 - [ ] Mobil: mesin dari tombol 4, ditinggal, mati pada menit ke-30 dengan bip di menit ke-29.
 - [ ] Mobil: mesin dari tombol 4, lalu dikemudikan lebih dari 30 menit, mesin tidak mati.

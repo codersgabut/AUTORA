@@ -48,7 +48,7 @@ Desain PCB produksi ultra-kompak **`V3.1-X1-ECO`** berukuran **`70,0 × 45,0 mm`
 | **`IGN`** (`J_IGN`) | Luar #2 | **Pink** | Output **Rumah Kunci Kontak** |
 | **`+SIR` / `-SIR`** | Dalam #3 / Luar #3 | **Toska / Hitam** | Sirine Aktif SFM-27 12V (`+` dari `K6`, `-` GND langsung dari PCB) |
 | **`AUX`** *(silkscreen lama `J_JOK`)* | Dalam #4 | **Ungu** | **Cadangan nonaktif** (`K5 NO`, ditahan `LOW` di firmware `v3.1.9+`; biarkan kosong/isolasi) |
-| **`STD2` / `STD1`** | Luar #4 / Dalam #5 | **Hijau** (2×) | **Paralel** 2 kabel **Switch Standar Samping** *(tanpa potong; opsional)* |
+| **`STD2` / `STD1`** | Luar #4 / Dalam #5 | **Hijau** (2×) | **Paralel** 2 kabel **Switch Standar Samping** *(tanpa potong; wajib untuk fitur mematikan mesin yang ditinggal)* |
 | **`STR2` / `STR1`** | Luar #5 / Dalam #6 | **Orange** (2×) | 2 ujung kabel starter arah **Body / ECU / Bendik** (`K2 STARTER C & NO`) |
 | **`REM2` / `REM1`** | Luar #6 / Dalam #7 | **Biru** (2×) | **Paralel** 2 kabel **Switch Rem** *(tanpa potong; non-matic boleh kosong)* |
 | **`BTN2` / `BTN1`** | Luar #7 / Dalam #8 | **Kuning** (2×) | 2 ujung kabel dari **Tombol Starter Stang** (`GND` & `A0`) |

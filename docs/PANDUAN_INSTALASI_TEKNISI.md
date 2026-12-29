@@ -42,7 +42,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 ### B. Penyambungan Jalur Motor
 - **Kontak (`D6`):** Potong/cabang jalur output kunci kontak sesuai skema relay pemutus sehingga di **Mode Aman**, memutar kunci kontak fisik **tidak** meneruskan tegangan ke ECU/pengapian, melainkan hanya terbaca oleh sensor `OK-IN` (`D2`) untuk memicu alarm.
 - **Starter + Rem (`D5`):** Dihubungkan ke jalur tombol starter dan switch rem (untuk motor matic yang mewajibkan rem ditekan saat starter).
-- **Bypass Standar Samping (`D7`):** Dihubungkan paralel dengan switch standar samping agar motor bisa dihidupkan jarak jauh (App/RF/Auto-Start) saat standar samping turun. Saat pengendara memakai **Kunci Kontak Fisik di Mode Normal**, firmware membiarkan `D7 = OFF` sehingga fungsi pengaman standar samping pabrik tetap 100% asli.
+- **Bypass Standar Samping (`D7`):** Dihubungkan paralel dengan switch standar samping agar motor bisa dihidupkan jarak jauh (App/RF/Keyless) saat standar samping turun. Kabel ini **wajib** untuk fitur mematikan mesin yang ditinggal: modul melepas bypass, lalu switch standar samping asli yang mematikan mesin. Bypass juga lepas sendiri 3 menit setelah mesin menyala. Saat pengendara memakai **Kunci Kontak Fisik di Mode Normal**, firmware membiarkan `D7 = OFF` sehingga fungsi pengaman standar samping pabrik tetap 100% asli.
 - **Tombol Starter Fisik (`A0`):** Sambungkan jalur sinyal tombol starter stang ke input ADC `A0` PCB. Saat boot, firmware otomatis mengkalibrasi nilai *baseline* `A0` (`calibrateStarterA0Baseline()`).
 - **Antena Receiver RF 433 MHz (`D1`):** Pasang antena kawat lurus sepanjang **±17,3 cm** (λ/4 untuk 433,92 MHz) menjauh dari rangka besi tebal & kabel busi untuk jangkauan remote maksimal.
 
@@ -85,8 +85,9 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
    - Guncang motor setelah 3 detik → sirine sensor getar berbunyi 10 detik + notifikasi masuk ke HP.
    - Uji **3x klik starter stang** saat HP dekat (±1–2 m) → kontak ON (2x beep), tahan starter → mesin hidup, 3x klik lagi → mesin mati & terkunci aman.
    - Uji **saling menggantikan**: nyalakan dari aplikasi lalu matikan dari remote, dan sebaliknya; lalu matikan dengan 3x klik stang. Setiap kali, tombol di aplikasi harus ikut berubah dalam ±1 detik.
-5. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
-6. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke HP pembeli.
+5. Jalankan **Uji Standar Samping** di *Setelan → Keyless Motor* (standar samping turun, gigi netral, mesin langsam). Sebelum uji ini lulus, motor tidak mematikan mesin yang ditinggal.
+6. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
+7. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke HP pembeli.
 
 ---
 
