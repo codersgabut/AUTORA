@@ -13,10 +13,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DashboardCustomize
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,22 +41,15 @@ import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.network.HapticHelper
 
 @Composable
-internal fun SettingsAppearanceControlsSection(
+internal fun SettingsThemeModeRow(
     context: Context,
     settings: AppSettings,
-    isCar: Boolean,
     isDark: Boolean,
     appearanceTint: Color,
     themeModeExpanded: Boolean,
-    navMenuPositionExpanded: Boolean,
     onToggleThemeModeExpanded: () -> Unit,
-    onToggleNavMenuPositionExpanded: () -> Unit,
-    onSelectThemeMode: (AppThemeMode) -> Unit,
-    onSelectNavMenuPosition: (NavMenuPosition) -> Unit,
-    onToggleKeepScreenOn: (Boolean) -> Unit,
-    onToggleHaptic: (Boolean) -> Unit
+    onSelectThemeMode: (AppThemeMode) -> Unit
 ) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -138,8 +132,41 @@ internal fun SettingsAppearanceControlsSection(
             }
         }
     }
+}
 
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+@Composable
+internal fun SettingsKeepScreenOnRow(
+    settings: AppSettings,
+    isCar: Boolean,
+    appearanceTint: Color,
+    onToggleKeepScreenOn: (Boolean) -> Unit
+) {
+    SettingsSwitchRow(
+        title = "Layar Tetap Menyala",
+        subtitle = if (isCar) {
+            "Layar tidak redup saat HP terpasang di dasbor mobil"
+        } else {
+            "Layar tidak redup saat HP terpasang di stang motor"
+        },
+        icon = Icons.Filled.WbSunny,
+        iconTint = appearanceTint,
+        checked = settings.keepScreenOn,
+        testTag = "switch_keep_screen_on",
+        onCheckedChange = onToggleKeepScreenOn
+    )
+}
+
+@Composable
+internal fun SettingsInteractionControlsSection(
+    context: Context,
+    settings: AppSettings,
+    isCar: Boolean,
+    appearanceTint: Color,
+    navMenuPositionExpanded: Boolean,
+    onToggleNavMenuPositionExpanded: () -> Unit,
+    onSelectNavMenuPosition: (NavMenuPosition) -> Unit,
+    onToggleHaptic: (Boolean) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -158,7 +185,7 @@ internal fun SettingsAppearanceControlsSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SettingsIconBadge(
-                icon = Icons.Filled.DashboardCustomize,
+                icon = Icons.Filled.Explore,
                 contentDescription = "Posisi Menu",
                 tint = appearanceTint
             )
@@ -222,21 +249,6 @@ internal fun SettingsAppearanceControlsSection(
             }
         }
     }
-
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    SettingsSwitchRow(
-        title = "Layar Tetap Menyala",
-        subtitle = if (isCar) {
-            "Layar tidak redup saat ponsel terpasang di dasbor mobil"
-        } else {
-            "Layar tidak redup saat ponsel terpasang di stang motor"
-        },
-        icon = Icons.Filled.BrightnessHigh,
-        iconTint = appearanceTint,
-        checked = settings.keepScreenOn,
-        testTag = "switch_keep_screen_on",
-        onCheckedChange = onToggleKeepScreenOn
-    )
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     SettingsSwitchRow(

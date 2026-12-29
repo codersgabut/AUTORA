@@ -139,7 +139,6 @@ internal fun MotorEditorDialog(
     }
     var serialNumber by remember(motorKey) { mutableStateOf("") }
     var showSerial by remember(motorKey) { mutableStateOf(false) }
-    var hasSeatActuator by remember(motorKey) { mutableStateOf(initialMotor?.hasSeatActuator ?: false) }
     var isManualTransmission by remember(motorKey) { mutableStateOf(initialMotor?.isManualTransmission ?: false) }
     val originalPhotoPath = remember(motorKey) { initialMotor?.photoPath ?: "" }
     var photoPath by remember(motorKey) { mutableStateOf(originalPhotoPath) }
@@ -419,31 +418,10 @@ internal fun MotorEditorDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Kunci Sentral (Kunci/Buka Pintu), Pengaman Rem, Sensor Pintu, AC & Audio (ACC), Lampu Hazard, dan Sirene Mobil aktif otomatis.",
+                            text = "Kunci Sentral (Kunci/Buka Pintu), Pengaman Rem, Sensor Pintu, ACC / Audio, Kedip Sein Otomatis, dan Sirene Mobil aktif otomatis.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "Fitur Tambahan di Motor",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        FilterChip(
-                            selected = hasSeatActuator,
-                            onClick = { hasSeatActuator = !hasSeatActuator },
-                            leadingIcon = if (hasSeatActuator) {
-                                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                            } else null,
-                            label = { Text("Pembuka Jok Otomatis", style = MaterialTheme.typography.labelMedium) },
-                            modifier = Modifier.testTag("chip_feat_seat")
                         )
                     }
                 }
@@ -550,7 +528,6 @@ internal fun MotorEditorDialog(
                             cleanSerial
                         },
                         photoPath = photoPath,
-                        hasSeatActuator = hasSeatActuator,
                         isManualTransmission = isManualTransmission,
                         hasAlarmModule = false,
                         hasAutoStartModule = true

@@ -26,7 +26,7 @@ object EspHandshakeParser {
         RegexOption.IGNORE_CASE
     )
     private val TOKEN_REGEX = Regex(
-        """(?:\b|/)(s1on|s1off|s3on|s3off|kontak%20hidup|kontak%20mati|motor%20mati|mesin%20hidup|langsung%20hidup|mode%20aman|mode%20normal|remotOn|remotOff|autoon|autooff|jarakplus|jarakmin|bunyi|senyap|sound|soundoff|jok|sleep|status)\b""",
+        """(?:\b|/)(s1on|s1off|s3on|s3off|kontak%20hidup|kontak%20mati|motor%20mati|mesin%20hidup|langsung%20hidup|mode%20aman|mode%20normal|remotOn|remotOff|autoon|autooff|jarakplus|jarakmin|bunyi|senyap|sound|soundoff|sleep|status)\b""",
         RegexOption.IGNORE_CASE
     )
     private val LINE_CMD_REGEX = Regex("""^\s*(?:/)?([a-zA-Z0-9_ %-]{2,30})\s*$""", RegexOption.MULTILINE)
@@ -40,7 +40,6 @@ object EspHandshakeParser {
         capabilities = EspModuleCapabilities(
             ignition = true,
             starter = true,
-            seat = true,
             autoStart = true,
             sleep = true,
             silence = true,
@@ -86,14 +85,6 @@ object EspHandshakeParser {
                 commandPath = "keamanan/aman",
                 offCommandPath = "keamanan/normal",
                 iconKey = "lock"
-            ),
-            DynamicFeatureItem(
-                id = "buka_jok",
-                label = "Buka Jok Motor",
-                type = DynamicControlType.SWITCH,
-                commandPath = "jok/buka",
-                offCommandPath = "jok/buka",
-                iconKey = "seat"
             ),
             DynamicFeatureItem(
                 id = "auto_start",
@@ -499,7 +490,6 @@ object EspHandshakeParser {
         val inferredCapabilities = EspModuleCapabilities(
             ignition = normalizedCmds.any { it in setOf("s1", "s1on", "s1off", "kontak", "kontakhidup", "kontakmati", "motormati", "ignition") },
             starter = normalizedCmds.any { it in setOf("s3", "s3on", "s3off", "starter", "langsunghidup", "mesinhidup") },
-            seat = normalizedCmds.any { it in setOf("jok", "bukajok", "seat", "bagasi") },
             autoStart = normalizedCmds.any { it in setOf("auto", "autoon", "autooff", "autostart") },
             sleep = normalizedCmds.any { it in setOf("sleep", "modesleep", "hematdaya") },
             silence = normalizedCmds.any { it in setOf("bunyi", "senyap", "sound", "soundoff", "silence", "modesuara", "modesenyap") },
@@ -527,7 +517,6 @@ object EspHandshakeParser {
             "s3off" -> "Lepas Starter"
             "langsung hidup" -> "Langsung Hidup"
             "mesin hidup" -> "Hidupkan Mesin"
-            "jok", "seat" -> "Buka Jok"
             "klakson", "horn" -> "Klakson"
             "hazard" -> "Lampu Hazard"
             "headlamp", "lampu", "lampu depan" -> "Lampu Depan"
@@ -539,7 +528,7 @@ object EspHandshakeParser {
             "senyap", "silence", "soundoff" -> "Mode Senyap"
             "bunyi", "sound" -> "Mode Bersuara"
             "remoton", "remot" -> "Remote Fisik"
-            "autoon", "auto" -> "Auto Start"
+            "autoon", "auto" -> "Auto-Start"
             "jarakplus" -> "Sensitivitas Jarak (+)"
             "jarakmin" -> "Sensitivitas Jarak (-)"
             "status" -> "Cek Status Motor"
@@ -746,7 +735,7 @@ object EspHandshakeParser {
         return when (rawKey.lowercase().replace("_", "").replace("-", "")) {
             "ignition", "kontak" -> current.copy(ignition = enabled)
             "starter" -> current.copy(starter = enabled)
-            "seat", "jok", "bagasi" -> current.copy(seat = enabled)
+            "seat", "jok", "bagasi" -> current
             "autostart" -> current.copy(autoStart = enabled)
             "sleep", "hematdaya" -> current.copy(sleep = enabled)
             "silence", "senyap" -> current.copy(silence = enabled)

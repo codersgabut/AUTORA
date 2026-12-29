@@ -913,7 +913,7 @@ class WifiMotorRepository(
         webSocketClient.disconnect(reason = reason, clearTarget = clearTarget)
     }
 
-    fun suspendWebSocketForNetworkLoss(reason: String = "WiFi/Hotspot terputus") {
+    fun suspendWebSocketForNetworkLoss(reason: String = "Wi-Fi/Hotspot terputus") {
         webSocketClient.suspendForNetworkLoss(reason = reason)
     }
 
@@ -1195,7 +1195,6 @@ class WifiMotorRepository(
         val current = getSelectedMotorOnce()
         if (current != null) {
             val updated = current.copy(
-                hasSeatActuator = config.capabilities.seat,
                 hasAlarmModule = false,
                 hasAutoStartModule = config.capabilities.autoStart,
                 lastHandshakeJson = config.rawJson
@@ -1272,13 +1271,10 @@ class WifiMotorRepository(
         settingsStore.updateAppLockoutState(failedAttempts, lockoutUntilWallMs, lockoutUntilElapsedMs)
     }
 
-    fun notifyLowBatterySafeguard(batteryPct: Int, isIgnitionOn: Boolean, hasSeat: Boolean) {
-        val lockActive = cachedSettings?.let { it.requireAppPin && it.hasAnyAppLockCredential } ?: false
+    fun notifyLowBatterySafeguard(batteryPct: Int, isIgnitionOn: Boolean) {
         MotorAlertNotifier.notifyLowBatterySafeguard(
             context = context,
             batteryPct = batteryPct,
-            hasSeatActuator = hasSeat,
-            requireAppLock = lockActive,
             advice = lastModuleSafety.lowBatteryAdvice(batteryPct, isIgnitionOn)
         )
     }
@@ -1314,11 +1310,9 @@ class WifiMotorRepository(
             liveVehicleType = _liveSnapshot.value.detectedVehicleType,
             deviceSerialFallback = settings?.deviceSerial.orEmpty()
         ) == VehicleMode.CAR
-        val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
         MotorWidgetProvider.updateAllWidgetsNow(
             context = context,
             title = title,
-            showSeatButton = showSeat,
             snapshot = _liveSnapshot.value,
             isCarMode = isCarMode,
             overrideStatusText = overrideStatusText,
@@ -1353,6 +1347,6 @@ class WifiMotorRepository(
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"
         private const val OLD_FIRMWARE_BLUETOOTH_MESSAGE =
-            "Firmware perangkat belum mendukung ini lewat Bluetooth. Perbarui firmware, atau sambungkan lewat Hotspot HP."
+            "Firmware perangkat belum mendukung ini lewat Bluetooth. Perbarui firmware, atau hubungkan lewat Hotspot HP."
     }
 }

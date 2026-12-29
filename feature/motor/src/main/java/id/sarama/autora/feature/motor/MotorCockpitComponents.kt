@@ -100,6 +100,7 @@ internal data class MotorCockpitBindings(
     val warmUpRemainingSeconds: Int get() = state.warmUpRemainingSeconds
     val valetOn: Boolean get() = state.valetModeOn
     val remoteRfOn: Boolean get() = state.remoteRfOn
+    val rollingBatteryLow: Boolean get() = state.rollingBatteryLow
     val starterPressed: Boolean get() = state.isStarterPressed
     val batteryVolts: Float? get() = state.batteryVolts
     val tempC: Float? get() = state.tempC
@@ -147,29 +148,6 @@ internal fun formatMotorWarmUpLabel(remainingSeconds: Int): String {
 }
 
 internal enum class CutoutCorner { BOTTOM_END, BOTTOM_START, TOP_END, TOP_START }
-
-
-@Composable
-internal fun CockpitSectionHeader(
-    title: String,
-    palette: MotorCockpitPalette,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = title,
-        fontFamily = ChakraPetchFamily,
-        fontSize = 9.5.sp,
-        lineHeight = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.2.sp,
-        color = if (palette.isDark) Color(0xFF7D9BB3) else Color(0xFF64748B),
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 1.dp)
-    )
-}
 
 // ============================================================================
 // CYBER HALO (TEMA 1) PIXEL-FAITHFUL RADIAL COMPONENTS (DARK + LIGHT + GLASS)
@@ -802,11 +780,11 @@ internal fun CyberHaloRadialControlCluster(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(180.dp)
+            .height(178.dp)
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val cx = widthPx * 0.50f
-        val cy = with(density) { 96.dp.toPx() }
+        val cy = with(density) { 94.dp.toPx() }
 
         val dialDiameter = 100.dp
         val dialR = with(density) { (dialDiameter / 2f).toPx() }
@@ -1275,7 +1253,7 @@ internal fun CyberHaloKeylessToggleCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(44.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (isActive && isDark) {

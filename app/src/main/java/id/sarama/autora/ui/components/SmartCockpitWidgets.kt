@@ -223,7 +223,6 @@ fun LowBatterySafeguardBanner(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
-                // Tombol Buka Jok dihapus dari popup peringatan baterai sesuai permintaan pengguna
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(

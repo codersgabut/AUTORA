@@ -310,7 +310,7 @@ class BugFixRegressionTest {
             "board":"ESP32-C3 SuperMini (Car V4.3 X3)","firmware":"2.6.18","wsAck":true,
             "wsChallengeAuth":true,"ble":true,"requireSerial":true,"provisioned":true,
             "setupMode":false,"wsPort":81,"capabilities":{"ignition":true,"starter":true,
-            "seat":false,"alarm":true,"autoStart":true,"sleep":false,"silence":true,
+            "alarm":true,"autoStart":true,"sleep":false,"silence":true,
             "remoteFisik":true,"vibrationSensor":true,"findMotor":true,"ota":true,
             "ble":true,"batteryAdc":true},"features":[]}
         """.trimIndent()
@@ -320,6 +320,5 @@ class BugFixRegressionTest {
         assertTrue(parsed.handshakeDetected)
         assertTrue(parsed.capabilities.ble)
         assertTrue(parsed.capabilities.batteryAdc)
-        assertFalse(parsed.capabilities.seat)
     }
 }

@@ -66,7 +66,6 @@ class WifiMotorViewModel(
     @Volatile internal var inFlightSilenceSeq = 0L
     @Volatile internal var inFlightVibrationSensorSeq = 0L
     @Volatile internal var lastFindVehicleClickAtMs = 0L
-    @Volatile internal var lastSeatClickAtMs = 0L
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
     @Volatile internal var lastAppliedStateSeq = -1L
@@ -489,7 +488,7 @@ class WifiMotorViewModel(
                     val liveNet = refreshLocalNetworkNow()
                     if (!liveNet.hasLocalLan) {
                         stopAutoReconnectLoop()
-                        repository.suspendWebSocketForNetworkLoss("Hotspot / WiFi nonaktif")
+                        repository.suspendWebSocketForNetworkLoss("Hotspot / Wi-Fi nonaktif")
                         if (repository.isBleConnectedAndAuthed()) {
                             transientState.update {
                                 it.copy(
@@ -662,9 +661,9 @@ class WifiMotorViewModel(
         hasLocalLan: Boolean = transientState.value.localNetwork.hasLocalLan
     ): String {
         return if (!hasLocalLan) {
-            "Kendaraan belum terhubung. Nyalakan Hotspot HP atau Bluetooth lalu sambungkan."
+            "Kendaraan belum terhubung. Nyalakan Hotspot HP atau Bluetooth lalu hubungkan."
         } else {
-            "Kendaraan belum terhubung. Sambungkan dulu."
+            "Kendaraan belum terhubung. Hubungkan dulu."
         }
     }
 
@@ -959,7 +958,7 @@ class WifiMotorViewModel(
     fun saveStarterCalibration(crankMs: Int, pumpDelayMs: Int) {
         if (transientState.value.starterCalibrationState.isSaving) return
         if (!transientState.value.isModuleConnected) {
-            val msg = "Kendaraan belum terhubung. Sambungkan dulu untuk menyimpan setelan."
+            val msg = "Kendaraan belum terhubung. Hubungkan dulu untuk menyimpan setelan."
             transientState.update {
                 it.copy(
                     starterCalibrationState = StarterCalibrationUiState(
@@ -1921,7 +1920,6 @@ class WifiMotorViewModel(
         internal const val DISCONNECT_FAILURE_THRESHOLD = 1
         const val DEFAULT_RSSI_THRESHOLD_DBM = -65
         const val FIND_VEHICLE_COOLDOWN_MS = 1400L
-        const val SEAT_COOLDOWN_MS = 1300L
         const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
@@ -1952,7 +1950,6 @@ class WifiMotorViewModel(
         }
 
         internal fun actionPulseIdFor(action: MotorAction): String? = when (action) {
-            MotorAction.SEAT -> "seat"
             MotorAction.FIND_VEHICLE -> "find_motor"
             MotorAction.DIRECT_START, MotorAction.CAR_ENGINE_START -> "direct_start"
             MotorAction.CAR_LOCK -> "car_lock"

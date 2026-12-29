@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -90,7 +91,7 @@ internal enum class RemoteType { BASIC, ROLLING }
 
 /** Ringkasan satu baris saat menu tertutup. [main] null = firmware lama yang belum melaporkan remotenya. */
 internal fun remoteSummary(connected: Boolean, main: Boolean?, spare: Boolean, access: RemoteAccess?): String {
-    if (!connected) return "Sambungkan kendaraan dulu"
+    if (!connected) return "Hubungkan kendaraan dulu"
     val remotes = when {
         main == null -> "Ketuk untuk melihat"
         main && spare -> "Utama + Cadangan"
@@ -137,6 +138,8 @@ internal fun RemoteTypeSection(
     summary: String,
     hint: String,
     warning: String?,
+    icon: ImageVector,
+    iconTint: Color,
     expanded: Boolean,
     testTag: String,
     onToggle: () -> Unit,
@@ -152,13 +155,18 @@ internal fun RemoteTypeSection(
                 .padding(vertical = 4.dp)
                 .testTag(testTag),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            SettingsIconBadge(
+                icon = icon,
+                contentDescription = title,
+                tint = iconTint
+            )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(text = summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -244,7 +252,7 @@ internal fun BasicRemoteContent(
     val spareCount = mask?.let { basicButtonCount(it, REMOTE_SPARE) } ?: 0
     RemoteRow(
         remote = REMOTE_MAIN,
-        status = if (isModuleConnected) basicStatus(mainCount) else "Sambungkan kendaraan dulu",
+        status = if (isModuleConnected) basicStatus(mainCount) else "Hubungkan kendaraan dulu",
         registered = mainCount != 0,
         enabled = isModuleConnected,
         testTag = "remote_basic_main",
@@ -277,7 +285,7 @@ internal fun BasicRemoteContent(
                 text = when {
                     !emergencyPinSet -> "Saat ini boleh, karena PIN Darurat belum dibuat."
                     access == RemoteAccess.TEMPORARY ->
-                        "Boleh sementara, sisa ${formatRemainingMinutes(lending?.rfNoPhoneMin ?: 0)}."
+                        "Boleh sementara, sisa ${formatRemainingMinutes(lending.rfNoPhoneMin)}."
                     allowed -> "Remote ini bisa membuka dan menghidupkan walau HP Anda tidak ada."
                     rollingNeedsPhone -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Menyalakan ini juga mengizinkan Rolling Code tanpa HP."
                     else -> "Buka dan Mesin hanya bekerja saat HP Anda dekat. Kunci dan Cari selalu bekerja."
@@ -309,7 +317,7 @@ internal fun RollingRemoteContent(
         RemoteRow(
             remote = remote,
             status = when {
-                !isModuleConnected -> "Sambungkan kendaraan dulu"
+                !isModuleConnected -> "Hubungkan kendaraan dulu"
                 registered -> "✓ Terdaftar, 4 tombol siap"
                 remote == REMOTE_SPARE && !hasMain -> "Daftarkan remote Utama dulu"
                 else -> "Belum ada"
@@ -355,7 +363,7 @@ internal fun BasicRemotePinDialog(isCar: Boolean, onCreatePin: () -> Unit, onLat
 
 /** Yang harus dibereskan dulu sebelum remote bisa didaftarkan atau dihapus. null = siap. */
 internal fun remotePrerequisite(isCar: Boolean, connected: Boolean, locked: Boolean, ignitionOn: Boolean): String? = when {
-    !connected -> "Sambungkan ${if (isCar) "mobil" else "motor"} dulu."
+    !connected -> "Hubungkan ${if (isCar) "mobil" else "motor"} dulu."
     locked -> "Buka kunci ${if (isCar) "mobil" else "motor"} dulu (Mode Normal)."
     ignitionOn -> "Matikan mesin dan kontak dulu."
     else -> null

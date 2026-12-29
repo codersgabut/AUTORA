@@ -130,15 +130,6 @@ internal fun WifiMotorViewModel.performExecuteAction(
         lastFindVehicleClickAtMs = nowMs
     }
 
-    if (action == MotorAction.SEAT) {
-        val nowMs = System.currentTimeMillis()
-        if (nowMs - lastSeatClickAtMs < WifiMotorViewModel.SEAT_COOLDOWN_MS) {
-            onFinished?.invoke(true)
-            return
-        }
-        lastSeatClickAtMs = nowMs
-    }
-
     if (action == MotorAction.IGNITION_OFF ||
         action == MotorAction.MODE_AMAN ||
         action == MotorAction.SLEEP ||
@@ -322,7 +313,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     val successBanner = when {
                         action == MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
-                            "Auto Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
+                            "Auto-Start aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}) — mendekat otomatis hidup"
                         }
                         action == MotorAction.FIND_VEHICLE -> {
                             val vehicleLabel = uiState.value.selectedMotor?.name ?: if (isCarModeActive) "mobil" else "motor"
@@ -597,7 +588,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             )
                             if (networkDropped) {
                                 stopAutoReconnectLoop()
-                                repository.suspendWebSocketForNetworkLoss("WiFi/Hotspot terputus")
+                                repository.suspendWebSocketForNetworkLoss("Wi-Fi/Hotspot terputus")
                             } else if (settings.autoReconnectEnabled) {
                                 startAutoReconnectLoop(immediate = false)
                             }

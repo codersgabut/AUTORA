@@ -39,6 +39,20 @@ import id.sarama.autora.network.HapticHelper
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 
 @Composable
+internal fun SettingsSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 4.dp)
+    )
+}
+
+@Composable
 internal fun SettingsIconBadge(
     icon: ImageVector,
     contentDescription: String,

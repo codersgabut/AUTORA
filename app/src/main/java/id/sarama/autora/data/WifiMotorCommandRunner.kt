@@ -55,7 +55,6 @@ enum class MotorAction(
     DIRECT_START("Starter", "mesin/start"),
     MODE_AMAN("Mode Aman", "keamanan/aman"),
     MODE_NORMAL("Mode Normal", "keamanan/normal"),
-    SEAT("Buka Jok", "jok/buka"),
     AUTO_START_ON("Auto-Start ON", "fitur/proximity/on"),
     AUTO_START_OFF("Auto-Start OFF", "fitur/proximity/off"),
     SLEEP("Hemat Daya", "daya/hemat"),
@@ -78,8 +77,8 @@ enum class MotorAction(
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
     FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
-    WIFI_ON("Bangunkan WiFi / Hotspot", "wifi/on"),
-    WIFI_OFF("Matikan WiFi (Hemat Daya)", "wifi/off"),
+    WIFI_ON("Bangunkan Wi-Fi / Hotspot", "wifi/on"),
+    WIFI_OFF("Matikan Wi-Fi (Hemat Daya)", "wifi/off"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
     CAR_LOCK("Kunci Pintu", "pintu/kunci"),
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
@@ -91,8 +90,8 @@ enum class MotorAction(
     CAR_ENGINE_STOP("Matikan Mesin Mobil", "mesin/stop"),
     CAR_KONTAK_ON("Kontak Mobil ON", "kontak/on"),
     CAR_KONTAK_OFF("Kontak Mobil OFF", "kontak/off"),
-    CAR_AC_ON("AC & Audio ON", "ac/on"),
-    CAR_AC_OFF("AC & Audio OFF", "ac/off"),
+    CAR_AC_ON("ACC / Audio ON", "ac/on"),
+    CAR_AC_OFF("ACC / Audio OFF", "ac/off"),
     CAR_HAZARD_TOGGLE("Lampu Hazard", "lampu/hazard"),
     CAR_MODE_AMAN("Mode Aman Mobil", "keamanan/aman"),
     CAR_MODE_NORMAL("Mode Normal Mobil", "keamanan/normal"),
@@ -136,7 +135,6 @@ enum class MotorAction(
 
     val isMotorOnlyAction: Boolean
         get() = name.startsWith("MOTOR_") ||
-            this == SEAT ||
             this == SLEEP ||
             this == DIRECT_START ||
             this == IGNITION_ON ||
@@ -364,7 +362,7 @@ internal class WifiMotorCommandRunner(
         return httpRes to false
     }
 
-    /** Perintah yang efeknya bertumpuk (buka jok, Cari Kendaraan) tidak boleh dikirim ulang lewat jalur lain. */
+    /** Perintah yang efeknya bertumpuk (Cari Kendaraan) tidak boleh dikirim ulang lewat jalur lain. */
     private fun lostReplyFailure() = MotorCommandResult.Failure(
         message = "Perintah terkirim, tetapi perangkat belum membalas. Cek status sebelum mengulang.",
         statusCode = 409
@@ -484,15 +482,13 @@ internal class WifiMotorCommandRunner(
             val (initialResult, usedWs) = sendWithWsFallback(
                 target = effectiveTarget,
                 encodedCommand = wireCommand,
-                isRepeatSafe = action != MotorAction.SEAT &&
-                    action != MotorAction.FIND_VEHICLE,
+                isRepeatSafe = action != MotorAction.FIND_VEHICLE,
                 allowWebSocket = overrideIp == null,
                 timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
             )
             var result = initialResult
 
-            val isIdempotentRetryable = action != MotorAction.SEAT &&
-                action != MotorAction.FIND_VEHICLE &&
+            val isIdempotentRetryable = action != MotorAction.FIND_VEHICLE &&
                 action != MotorAction.STARTER_PRESS &&
                 action != MotorAction.STARTER_RELEASE
 

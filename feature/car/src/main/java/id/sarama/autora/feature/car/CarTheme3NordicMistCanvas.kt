@@ -18,8 +18,8 @@ import id.sarama.autora.core.designsystem.R
 
 /**
  * Tema 3 Mobil (Ref: 1798335297132.jpg) — BLUEPRINT RADIAL (Cyan & Amber)
- * Standalone Radial Cluster: dial multi-tick cyan/amber di tengah dikelilingi 5 pil satelit:
- * PANASKAN (atas), AC/ACC & KONTAK (kiri-kanan atas), CARI MOBIL & MODE SENYAP (kiri-kanan bawah),
+ * Standalone Radial Cluster: dial multi-tick cyan/amber di tengah dikelilingi 4 pil satelit simetris:
+ * PANASKAN (atas), ACC / AUDIO & KONTAK (kiri-kanan atas), CARI MOBIL (bawah),
  * serta kartu berlekuk KUNCI PINTU & BUKA PINTU di kiri-kanan dial, dipadukan hero wireframe cyan.
  */
 @Composable
@@ -42,16 +42,9 @@ internal fun CarNordicMistCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        CarTelemetryStatusStrip(
-            state = state,
-            palette = palette,
-            onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
-        )
-        CarCockpitSectionHeader(title = "KONTROL UTAMA", isDark = isDark, accent = cyan, showLines = false)
-
-        // Top Satellite: PANASKAN
+        // Top Satellite: PANASKAN (30.dp)
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             CarRefTile(
                 title = if (state.warmUpRunning) formatCarWarmUpLabel(state.warmUpRemainingSeconds) else "PANASKAN",
@@ -66,17 +59,17 @@ internal fun CarNordicMistCockpit(
                 horizontal = true,
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
-                fontSize = 9.2f,
+                fontSize = 9.0f,
                 onClick = callbacks.onOpenWarmUp,
-                modifier = Modifier.width(126.dp).height(30.dp)
+                modifier = Modifier.width(142.dp).height(30.dp)
             )
         }
 
-        // Radial Hub: Dial + Upper Left/Right Satellites + Concave Door Cards + Lower Satellites
+        // Symmetrical Radial Hub: Dial + Upper Left/Right Satellites + Concave Door Cards (106.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(168.dp),
+                .height(106.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -103,7 +96,7 @@ internal fun CarNordicMistCockpit(
                         iconSize = 13.dp,
                         fontSize = 8.0f,
                         onClick = callbacks.onToggleAcc,
-                        modifier = Modifier.weight(1f).height(30.dp)
+                        modifier = Modifier.weight(1f).height(32.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
@@ -121,11 +114,11 @@ internal fun CarNordicMistCockpit(
                         iconSize = 13.dp,
                         fontSize = 8.0f,
                         onClick = callbacks.onToggleKontakOn,
-                        modifier = Modifier.weight(1f).height(30.dp)
+                        modifier = Modifier.weight(1f).height(32.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -143,12 +136,12 @@ internal fun CarNordicMistCockpit(
                         borderIdle = borderIdle,
                         shape = carConcaveSideShape(isLeft = true, notchFraction = 0.16f),
                         isGlassMode = palette.isGlassMode,
-                        iconSize = 19.dp,
-                        fontSize = 9.0f,
+                        iconSize = 18.dp,
+                        fontSize = 8.9f,
                         onClick = callbacks.onLockDoors,
-                        modifier = Modifier.weight(1f).height(76.dp)
+                        modifier = Modifier.weight(1f).height(70.dp)
                     )
-                    Spacer(modifier = Modifier.width(128.dp))
+                    Spacer(modifier = Modifier.width(120.dp))
                     CarRefTile(
                         title = "BUKA PINTU",
                         iconRes = R.drawable.ic_car_unlock,
@@ -160,54 +153,10 @@ internal fun CarNordicMistCockpit(
                         borderIdle = borderIdle,
                         shape = carConcaveSideShape(isLeft = false, notchFraction = 0.16f),
                         isGlassMode = palette.isGlassMode,
-                        iconSize = 19.dp,
-                        fontSize = 9.0f,
+                        iconSize = 18.dp,
+                        fontSize = 8.9f,
                         onClick = callbacks.onUnlockDoors,
-                        modifier = Modifier.weight(1f).height(76.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CarRefTile(
-                        title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
-                        iconRes = R.drawable.ic_car_siren,
-                        accent = red,
-                        isActive = state.sirenActive,
-                        isDark = isDark,
-                        surfaceTop = surfTop,
-                        surfaceBottom = surfBot,
-                        borderIdle = borderIdle,
-                        shape = pillShape,
-                        horizontal = true,
-                        isGlassMode = palette.isGlassMode,
-                        iconSize = 13.dp,
-                        fontSize = 8.2f,
-                        onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
-                        modifier = Modifier.weight(1f).height(30.dp)
-                    )
-                    Spacer(modifier = Modifier.width(114.dp))
-                    CarRefTile(
-                        title = "MODE SENYAP",
-                        iconRes = R.drawable.ic_car_silent,
-                        accent = red,
-                        isActive = state.silenceModeOn,
-                        isDark = isDark,
-                        surfaceTop = surfTop,
-                        surfaceBottom = surfBot,
-                        borderIdle = borderIdle,
-                        shape = pillShape,
-                        horizontal = true,
-                        isGlassMode = palette.isGlassMode,
-                        iconSize = 13.dp,
-                        fontSize = 8.0f,
-                        onClick = callbacks.onToggleSilence,
-                        modifier = Modifier.weight(1f).height(30.dp)
+                        modifier = Modifier.weight(1f).height(70.dp)
                     )
                 }
             }
@@ -219,7 +168,28 @@ internal fun CarNordicMistCockpit(
                 dialStyle = CarDialStyle.RADIAL_SPLIT_TICKS,
                 primaryAccent = cyan,
                 secondaryAccent = amber,
-                dialSize = 122.dp
+                dialSize = 104.dp
+            )
+        }
+
+        // Bottom Satellite: CARI MOBIL (30.dp)
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CarRefTile(
+                title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
+                iconRes = R.drawable.ic_car_siren,
+                accent = red,
+                isActive = state.sirenActive,
+                isDark = isDark,
+                surfaceTop = surfTop,
+                surfaceBottom = surfBot,
+                borderIdle = borderIdle,
+                shape = pillShape,
+                horizontal = true,
+                isGlassMode = palette.isGlassMode,
+                iconSize = 14.dp,
+                fontSize = 9.0f,
+                onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
+                modifier = Modifier.width(142.dp).height(30.dp)
             )
         }
 

@@ -313,10 +313,10 @@ object MotorAlertNotifier {
 
         val channel = NotificationChannel(
             AUTOSTART_CHANNEL_ID,
-            "Status Auto Start Jarak",
+            "Status Auto-Start Jarak",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Nada pengingat bawaan saat Auto Start mendeteksi jarak mendekat atau menjauh."
+            description = "Nada pengingat bawaan saat Auto-Start mendeteksi jarak mendekat atau menjauh."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 180L, 90L, 180L)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -343,9 +343,9 @@ object MotorAlertNotifier {
         val chirpUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_chirp)
 
         val title = if (turnedOn) {
-            "Auto Start Hidup: $motorName"
+            "Auto-Start Hidup: $motorName"
         } else {
-            "Auto Start Mati: $motorName"
+            "Auto-Start Mati: $motorName"
         }
         val body = if (turnedOn) {
             "Sinyal HP terdeteksi dekat — $motorName dihidupkan otomatis."
@@ -402,8 +402,6 @@ object MotorAlertNotifier {
     fun notifyLowBatterySafeguard(
         context: Context,
         batteryPct: Int,
-        hasSeatActuator: Boolean,
-        requireAppLock: Boolean = false,
         advice: String
     ) {
         if (!tryAcquireDebounce(lastLowBatteryAlertTimeMs, 12000L)) return
@@ -432,28 +430,6 @@ object MotorAlertNotifier {
             .setAutoCancel(true)
             .setSound(reminderUri)
             .setContentIntent(buildOpenAppPendingIntent(context, LOW_BATTERY_NOTIFICATION_ID))
-
-        if (hasSeatActuator) {
-            // Saat Kunci Aplikasi aktif, arahkan ke MainActivity agar verifikasi PIN/Pola/Face ID tidak bisa dilewati dari lockscreen
-            val seatPendingIntent = if (requireAppLock) {
-                buildOpenAppPendingIntent(context, 4207)
-            } else {
-                val seatIntent = Intent(context, MotorWidgetActionReceiver::class.java).apply {
-                    action = MotorWidgetActionReceiver.ACTION_SEAT
-                }
-                PendingIntent.getBroadcast(
-                    context,
-                    4207,
-                    seatIntent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            }
-            builder.addAction(
-                id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif,
-                if (requireAppLock) "Buka Aplikasi (Jok)" else "Buka Jok Sekarang",
-                seatPendingIntent
-            )
-        }
 
         try {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager

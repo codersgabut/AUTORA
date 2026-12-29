@@ -185,7 +185,6 @@ fun DashboardScreen(
                 action == MotorAction.STARTER_PRESS ||
                 action == MotorAction.CAR_KONTAK_ON ||
                 action == MotorAction.CAR_UNLOCK ||
-                action == MotorAction.SEAT ||
                 action == MotorAction.MODE_NORMAL ||
                 action == MotorAction.CAR_MODE_NORMAL
             val requiresManualNeutralCheck = action.isEngineStartAction ||
@@ -323,11 +322,10 @@ fun DashboardScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (pinToViewport) Modifier.fillMaxHeight() else Modifier)
-                        .padding(top = 2.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(top = 2.dp, bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    // ZONE 1 & 2: Header + Hero Motor tetap di atas, menu tombol mengisi sisa ruang di tengah
+                    // ZONE 1 & 2: Header + Hero menempel di atas, menu tombol terkunci tepat di bawahnya
                     id.sarama.autora.ui.components.PremiumAutomotiveCockpit(
                         uiState = uiState,
                         onSelectVehicleMode = onUpdateVehicleMode,
@@ -403,9 +401,7 @@ fun DashboardScreen(
                             }
                         },
                         viewportHeight = viewportHeight,
-                        modifier = Modifier
-                            .padding(horizontal = 8.dp)
-                            .then(if (pinToViewport) Modifier.weight(1f) else Modifier)
+                        modifier = Modifier.padding(horizontal = 8.dp)
                     )
                 }
             },
@@ -792,9 +788,9 @@ private val COCKPIT_PIN_MIN_HEIGHT = 500.dp
 
 /**
  * Tata letak 3-zona tetap:
- * 1. Atas: Header + Hero Motor menempel dari paling atas dengan tinggi identik di semua tema.
- * 2. Bawah: Dock Lokasi Parkir / Google Maps menempel di paling bawah dengan tinggi identik.
- * 3. Tengah: Menu tombol menyesuaikan sisa ruang secara proporsional 1:1 (tanpa gepeng).
+ * 1. Atas: Header + Hero menempel dari paling atas dengan tinggi identik di semua tema.
+ * 2. Tengah: Menu tombol terkunci rapat di bawah Hero dengan tinggi seragam di semua tema.
+ * 3. Bawah: Dock Lokasi Parkir otomatis membesar mengisi seluruh sisa ruang vertikal.
  * Pada layar sangat pendek / landscape (< 500.dp), konten tetap dapat digulir mulus.
  */
 @Composable
@@ -813,29 +809,32 @@ private fun AutoFitCockpitLayout(
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth
         val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
-        val fixedDockPx = (when {
-            viewportHeight < 560.dp -> 84.dp
-            viewportHeight < 620.dp -> 92.dp
-            else -> 104.dp
+        val minDockPx = (when {
+            viewportHeight < 560.dp -> 92.dp
+            viewportHeight < 620.dp -> 100.dp
+            else -> 112.dp
         }).roundToPx()
-        val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT && viewportPx > fixedDockPx
-
-        val bottomPlaceable = measurables[1].measure(
-            constraints.copy(minHeight = fixedDockPx, maxHeight = fixedDockPx)
-        )
+        val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT && viewportPx > minDockPx
 
         if (pinToViewport) {
-            val topSlotPx = (viewportPx - fixedDockPx).coerceAtLeast(1)
+            val maxTopPx = (viewportPx - minDockPx).coerceAtLeast(1)
             val topPlaceable = measurables[0].measure(
-                constraints.copy(minHeight = topSlotPx, maxHeight = topSlotPx)
+                constraints.copy(minHeight = 0, maxHeight = maxTopPx)
             )
-            layout(maxW, viewportPx) {
+            val dockPx = (viewportPx - topPlaceable.height).coerceAtLeast(minDockPx)
+            val bottomPlaceable = measurables[1].measure(
+                constraints.copy(minHeight = dockPx, maxHeight = dockPx)
+            )
+            layout(maxW, topPlaceable.height + bottomPlaceable.height) {
                 topPlaceable.placeRelative(0, 0)
-                bottomPlaceable.placeRelative(0, topSlotPx)
+                bottomPlaceable.placeRelative(0, topPlaceable.height)
             }
         } else {
             val topPlaceable = measurables[0].measure(
                 constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            )
+            val bottomPlaceable = measurables[1].measure(
+                constraints.copy(minHeight = minDockPx, maxHeight = minDockPx)
             )
             val totalH = topPlaceable.height + bottomPlaceable.height
             val layoutH = maxOf(viewportPx, totalH)

@@ -14,7 +14,7 @@ class MotorBleClientTest {
         assertEquals("mode aman", MotorBleClient.decodeBleCommand("mode%20aman"))
         assertEquals("mode normal", MotorBleClient.decodeBleCommand("mode%20normal"))
         assertEquals("s1on", MotorBleClient.decodeBleCommand("s1on"))
-        assertEquals("jok", MotorBleClient.decodeBleCommand(" jok "))
+        assertEquals("kontak/on", MotorBleClient.decodeBleCommand(" kontak/on "))
     }
 
     @Test

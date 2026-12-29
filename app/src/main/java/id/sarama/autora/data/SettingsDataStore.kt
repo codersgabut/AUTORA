@@ -324,8 +324,8 @@ class SettingsDataStore(private val context: Context) {
             fingerprintUnlockEnabled = fingerprintEnabled,
             fingerprintMotorControlEnabled = prefs[Keys.FINGERPRINT_MOTOR_CONTROL_ENABLED] ?: false,
             autoLockDelay = AutoLockDelay.fromStored(prefs[Keys.AUTO_LOCK_DELAY]),
-            safeHoldButtonsEnabled = prefs[Keys.SAFE_HOLD_BUTTONS] ?: true,
-            alarmNotificationEnabled = prefs[Keys.ALARM_NOTIFICATION] ?: true,
+            safeHoldButtonsEnabled = true, // Wajib aktif otomatis di Mode Stang (OEM safety)
+            alarmNotificationEnabled = true, // Wajib aktif otomatis saat kontak dipaksa ON di Mode Aman
             walkAwayAlertEnabled = prefs[Keys.WALK_AWAY_ALERT] ?: true,
             firstRunSetupCompleted = prefs[Keys.FIRST_RUN_SETUP_COMPLETED]
                 ?: (storedSerial.length >= 6 || hasPinCredential || hasPatternCredential || fingerprintEnabled),

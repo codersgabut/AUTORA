@@ -237,8 +237,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     actionSetBatOffsetMv((int16_t)mv);
     return MOTOR_CMD_OK;
   }
-#else
-  if (cmd.equalsIgnoreCase("jok/buka"))               { actionBukaJok(); return MOTOR_CMD_OK; }
 #endif
 
   return MOTOR_CMD_UNKNOWN;

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -22,7 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,9 +79,9 @@ internal fun CutoffSettingsSection(
         if (cutoffSec > 0) {
             Text(
                 text = if (isCar) {
-                    "Bila sirene berbunyi saat Anda sendiri yang menyetir, segera menepi. Sambungkan HP, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
+                    "Bila sirene berbunyi saat Anda sendiri yang menyetir, segera menepi. Hubungkan HP, atau tarik rem tangan, matikan mesin, dan masukkan PIN Darurat."
                 } else {
-                    "HP mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirene berbunyi saat Anda berkendara, segera menepi. Sambungkan HP, atau matikan kontak dan masukkan PIN Darurat."
+                    "HP mati, Bluetooth mati, atau aplikasi ditutup paksa juga memicu ini. Uji dulu di jalan sepi sebelum dipakai sehari-hari. Bila sirene berbunyi saat Anda berkendara, segera menepi. Hubungkan HP, atau matikan kontak dan masukkan PIN Darurat."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
@@ -98,21 +103,37 @@ private fun LoanSection(
     isModuleConnected: Boolean,
     lending: LendingStatus,
     loanMin: Int,
+    iconTint: Color,
     onStartLoan: (Int) -> Unit,
     onEndLoan: () -> Unit
 ) {
     var hours by remember { mutableStateOf(6) }
     val vehicle = if (isCar) "Mobil" else "Motor"
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle("Mode Peminjaman")
-        SectionBody(
-            if (loanMin > 0) {
-                "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir."
-            } else {
-                "Nyalakan sebelum orang lain membawa ${vehicle.lowercase()} Anda, supaya sirene tidak berbunyi dan mesin tidak mati di jalan. Tidak perlu bila peminjam memakai PIN Tamu."
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SettingsIconBadge(
+                icon = Icons.Filled.LockOpen,
+                contentDescription = "Mode Peminjaman",
+                tint = iconTint
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SectionTitle("Mode Peminjaman")
+                SectionBody(
+                    if (loanMin > 0) {
+                        "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir."
+                    } else if (!isModuleConnected) {
+                        "Hubungkan kendaraan untuk mengaktifkan Mode Peminjaman."
+                    } else {
+                        "Nyalakan sebelum orang lain membawa ${vehicle.lowercase()} Anda, supaya sirene tidak berbunyi dan mesin tidak mati di jalan. Tidak perlu bila peminjam memakai PIN Tamu."
+                    }
+                )
             }
-        )
+        }
         if (loanMin > 0) {
             OutlinedButton(
                 onClick = onEndLoan,
@@ -120,14 +141,19 @@ private fun LoanSection(
                 modifier = Modifier.fillMaxWidth().testTag("loan_end")
             ) { Text("Sudah kembali") }
         } else {
-            LendingHoursRow(selectedHours = hours, onSelect = { hours = it }, tagPrefix = "loan_hours")
+            LendingHoursRow(
+                selectedHours = hours,
+                enabled = isModuleConnected,
+                onSelect = { hours = it },
+                tagPrefix = "loan_hours"
+            )
             FilledTonalButton(
                 onClick = { onStartLoan(hours) },
                 enabled = isModuleConnected,
                 modifier = Modifier.fillMaxWidth().testTag("loan_start")
             ) { Text("Pinjamkan") }
         }
-        if (lending.guestPinMin <= 0 && lending.rollCount <= 0) {
+        if (isModuleConnected && lending.guestPinMin <= 0 && lending.rollCount <= 0) {
             Text(
                 text = "Peminjam butuh " + (if (lending.basicRemoteEqual) "remote yang sudah terdaftar" else "remote rolling code") +
                     " atau PIN Tamu (buat di bawah) untuk membuka kunci setelah parkir.",
@@ -138,30 +164,47 @@ private fun LoanSection(
     }
 }
 
-/** Peminjaman & PIN Tamu. Hanya tampil bila firmware melaporkan statusnya. */
+/** Peminjaman & PIN Tamu. Tampil nonaktif bila modul belum terhubung agar fitur mudah ditemukan. */
 @Composable
 internal fun LendingSettingsSection(
     isCar: Boolean,
     isModuleConnected: Boolean,
     lending: LendingStatus,
+    iconTint: Color,
     onStartLoan: (Int) -> Unit,
     onEndLoan: () -> Unit,
     onConfigureGuestPin: () -> Unit,
     onRevokeGuestPin: () -> Unit
 ) {
     lending.loanMin?.let { loanMin ->
-        LoanSection(isCar, isModuleConnected, lending, loanMin, onStartLoan, onEndLoan)
+        LoanSection(isCar, isModuleConnected, lending, loanMin, iconTint, onStartLoan, onEndLoan)
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle("PIN Tamu")
-        SectionBody(
-            if (lending.guestPinMin > 0) {
-                "Aktif, hangus dalam ${formatRemainingMinutes(lending.guestPinMin)}. Cara pakainya sama dengan PIN Darurat."
-            } else {
-                "Untuk meminjamkan kendaraan tanpa memberi tahu PIN Anda. PIN hangus sendiri setelah 6 jam, 1 hari, atau 3 hari."
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SettingsIconBadge(
+                icon = Icons.Filled.Key,
+                contentDescription = "PIN Tamu",
+                tint = iconTint
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SectionTitle("PIN Tamu")
+                SectionBody(
+                    when {
+                        lending.guestPinMin > 0 ->
+                            "Aktif, hangus dalam ${formatRemainingMinutes(lending.guestPinMin)}. Cara pakainya sama dengan PIN Darurat."
+                        !isModuleConnected ->
+                            "Hubungkan kendaraan untuk membuat PIN Tamu sementara."
+                        else ->
+                            "Untuk meminjamkan kendaraan tanpa memberi tahu PIN Anda. PIN hangus sendiri setelah 6 jam, 1 hari, atau 3 hari."
+                    }
+                )
             }
-        )
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(
                 onClick = onConfigureGuestPin,
@@ -199,11 +242,17 @@ private fun SectionBody(text: String) {
 }
 
 @Composable
-internal fun LendingHoursRow(selectedHours: Int, onSelect: (Int) -> Unit, tagPrefix: String = "lending_hours") {
+internal fun LendingHoursRow(
+    selectedHours: Int,
+    onSelect: (Int) -> Unit,
+    enabled: Boolean = true,
+    tagPrefix: String = "lending_hours"
+) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LENDING_HOUR_OPTIONS.forEach { (hours, label) ->
             FilterChip(
                 selected = selectedHours == hours,
+                enabled = enabled,
                 onClick = { onSelect(hours) },
                 label = { Text(label) },
                 modifier = Modifier.testTag("${tagPrefix}_$hours")

@@ -25,6 +25,7 @@ internal fun MotorSecuritySystemBar(
         featureCount = 5,
         pills = buildList {
             if (actions.valetOn) add(SecurityPill("BENGKEL", palette.neonGold))
+            if (actions.rollingBatteryLow) add(SecurityPill("BATERAI REMOTE", palette.neonAmber))
             if (!actions.vibOn) add(SecurityPill("GETAR OFF", palette.neonAmber))
             if (!actions.remoteRfOn) add(SecurityPill("REMOTE OFF", palette.neonAmber))
             if (actions.silentOn) add(SecurityPill("SENYAP", accent))
@@ -47,6 +48,18 @@ internal fun MotorSecuritySystemSheet(
         isDark = isDark,
         onDismiss = onDismiss
     ) {
+        if (actions.rollingBatteryLow) {
+            SecurityToggleRow(
+                iconRes = R.drawable.ic_util_rf,
+                title = "Baterai Remote Lemah",
+                subtitle = "Segera ganti baterai remote rolling code sebelum habis",
+                isActive = true,
+                pillLabel = "GANTI",
+                accent = palette.neonAmber,
+                isDark = isDark,
+                onClick = null
+            )
+        }
         SecurityToggleRow(
             iconRes = R.drawable.ic_act_shock,
             title = "Sensor Getar",
@@ -59,7 +72,11 @@ internal fun MotorSecuritySystemSheet(
         SecurityToggleRow(
             iconRes = R.drawable.ic_act_silent,
             title = "Mode Senyap",
-            subtitle = if (actions.silentOn) "Tanpa bunyi konfirmasi sirene" else "Bunyi konfirmasi normal",
+            subtitle = if (actions.silentOn) {
+                "Bunyi bip konfirmasi dimatikan; sein & sirene darurat tetap aktif"
+            } else {
+                "Bunyi bip konfirmasi aktif normal"
+            },
             isActive = actions.silentOn,
             accent = palette.neonCyan,
             isDark = isDark,

@@ -3,6 +3,7 @@ package id.sarama.autora
 import id.sarama.autora.ui.screens.carGuideCategories
 import id.sarama.autora.ui.screens.motorGuideCategories
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,7 +43,7 @@ class GuideUsageContentTest {
 
         assertTrue(motorText.contains("Autora_Setup_XXXX"))
         assertTrue(motorText.contains("Autora_XXXX"))
-        assertTrue(motorText.contains("Buka Jok"))
+        assertFalse(motorText.contains("Buka Jok"))
         assertTrue(motorText.contains("2 menit"))
         assertTrue(motorText.contains("Anti-Replay"))
         assertTrue(motorText.contains("11,6 V"))

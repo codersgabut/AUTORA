@@ -16,7 +16,6 @@ data class CarCockpitState(
     val engineStartedInCycle: Boolean = false,
     val acOn: Boolean = false,
     val doorsLocked: Boolean = true,
-    val hazardOn: Boolean = false,
     val lockModeAman: Boolean = true,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
@@ -37,6 +36,7 @@ data class CarCockpitState(
     val remoteRfOn: Boolean = true,
     val valetModeOn: Boolean = false,
     val vibrationSensorOn: Boolean = true,
+    val rollingBatteryLow: Boolean = false,
     val isStarterPressed: Boolean = false
 )
 
@@ -58,7 +58,6 @@ data class CarCockpitCallbacks(
     val onToggleKontakOn: () -> Unit,
     val onStartEngine: () -> Unit,
     val onStopEngine: () -> Unit,
-    val onToggleHazard: () -> Unit,
     val onFindCar: () -> Unit,
     val onStopAlarm: () -> Unit = {},
     val onOpenWarmUp: () -> Unit,

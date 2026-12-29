@@ -133,9 +133,9 @@ fun PulsingWifiSignalIcon(
             .size(iconSize)
             .semantics {
                 contentDescription = if (isScanning) {
-                    "Memindai sinyal WiFi perangkat"
+                    "Memindai sinyal Wi-Fi perangkat"
                 } else {
-                    "Indikator sinyal WiFi"
+                    "Indikator sinyal Wi-Fi"
                 }
             }
     ) {

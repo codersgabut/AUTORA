@@ -598,13 +598,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             engineStartedInCycle = true
                             repository.notifyAutoStartEvent(motorName = motorName, turnedOn = true)
                             emitCommandFeedback(
-                                message = "Auto Start: $motorName dihidupkan otomatis saat Anda mendekat",
+                                message = "Auto-Start: $motorName dihidupkan otomatis saat Anda mendekat",
                                 isError = false
                             )
                             transientState.update {
                                 it.copy(
                                     engineStartedInCycle = true,
-                                    pendingTtsAnnouncement = "Auto Start menyalakan $motorName karena Anda mendekat."
+                                    pendingTtsAnnouncement = "Auto-Start menyalakan $motorName karena Anda mendekat."
                                 )
                             }
                         }
@@ -612,13 +612,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             engineStartedInCycle = false
                             repository.notifyAutoStartEvent(motorName = motorName, turnedOn = false)
                             emitCommandFeedback(
-                                message = "Auto Start: Kontak $motorName dimatikan otomatis karena Anda menjauh",
+                                message = "Auto-Start: $motorName dimatikan & dikunci otomatis karena Anda menjauh",
                                 isError = false
                             )
                             transientState.update {
                                 it.copy(
                                     engineStartedInCycle = false,
-                                    pendingTtsAnnouncement = "Auto Start mematikan $motorName karena Anda menjauh."
+                                    pendingTtsAnnouncement = "Auto-Start mematikan dan mengunci $motorName karena Anda menjauh."
                                 )
                             }
                         }
@@ -632,7 +632,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             transientState.update {
                 it.copy(
                     dynamicOverrides = emptyMap(),
-                    handshakeStatusNote = "Perangkat tersambung: v${event.config.firmwareVersion}"
+                    handshakeStatusNote = "Perangkat terhubung: v${event.config.firmwareVersion}"
                 )
             }
         }
@@ -1197,7 +1197,7 @@ internal suspend fun WifiMotorViewModel.handleConfirmedDisconnect(
             connectionState = ConnectionBannerState.Offline(
                 when {
                     networkDropped ->
-                        "Koneksi WiFi/Hotspot terputus — akan menyambung otomatis saat tersambung kembali."
+                        "Koneksi Wi-Fi/Hotspot terputus — akan menyambung otomatis saat terhubung kembali."
                     settings.autoReconnectEnabled ->
                         "Sinyal perangkat terputus — menyambung ulang otomatis..."
                     else ->
@@ -1268,7 +1268,7 @@ internal fun WifiMotorViewModel.performOnNetworkAvailabilityChanged(available: B
             val stillHasLocalNet = snapshot.hasLocalLan
             if (!stillHasLocalNet && !isModuleStillReachable(settings)) {
                 stopAutoReconnectLoop()
-                repository.suspendWebSocketForNetworkLoss("WiFi/Hotspot terputus")
+                repository.suspendWebSocketForNetworkLoss("Wi-Fi/Hotspot terputus")
                 if (repository.isBleConnectedAndAuthed()) {
                     transientState.update {
                         it.copy(
@@ -1292,7 +1292,7 @@ internal fun WifiMotorViewModel.performOnNetworkAvailabilityChanged(available: B
                             lastCommandLatencyMs = null,
                             isStarterPressed = false,
                             connectionState = ConnectionBannerState.Offline(
-                                "Koneksi WiFi/Hotspot terputus — menunggu sinyal kembali..."
+                                "Koneksi Wi-Fi/Hotspot terputus — menunggu sinyal kembali..."
                             )
                         )
                     }
@@ -1473,7 +1473,7 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                 candidates = candidates,
                 settings = settings,
                 probeTimeoutMs = 500,
-                bannerPrefix = "Tersambung kembali otomatis",
+                bannerPrefix = "Terhubung kembali otomatis",
                 connectWebSocket = true,
                 isBackgroundPoll = true,
                 trustedIps = savedTrustedIps
@@ -1489,7 +1489,7 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                         candidates = udpHosts.map { it.ip to it.port },
                         settings = settings,
                         probeTimeoutMs = 500,
-                        bannerPrefix = "Tersambung kembali otomatis",
+                        bannerPrefix = "Terhubung kembali otomatis",
                         connectWebSocket = true,
                         isBackgroundPoll = true,
                         trustedIps = udpHosts.map { it.ip }.toSet()
@@ -1503,7 +1503,7 @@ internal fun WifiMotorViewModel.performStartAutoReconnectLoop(immediate: Boolean
                         candidates = listOf(mdnsHost.ip to mdnsHost.port),
                         settings = settings,
                         probeTimeoutMs = 500,
-                        bannerPrefix = "Tersambung kembali otomatis",
+                        bannerPrefix = "Terhubung kembali otomatis",
                         connectWebSocket = true,
                         isBackgroundPoll = true,
                         trustedIps = emptySet()

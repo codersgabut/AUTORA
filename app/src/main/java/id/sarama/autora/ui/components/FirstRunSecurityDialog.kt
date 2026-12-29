@@ -290,7 +290,7 @@ fun FirstRunSecuritySetupDialog(
                                                 serialInput = it.filter { ch -> ch.isLetterOrDigit() }.uppercase().take(20)
                                                 errorMessage = null
                                             },
-                                            label = { Text("Kode Perangkat (min. 6 karakter)") },
+                                            label = { Text("Kode Perangkat (8–20 karakter, min. 6 untuk unit lama)") },
                                             placeholder = { Text("Sesuai kartu atau stiker perangkat") },
                                             supportingText = {
                                                 val len = serialInput.trim().length

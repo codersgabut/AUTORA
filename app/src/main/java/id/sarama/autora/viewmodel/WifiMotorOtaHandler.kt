@@ -241,7 +241,7 @@ internal fun WifiMotorViewModel.performRefreshRfPairingState(silent: Boolean = f
                 it.copy(
                     rfPairingState = it.rfPairingState.copy(
                         isLoading = false,
-                        statusMessage = "Kendaraan belum terhubung. Sambungkan terlebih dahulu untuk membaca remote fisik.",
+                        statusMessage = "Kendaraan belum terhubung. Hubungkan terlebih dahulu untuk membaca remote fisik.",
                         isError = true
                     )
                 )

@@ -599,7 +599,7 @@ class FloatingControlService : Service() {
         topRow.addView(closeBtn)
         panel.addView(topRow)
 
-        // 4 Glove-Friendly Vertical OEM Action Pods: STARTER | MATIKAN | KONTAK | JOK (PINTU)
+        // 4 Glove-Friendly Vertical OEM Action Pods: STARTER | MATIKAN | KONTAK | BUKA (PINTU)
         val buttonRow = LinearLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -775,21 +775,9 @@ class FloatingControlService : Service() {
             val isCar = isCarModeActive()
             sendFloatingCommand(
                 podId = HudPodId.AUX,
-                action = when {
-                    isCar -> MotorAction.CAR_UNLOCK
-                    hasSeatActuator() -> MotorAction.SEAT
-                    else -> MotorAction.MODE_NORMAL
-                },
-                sendingDetail = when {
-                    isCar -> "Membuka kunci pintu..."
-                    hasSeatActuator() -> "Membuka jok motor..."
-                    else -> "Membuka kunci motor..."
-                },
-                successDetail = when {
-                    isCar -> "Pintu dibuka"
-                    hasSeatActuator() -> "Jok dibuka"
-                    else -> "Motor terbuka"
-                }
+                action = if (isCar) MotorAction.CAR_UNLOCK else MotorAction.MODE_NORMAL,
+                sendingDetail = if (isCar) "Membuka kunci pintu..." else "Membuka kunci motor...",
+                successDetail = if (isCar) "Pintu dibuka" else "Motor terbuka"
             )
         }
 
@@ -1019,19 +1007,10 @@ class FloatingControlService : Service() {
         runCatching { startActivity(launch) }
     }
 
-    /** Tombol ke-4: PINTU (mobil), JOK (motor dengan selenoid jok), atau BUKA kunci (motor tanpa selenoid jok). */
-    private fun hasSeatActuator(): Boolean = currentSelectedMotor?.hasSeatActuator == true
+    /** Tombol ke-4: PINTU (mobil) atau BUKA kunci (motor). */
+    private fun auxPodLabel(isCar: Boolean): String = if (isCar) "PINTU" else "BUKA"
 
-    private fun auxPodLabel(isCar: Boolean): String = when {
-        isCar -> "PINTU"
-        hasSeatActuator() -> "JOK"
-        else -> "BUKA"
-    }
-
-    private fun auxPodIcon(isCar: Boolean): Int = when {
-        !isCar && hasSeatActuator() -> DesignR.drawable.ic_btn_seat_open
-        else -> DesignR.drawable.ic_car_unlock
-    }
+    private fun auxPodIcon(isCar: Boolean): Int = DesignR.drawable.ic_car_unlock
 
     private fun isCarModeActive(settings: AppSettings = currentSettings): Boolean {
         val repo = (application as WifiMotorApp).repository
@@ -1056,7 +1035,6 @@ class FloatingControlService : Service() {
             action == MotorAction.IGNITION_ON ||
             action == MotorAction.CAR_KONTAK_ON ||
             action == MotorAction.CAR_UNLOCK ||
-            action == MotorAction.SEAT ||
             action == MotorAction.MODE_NORMAL ||
             action == MotorAction.CAR_MODE_NORMAL
         val isShutdownAction = action == MotorAction.IGNITION_OFF ||

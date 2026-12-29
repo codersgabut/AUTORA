@@ -80,7 +80,7 @@ fun SecuritySystemBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .height(48.dp)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
             .border(width = if (pills.isNotEmpty()) 1.3.dp else 1.dp, color = borderColor, shape = shape)
@@ -88,7 +88,7 @@ fun SecuritySystemBar(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

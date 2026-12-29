@@ -70,7 +70,7 @@ internal fun StealthHexMotorCockpit(
     val isGlass = palette.isGlassMode
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // 1. Top 2 Chamfered Wing Headers (MODE AMAN & MODE NORMAL) with corner LED ticks
         Row(
@@ -120,7 +120,7 @@ internal fun StealthHexMotorCockpit(
                 isActive = false,
                 isDark = isDark,
                 isGlass = isGlass,
-                height = 84.dp,
+                height = 94.dp,
                 onClick = { actions.callbacks.onFindMotor() },
                 modifier = Modifier.weight(1f)
             )
@@ -129,7 +129,7 @@ internal fun StealthHexMotorCockpit(
             StealthHexReactorDial(
                 actions = actions,
                 palette = palette,
-                dialSize = 102.dp
+                dialSize = 114.dp
             )
 
             StealthHexActionTile(
@@ -139,7 +139,7 @@ internal fun StealthHexMotorCockpit(
                 isActive = actions.warmUpRunning,
                 isDark = isDark,
                 isGlass = isGlass,
-                height = 84.dp,
+                height = 94.dp,
                 onClick = actions.onOpenWarmUpSheet,
                 modifier = Modifier.weight(1f)
             )
@@ -204,7 +204,7 @@ private fun StealthHexHeaderButton(
     val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Box(
         modifier = modifier
-            .height(48.dp)
+            .height(54.dp)
             .then(
                 if (isActive && isDark) {
                     Modifier.shadow(10.dp, shape, ambientColor = accent.copy(alpha = 0.40f), spotColor = accent.copy(alpha = 0.40f))

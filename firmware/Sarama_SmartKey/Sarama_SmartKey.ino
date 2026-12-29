@@ -14,7 +14,7 @@
  *     rolling_remote.h    -> Remote rolling code HCS301 (identik dengan ESP32-C3)
  *     access_pass.h       -> Sedang Dipinjamkan, PIN tamu, izin Tanpa HP (identik dengan ESP32-C3)
  *     remote_biasa.h      -> Remote biasa Utama & Cadangan (identik dengan ESP32-C3)
- *  6. motor_actions.h     -> Aksi motor (Kontak, Starter, Langsung Hidup, Mode Aman, Jok)
+ *  6. motor_actions.h     -> Aksi motor (Kontak, Starter, Langsung Hidup, Mode Aman)
  *  7. ws_protocol.h       -> Status 5-bit, Challenge-Response HMAC WebSocket & Handshake
  *  8. web_portal_html.h   -> Template HTML PROGMEM portal Pairing Remote RF & Setup WiFi
  *  9. web_ota_routes.h    -> Endpoint HTTP REST, WiFi OTA (MD5) & Web Pairing Remote RF
@@ -115,8 +115,8 @@ void setup() {
   // Amankan seluruh pin output sebelum delay agar tidak ada relay berkedip saat boot
   digitalWrite(PIN_RELAY_BEEP, HIGH); // Active-LOW: HIGH = Diam
   pinMode(PIN_RELAY_BEEP, OUTPUT);
-  digitalWrite(PIN_RELAY_JOK, LOW);
-  pinMode(PIN_RELAY_JOK, OUTPUT);
+  digitalWrite(PIN_RELAY_AUX_UNUSED, LOW);
+  pinMode(PIN_RELAY_AUX_UNUSED, OUTPUT);
   digitalWrite(PIN_RELAY_KONTAK, LOW);
   pinMode(PIN_RELAY_KONTAK, OUTPUT);
   digitalWrite(PIN_RELAY_STARTER, LOW);
@@ -282,6 +282,7 @@ void loop() {
 
   now = millis();
   updateRf433Receiver(now);
+  updateAutoOffWarningLoop(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
   if (!sleepModeActive) updateStatusGuard(now);

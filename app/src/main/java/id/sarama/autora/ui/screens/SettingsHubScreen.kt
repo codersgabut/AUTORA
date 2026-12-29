@@ -20,20 +20,28 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DashboardCustomize
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Shield
-import android.widget.Toast
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.WifiTethering
+import android.widget.Toast
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -65,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -77,6 +86,7 @@ import id.sarama.autora.data.AutoLockDelay
 import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.BiometricAuthHelper
+import id.sarama.autora.network.LendingStatus
 import id.sarama.autora.network.RemoteAccess
 import id.sarama.autora.network.basicRemoteAccess
 import id.sarama.autora.network.remoteAccess
@@ -100,10 +110,10 @@ private const val BASIC_PHONE_REQUIRED_MESSAGE = "Remote biasa sekarang wajib de
 private val SettingsBtnShape = RoundedCornerShape(14.dp)
 private val SettingsPreviewBoxShape = RoundedCornerShape(12.dp)
 
-private enum class SettingsCategory(val label: String) {
-    CONNECTION("Perangkat"),
-    SECURITY("Keamanan"),
-    APPEARANCE("Tampilan")
+private enum class SettingsCategory(val label: String, val icon: ImageVector) {
+    CONNECTION("Perangkat", Icons.Filled.Tune),
+    SECURITY("Keamanan", Icons.Filled.Shield),
+    APPEARANCE("Tampilan", Icons.Filled.Palette)
 }
 
 private enum class ProtectedSettingsAction(
@@ -152,8 +162,8 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Buka"
     ),
     OPEN_ANTI_BEGAL(
-        featureName = "Pengaturan Anti-Begal",
-        promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah pengaturan Anti-Begal",
+        featureName = "Setelan Anti-Begal",
+        promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah setelan Anti-Begal",
         actionButtonLabel = "Verifikasi & Buka"
     ),
     DISABLE_CAR_ANTI_BEGAL(
@@ -196,19 +206,9 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum mengizinkan remote membuka & menghidupkan kendaraan tanpa HP",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
-    DISABLE_SAFE_HOLD(
-        featureName = "Pengaman Tahan Tombol",
-        promptSubtitle = "Konfirmasi pemilik sebelum mematikan pengaman tahan tombol",
-        actionButtonLabel = "Verifikasi & Matikan"
-    ),
     DISABLE_WALK_AWAY_ALERT(
         featureName = "Peringatan Anti-Lupa",
         promptSubtitle = "Konfirmasi pemilik sebelum mematikan peringatan anti-lupa",
-        actionButtonLabel = "Verifikasi & Matikan"
-    ),
-    DISABLE_ALARM_NOTIFICATION(
-        featureName = "Peringatan Mode Aman",
-        promptSubtitle = "Konfirmasi pemilik sebelum mematikan peringatan Mode Aman",
         actionButtonLabel = "Verifikasi & Matikan"
     ),
     CLEAR_SECURITY_LOG(
@@ -231,9 +231,11 @@ fun SettingsHubScreen(
     onToggleFingerprintMotorControl: (Boolean) -> Unit = {},
     onSelectAutoLockDelay: (AutoLockDelay) -> Unit = {},
     onLockAppNow: () -> Unit = {},
-    onToggleSafeHoldButtons: (Boolean) -> Unit,
-    onToggleAlarmNotification: (Boolean) -> Unit,
+    onToggleSafeHoldButtons: (Boolean) -> Unit = {},
+    onToggleAlarmNotification: (Boolean) -> Unit = {},
     onToggleWalkAwayAlert: (Boolean) -> Unit,
+    onToggleRemoteFisik: () -> Unit = {},
+    onToggleVibrationSensor: () -> Unit = {},
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
     onSelectRfAllowNoPhone: (Boolean) -> Unit = {},
@@ -420,14 +422,8 @@ fun SettingsHubScreen(
                     )
                 }
             }
-            ProtectedSettingsAction.DISABLE_SAFE_HOLD -> {
-                onToggleSafeHoldButtons(false)
-            }
             ProtectedSettingsAction.DISABLE_WALK_AWAY_ALERT -> {
                 onToggleWalkAwayAlert(false)
-            }
-            ProtectedSettingsAction.DISABLE_ALARM_NOTIFICATION -> {
-                onToggleAlarmNotification(false)
             }
             ProtectedSettingsAction.CLEAR_SECURITY_LOG -> {
                 onClearSecurityEventLog()
@@ -447,7 +443,7 @@ fun SettingsHubScreen(
         requestOwnerVerification(
             OwnerVerificationRequest(
                 featureName = if (action == ProtectedSettingsAction.EMERGENCY_PIN_CONFIG) {
-                    if (uiState.isCarMode) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter"
+                    if (uiState.isCarMode) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter"
                 } else {
                     action.featureName
                 },
@@ -536,14 +532,24 @@ fun SettingsHubScreen(
                             icon = {},
                             modifier = Modifier.testTag("chip_settings_cat_${category.name.lowercase()}")
                         ) {
-                            Text(
-                                text = category.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selectedCategory == category) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = category.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = category.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selectedCategory == category) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -552,47 +558,60 @@ fun SettingsHubScreen(
             when (selectedCategory) {
                 SettingsCategory.CONNECTION -> {
                     item(key = "cat_connection") {
-                        GroupedSettingsPanel {
-                            val pumpSummary = if (settings.fuelPumpDelayMs == 0) {
-                                if (isCar) "Starter Langsung" else "Karburator (Langsung)"
-                            } else {
-                                "Jeda Pompa ${formatSecondsShort(settings.fuelPumpDelayMs)}"
-                            }
-                            SettingsNavRow(
-                                title = "Setelan Starter & Pompa",
-                                subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
-                                icon = Icons.Filled.Tune,
-                                iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
-                                badgeText = if (uiState.isModuleConnected) "Siap" else "Terputus",
-                                badgeColor = if (uiState.isModuleConnected) onlineTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                                testTag = "tile_starter_calibration",
-                                onClick = {
-                                    requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsSectionHeader("MESIN & STARTER")
+                            GroupedSettingsPanel {
+                                val pumpSummary = if (settings.fuelPumpDelayMs == 0) {
+                                    if (isCar) "Starter Langsung" else "Karburator (Langsung)"
+                                } else {
+                                    "Jeda Pompa ${formatSecondsShort(settings.fuelPumpDelayMs)}"
                                 }
-                            )
+                                SettingsNavRow(
+                                    title = "Setelan Starter & Pompa",
+                                    subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
+                                    icon = Icons.Filled.Bolt,
+                                    iconTint = if (uiState.isModuleConnected) onlineTint else connectionTint,
+                                    badgeText = if (uiState.isModuleConnected) "Siap" else "Terputus",
+                                    badgeColor = if (uiState.isModuleConnected) onlineTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    testTag = "tile_starter_calibration",
+                                    onClick = {
+                                        requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
+                                    }
+                                )
+                            }
                         }
                     }
 
                     // Semua urusan remote di satu tempat: daftar, hapus, dan boleh tidaknya tanpa HP untuk tiap jenis
                     item(key = "cat_connection_remote") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "REMOTE",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
+                            SettingsSectionHeader("REMOTE")
                             val lending = uiState.lending
                             val separateAccess = lending?.supportsTwoBasicRemotes == true
                             val basicAccess = basicRemoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
                             val rollingAccess = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
                             val rolling = lending?.takeIf { it.supportsPasses }
+                                ?: if (!uiState.isModuleConnected) LendingStatus(supportsPasses = true) else null
                             fun toggle(type: RemoteType) {
                                 openRemoteType = type.takeIf { it != openRemoteType }
                                 remoteAccessExpanded = false
                             }
                             GroupedSettingsPanel {
+                                SettingsSwitchRow(
+                                    title = "Remote Fisik",
+                                    subtitle = if (uiState.isModuleConnected) {
+                                        if (uiState.remoteFisikOn) "Diizinkan mengontrol $vehicleLower" else "Diblokir sementara"
+                                    } else {
+                                        "Hubungkan $vehicleLower untuk mengaktifkan atau memblokir remote fisik"
+                                    },
+                                    icon = Icons.Filled.WifiTethering,
+                                    iconTint = if (uiState.isModuleConnected && uiState.remoteFisikOn) securityTint else warningTint,
+                                    checked = uiState.remoteFisikOn,
+                                    hardwareLocked = !uiState.isModuleConnected,
+                                    testTag = "switch_settings_remote_fisik",
+                                    onCheckedChange = { onToggleRemoteFisik() }
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 RemoteTypeSection(
                                     title = "Remote Biasa",
                                     summary = remoteSummary(
@@ -603,6 +622,8 @@ fun SettingsHubScreen(
                                     ),
                                     hint = "Tanpa kartu kunci, misalnya Sonoff. Sinyalnya bisa disalin orang lain.",
                                     warning = null,
+                                    icon = Icons.Filled.SettingsRemote,
+                                    iconTint = connectionTint,
                                     expanded = openRemoteType == RemoteType.BASIC,
                                     testTag = "remote_type_basic",
                                     onToggle = { toggle(RemoteType.BASIC) }
@@ -668,6 +689,8 @@ fun SettingsHubScreen(
                                         ),
                                         hint = "Lebih aman: kodenya berubah setiap ditekan. Ada kartu berisi kunci 16 karakter.",
                                         warning = if (rolling.rollBattLow) "Baterai remote lemah. Segera ganti." else null,
+                                        icon = Icons.Filled.Key,
+                                        iconTint = securityTint,
                                         expanded = openRemoteType == RemoteType.ROLLING,
                                         testTag = "remote_type_rolling",
                                         onToggle = { toggle(RemoteType.ROLLING) }
@@ -696,7 +719,7 @@ fun SettingsHubScreen(
                         item(key = "cat_connection_motor_keyless") {
                             MotorKeylessSettingsCard(
                                 uiState = uiState,
-                                warningTint = warningTint,
+                                accentTint = connectionTint,
                                 onExecuteAction = onExecuteCarAction
                             )
                         }
@@ -719,7 +742,8 @@ fun SettingsHubScreen(
                             capabilities = capabilities,
                             moduleTempHigh = uiState.moduleTempHigh,
                             lastAlarmReason = uiState.lastAlarmReason,
-                            moduleResetReason = uiState.moduleResetReason
+                            moduleResetReason = uiState.moduleResetReason,
+                            hasCrankHistory = capabilities.hasBatteryAdc && uiState.moduleCrankHistory.isNotEmpty()
                         )
                     ) {
                         item(key = "cat_connection_technician") {
@@ -752,13 +776,7 @@ fun SettingsHubScreen(
                         }.joinToString(" • ")
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "KUNCI APLIKASI",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
+                            SettingsSectionHeader("KUNCI APLIKASI")
                             GroupedSettingsPanel {
                                 SettingsSwitchRow(
                                     title = "Kunci Aplikasi",
@@ -948,22 +966,16 @@ fun SettingsHubScreen(
                         }
                     }
 
-                    item(key = "cat_security_motor") {
+                    item(key = "cat_security_phone_alerts") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = if (isCar) "KEAMANAN MOBIL" else "KEAMANAN MOTOR",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
+                            SettingsSectionHeader("PROTEKSI & PERINGATAN HP")
                             GroupedSettingsPanel {
                                 val canUseFingerprintForMotor = BiometricAuthHelper.isStrongFingerprintAvailable(context)
                                 SettingsSwitchRow(
                                     title = if (isCar) "Nyalakan Mobil via Sidik Jari" else "Nyalakan Motor via Sidik Jari",
                                     subtitle = when {
                                         canUseFingerprintForMotor ->
-                                            "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol pengapian disembunyikan saat mesin mati"
+                                            "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol kontak & mesin disembunyikan saat mesin mati"
                                         settings.fingerprintMotorControlEnabled ->
                                             "Sensor sidik jari HP nonaktif — matikan sakelar ini atau daftarkan ulang sidik jari di Setelan HP"
                                         else ->
@@ -1006,24 +1018,6 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 )
-                                if (!isCar) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    SettingsSwitchRow(
-                                        title = "Pengaman Tahan Tombol",
-                                        subtitle = "Berlaku di Mode Stang: tahan 1 detik untuk mematikan Kontak agar tidak tertekan tidak sengaja",
-                                        icon = Icons.Filled.Shield,
-                                        iconTint = securityTint,
-                                        checked = settings.safeHoldButtonsEnabled,
-                                        testTag = "switch_safe_hold",
-                                        onCheckedChange = { enabled ->
-                                            if (!enabled && settings.safeHoldButtonsEnabled) {
-                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_SAFE_HOLD)
-                                            } else {
-                                                onToggleSafeHoldButtons(enabled)
-                                            }
-                                        }
-                                    )
-                                }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 SettingsSwitchRow(
                                     title = "Peringatan Anti-Lupa",
@@ -1040,21 +1034,27 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            }
+                        }
+                    }
+
+                    item(key = "cat_security_motor") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsSectionHeader(if (isCar) "KEAMANAN PERANGKAT MOBIL" else "KEAMANAN PERANGKAT MOTOR")
+                            GroupedSettingsPanel {
                                 SettingsSwitchRow(
-                                    title = "Peringatan Mode Aman",
-                                    subtitle = "Sirene bawaan saat kontak dipaksa ON di Mode Aman",
-                                    icon = Icons.Filled.NotificationsActive,
-                                    iconTint = warningTint,
-                                    checked = settings.alarmNotificationEnabled,
-                                    testTag = "switch_alarm_notification",
-                                    onCheckedChange = { enabled ->
-                                        if (!enabled && settings.alarmNotificationEnabled) {
-                                            requestProtectedAccess(ProtectedSettingsAction.DISABLE_ALARM_NOTIFICATION)
-                                        } else {
-                                            onToggleAlarmNotification(enabled)
-                                        }
-                                    }
+                                    title = "Sensor Getar",
+                                    subtitle = if (uiState.isModuleConnected) {
+                                        if (settings.vibrationSensorEnabled) "Aktif memantau guncangan saat Mode Aman" else "Nonaktif sementara"
+                                    } else {
+                                        "Hubungkan $vehicleLower untuk mengaktifkan atau mematikan sensor getar"
+                                    },
+                                    icon = Icons.Filled.Vibration,
+                                    iconTint = if (uiState.isModuleConnected && settings.vibrationSensorEnabled) securityTint else warningTint,
+                                    checked = settings.vibrationSensorEnabled,
+                                    hardwareLocked = !uiState.isModuleConnected,
+                                    testTag = "switch_settings_vibration_sensor",
+                                    onCheckedChange = { onToggleVibrationSensor() }
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                 val vibLevelName = when (uiState.vibrationSensitivityLevel) {
@@ -1071,6 +1071,12 @@ fun SettingsHubScreen(
                                             .clickable {
                                                 if (vibSensitivityExpanded) {
                                                     vibSensitivityExpanded = false
+                                                } else if (!uiState.isModuleConnected) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Hubungkan $vehicleLower untuk mengubah sensitivitas sensor getar.",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
                                                 } else {
                                                     requestProtectedAccess(ProtectedSettingsAction.OPEN_VIB_SENSITIVITY)
                                                 }
@@ -1078,8 +1084,13 @@ fun SettingsHubScreen(
                                             .padding(vertical = 4.dp)
                                             .testTag("vib_sensitivity_toggle"),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+                                        SettingsIconBadge(
+                                            icon = Icons.Filled.Tune,
+                                            contentDescription = "Sensitivitas Sensor Getar",
+                                            tint = if (uiState.isModuleConnected && settings.vibrationSensorEnabled) securityTint else connectionTint
+                                        )
                                         Column(
                                             modifier = Modifier.weight(1f),
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1091,7 +1102,11 @@ fun SettingsHubScreen(
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
-                                                text = "Saat ini: $vibLevelName • Sensor ${if (settings.vibrationSensorEnabled) "Aktif" else "Nonaktif"} (ubah di Kokpit → Keamanan & Sistem)",
+                                                text = if (uiState.isModuleConnected) {
+                                                    "Saat ini: $vibLevelName"
+                                                } else {
+                                                    "Hubungkan $vehicleLower untuk mengubah sensitivitas sensor getar"
+                                                },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1160,6 +1175,12 @@ fun SettingsHubScreen(
                                                 .clickable {
                                                     if (antiBegalExpanded) {
                                                         antiBegalExpanded = false
+                                                    } else if (!uiState.isModuleConnected) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Hubungkan motor untuk mengubah setelan Anti-Begal.",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
                                                     } else {
                                                         requestProtectedAccess(ProtectedSettingsAction.OPEN_ANTI_BEGAL)
                                                     }
@@ -1167,8 +1188,13 @@ fun SettingsHubScreen(
                                                 .padding(vertical = 4.dp)
                                                 .testTag("anti_begal_toggle"),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
+                                            SettingsIconBadge(
+                                                icon = Icons.Filled.Security,
+                                                contentDescription = "Anti-Begal & Kunci Tertinggal",
+                                                tint = if (uiState.isModuleConnected && uiState.antiBegalKeySec > 0) securityTint else warningTint
+                                            )
                                             Column(
                                                 modifier = Modifier.weight(1f),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1180,7 +1206,11 @@ fun SettingsHubScreen(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
-                                                    text = "Saat ini: $antiBegalSummary • Dilindungi verifikasi",
+                                                    text = if (uiState.isModuleConnected) {
+                                                        "Saat ini: $antiBegalSummary • Dilindungi verifikasi"
+                                                    } else {
+                                                        "Hubungkan motor untuk mengubah setelan Anti-Begal"
+                                                    },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -1263,6 +1293,7 @@ fun SettingsHubScreen(
                                     isCar = isCar,
                                     isModuleConnected = uiState.isModuleConnected,
                                     emergencyPinSet = uiState.emergencyPinSet,
+                                    iconTint = if (uiState.emergencyPinSet) securityTint else connectionTint,
                                     onConfigurePin = {
                                         requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
                                     },
@@ -1272,14 +1303,14 @@ fun SettingsHubScreen(
                                 )
                                 if (isCar) {
                                     val isCarLive = uiState.isModuleConnected || uiState.isWebSocketConnected
-                                    val offlineHint = "Sambungkan ke modul mobil untuk mengubah pengaturan ini."
+                                    val offlineHint = "Hubungkan ke perangkat mobil untuk mengubah setelan ini."
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     SettingsSwitchRow(
                                         title = "Anti-Begal",
                                         subtitle = if (isCarLive) {
                                             "Aktif bila pintu dibuka saat mesin hidup, lalu HP Anda hilang"
                                         } else offlineHint,
-                                        icon = Icons.Filled.Shield,
+                                        icon = Icons.Filled.Security,
                                         iconTint = if (isCarLive && uiState.carAntiBegalOn) securityTint else warningTint,
                                         checked = uiState.carAntiBegalOn,
                                         hardwareLocked = !isCarLive,
@@ -1312,7 +1343,7 @@ fun SettingsHubScreen(
                                                 "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
                                             else -> "Nyalakan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
                                         },
-                                        icon = Icons.Filled.Shield,
+                                        icon = Icons.Filled.PowerSettingsNew,
                                         iconTint = if (isCarLive && uiState.carRemoteStartAllowed) securityTint else warningTint,
                                         checked = uiState.carRemoteStartAllowed,
                                         hardwareLocked = !isCarLive,
@@ -1331,7 +1362,7 @@ fun SettingsHubScreen(
                                         subtitle = if (isCarLive) {
                                             "Berbunyi bila pedal rem diinjak saat mobil terkunci"
                                         } else offlineHint,
-                                        icon = Icons.Filled.NotificationsActive,
+                                        icon = Icons.Filled.Warning,
                                         iconTint = if (isCarLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
                                         checked = uiState.carAlarmBrake,
                                         hardwareLocked = !isCarLive,
@@ -1344,11 +1375,14 @@ fun SettingsHubScreen(
                                         }
                                     )
                                 }
-                                uiState.lending?.takeIf { it.supportsPasses }?.let { lending ->
+                                val lendingForDisplay = uiState.lending?.takeIf { it.supportsPasses }
+                                    ?: if (!uiState.isModuleConnected) LendingStatus(supportsPasses = true, loanMin = 0) else null
+                                lendingForDisplay?.let { lending ->
                                     LendingSettingsSection(
                                         isCar = isCar,
                                         isModuleConnected = uiState.isModuleConnected,
                                         lending = lending,
+                                        iconTint = if (uiState.isModuleConnected) securityTint else connectionTint,
                                         onStartLoan = { hours ->
                                             pendingLoanHours = hours
                                             requestProtectedAccess(ProtectedSettingsAction.START_LOAN)
@@ -1366,8 +1400,10 @@ fun SettingsHubScreen(
                                 }
                             }
                         }
+                    }
 
-                        // Riwayat Keamanan (20 Kejadian Terakhir)
+                    // Riwayat Keamanan (20 Kejadian Terakhir)
+                    item(key = "cat_security_log") {
                         SecurityEventLogSection(
                             logs = settings.securityEventLog,
                             warningTint = warningTint,
@@ -1380,203 +1416,226 @@ fun SettingsHubScreen(
                 }
 
                 SettingsCategory.APPEARANCE -> {
-                    item(key = "cat_appearance") {
+                    item(key = "cat_appearance_theme") {
                         val customBgBitmap by rememberMotorPhotoBitmap(
                             photoPath = settings.customBackgroundPath,
                             maxDimension = 256
                         )
                         val hasCustomBg = settings.customBackgroundPath.isNotBlank() && customBgBitmap != null
 
-                        GroupedSettingsPanel {
-                            // Latar Belakang Aplikasi (Galeri + Default Lokal)
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsSectionHeader("TEMA & LAYAR")
+                            GroupedSettingsPanel {
+                                // Latar Belakang Aplikasi (Galeri + Default Lokal)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    SettingsIconBadge(
-                                        icon = Icons.Filled.Wallpaper,
-                                        contentDescription = "Latar Belakang Aplikasi",
-                                        tint = appearanceTint
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Latar Belakang Aplikasi",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = if (hasCustomBg) {
-                                                "Foto galeri perangkat"
-                                            } else if (uiState.isCarMode) {
-                                                "Bawaan Autora - Mobil"
-                                            } else {
-                                                "Bawaan Autora - Motor"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(SettingsPreviewBoxShape)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        if (hasCustomBg && customBgBitmap != null) {
-                                            Image(
-                                                bitmap = customBgBitmap!!,
-                                                contentDescription = "Pratinjau latar belakang galeri",
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
+                                        SettingsIconBadge(
+                                            icon = Icons.Filled.Wallpaper,
+                                            contentDescription = "Latar Belakang Aplikasi",
+                                            tint = appearanceTint
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Latar Belakang Aplikasi",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
                                             )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .background(
-                                                        Brush.linearGradient(
-                                                            listOf(
-                                                                MaterialTheme.colorScheme.primaryContainer,
-                                                                MaterialTheme.colorScheme.tertiaryContainer,
-                                                                MaterialTheme.colorScheme.surfaceContainerHigh
-                                                            )
-                                                        )
-                                                    )
+                                            Text(
+                                                text = if (hasCustomBg) {
+                                                    "Foto galeri perangkat"
+                                                } else if (uiState.isCarMode) {
+                                                    "Bawaan Autora - Mobil"
+                                                } else {
+                                                    "Bawaan Autora - Motor"
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(SettingsPreviewBoxShape)
+                                        ) {
+                                            if (hasCustomBg && customBgBitmap != null) {
+                                                Image(
+                                                    bitmap = customBgBitmap!!,
+                                                    contentDescription = "Pratinjau latar belakang galeri",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .background(
+                                                            Brush.linearGradient(
+                                                                listOf(
+                                                                    MaterialTheme.colorScheme.primaryContainer,
+                                                                    MaterialTheme.colorScheme.tertiaryContainer,
+                                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                                )
+                                                            )
+                                                        )
+                                                )
+                                            }
+                                        }
                                     }
-                                }
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    FilledTonalButton(
-                                        onClick = onPickCustomBackground,
-                                        shape = SettingsBtnShape,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("btn_pick_custom_bg")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.PhotoLibrary,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Pilih dari Galeri",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    if (settings.customBackgroundPath.isNotBlank()) {
-                                        OutlinedButton(
-                                            onClick = onResetCustomBackground,
+                                        FilledTonalButton(
+                                            onClick = onPickCustomBackground,
                                             shape = SettingsBtnShape,
                                             modifier = Modifier
+                                                .weight(1f)
                                                 .minimumInteractiveComponentSize()
-                                                .testTag("btn_reset_custom_bg")
+                                                .testTag("btn_pick_custom_bg")
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.RestartAlt,
+                                                imageVector = Icons.Filled.PhotoLibrary,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Bawaan",
+                                                text = "Pilih dari Galeri",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
+                                        if (settings.customBackgroundPath.isNotBlank()) {
+                                            OutlinedButton(
+                                                onClick = onResetCustomBackground,
+                                                shape = SettingsBtnShape,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("btn_reset_custom_bg")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.RestartAlt,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = "Bawaan",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                     }
-                                }
 
-                                // Kontras / Peredupan Latar Belakang (hanya muncul saat memakai foto galeri)
-                                AnimatedVisibility(visible = hasCustomBg) {
-                                    var dimDraft by remember(settings.backgroundDimLevel) {
-                                        mutableFloatStateOf(settings.backgroundDimLevel)
-                                    }
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Row(
+                                    // Kontras / Peredupan Latar Belakang (hanya muncul saat memakai foto galeri)
+                                    AnimatedVisibility(visible = hasCustomBg) {
+                                        var dimDraft by remember(settings.backgroundDimLevel) {
+                                            mutableFloatStateOf(settings.backgroundDimLevel)
+                                        }
+                                        Column(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
-                                            Text(
-                                                text = "Kontras Peredupan Latar",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "${(dimDraft * 100f).roundToInt()}%",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Kontras Peredupan Latar",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = "${(dimDraft * 100f).roundToInt()}%",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            Slider(
+                                                value = dimDraft,
+                                                onValueChange = { dimDraft = it },
+                                                onValueChangeFinished = { onBackgroundDimChange(dimDraft) },
+                                                valueRange = 0.15f..0.85f,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                                    activeTrackColor = MaterialTheme.colorScheme.primary
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("slider_background_dim")
                                             )
                                         }
-                                        Slider(
-                                            value = dimDraft,
-                                            onValueChange = { dimDraft = it },
-                                            onValueChangeFinished = { onBackgroundDimChange(dimDraft) },
-                                            valueRange = 0.15f..0.85f,
-                                            colors = SliderDefaults.colors(
-                                                thumbColor = MaterialTheme.colorScheme.primary,
-                                                activeTrackColor = MaterialTheme.colorScheme.primary
-                                            ),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("slider_background_dim")
-                                        )
                                     }
                                 }
-                            }
 
-                            SettingsAppearanceControlsSection(
-                                context = context,
-                                settings = settings,
-                                isCar = isCar,
-                                isDark = isDark,
-                                appearanceTint = appearanceTint,
-                                themeModeExpanded = themeModeExpanded,
-                                navMenuPositionExpanded = navMenuPositionExpanded,
-                                onToggleThemeModeExpanded = { themeModeExpanded = !themeModeExpanded },
-                                onToggleNavMenuPositionExpanded = { navMenuPositionExpanded = !navMenuPositionExpanded },
-                                onSelectThemeMode = onSelectThemeMode,
-                                onSelectNavMenuPosition = onSelectNavMenuPosition,
-                                onToggleKeepScreenOn = onToggleKeepScreenOn,
-                                onToggleHaptic = onToggleHaptic
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingsNavRow(
-                                title = "Tombol Pintas Panel Notifikasi",
-                                subtitle = if (isCar) {
-                                    "Tambahkan pintasan kontrol mobil di panel cepat HP"
-                                } else {
-                                    "Tambahkan pintasan kontrol motor di panel cepat HP"
-                                },
-                                icon = Icons.Filled.DashboardCustomize,
-                                iconTint = appearanceTint,
-                                testTag = "tile_add_quick_settings",
-                                onClick = onRequestAddQuickTile
-                            )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                SettingsThemeModeRow(
+                                    context = context,
+                                    settings = settings,
+                                    isDark = isDark,
+                                    appearanceTint = appearanceTint,
+                                    themeModeExpanded = themeModeExpanded,
+                                    onToggleThemeModeExpanded = { themeModeExpanded = !themeModeExpanded },
+                                    onSelectThemeMode = onSelectThemeMode
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                SettingsKeepScreenOnRow(
+                                    settings = settings,
+                                    isCar = isCar,
+                                    appearanceTint = appearanceTint,
+                                    onToggleKeepScreenOn = onToggleKeepScreenOn
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "cat_appearance_interaction") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsSectionHeader("INTERAKSI & PINTASAN")
+                            GroupedSettingsPanel {
+                                SettingsInteractionControlsSection(
+                                    context = context,
+                                    settings = settings,
+                                    isCar = isCar,
+                                    appearanceTint = appearanceTint,
+                                    navMenuPositionExpanded = navMenuPositionExpanded,
+                                    onToggleNavMenuPositionExpanded = { navMenuPositionExpanded = !navMenuPositionExpanded },
+                                    onSelectNavMenuPosition = onSelectNavMenuPosition,
+                                    onToggleHaptic = onToggleHaptic
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                SettingsNavRow(
+                                    title = "Tombol Pintas Panel Notifikasi",
+                                    subtitle = if (isCar) {
+                                        "Tambahkan pintasan kontrol mobil di panel cepat HP"
+                                    } else {
+                                        "Tambahkan pintasan kontrol motor di panel cepat HP"
+                                    },
+                                    icon = Icons.Filled.DashboardCustomize,
+                                    iconTint = appearanceTint,
+                                    testTag = "tile_add_quick_settings",
+                                    onClick = onRequestAddQuickTile
+                                )
+                            }
                         }
                     }
                 }

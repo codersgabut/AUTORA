@@ -61,7 +61,6 @@ class SaramaCoreProtocolTest {
               "capabilities": {
                 "ignition": true,
                 "starter": true,
-                "seat": true,
                 "autoStart": true,
                 "sleep": true,
                 "silence": true,
@@ -82,7 +81,6 @@ class SaramaCoreProtocolTest {
         assertEquals(81, config.wsPort)
         assertTrue(config.supportsIgnition)
         assertTrue(config.supportsDirectStart)
-        assertTrue(config.supportsSeat)
 
         // Built-in "kontak" switch is filtered from extraCustomSwitches while custom "hazard_led" stays
         assertEquals(2, config.switches.size)
@@ -108,7 +106,6 @@ class SaramaCoreProtocolTest {
               server.on("/s1on", handleIgnitionOn);
               server.on("/s1off", handleIgnitionOff);
               server.on("/s3on", handleStarter);
-              server.on("/jok", handleSeat);
               server.on("/underglow_on", handleUnderglowOn);
             }
         """.trimIndent()
@@ -117,7 +114,6 @@ class SaramaCoreProtocolTest {
         assertNotNull(parsed)
         assertTrue(parsed!!.supportsIgnition)
         assertTrue(parsed.supportsStarter)
-        assertTrue(parsed.supportsSeat)
         assertTrue(parsed.extraCustomSwitches.any { it.id.contains("underglow") })
     }
 

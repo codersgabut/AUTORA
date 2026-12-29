@@ -243,7 +243,7 @@ fun GuideAndAboutScreen(
                                             shape = CircleShape
                                         ) {
                                             Text(
-                                                text = if (isCar) "WIFI & BLUETOOTH" else "HOTSPOT HP • BLUETOOTH",
+                                                text = if (isCar) "WI-FI & BLUETOOTH" else "HOTSPOT HP • BLUETOOTH",
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                                                 fontWeight = FontWeight.Bold,
                                                 color = hotspotBadgeTint,

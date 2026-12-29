@@ -158,7 +158,7 @@ object BiometricAuthHelper {
         val resolvedSubtitle = subtitle ?: defaultSubtitleForMode(mode)
         if (mode == BiometricPromptMode.FINGERPRINT) {
             if (!isStrongFingerprintAvailable(context)) {
-                onError("Sensor sidik jari belum aktif atau belum didaftarkan di Pengaturan HP.")
+                onError("Sensor sidik jari belum aktif atau belum didaftarkan di Setelan HP.")
                 return null
             }
         } else {
@@ -174,7 +174,7 @@ object BiometricAuthHelper {
                 )
             }
             if (availability == BiometricAvailability.NOT_ENROLLED) {
-                onError("Sidik jari atau wajah belum didaftarkan di Pengaturan HP.")
+                onError("Sidik jari atau wajah belum didaftarkan di Setelan HP.")
                 return null
             }
             if (availability != BiometricAvailability.READY) {

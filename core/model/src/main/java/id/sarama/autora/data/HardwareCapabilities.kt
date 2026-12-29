@@ -48,7 +48,6 @@ data class DeviceCapabilities(
     val hasTempSensor: Boolean,
     val hasLastAlarmReason: Boolean,
     val hasRfNoPhone: Boolean,
-    val hasSeatOpen: Boolean,
     val hasHandbrakeSensor: Boolean
 ) {
     companion object {
@@ -66,7 +65,6 @@ data class DeviceCapabilities(
                 hasTempSensor = false,
                 hasLastAlarmReason = true,
                 hasRfNoPhone = false,
-                hasSeatOpen = true,
                 hasHandbrakeSensor = false
             )
             HardwareTarget.ESP32C3_MOTOR -> DeviceCapabilities(
@@ -78,7 +76,6 @@ data class DeviceCapabilities(
                 hasTempSensor = true,
                 hasLastAlarmReason = true,
                 hasRfNoPhone = true,
-                hasSeatOpen = false,
                 hasHandbrakeSensor = false
             )
             HardwareTarget.ESP32C3_CAR -> DeviceCapabilities(
@@ -90,7 +87,6 @@ data class DeviceCapabilities(
                 hasTempSensor = true,
                 hasLastAlarmReason = true,
                 hasRfNoPhone = true,
-                hasSeatOpen = false,
                 hasHandbrakeSensor = true
             )
             HardwareTarget.UNKNOWN -> DeviceCapabilities(
@@ -102,7 +98,6 @@ data class DeviceCapabilities(
                 hasTempSensor = true,
                 hasLastAlarmReason = true,
                 hasRfNoPhone = true,
-                hasSeatOpen = !isCarModeFallback,
                 hasHandbrakeSensor = isCarModeFallback
             )
         }

@@ -331,7 +331,7 @@ class MotorWebSocketClient(
      * desired target IP/port and keeping [manualDisconnectRequested] false so automatic
      * reconnection can resume immediately when the Hotspot/WiFi comes back.
      */
-    fun suspendForNetworkLoss(reason: String = "WiFi/Hotspot terputus") {
+    fun suspendForNetworkLoss(reason: String = "Wi-Fi/Hotspot terputus") {
         val toClose: WebSocket?
         val pending: CompletableDeferred<WsReplyOutcome?>?
         val jobToCancel: Job?

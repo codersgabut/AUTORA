@@ -40,19 +40,13 @@ internal fun CarMidnightLoungeCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        CarTelemetryStatusStrip(
-            state = state,
-            palette = palette,
-            onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
-        )
-
         // 4 Smooth Concave Quadrants hugging luminous Cyan dial
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(118.dp),
+                .height(124.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -77,7 +71,7 @@ internal fun CarMidnightLoungeCockpit(
                         iconSize = 16.dp,
                         fontSize = 9.0f,
                         onClick = callbacks.onLockDoors,
-                        modifier = Modifier.weight(1f).height(55.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
@@ -94,7 +88,7 @@ internal fun CarMidnightLoungeCockpit(
                         iconSize = 16.dp,
                         fontSize = 9.0f,
                         onClick = callbacks.onUnlockDoors,
-                        modifier = Modifier.weight(1f).height(55.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                 }
 
@@ -116,7 +110,7 @@ internal fun CarMidnightLoungeCockpit(
                         iconSize = 16.dp,
                         fontSize = 9.0f,
                         onClick = callbacks.onToggleAcc,
-                        modifier = Modifier.weight(1f).height(55.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
@@ -133,7 +127,7 @@ internal fun CarMidnightLoungeCockpit(
                         iconSize = 16.dp,
                         fontSize = 8.9f,
                         onClick = callbacks.onToggleKontakOn,
-                        modifier = Modifier.weight(1f).height(55.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                 }
             }
@@ -145,12 +139,11 @@ internal fun CarMidnightLoungeCockpit(
                 dialStyle = CarDialStyle.CYAN_QUAD_GLOW,
                 primaryAccent = cyan,
                 secondaryAccent = amber,
-                dialSize = 114.dp
+                dialSize = 118.dp
             )
         }
 
-        CarCockpitSectionHeader(title = "AKSI CEPAT", isDark = isDark, accent = cyan, showLines = false)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CarRefTile(
                 title = if (state.warmUpRunning) formatCarWarmUpLabel(state.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
@@ -161,11 +154,12 @@ internal fun CarMidnightLoungeCockpit(
                 surfaceBottom = surfBot,
                 borderIdle = borderIdle,
                 shape = octShape,
+                horizontal = true,
                 isGlassMode = palette.isGlassMode,
                 iconSize = 15.dp,
-                fontSize = 8.6f,
+                fontSize = 8.9f,
                 onClick = callbacks.onOpenWarmUp,
-                modifier = Modifier.weight(1f).height(44.dp)
+                modifier = Modifier.weight(1f).height(42.dp)
             )
             CarRefTile(
                 title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
@@ -177,27 +171,12 @@ internal fun CarMidnightLoungeCockpit(
                 surfaceBottom = surfBot,
                 borderIdle = borderIdle,
                 shape = octShape,
+                horizontal = true,
                 isGlassMode = palette.isGlassMode,
                 iconSize = 15.dp,
-                fontSize = 8.6f,
+                fontSize = 8.9f,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
-                modifier = Modifier.weight(1f).height(44.dp)
-            )
-            CarRefTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_car_silent,
-                accent = red,
-                isActive = state.silenceModeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = octShape,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 15.dp,
-                fontSize = 8.4f,
-                onClick = callbacks.onToggleSilence,
-                modifier = Modifier.weight(1f).height(44.dp)
+                modifier = Modifier.weight(1f).height(42.dp)
             )
         }
 

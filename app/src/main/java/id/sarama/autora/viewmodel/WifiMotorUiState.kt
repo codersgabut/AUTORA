@@ -372,7 +372,7 @@ data class WifiMotorUiState(
                     return cached
                 }
             }
-            val resolved = id.sarama.autora.data.DeviceCapabilities.resolve(
+            return id.sarama.autora.data.DeviceCapabilities.resolve(
                 explicitTarget = espHandshakeConfig?.target,
                 board = espHandshakeConfig?.board,
                 deviceNameOrSsid = selectedMotor?.name ?: espHandshakeConfig?.deviceName,
@@ -382,25 +382,10 @@ data class WifiMotorUiState(
                 firmwareVersion = espHandshakeConfig?.firmwareVersion.orEmpty(),
                 isCarModeFallback = isCarMode
             )
-            val handshake = espHandshakeConfig
-            return if (handshake != null && handshake.handshakeDetected &&
-                resolved.target == id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR
-            ) {
-                resolved.copy(hasSeatOpen = handshake.supportsSeat)
-            } else {
-                resolved
-            }
         }
 
     val hardwareTarget: id.sarama.autora.data.HardwareTarget
         get() = deviceCapabilities.target
-
-    val effectiveHasSeatActuator: Boolean
-        get() = when {
-            isCarMode -> false
-            hardwareTarget != id.sarama.autora.data.HardwareTarget.UNKNOWN -> deviceCapabilities.hasSeatOpen
-            else -> selectedMotor?.hasSeatActuator ?: false
-        }
 }
 
 /**

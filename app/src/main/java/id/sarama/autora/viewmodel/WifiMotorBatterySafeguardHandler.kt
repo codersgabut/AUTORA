@@ -45,13 +45,11 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
 
         if (targetThreshold > 0 && (lastAlertedThreshold == 0 || targetThreshold < lastAlertedThreshold)) {
             lastAlertedThreshold = targetThreshold
-            val motor = repository.getSelectedMotorOnce()
-            val hasSeat = motor?.hasSeatActuator ?: false
             val isIgnition = current.ignitionOn
 
             val alertText = repository.lastModuleSafety.lowBatteryAdvice(batteryPct, isIgnition)
 
-            val ttsText = "Peringatan! Baterai ponsel tersisa $batteryPct persen. Siapkan PIN Darurat untuk membuka kendaraan bila ponsel padam."
+            val ttsText = "Peringatan! Baterai HP tersisa $batteryPct persen. Siapkan PIN Darurat untuk membuka kendaraan bila HP padam."
 
             transientState.update {
                 it.copy(
@@ -62,8 +60,7 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
 
             repository.notifyLowBatterySafeguard(
                 batteryPct = batteryPct,
-                isIgnitionOn = isIgnition,
-                hasSeat = hasSeat
+                isIgnitionOn = isIgnition
             )
         }
     }

@@ -466,7 +466,7 @@ class MotorHttpClient(
                             JSONObject(rawBody).optString("message").trim().takeIf { it.isNotBlank() }
                         }.getOrNull()
                         MotorCommandResult.Failure(
-                            message = (parsedErrMsg ?: rawBody.take(160)).ifBlank { "Sesi keamanan ditolak, silakan sambungkan ulang." },
+                            message = (parsedErrMsg ?: rawBody.take(160)).ifBlank { "Sesi keamanan ditolak, silakan hubungkan ulang." },
                             statusCode = response.code,
                             latencyMs = latency,
                             url = hmacUrl.toString()
@@ -483,7 +483,7 @@ class MotorHttpClient(
             }
         }
         return MotorCommandResult.Failure(
-            message = "Sesi keamanan ditolak, silakan sambungkan ulang.",
+            message = "Sesi keamanan ditolak, silakan hubungkan ulang.",
             statusCode = 401,
             url = hmacUrl.toString()
         )
@@ -508,7 +508,7 @@ class MotorHttpClient(
             )
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext MotorCommandResult.Failure("Pengaturan koneksi tidak valid.")
+            return@withContext MotorCommandResult.Failure("Setelan koneksi tidak valid.")
         }
 
         val cleanSerial = sanitizePathToken(serialNumber)
@@ -655,7 +655,7 @@ class MotorHttpClient(
             return@withContext EspHandshakeFetchResult.NotSupportedOrOffline("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext EspHandshakeFetchResult.NotSupportedOrOffline("Pengaturan koneksi tidak valid.")
+            return@withContext EspHandshakeFetchResult.NotSupportedOrOffline("Setelan koneksi tidak valid.")
         }
 
         val cleanSerial = sanitizePathToken(serialNumber)
@@ -776,7 +776,7 @@ class MotorHttpClient(
             return@withContext OtaUploadResult.Failure("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext OtaUploadResult.Failure("Pengaturan koneksi tidak valid.")
+            return@withContext OtaUploadResult.Failure("Setelan koneksi tidak valid.")
         }
         if (firmwareBytes.isEmpty()) {
             return@withContext OtaUploadResult.Failure("File pembaruan kosong.")
@@ -1007,7 +1007,7 @@ class MotorHttpClient(
             return@withContext Result.failure(IllegalArgumentException("Alamat koneksi perangkat tidak valid."))
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext Result.failure(IllegalArgumentException("Pengaturan koneksi tidak valid."))
+            return@withContext Result.failure(IllegalArgumentException("Setelan koneksi tidak valid."))
         }
         val cleanSerial = sanitizePathToken(serialNumber)
         if (cleanSerial.length < 6) {
@@ -1107,7 +1107,7 @@ class MotorHttpClient(
             return@withContext Result.failure(IllegalArgumentException("Alamat pemasangan perangkat tidak valid."))
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext Result.failure(IllegalArgumentException("Pengaturan koneksi tidak valid."))
+            return@withContext Result.failure(IllegalArgumentException("Setelan koneksi tidak valid."))
         }
         val url = try {
             HttpUrl.Builder()
@@ -1138,16 +1138,16 @@ class MotorHttpClient(
                 }
                 val parsed = parseProvisioningInfo(rawBody)
                     ?: return@withContext Result.failure(
-                        IllegalStateException("Perangkat yang tersambung bukan perangkat Autora.")
+                        IllegalStateException("Perangkat yang terhubung bukan perangkat Autora.")
                     )
                 Result.success(parsed)
             }
         } catch (e: IOException) {
             val msg = when {
                 e.message?.contains("timeout", ignoreCase = true) == true ->
-                    "Perangkat belum terhubung. Pastikan Wi-Fi HP tersambung ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX."
+                    "Perangkat belum terhubung. Pastikan Wi-Fi HP terhubung ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX."
                 else ->
-                    "Tidak dapat menjangkau perangkat. Sambungkan Wi-Fi HP ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
+                    "Tidak dapat menjangkau perangkat. Hubungkan Wi-Fi HP ke Autora_Setup_XXXX, Bikora_Setup_XXXX, atau Car_Setup_XXXX terlebih dahulu."
             }
             Result.failure(IllegalStateException(msg))
         }
@@ -1172,7 +1172,7 @@ class MotorHttpClient(
             return@withContext ProvisionResult.Failure("Alamat pemasangan perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext ProvisionResult.Failure("Pengaturan koneksi tidak valid.")
+            return@withContext ProvisionResult.Failure("Setelan koneksi tidak valid.")
         }
         if (cleanSerial.length < 6) {
             return@withContext ProvisionResult.Failure("Masukkan Kode Perangkat yang valid (minimal 6 karakter).")
@@ -1227,7 +1227,7 @@ class MotorHttpClient(
             }
         } catch (e: IOException) {
             ProvisionResult.Failure(
-                message = "Gagal mengirim pengaturan ke perangkat: koneksi terputus."
+                message = "Gagal mengirim setelan ke perangkat: koneksi terputus."
             )
         }
     }
@@ -1244,10 +1244,10 @@ class MotorHttpClient(
             return@withContext ProvisionResult.Failure("Alamat koneksi perangkat tidak valid.")
         }
         if (!NetworkValidator.isValidPort(port)) {
-            return@withContext ProvisionResult.Failure("Pengaturan koneksi tidak valid.")
+            return@withContext ProvisionResult.Failure("Setelan koneksi tidak valid.")
         }
         if (cleanSerial.length < 6) {
-            return@withContext ProvisionResult.Failure("Kode Perangkat harus valid untuk mereset pengaturan Hotspot.")
+            return@withContext ProvisionResult.Failure("Kode Perangkat harus valid untuk mereset setelan Hotspot.")
         }
 
         sendSignedSetup(cleanIp, port, cleanSerial, "setup/resetwifi", FormBody.Builder().build(), timeoutMs)
@@ -1371,14 +1371,14 @@ class MotorHttpClient(
             val okFlag = (obj?.get("ok") as? Boolean) ?: true
             if (statusCode in 200..299 && okFlag) {
                 return ProvisionResult.Success(
-                    message = msg ?: "Pengaturan Hotspot perangkat berhasil diperbarui.",
+                    message = msg ?: "Setelan Hotspot perangkat berhasil diperbarui.",
                     targetMode = (obj?.get("mode") as? String).orEmpty()
                 )
             }
             val errMsg = when (statusCode) {
                 404 -> "Kode Perangkat tidak cocok."
                 429 -> "Terlalu banyak percobaan Kode salah. Tunggu 20 detik."
-                else -> msg ?: rawBody.take(180).ifBlank { "Gagal memproses pengaturan Hotspot." }
+                else -> msg ?: rawBody.take(180).ifBlank { "Gagal memproses setelan Hotspot." }
             }
             return ProvisionResult.Failure(message = errMsg, statusCode = statusCode)
         }

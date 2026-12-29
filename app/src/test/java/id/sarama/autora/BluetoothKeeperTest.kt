@@ -125,7 +125,7 @@ class BluetoothKeeperTest {
         assertEquals("Cadangan terdaftar · boleh tanpa HP", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
         assertEquals("Belum ada. Ketuk untuk menambah", remoteSummary(true, main = false, spare = false, access = RemoteAccess.ALWAYS))
         assertEquals("Ketuk untuk melihat", remoteSummary(true, main = null, spare = false, access = null))
-        assertEquals("Sambungkan kendaraan dulu", remoteSummary(false, main = true, spare = true, access = RemoteAccess.ALWAYS))
+        assertEquals("Hubungkan kendaraan dulu", remoteSummary(false, main = true, spare = true, access = RemoteAccess.ALWAYS))
     }
 
     @Test

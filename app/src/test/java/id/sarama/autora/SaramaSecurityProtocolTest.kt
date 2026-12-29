@@ -287,7 +287,6 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.14"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_CAR, explicitCar.target)
-        assertFalse(explicitCar.hasSeatOpen)
         assertTrue(explicitCar.hasHandbrakeSensor)
 
         val fallbackMotorC3 = id.sarama.autora.data.DeviceCapabilities.resolve(
@@ -296,7 +295,7 @@ class SaramaSecurityProtocolTest {
             firmwareVersion = "3.0.20"
         )
         assertEquals(id.sarama.autora.data.HardwareTarget.ESP32C3_MOTOR, fallbackMotorC3.target)
-        assertFalse(fallbackMotorC3.hasSeatOpen)
+        assertTrue(fallbackMotorC3.hasBle)
 
         val fallbackEsp8266 = id.sarama.autora.data.DeviceCapabilities.resolve(
             board = "Wemos D1 Mini",
@@ -315,11 +314,11 @@ class SaramaSecurityProtocolTest {
 
     @Test
     fun `EspHandshakeProtocol parses explicit target and pcb while keeping legacy fallback`() {
-        val v4Handshake = """{"signal":"handshake","device":"Sarama_SmartKey_C3","target":"esp32c3_motor","pcb":"V4.0_X1","mcu":"ESP32-C3","vehicleType":"motor","board":"ESP32-C3 SuperMini","firmware":"3.0.20","ble":true,"capabilities":{"ignition":true,"starter":true,"seat":false,"hazard":true,"ble":true,"batteryAdc":true}}"""
+        val v4Handshake = """{"signal":"handshake","device":"Sarama_SmartKey_C3","target":"esp32c3_motor","pcb":"V4.0_X1","mcu":"ESP32-C3","vehicleType":"motor","board":"ESP32-C3 SuperMini","firmware":"3.0.20","ble":true,"capabilities":{"ignition":true,"starter":true,"hazard":true,"ble":true,"batteryAdc":true}}"""
         val parsed = id.sarama.autora.network.EspHandshakeParser.detectAndParseJson(v4Handshake)
         assertEquals("esp32c3_motor", parsed?.target)
         assertEquals("V4.0_X1", parsed?.pcb)
-        assertEquals(false, parsed?.supportsSeat)
+        assertEquals(true, parsed?.capabilities?.hazard)
 
         val legacyHandshake = """{"signal":"handshake","device":"Sarama_SmartKey","vehicleType":"motor","board":"Wemos D1 Mini","firmware":"3.0.18","capabilities":{"ignition":true,"starter":true,"seat":true}}"""
         val legacyParsed = id.sarama.autora.network.EspHandshakeParser.detectAndParseJson(legacyHandshake)

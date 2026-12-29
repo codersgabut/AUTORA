@@ -9,12 +9,13 @@ import org.junit.Test
 class SettingsOemPolicyTest {
 
     private fun testCapabilities(
+        hasBatteryAdc: Boolean = true,
         hasTempSensor: Boolean,
         hasLastAlarmReason: Boolean
     ) = FirmwareCapabilities(
         variant = null,
         badgeLabel = "TEST",
-        hasBatteryAdc = true,
+        hasBatteryAdc = hasBatteryAdc,
         hasTempSensor = hasTempSensor,
         hasLastAlarmReason = hasLastAlarmReason,
         hasRfNoPhone = false,
@@ -23,8 +24,9 @@ class SettingsOemPolicyTest {
     )
 
     @Test
-    fun technicianSection_alwaysVisibleForMotor() {
+    fun technicianSection_visibleForMotorWithBatteryAdc() {
         val noDiagCaps = testCapabilities(
+            hasBatteryAdc = true,
             hasTempSensor = false,
             hasLastAlarmReason = false
         )
@@ -35,6 +37,43 @@ class SettingsOemPolicyTest {
                 moduleTempHigh = false,
                 lastAlarmReason = null,
                 moduleResetReason = null
+            )
+        )
+    }
+
+    @Test
+    fun technicianSection_hiddenForMotorEsp8266WithoutAdcOrDiagnostics() {
+        val esp8266Caps = testCapabilities(
+            hasBatteryAdc = false,
+            hasTempSensor = false,
+            hasLastAlarmReason = false
+        )
+        assertFalse(
+            shouldShowTechnicianSection(
+                isCar = false,
+                capabilities = esp8266Caps,
+                moduleTempHigh = false,
+                lastAlarmReason = null,
+                moduleResetReason = null
+            )
+        )
+    }
+
+    @Test
+    fun technicianSection_visibleWhenCrankHistoryExists() {
+        val noDiagCaps = testCapabilities(
+            hasBatteryAdc = false,
+            hasTempSensor = false,
+            hasLastAlarmReason = false
+        )
+        assertTrue(
+            shouldShowTechnicianSection(
+                isCar = true,
+                capabilities = noDiagCaps,
+                moduleTempHigh = false,
+                lastAlarmReason = null,
+                moduleResetReason = null,
+                hasCrankHistory = true
             )
         )
     }

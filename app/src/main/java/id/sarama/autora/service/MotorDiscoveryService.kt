@@ -507,12 +507,9 @@ class MotorDiscoveryService : Service() {
                     lastBatteryAlertedThreshold = targetThreshold
                     val ignitionSnapshot = lastKnownIgnitionOn
                     serviceScope.launch {
-                        val motor = repository.getSelectedMotorOnce()
-                        val hasSeat = motor?.hasSeatActuator ?: false
                         repository.notifyLowBatterySafeguard(
                             batteryPct = batteryPct,
-                            isIgnitionOn = ignitionSnapshot,
-                            hasSeat = hasSeat
+                            isIgnitionOn = ignitionSnapshot
                         )
                     }
                 }
@@ -900,7 +897,7 @@ class MotorDiscoveryService : Service() {
             updateState(
                 isRunning = true,
                 phase = DiscoveryPhase.MONITORING_MDNS,
-                statusText = "Atur Kode Perangkat agar bisa tersambung"
+                statusText = "Atur Kode Perangkat agar bisa terhubung"
             )
             return false
         }

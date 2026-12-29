@@ -85,16 +85,16 @@ internal fun QuadrantGaugeMotorCockpit(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(184.dp)
+                .height(178.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
             val cx = w * 0.50f
             val cy = h * 0.50f
             val gap = with(density) { 6.dp.toPx() }
-            val dialSize = 112.dp
+            val dialSize = 110.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val cutR = with(density) { 60.dp.toPx() }
+            val cutR = with(density) { 59.dp.toPx() }
             val outerR = with(density) { 13.dp.toPx() }
             val tipR = with(density) { 8.dp.toPx() }
 
@@ -419,7 +419,7 @@ private fun QuadrantUtilityCard(
     val alphaBase = if (isGlass) (if (isDark) 0.78f else 0.84f) else 1f
     Column(
         modifier = modifier
-            .height(42.dp)
+            .height(44.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(

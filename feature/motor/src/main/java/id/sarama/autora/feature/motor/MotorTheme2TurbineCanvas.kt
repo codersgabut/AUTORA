@@ -80,21 +80,21 @@ internal fun TurbineWingMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // Unified 3-Pod Wing Console + Carbon Bridge + Lower Shield Panel
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(234.dp)
+                .height(227.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val cx = w * 0.50f
             val dialSize = 104.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val dialCy = with(density) { 60.dp.toPx() }
-            val shieldTop = with(density) { 118.dp.toPx() }
-            val shieldBot = with(density) { 196.dp.toPx() }
+            val dialCy = with(density) { 58.dp.toPx() }
+            val shieldTop = with(density) { 114.dp.toPx() }
+            val shieldBot = with(density) { 190.dp.toPx() }
 
             // Background Sculpted Metallic Canvas: 4 layered metallic structures
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -437,7 +437,7 @@ internal fun TurbineWingMotorCockpit(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 128.dp, start = 12.dp, end = 12.dp),
+                    .padding(top = 124.dp, start = 12.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TurbineInsetCard(

@@ -50,24 +50,17 @@ internal fun CarUrbanEvCockpit(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        CarTelemetryStatusStrip(
-            state = state,
-            palette = palette,
-            onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
-        )
-        CarCockpitSectionHeader(title = "KONTROL UTAMA", isDark = isDark, accent = iceBlue, showLines = true)
-
         // Frosted Steel-Blue Dock + Chrome Dial + Twin Ice-Blue Arcs
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(106.dp),
+                .height(94.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(86.dp)
+                    .height(78.dp)
                     .clip(dockShape)
                     .background(
                         when {
@@ -100,9 +93,9 @@ internal fun CarUrbanEvCockpit(
                         iconSize = 18.dp,
                         fontSize = 9.0f,
                         onClick = callbacks.onLockDoors,
-                        modifier = Modifier.weight(1f).height(74.dp)
+                        modifier = Modifier.weight(1f).height(66.dp)
                     )
-                    Spacer(modifier = Modifier.width(120.dp))
+                    Spacer(modifier = Modifier.width(114.dp))
                     CarRefTile(
                         title = "BUKA PINTU",
                         iconRes = R.drawable.ic_car_unlock,
@@ -117,7 +110,7 @@ internal fun CarUrbanEvCockpit(
                         iconSize = 18.dp,
                         fontSize = 9.0f,
                         onClick = callbacks.onUnlockDoors,
-                        modifier = Modifier.weight(1f).height(74.dp)
+                        modifier = Modifier.weight(1f).height(66.dp)
                     )
                 }
             }
@@ -125,7 +118,7 @@ internal fun CarUrbanEvCockpit(
             Canvas(modifier = Modifier.matchParentSize()) {
                 val cx = size.width / 2f
                 val cy = size.height / 2f
-                val arcR = 57.dp.toPx()
+                val arcR = 51.dp.toPx()
                 drawArc(
                     iceBlue.copy(alpha = 0.72f), 148f, 64f, false,
                     Offset(cx - arcR, cy - arcR), Size(arcR * 2f, arcR * 2f),
@@ -145,7 +138,7 @@ internal fun CarUrbanEvCockpit(
                 dialStyle = CarDialStyle.CHROME_ICE_RING,
                 primaryAccent = iceBlue,
                 secondaryAccent = amber,
-                dialSize = 104.dp
+                dialSize = 92.dp
             )
         }
 
@@ -171,7 +164,7 @@ internal fun CarUrbanEvCockpit(
                 iconSize = 14.dp,
                 fontSize = 8.9f,
                 onClick = callbacks.onToggleAcc,
-                modifier = Modifier.weight(1f).height(34.dp)
+                modifier = Modifier.weight(1f).height(33.dp)
             )
             CarRefTile(
                 title = "KONTAK",
@@ -188,11 +181,10 @@ internal fun CarUrbanEvCockpit(
                 iconSize = 14.dp,
                 fontSize = 8.9f,
                 onClick = callbacks.onToggleKontakOn,
-                modifier = Modifier.weight(1f).height(34.dp)
+                modifier = Modifier.weight(1f).height(33.dp)
             )
         }
 
-        CarCockpitSectionHeader(title = "AKSI CEPAT", isDark = isDark, accent = iceBlue, showLines = true)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CarRefTile(
                 title = if (state.warmUpRunning) formatCarWarmUpLabel(state.warmUpRemainingSeconds) else "PANASKAN",
@@ -207,9 +199,9 @@ internal fun CarUrbanEvCockpit(
                 horizontal = true,
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
-                fontSize = 8.5f,
+                fontSize = 8.9f,
                 onClick = callbacks.onOpenWarmUp,
-                modifier = Modifier.weight(1f).height(38.dp)
+                modifier = Modifier.weight(1f).height(36.dp)
             )
             CarRefTile(
                 title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
@@ -224,26 +216,9 @@ internal fun CarUrbanEvCockpit(
                 horizontal = true,
                 isGlassMode = palette.isGlassMode,
                 iconSize = 14.dp,
-                fontSize = 8.5f,
+                fontSize = 8.9f,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
-                modifier = Modifier.weight(1f).height(38.dp)
-            )
-            CarRefTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_car_silent,
-                accent = iceBlue,
-                isActive = state.silenceModeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = rowShape,
-                horizontal = true,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 14.dp,
-                fontSize = 8.2f,
-                onClick = callbacks.onToggleSilence,
-                modifier = Modifier.weight(1f).height(38.dp)
+                modifier = Modifier.weight(1f).height(36.dp)
             )
         }
 

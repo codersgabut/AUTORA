@@ -40,14 +40,11 @@ class MotorWidgetProvider : AppWidgetProvider() {
                     liveVehicleType = snap.detectedVehicleType,
                     deviceSerialFallback = settings.deviceSerial
                 ) == id.sarama.autora.data.VehicleMode.CAR
-                val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
-
                 updateWidgetIds(
                     context = context,
                     appWidgetManager = appWidgetManager,
                     appWidgetIds = appWidgetIds,
                     title = title,
-                    showSeatButton = showSeat,
                     snapshot = snap,
                     isCarMode = isCarMode
                 )
@@ -84,7 +81,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
         fun updateAllWidgetsNow(
             context: Context,
             title: String,
-            showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
             isCarMode: Boolean = false,
             overrideStatusText: String? = null,
@@ -101,7 +97,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 appWidgetManager = manager,
                 appWidgetIds = ids,
                 title = title,
-                showSeatButton = showSeatButton,
                 snapshot = snapshot,
                 isCarMode = isCarMode,
                 overrideStatusText = overrideStatusText,
@@ -114,7 +109,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetIds: IntArray,
             title: String,
-            showSeatButton: Boolean,
             snapshot: LiveMotorButtonSnapshot,
             isCarMode: Boolean = false,
             overrideStatusText: String? = null,
@@ -141,8 +135,7 @@ class MotorWidgetProvider : AppWidgetProvider() {
                     title = title,
                     status = finalStatus,
                     statusColor = finalColor,
-                    isModeAman = isModeAman,
-                    showSeatButton = showSeatButton
+                    isModeAman = isModeAman
                 )
             }
         }
@@ -154,14 +147,12 @@ class MotorWidgetProvider : AppWidgetProvider() {
             title: String,
             status: String,
             statusColor: Int,
-            isModeAman: Boolean,
-            showSeatButton: Boolean
+            isModeAman: Boolean
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_motor_control).apply {
                 setTextViewText(R.id.widget_motor_name, title)
                 setTextViewText(R.id.widget_status_text, status)
                 setTextColor(R.id.widget_status_text, statusColor)
-                setViewVisibility(R.id.widget_btn_seat, if (showSeatButton) View.VISIBLE else View.GONE)
 
                 // Dynamic Mode Aman / Mode Normal button state
                 setInt(
@@ -204,10 +195,6 @@ class MotorWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(
                     R.id.widget_btn_starter,
                     actionPendingIntent(context, MotorWidgetActionReceiver.ACTION_STARTER, 103)
-                )
-                setOnClickPendingIntent(
-                    R.id.widget_btn_seat,
-                    actionPendingIntent(context, MotorWidgetActionReceiver.ACTION_SEAT, 104)
                 )
                 setOnClickPendingIntent(
                     R.id.widget_btn_security,

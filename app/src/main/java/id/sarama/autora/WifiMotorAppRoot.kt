@@ -1103,7 +1103,9 @@ internal fun WifiMotorAppRoot(
                                 onClearStarterCalibrationStatus = viewModel::clearStarterCalibrationStatus,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
-                                onExecuteCarAction = viewModel::executeAction
+                                onExecuteCarAction = viewModel::executeAction,
+                                onToggleRemoteFisik = viewModel::toggleRemoteFisik,
+                                onToggleVibrationSensor = viewModel::toggleVibrationSensor
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {

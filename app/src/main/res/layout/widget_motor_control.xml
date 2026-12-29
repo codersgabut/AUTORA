@@ -61,7 +61,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Material You Quick Action Row: Normal/Aman, Jok, Mati, Kontak, Starter -->
+        <!-- Material You Quick Action Row: Normal/Aman, Mati, Kontak, Starter -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -101,38 +101,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 2. Buka Jok -->
-            <LinearLayout
-                android:id="@+id/widget_btn_seat"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="5dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_widget_btn_dark"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
-
-                <ImageView
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_widget_seat" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/widget_seat"
-                    android:textColor="@color/widget_on_surface"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- 3. Mati -->
+            <!-- 2. Mati -->
             <LinearLayout
                 android:id="@+id/widget_btn_off"
                 android:layout_width="0dp"

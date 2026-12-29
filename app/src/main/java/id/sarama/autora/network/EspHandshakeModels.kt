@@ -118,7 +118,6 @@ data class DynamicFeatureItem(
 data class EspModuleCapabilities(
     val ignition: Boolean = true,
     val starter: Boolean = true,
-    val seat: Boolean = true,
     val autoStart: Boolean = true,
     val sleep: Boolean = true,
     val silence: Boolean = true,
@@ -173,9 +172,6 @@ data class EspHandshakeConfig(
     val supportsDirectStart: Boolean
         get() = hasCommandToken("langsunghidup", "mesinhidup", "directstart", "enginestart") ||
             (firmwareVersion != "Sketch Code" && capabilities.ignition && capabilities.starter)
-
-    val supportsSeat: Boolean
-        get() = capabilities.seat || hasCommandToken("jok", "bukajok", "seat", "bagasi")
 }
 
 /**

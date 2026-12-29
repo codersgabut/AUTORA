@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.43"
+#define FIRMWARE_VERSION         "3.0.44"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -174,6 +174,10 @@ const int8_t        AUTO_START_RSSI_MAX              = -47;
 const int8_t        AUTO_START_HYSTERESIS_DBM        = 7;
 const unsigned long AUTO_START_MIN_AWAY_MS           = 30000UL; // Bluetooth: HP harus pergi minimal 30 dtk sebelum mesin boleh menyala sendiri
 const unsigned long AUTO_START_CHECK_MS              = 750UL;
+const unsigned long AUTO_OFF_WARN_MS                 = 5000UL;  // 1A: peringatan buzzer 5 dtk sebelum mesin mati otomatis saat HP menjauh
+const unsigned long AUTO_OFF_WARN_BLINK_MS           = 160UL;
+const uint8_t       AUTO_OFF_AWAY_TICKS_BLE          = 5;       // 5 dtk RSSI BLE jauh konsisten sebelum mulai peringatan 5 dtk
+const uint8_t       AUTO_OFF_AWAY_TICKS_WIFI         = 6;       // ~4,5 dtk RSSI Wi-Fi jauh konsisten sebelum mulai peringatan 5 dtk
 const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 putus BLE saat kontak ON -> buzzer peringatan cepat
 const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
 const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;

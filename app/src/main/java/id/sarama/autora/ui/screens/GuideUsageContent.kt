@@ -33,7 +33,7 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Sambungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
+                detail = "Hubungkan Wi-Fi HP ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot HP."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
@@ -53,7 +53,7 @@ internal val motorGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kokpit & Tampilan",
-        summary = "Tombol tengah 1-tombol, mode harian, Buka Jok, Mode Stang & 6 tema",
+        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
@@ -65,12 +65,12 @@ internal val motorGuideCategories = listOf(
                 detail = "Mode Aman mengunci starter dan menyalakan alarm. Mode Normal membuka akses kendaraan agar siap dipakai."
             ),
             GuideTopic(
-                title = "Auto-Start, Panaskan & Buka Jok",
-                detail = "Di Setelan pilih keyless: Mati, Buka, atau Buka dan nyalakan. Auto-Start menyalakan motor saat Anda pergi lalu kembali membawa HP. Jangan tekan Kunci sebelum pergi, karena motor terkunci sendiri; bila dikunci manual, mesin tidak menyala sendiri. Jangan dipakai di garasi tertutup. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
+                title = "Auto-Start & Panaskan",
+                detail = "Di Setelan pilih keyless: Nonaktif, Buka, atau Buka dan nyalakan. Saat Mode Normal dengan Auto-Start aktif, mendekat otomatis menyalakan mesin, sedangkan menjauh saat mesin hidup memberi peringatan bunyi 5 detik lalu mematikan mesin & mengunci otomatis (tidak berlaku bila dinyalakan kunci fisik, remote tanpa HP, Mode Bengkel, atau timer Panaskan). Saat motor dikunci manual di Mode Aman, mendekat hanya membuka kunci tanpa menyalakan mesin, lalu mengunci lagi bila tidak dipakai atau Anda pergi. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
-                detail = "Mode Senyap mematikan bunyi sirene/beep, sementara lampu sein/hazard tetap berkedip sebagai isyarat. Cari Motor memicu sinyal lokasi di parkiran."
+                detail = "Mode Senyap hanya mematikan bunyi bip konfirmasi agar tidak mengganggu lingkungan parkir. Kedip lampu sein dan sirene alarm darurat tetap menyala otomatis. Cari Motor memicu isyarat lokasi di parkiran."
             ),
             GuideTopic(
                 title = "Mode Bengkel",
@@ -111,7 +111,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Anti-Begal & Peringatan Anti-Lupa",
-                detail = "Jika HP Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu sambungkan HP atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
+                detail = "Jika HP Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan HP atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Peringatan Anti-Lupa memberi notifikasi saat menjauh namun kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan HP",
@@ -119,7 +119,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Starter Fisik 3× Klik (Darurat)",
-                detail = "Saat HP pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tekan 1× lagi untuk starter. Tekan 3× cepat lagi untuk mematikan, juga bila motor dinyalakan dari aplikasi atau remote."
+                detail = "Saat HP pemilik dekat di Mode Aman, tekan tombol starter stang 3× cepat untuk Kontak ON, lalu tahan tombol starter untuk menghidupkan mesin. Tekan 3× cepat lagi untuk mematikan, juga bila motor dinyalakan dari aplikasi atau remote."
             )
         )
     ),
@@ -189,20 +189,20 @@ internal val carGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kabin & Tampilan",
-        summary = "AC/ACC, Kontak/Starter, Kunci Sentral, Hazard, parkir & 6 tema",
+        summary = "ACC / Audio, Kontak/Starter, Kunci Sentral, parkir & 6 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
-                title = "Tombol Mesin, Kontak & AC/ACC",
-                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin tidak mati sendiri; pakai Panaskan bila ingin mati otomatis sesuai timer. Jangan menghidupkan mesin di garasi tertutup."
+                title = "Tombol Mesin, Kontak & ACC / Audio",
+                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin yang dinyalakan dari jarak jauh otomatis mati setelah 30 menit bila tidak ada yang mengemudi; pakai Panaskan untuk timer khusus. Jangan menghidupkan mesin di garasi tertutup."
             ),
             GuideTopic(
-                title = "Kunci Sentral, Mode Aman & Hazard",
-                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, dan peringatan pintu terbuka. Saat lampu Hazard aktif, badge HAZARD AKTIF × berkedip di atas kokpit dan dapat diketuk untuk mematikannya."
+                title = "Kunci Sentral & Mode Aman",
+                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, peringatan pintu terbuka, serta kedip lampu sein konfirmasi."
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless Mobil, Kunci Otomatis Rem, Jarak Buka, Buka Kunci Saat Rem Tangan, ACC Tetap Hidup, dan Pengingat Servis. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
@@ -230,8 +230,8 @@ internal val carGuideCategories = listOf(
                 detail = "Saat mobil terkunci: pintu dibuka paksa langsung membunyikan sirene. Benturan pertama memberi 2 bunyi pendek, benturan berikutnya dalam 10 detik membunyikan sirene penuh. Rem diinjak hanya berbunyi bila Alarm Rem Parkir dinyalakan di Setelan → Keamanan. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
             ),
             GuideTopic(
-                title = "PIN Darurat Push Start",
-                detail = "Jika HP habis baterai di Mode Aman: injak rem + tahan tombol Push Start 3 detik (1× bunyi panjang), lepas rem, lalu ketuk 4 digit PIN (angka 1–5)."
+                title = "PIN Darurat Tombol Start",
+                detail = "Jika HP habis baterai di Mode Aman: injak rem + tahan Tombol Start 3 detik (1× bunyi panjang), lepas rem, lalu ketuk 4 digit PIN (angka 1–5)."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Anti-Lupa",

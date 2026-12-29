@@ -169,21 +169,21 @@ fun ThemedCockpitUtilityDock(
                             .fillMaxHeight()
                     )
 
-                    // Sisi Kanan 46%: Info tanggal & koordinat + tombol pill Navigasi
+                    // Sisi Kanan 46%: Info tanggal & koordinat + tombol pill Navigasi (rapi di tengah saat dock membesar)
                     Column(
                         modifier = Modifier
                             .weight(0.46f)
                             .fillMaxHeight()
                             .clickable(onClick = onOpenParkingSheet)
                             .padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = fullDayDateLabel,
                                 fontFamily = ChakraPetchFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 14.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.inkPrimary,
                                 maxLines = 1,
@@ -208,7 +208,7 @@ fun ThemedCockpitUtilityDock(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp)
+                                .height(38.dp)
                                 .clip(navShape)
                                 .background(dockAccent.copy(alpha = if (palette.isDark) 0.18f else 0.12f))
                                 .border(1.dp, dockAccent.copy(alpha = 0.72f), navShape)
@@ -269,8 +269,8 @@ fun ThemedCockpitUtilityDock(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(dockAccent.copy(alpha = if (palette.isDark) 0.16f else 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -280,7 +280,7 @@ fun ThemedCockpitUtilityDock(
                             ),
                             contentDescription = "Lokasi Parkir",
                             tint = dockAccent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     Column(
@@ -290,7 +290,7 @@ fun ThemedCockpitUtilityDock(
                         Text(
                             text = "Lokasi Parkir",
                             fontFamily = ChakraPetchFamily,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.inkPrimary,
                             maxLines = 1,
@@ -298,20 +298,29 @@ fun ThemedCockpitUtilityDock(
                         )
                         Text(
                             text = "Ketuk untuk simpan lokasi parkir",
-                            fontSize = 10.sp,
+                            fontSize = 10.5.sp,
                             color = palette.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = "Simpan",
-                        fontFamily = ChakraPetchFamily,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = dockAccent,
-                        maxLines = 1
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(navShape)
+                            .background(dockAccent.copy(alpha = if (palette.isDark) 0.18f else 0.12f))
+                            .border(1.dp, dockAccent.copy(alpha = 0.65f), navShape)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Simpan",
+                            fontFamily = ChakraPetchFamily,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = dockAccent,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

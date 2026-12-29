@@ -258,7 +258,7 @@ fun IpNetworkScreen(
                                 uiState.isModuleConnected && uiState.isWebSocketConnected -> "Koneksi langsung aktif • Siap dikendalikan"
                                 uiState.isModuleConnected -> "$vehicleLabel siap dikendalikan"
                                 uiState.localNetwork.isHotspotActive -> "Hotspot HP aktif • Siap mencari"
-                                uiState.localNetwork.isSetupApConnected -> "Mode Pengaturan Awal aktif • Siap memasangkan"
+                                uiState.localNetwork.isSetupApConnected -> "Mode Setelan Awal aktif • Siap memasangkan"
                                 else -> "Nyalakan Hotspot HP atau Bluetooth untuk menyambungkan"
                             }
                             Text(
@@ -358,14 +358,14 @@ fun IpNetworkScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Sambungkan $vehicleLabel",
+                                text = "Hubungkan $vehicleLabel",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = if (uiState.isModuleConnected && !uiState.scanState.isScanning) {
-                                    "$vehicleLabel sudah tersambung. Sambungkan ulang bila mengganti Hotspot HP atau perangkat."
+                                    "$vehicleLabel sudah terhubung. Hubungkan ulang bila mengganti Hotspot HP atau perangkat."
                                 } else {
                                     "Mencari $vehicleLower lewat Hotspot HP dan Bluetooth, lalu langsung menyambungkannya."
                                 },
@@ -449,8 +449,8 @@ fun IpNetworkScreen(
                             Text(
                                 when {
                                     uiState.isQuickReconnecting -> "Menyambungkan..."
-                                    uiState.isModuleConnected -> "Sambungkan Ulang"
-                                    else -> "Cari & Sambungkan"
+                                    uiState.isModuleConnected -> "Hubungkan Ulang"
+                                    else -> "Cari & Hubungkan"
                                 }
                             )
                         }

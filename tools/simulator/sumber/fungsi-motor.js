@@ -81,10 +81,46 @@ u.kirim('keamanan/aman'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat ter
 
 cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, String(u.teks(u.x.telemetri()).length));
 
-// --- Keyless tiga tingkat dan kalibrasi ---
+// --- Keyless tiga tingkat, 1A+2A, dan kalibrasi ---
 const keyless = (atur) => { const k = baru(); k.kirim('fitur/proximity/on'); if (atur) k.kirim(atur); k.jarak = 45; k.maju(5 * 60000); const kunci = !!k.baca().aman; k.jarak = 1; k.maju(9000); return { k, kunci }; };
 { const { k, kunci } = keyless('fitur/keyless/buka'); cek('Keyless kunci dan buka: mendekat membuka tanpa menyalakan mesin', kunci && !k.baca().aman && !k.mesin, JSON.stringify([kunci, k.baca().aman, k.mesin])); k.cabutAki(); k.maju(500); k.pasangAki(); k.maju(3000); cek('Tingkat keyless tersimpan walau aki dicabut', k.tel().keylessStart === false); }
 { const { k, kunci } = keyless(); cek('Keyless penuh (bawaan): mendekat membuka dan menyalakan', kunci && !k.baca().aman && k.mesin && k.tel().keylessStart === true, JSON.stringify([kunci, k.baca().aman, k.mesin])); }
+{
+  const k = baru(); k.kirim('fitur/proximity/on'); k.kirim('mesin/start', 8000);
+  const awalHidup = k.mesin; k.jarak = 18; k.maju(14000);
+  const matiDanKunci = !k.mesin && !!k.baca().aman && !k.baca().alarm && k.bunyiX >= 8;
+  k.maju(32000); k.jarak = 1; k.maju(9000);
+  cek('Auto-Start 1A: menjauh saat hidup -> peringatan 5 dtk -> mati & kunci -> kembali hidup lagi', awalHidup && matiDanKunci && k.mesin && !k.baca().aman, JSON.stringify([awalHidup, matiDanKunci, k.mesin, k.baca().aman, k.bunyiX]));
+}
+{
+  const k = baru(); k.kirim('fitur/proximity/on'); k.kirim('mesin/start', 8000);
+  k.jarak = 18; k.maju(7500); const sempatWarn = k.mesin && k.bunyiX >= 3;
+  k.jarak = 1; k.maju(6000);
+  cek('Auto-Start 1A: kembali saat peringatan 5 dtk membatalkan auto-off', sempatWarn && k.mesin && !k.baca().aman && !k.sirine, JSON.stringify([sempatWarn, k.mesin, k.baca().aman, k.sirine]));
+}
+{
+  const k = baru(); k.kirim('fitur/proximity/on');
+  k.kunci = 1; k.maju(800); k.starterBtn = 1; k.maju(1000); k.starterBtn = 0; k.maju(2500);
+  k.jarak = 18; k.maju(15000);
+  cek('Auto-Start 1A: mesin kunci fisik tidak dimatikan oleh jarak', k.mesin && !k.baca().aman);
+}
+{
+  const k = baru(); k.kirim('fitur/proximity/on'); k.kirim('mesin/pemanasan/60', 9000);
+  k.jarak = 18; k.maju(15000);
+  cek('Auto-Start 1A: pemanasan mesin tidak dimatikan oleh jarak', k.mesin && !k.baca().aman);
+}
+{
+  const k = baru(); k.kirim('fitur/proximity/on'); k.kirim('keamanan/aman');
+  k.maju(5000); const tetapTerkunciDekat = !!k.baca().aman && !k.mesin;
+  k.jarak = 45; k.maju(10000); k.jarak = 1; k.maju(6000);
+  const bukaTanpaStart = !k.baca().aman && !k.mesin;
+  k.jarak = 45; k.maju(10000); const kunciUlang = !!k.baca().aman;
+  k.maju(32000); k.jarak = 1; k.maju(9000);
+  const tetap2A = !k.baca().aman && !k.mesin;
+  k.maju(46000); const relock45 = !!k.baca().aman;
+  k.maju(6000); const tidakLoop = !!k.baca().aman;
+  cek('Auto-Start 2A: Mode Aman manual hanya buka kunci tanpa start & tidak eskalasi/loop', tetapTerkunciDekat && bukaTanpaStart && kunciUlang && tetap2A && relock45 && tidakLoop, JSON.stringify([tetapTerkunciDekat, bukaTanpaStart, kunciUlang, tetap2A, relock45, tidakLoop]));
+}
 u = baru(); u.kirim('fitur/keyless/buka'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); { const tutup = !!u.baca().aman; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); cek('Kalibrasi motor: 3 meter tidak membuka sebelum, membuka sesudah', tutup && !u.baca().aman, JSON.stringify([tutup, u.baca().aman])); }
 
 require('./remote.js')(baru, cek, 'motor');

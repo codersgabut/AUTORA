@@ -36,7 +36,7 @@ import java.util.UUID
 /**
  * Klien BLE 5.0 GATT khusus modul Bikora V4.0 (ESP32-C3 SuperMini).
  * Menggunakan protokol Challenge-Response HMAC-SHA256 yang sama dengan WebSocket,
- * memungkinkan kendali penuh (Kontak, Starter, Jok, Mode Aman, Cari Motor) tanpa Hotspot HP.
+ * memungkinkan kendali penuh (Kontak, Starter, Mode Aman, Cari Motor) tanpa Hotspot HP.
  * Tidak pernah diaktifkan untuk modul WeMos D1 Mini (ESP8266).
  */
 class MotorBleClient(private val context: Context) {

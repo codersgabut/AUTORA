@@ -39,7 +39,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Safety guard card for sensitive actions (e.g. shutting off ignition while riding or opening seat).
+ * Safety guard card for sensitive actions (e.g. shutting off ignition while riding).
  * When [requireHold] is true, user must press and hold for [holdDurationMs] while a smooth progress
  * fill sweeps across the button; releasing early cancels safely and invokes [onShortTapHint].
  */

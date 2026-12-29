@@ -27,7 +27,10 @@ void actionKontakOnPhysicalFactory(bool withBeep = true) {
   // D6 Kontak ON; D7 Bypass Standar dibiarkan OFF agar switch standar samping asli tetap aktif (naik=nyala, turun=mati)
   stopFinderSequenceCompletely();
   clearActiveAlarmIfAny();
+  cancelAutoOffWarning();
   rfAuthorizedStart = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -59,6 +62,9 @@ void actionKontakOn() {
   rfAuthorizedStart = false;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -87,6 +93,7 @@ void actionKontakOff(bool skipBeep = false) {
   rfAuthorizedStart = false;
   warmupActive = false;
   warmupEndAtMs = 0;
+  cancelAutoOffWarning();
   autoStartReady = false; // Cegah langsung menyala lagi saat motor baru dimatikan di dekat motor
   nearCount = 0;
   awayCount = 0;
@@ -177,6 +184,9 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   rfStartButuhHp    = fromRf && !rfTanpaHpBoleh(rfPacketRolling);
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   starterOn = false;
@@ -207,8 +217,11 @@ void applyModeAman(bool withBeep) {
   setTheftPending(false);
   guestTrip = false;
   stopFinderSequenceCompletely();
+  cancelAutoOffWarning();
   autoStartRelocked = false;
   autoStartReady = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   rfAuthorizedStart = false;
   bengkelModeActive = false;
   bengkelModeStartedMs = 0;
@@ -272,6 +285,8 @@ void applyModeAman(bool withBeep) {
 void actionModeAman() {
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   applyModeAman(true);
 }
 
@@ -286,6 +301,8 @@ void actionModeNormal() {
   smartKeyStarterActive = false;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   clearActiveAlarmIfAny();
   // OEM Fail-Safe Interlock: jika kunci kontak fisik sudah dalam posisi ON saat pindah ke Mode Normal,
   // jangan langsung menyalakan kelistrikan (anti bobol kunci T & anti lupa kunci ON); wajib putar OFF dulu lalu ON kembali.
@@ -321,6 +338,9 @@ void actionKontakOnFromSmartStarter() {
   smartKeyStarterActive = true;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   kontakOn = true;
@@ -366,6 +386,9 @@ void wakeFromPowerSaveSleep() {
   }
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   smartKeyStarterActive = false;
   if (!kontakOn) {
     physicalKeyOwnsKontak = false;
@@ -488,6 +511,74 @@ void actionStarterRelease() {
   broadcastWsStatus();
 }
 
+void cancelAutoOffWarning() {
+  if (!autoOffWarnActive) return;
+  autoOffWarnActive      = false;
+  autoOffWarnPulse       = false;
+  autoOffWarnStartedMs   = 0;
+  autoOffWarnLastBlinkMs = 0;
+  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
+    setRelay(PIN_RELAY_BEEP, false);
+  }
+}
+
+bool canAutoOffByDistance() {
+  return cfg.autoStartOn &&
+         kontakOn &&
+         !cfg.modeAman &&
+         !alarmTriggered &&
+         !theftLockPending &&
+         !physicalKeyOwnsKontak &&
+         !rfTripExempt() &&
+         !bengkelModeActive &&
+         !loanActive() &&
+         !warmupActive &&
+         !guestTrip &&
+         !emergencyPinTripActive;
+}
+
+void startAutoOffWarning(unsigned long now) {
+  if (autoOffWarnActive || !canAutoOffByDistance()) return;
+  autoOffWarnActive      = true;
+  autoOffWarnStartedMs   = (now == 0) ? 1 : now;
+  autoOffWarnLastBlinkMs = now;
+  autoOffWarnPulse       = true;
+  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
+    setRelay(PIN_RELAY_BEEP, true);
+  }
+  SARAMA_LOGLN(F("[AUTO-OFF] HP menjauh saat mesin hidup -> peringatan buzzer 5 detik."));
+}
+
+void updateAutoOffWarningLoop(unsigned long now) {
+  if (kontakOn && unlockedByManualProx) {
+    unlockedByManualProx = false;
+  }
+  if (!autoOffWarnActive) return;
+  if (!canAutoOffByDistance()) {
+    cancelAutoOffWarning();
+    return;
+  }
+  if (elapsedSince(now, autoOffWarnStartedMs) >= AUTO_OFF_WARN_MS) {
+    cancelAutoOffWarning();
+    lastAutoEvent = "auto_off";
+    autoEventSeq++;
+    setStateSource("auto");
+    applyModeAman(true);
+    markAutoStartAway(now);
+    SARAMA_LOGLN(F("[AUTO-OFF] Peringatan selesai -> mesin mati & terkunci Mode Aman otomatis (1A)."));
+    return;
+  }
+  if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
+      !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive &&
+      elapsedSince(now, autoOffWarnLastBlinkMs) >= AUTO_OFF_WARN_BLINK_MS) {
+    autoOffWarnLastBlinkMs = now;
+    autoOffWarnPulse = !autoOffWarnPulse;
+    setRelay(PIN_RELAY_BEEP, autoOffWarnPulse);
+  }
+}
+
 void actionAutoStartOn() {
   if (cfg.autoStartOn) {
     // Auto Start sudah ON — anti perintah 2x
@@ -497,6 +588,9 @@ void actionAutoStartOn() {
   cfg.autoStartOn = true;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -516,6 +610,9 @@ void actionAutoStartOff() {
   cfg.autoStartOn = false;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
+  cancelAutoOffWarning();
   awayCount = 0;
   nearCount = 0;
   autoDeadbandTicks = 0;
@@ -824,9 +921,12 @@ void actionModeBengkelOn() {
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   clearActiveAlarmIfAny();
+  cancelAutoOffWarning();
   autoStartReady = false;
   autoStartLockedAway = false;
   autoStartRelocked = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   if (cfg.modeAman) {
     cfg.modeAman = false;
     saveConfig();

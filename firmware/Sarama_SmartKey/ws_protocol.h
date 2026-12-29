@@ -125,7 +125,7 @@ String buildHandshakeJson() {
   json += (inSetupApMode ? F("true") : F("false"));
   json += F(",\"wsPort\":");
   json += portBuf;
-  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true},\"features\":[]}");
+  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"alarm\":false,\"autoStart\":true,\"sleep\":true,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"warmup\":true,\"ota\":true},\"features\":[]}");
   return json;
 }
 

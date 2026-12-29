@@ -521,6 +521,10 @@ void updateTimersAndSafety(unsigned long now) {
         applyModeAman(false);
         flushConfigNow();
         forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
+      } else if (unlockedByManualProx) {
+        // 2A: dibuka proximity dari Mode Aman manual, 45 dtk tidak dipakai -> kunci ulang tetap di 2A (tunggu HP menjauh lagi)
+        unlockedByManualProx = false;
+        applyModeAman(true);
       } else {
         applyModeAman(true);
         autoStartRelocked = cfg.autoStartOn; // Bukan kunci manual: Auto-Start tetap berlaku setelah HP pergi lalu kembali
@@ -1085,7 +1089,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     if (elapsedSince(now, alarmTriggeredMs) >= ((theftLockPending || theftCutSiren) ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
       alarmTriggered = false;
       alarmHornPulse = false;
-      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive) {
+      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       if (!hazardActive && seinPulseRemaining == 0) {
@@ -1129,7 +1133,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   }
   vibPrevAlarmTriggered = alarmTriggered;
 
-  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || keyAntiBegalWarnActive || (seinPulseRemaining > 0);
+  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || bleAntiBegalWarnActive || keyAntiBegalWarnActive || autoOffWarnActive || (seinPulseRemaining > 0);
   if (audioOrRelayBusy) {
     vibLastAudioActiveMs = now;
   } else if (vibLastAudioActiveMs != 0 && elapsedSince(now, vibLastAudioActiveMs) >= VIBRATION_POST_QUIET_MS) {

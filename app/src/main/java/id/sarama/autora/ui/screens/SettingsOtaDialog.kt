@@ -522,7 +522,7 @@ internal fun OtaFirmwareDialog(
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Perangkat berbunyi 3× beep lalu terhubung kembali secara otomatis.",
+                                    text = "Perangkat berbunyi 3× bip lalu terhubung kembali secara otomatis.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -666,7 +666,7 @@ internal fun OtaFirmwareDialog(
                                     )
                                     if (connectedVariant == null) {
                                         Text(
-                                            text = "Sambungkan perangkat lewat Hotspot HP agar seri perangkat dikenali otomatis.",
+                                            text = "Hubungkan perangkat lewat Hotspot HP agar seri perangkat dikenali otomatis.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

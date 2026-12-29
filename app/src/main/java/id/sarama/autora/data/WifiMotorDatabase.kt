@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MotorEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class WifiMotorDatabase : RoomDatabase() {
@@ -61,6 +61,63 @@ abstract class WifiMotorDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS motors_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        brandModel TEXT NOT NULL,
+                        plateNumber TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        ipAddress TEXT NOT NULL,
+                        port INTEGER NOT NULL,
+                        serialNumber TEXT NOT NULL,
+                        photoPath TEXT NOT NULL,
+                        isManualTransmission INTEGER NOT NULL,
+                        hasAlarmModule INTEGER NOT NULL,
+                        hasAutoStartModule INTEGER NOT NULL,
+                        lastOilChangeDate TEXT NOT NULL,
+                        lastOilChangeKm INTEGER NOT NULL,
+                        oilIntervalKm INTEGER NOT NULL,
+                        serviceNotes TEXT NOT NULL,
+                        isSelected INTEGER NOT NULL,
+                        endpointIgnitionOn TEXT NOT NULL,
+                        endpointIgnitionOff TEXT NOT NULL,
+                        endpointStarter TEXT NOT NULL,
+                        endpointAlarm TEXT NOT NULL,
+                        endpointHazard TEXT NOT NULL,
+                        lastHandshakeJson TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO motors_new (
+                        id, name, brandModel, plateNumber, category, ipAddress, port,
+                        serialNumber, photoPath, isManualTransmission, hasAlarmModule,
+                        hasAutoStartModule, lastOilChangeDate, lastOilChangeKm,
+                        oilIntervalKm, serviceNotes, isSelected, endpointIgnitionOn,
+                        endpointIgnitionOff, endpointStarter, endpointAlarm,
+                        endpointHazard, lastHandshakeJson, createdAt
+                    )
+                    SELECT
+                        id, name, brandModel, plateNumber, category, ipAddress, port,
+                        serialNumber, photoPath, isManualTransmission, hasAlarmModule,
+                        hasAutoStartModule, lastOilChangeDate, lastOilChangeKm,
+                        oilIntervalKm, serviceNotes, isSelected, endpointIgnitionOn,
+                        endpointIgnitionOff, endpointStarter, endpointAlarm,
+                        endpointHazard, lastHandshakeJson, createdAt
+                    FROM motors
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE motors")
+                db.execSQL("ALTER TABLE motors_new RENAME TO motors")
+            }
+        }
+
         fun getInstance(context: Context): WifiMotorDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -74,7 +131,8 @@ abstract class WifiMotorDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
-                        MIGRATION_6_7
+                        MIGRATION_6_7,
+                        MIGRATION_7_8
                     )
                     .build()
                     .also { INSTANCE = it }

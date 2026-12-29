@@ -24,7 +24,7 @@ data class ModuleSafety(
                 "${CAR_WARN_SEC + cutoffSec} detik lagi. Dekatkan HP atau segera menepi."
         willCutEngine ->
             "Koneksi ke $vehicleName terputus. Mesin mati sekitar ${MOTOR_DETECT_LEFT_SEC + cutoffSec} detik lagi " +
-                "bila HP tidak tersambung. Segera menepi."
+                "bila HP tidak terhubung. Segera menepi."
         else -> "Koneksi ke $vehicleName terputus saat kontak masih MENYALA dan Mode Aman belum aktif!"
     }
 

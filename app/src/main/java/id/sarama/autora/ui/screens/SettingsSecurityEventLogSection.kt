@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,75 +43,93 @@ internal fun SecurityEventLogSection(
     securityTint: Color,
     onRequestClearLog: () -> Unit
 ) {
-    Spacer(modifier = Modifier.height(6.dp))
-    Text(
-        text = "RIWAYAT KEAMANAN",
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp)
-    )
-    GroupedSettingsPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (logs.isEmpty()) {
-                Text(
-                    text = "Belum ada catatan kejadian keamanan.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                val timeFmt = remember {
-                    SimpleDateFormat("dd MMM HH:mm", Locale.forLanguageTag("id-ID"))
-                }
-                val visibleLogs = logs.take(10)
-                visibleLogs.forEachIndexed { idx, entry ->
-                    val sevColor = when (entry.severity) {
-                        "ALERT" -> MaterialTheme.colorScheme.error
-                        "WARN" -> warningTint
-                        else -> securityTint
-                    }
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = entry.vehicleLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = sevColor
-                            )
-                            Text(
-                                text = timeFmt.format(Date(entry.timestampMs)),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSectionHeader("RIWAYAT KEAMANAN")
+        GroupedSettingsPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SettingsIconBadge(
+                        icon = Icons.Filled.Schedule,
+                        contentDescription = "Riwayat Keamanan",
+                        tint = securityTint
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = entry.title,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Catatan Kejadian",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                    }
-                    if (idx < visibleLogs.lastIndex) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        Text(
+                            text = if (logs.isEmpty()) {
+                                "Belum ada catatan kejadian keamanan."
+                            } else {
+                                "Menampilkan ${logs.take(10).size} dari ${logs.size} kejadian terakhir"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
-                OutlinedButton(
-                    onClick = onRequestClearLog,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_clear_security_log")
-                ) {
-                    Text(
-                        text = "Bersihkan Riwayat",
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                if (logs.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    val timeFmt = remember {
+                        SimpleDateFormat("dd MMM HH:mm", Locale.forLanguageTag("id-ID"))
+                    }
+                    val visibleLogs = logs.take(10)
+                    visibleLogs.forEachIndexed { idx, entry ->
+                        val sevColor = when (entry.severity) {
+                            "ALERT" -> MaterialTheme.colorScheme.error
+                            "WARN" -> warningTint
+                            else -> securityTint
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = entry.vehicleLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = sevColor
+                                )
+                                Text(
+                                    text = timeFmt.format(Date(entry.timestampMs)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = entry.title,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (idx < visibleLogs.lastIndex) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onRequestClearLog,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_clear_security_log")
+                    ) {
+                        Text(
+                            text = "Bersihkan Riwayat",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
         }

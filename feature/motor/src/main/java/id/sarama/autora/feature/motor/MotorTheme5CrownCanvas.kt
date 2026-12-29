@@ -100,13 +100,13 @@ internal fun TacticalCrownMotorCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // 1. 4-Button Starburst Crown + Glowing Inner Neon Bracket Arcs + Central Dual-Ring Dial
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp)
+                .height(178.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val cx = w * 0.50f
@@ -276,22 +276,31 @@ internal fun TacticalCrownMotorCockpit(
                 isDark = isDark,
                 widthDp = 68.dp
             )
+            val innerEdgeDist = cutR + with(density) { 4.dp.toPx() }
+            val outerFullDist = (cx - padX).coerceAtLeast(peakOffset)
+            val outerEdgeDist = outerFullDist + (peakOffset - outerFullDist) * 0.28f - with(density) { 4.dp.toPx() }
+            val wingMidDist = (innerEdgeDist + outerEdgeDist) * 0.50f
+            val wingSafeWidthDp = with(density) {
+                ((outerEdgeDist - innerEdgeDist) - 6.dp.toPx()).toDp().coerceIn(50.dp, 74.dp)
+            }
+            val wingLabelY = cy - with(density) { 8.dp.toPx() }
+
             CrownClusterLabel(
-                pos = Offset(cx - peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
+                pos = Offset(cx - wingMidDist, wingLabelY),
                 title = "CARI\nMOTOR",
                 iconRes = R.drawable.ic_act_find_bike,
                 tint = if (pressedButton == CrownClusterButton.FIND) Color(0xFF93C5FD) else if (isDark) Color(0xFF60A5FA) else electricBlue,
                 isDark = isDark,
-                widthDp = 62.dp,
+                widthDp = wingSafeWidthDp,
                 maxLines = 2
             )
             CrownClusterLabel(
-                pos = Offset(cx + peakOffset * 0.80f, cy - with(density) { 4.dp.toPx() }),
+                pos = Offset(cx + wingMidDist, wingLabelY),
                 title = if (actions.warmUpRunning) formatMotorWarmUpLabel(actions.warmUpRemainingSeconds) else "PANASKAN",
                 iconRes = R.drawable.ic_quick_warmup,
                 tint = if (actions.warmUpRunning) amber else cyan,
                 isDark = isDark,
-                widthDp = 66.dp,
+                widthDp = wingSafeWidthDp,
                 maxLines = 1
             )
 
@@ -312,7 +321,7 @@ internal fun TacticalCrownMotorCockpit(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(44.dp)
                 .alpha(if (autoStartEditable) 1f else 0.45f)
                 .clip(botShape)
                 .background(
@@ -467,12 +476,12 @@ private fun CrownClusterLabel(
 ) {
     val density = LocalDensity.current
     val halfW = with(density) { (widthDp / 2f).toPx() }
-    val halfH = with(density) { 20.dp.toPx() }
+    val halfH = with(density) { 19.dp.toPx() }
     Column(
         modifier = Modifier
             .offset { IntOffset((pos.x - halfW).roundToInt(), (pos.y - halfH).roundToInt()) }
             .width(widthDp)
-            .height(40.dp),
+            .height(38.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -480,14 +489,14 @@ private fun CrownClusterLabel(
             painter = painterResource(id = iconRes),
             contentDescription = title,
             tint = tint,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = title,
             fontFamily = ChakraPetchFamily,
-            fontSize = 8.5.sp,
-            lineHeight = 9.5.sp,
+            fontSize = 8.sp,
+            lineHeight = 9.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
             textAlign = TextAlign.Center,

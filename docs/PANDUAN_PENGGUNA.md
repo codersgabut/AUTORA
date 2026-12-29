@@ -1,7 +1,7 @@
 # Buku Panduan Pengguna — Autora SmartKey
 
 **Sistem Keamanan & Kendali Pintar Motor dan Mobil**  
-*Aplikasi Android `v2.7.17` • Motor ESP8266 `v3.1.8` • Motor ESP32-C3 `v3.0.43` • Mobil `v3.0.39`*
+*Aplikasi Android `v2.7.18` • Motor ESP8266 `v3.1.9` • Motor ESP32-C3 `v3.0.44` • Mobil `v3.0.40`*
 
 ---
 
@@ -55,7 +55,7 @@ Agar orang lain yang meminjam HP Anda tidak bisa menyalakan motor atau mengubah 
 4. Atur **Jeda Kunci Otomatis** (*Langsung / 15 detik / 30 detik / 1 menit*) sesuai kenyamanan.
 
 > **Proteksi Anti-Tebak:** Jika PIN/Pola salah dimasukkan **5 kali berturut-turut**, akses otomatis terkunci selama **30 detik** (tetap berlaku meski aplikasi ditutup paksa).  
-> Saat Kunci Aplikasi aktif, **Widget**, **Quick Settings Tile**, dan **Panel Melayang** otomatis memblokir perintah menyalakan motor, membuka jok, dan membuka Mode Aman (hanya tombol darurat *Matikan* / *Mode Aman* yang tetap bisa diakses cepat).
+> Saat Kunci Aplikasi aktif, **Widget**, **Quick Settings Tile**, dan **Panel Melayang** otomatis memblokir perintah menyalakan motor dan membuka Mode Aman (hanya tombol darurat *Matikan* / *Mode Aman* yang tetap bisa diakses cepat).
 
 ---
 
@@ -170,15 +170,18 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Kendaraan diservis:** aktifkan **Mode Bengkel** di *Kokpit → Keamanan & Sistem*.
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
-### B. Auto-Start (Otomatis Hidup Saat Mendekat)
-- Aktifkan tombol **Auto Start** saat di Mode Normal.
-- Saat Anda kembali ke motor lewat Bluetooth (ESP32-C3) atau Hotspot HP, motor otomatis menyalakan kontak lalu menghidupkan mesin; saat Anda menjauh, kontak yang mesinnya belum dinyalakan otomatis dimatikan. Demi keselamatan, mesin yang sudah menyala **tidak** dimatikan hanya karena sinyal HP melemah.
-- **Jangan tekan Kunci sebelum pergi.** Motor terkunci sendiri setelah HP menjauh, dan itu yang membuat Auto-Start siap. Bila Anda mengunci sendiri lewat aplikasi atau remote, mesin tidak akan menyala sendiri sampai Anda membuka kuncinya.
+### B. Auto-Start (Otomatis Hidup/Mati Saat Mendekat & Menjauh — Logika 1A + 2A)
+- **Saat di Mode Normal (1A — Otomatis Penuh):**
+  - Saat Anda kembali mendekat ke motor lewat Bluetooth (ESP32-C3) atau Hotspot HP, motor otomatis membuka kunci, menyalakan kontak, lalu menghidupkan mesin (1× per kedatangan).
+  - Saat Anda menjauh ketika mesin hidup (bukan lewat kunci fisik, bukan Remote RF tanpa HP, bukan Mode Bengkel, Mode Peminjaman, Pemanasan, atau sesi PIN), modul memberi **peringatan buzzer cepat 5 detik** — jika Anda mendekat lagi peringatan batal seketika, jika terus menjauh mesin mati bersih dan otomatis terkunci Mode Aman agar siap hidup otomatis saat kembali.
+- **Saat Dikunci Manual ke Mode Aman (2A — Buka Kunci Saja):**
+  - Bila Anda menekan tombol **Kunci (Mode Aman)** secara manual sebelum pergi, motor tetap terkunci selama Anda masih di dekatnya.
+  - Setelah Anda menjauh lalu kembali mendekat, motor **hanya membuka kunci ke Mode Normal** (mesin tetap mati — aman di garasi/parkiran sempit). Jika tidak dinyalakan dalam 45 detik atau Anda menjauh lagi, motor mengunci kembali tetap di mode 2A. Begitu mesin dinyalakan, mode 1A berlaku kembali.
 - **Layanan Autora harus tetap berjalan** di latar belakang (notifikasi Autora terlihat). Izinkan Autora berjalan tanpa batasan baterai.
 - Mesin menyala sekali untuk setiap kedatangan. Lewat Bluetooth, HP harus pergi minimal 30 detik.
 - Mesin tidak menyala sendiri bila kunci kontak sempat diputar orang saat motor terkunci.
 - **Jangan aktifkan Auto-Start bila motor diparkir di garasi tertutup atau di dalam rumah.** Gas buang mesin beracun.
-- **Keamanan Jarak:** Jika motor terkunci otomatis karena Anda pergi jauh, **Mode Aman tetap terkunci** walau sinyal WiFi sudah tertangkap di jarak 15–20 meter — kunci baru terbuka saat HP benar-benar mendekat (dan tidak pernah menimpa kunci manual atau alarm yang sedang berbunyi).
+- **Keamanan Jarak:** Jika motor terkunci otomatis karena Anda pergi jauh, **Mode Aman tetap terkunci** walau sinyal WiFi sudah tertangkap di jarak 15–20 meter — kunci baru terbuka saat HP benar-benar mendekat (dan tidak pernah membatalkan alarm yang sedang berbunyi).
 
 ### C. Fitur Kenyamanan Lainnya
 - **Mode Stang (Glove Mode):** Tampilan tombol ekstra besar untuk berkendara memakai sarung tangan; layar otomatis tetap menyala.
@@ -205,13 +208,13 @@ Jika Anda ganti HP baru atau mengubah Nama/Sandi Hotspot:
 
 | Pola Bunyi Buzzer | Arti |
 | :--- | :--- |
-| **1x Pendek** | Kunci Mode Aman / Kontak / Starter / Buka Jok / Siap Rekam Remote RF |
+| **1x Pendek** | Kunci Mode Aman / Kontak / Starter / Siap Rekam Remote RF |
 | **2x Pendek** | Buka Mode Normal / Hotspot HP Terhubung / Kontak Nyala (3x Klik) / Remote atau Hotspot Tersimpan |
 | **3x Pendek** | 3x Klik Ditolak (HP jauh) / Masuk Mode Hemat Daya / Update OTA Selesai |
 | **1x Panjang** | Hotspot Terputus / Mati & Kunci via 3x Klik / Bangun WiFi dari Mode Hemat / Semua Kode RF Dihapus |
 | **3×3 Pendek** *(jeda 3 dtk)* | Cari Motor atau Cari Mobil (Finder) |
 | **4x Pendek** | Masuk Mode Setup AP (Siap Ganti HP / Hotspot) |
-| **Kedip Cepat (4 dtk)** | HP pemilik terputus: sirine segera menyala |
+| **Kedip Cepat (4–5 dtk)** | HP pemilik terputus (sirine segera menyala) atau menjauh saat Auto-Start aktif (mesin segera mati & terkunci; dekati motor untuk membatalkan) |
 | **Sirine 10 Detik** | **ALARM!** Kunci kontak dipaksa ON atau Sensor Getar mendeteksi benturan saat Mode Aman |
 
 ---
@@ -256,8 +259,8 @@ Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hub
 | Pilihan | Saat HP menjauh | Saat HP mendekat |
 | --- | --- | --- |
 | Mati | Tidak ada | Tidak ada |
-| Buka | Terkunci | Terbuka |
-| Buka dan nyalakan | Terkunci | Terbuka dan mesin menyala |
+| Buka | Terkunci (bila mesin hidup: peringatan 5 dtk → mati & terkunci) | Terbuka (mesin tetap mati) |
+| Buka dan nyalakan | Terkunci (bila mesin hidup: peringatan 5 dtk → mati & terkunci) | Mode Normal: terbuka & menyala • Mode Aman manual: terbuka saja (tanpa start) |
 
 Mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah.
 

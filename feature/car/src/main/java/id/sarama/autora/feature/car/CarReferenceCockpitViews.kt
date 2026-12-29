@@ -1,7 +1,10 @@
 package id.sarama.autora.feature.car
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,13 +37,23 @@ fun CarReferenceCockpitSection(
 ) {
     var showSecuritySheet by remember { mutableStateOf(false) }
 
-    when (carTheme) {
-        CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CarExecutiveChampagneCockpit(state, palette, callbacks) { showSecuritySheet = true }
-        CarCockpitTheme.GT_GRAND_TOURER -> CarGrandTourerCockpit(state, palette, callbacks) { showSecuritySheet = true }
-        CarCockpitTheme.NORDIC_CABIN_MIST -> CarNordicMistCockpit(state, palette, callbacks) { showSecuritySheet = true }
-        CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks) { showSecuritySheet = true }
-        CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks) { showSecuritySheet = true }
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks) { showSecuritySheet = true }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        CarTelemetryStatusStrip(
+            state = state,
+            palette = palette
+        )
+
+        when (carTheme) {
+            CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CarExecutiveChampagneCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.GT_GRAND_TOURER -> CarGrandTourerCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.NORDIC_CABIN_MIST -> CarNordicMistCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks) { showSecuritySheet = true }
+        }
     }
 
     if (showSecuritySheet) {
@@ -60,7 +73,6 @@ private fun noopCarCallbacks() = CarCockpitCallbacks(
     onToggleKontakOn = {},
     onStartEngine = {},
     onStopEngine = {},
-    onToggleHazard = {},
     onFindCar = {},
     onOpenWarmUp = {},
     onToggleSilence = {}

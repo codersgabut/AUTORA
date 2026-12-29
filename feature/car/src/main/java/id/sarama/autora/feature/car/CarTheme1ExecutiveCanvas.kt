@@ -25,7 +25,7 @@ import id.sarama.autora.core.designsystem.R
  * Tema 1 Mobil — EXECUTIVE CHAMPAGNE (Obsidian Black + Brushed Champagne Gold)
  * Tata letak konsol limosin simetris dengan dial kronograf emas champagne di tengah,
  * tumpukan tombol vertikal kiri (KUNCI/BUKA PINTU) & kanan (AC/ACC & KONTAK),
- * bar utilitas tipis di atas (PANASKAN / CARI MOBIL / MODE SENYAP),
+ * bar utilitas tipis di atas (PANASKAN / CARI MOBIL),
  * serta kartu keamanan berlapis trim emas hairline.
  */
 @Composable
@@ -50,22 +50,9 @@ internal fun CarExecutiveChampagneCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        CarTelemetryStatusStrip(
-            state = state,
-            palette = palette,
-            onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
-        )
-
-        CarCockpitSectionHeader(
-            title = "AKSES CEPAT",
-            isDark = isDark,
-            accent = gold,
-            showLines = true
-        )
-
-        // Top slender luxury key strip: PANASKAN | CARI MOBIL | MODE SENYAP
+        // Top slender luxury key strip: PANASKAN | CARI MOBIL
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -83,10 +70,10 @@ internal fun CarExecutiveChampagneCockpit(
                 horizontal = true,
                 activeFillAlpha = 0.30f,
                 isGlassMode = palette.isGlassMode,
-                iconSize = 13.dp,
-                fontSize = 8.1f,
+                iconSize = 14.dp,
+                fontSize = 8.6f,
                 onClick = callbacks.onOpenWarmUp,
-                modifier = Modifier.weight(1f).height(34.dp)
+                modifier = Modifier.weight(1f).height(38.dp)
             )
             CarRefTile(
                 title = if (state.sirenActive) "HENTIKAN" else "CARI MOBIL",
@@ -101,28 +88,10 @@ internal fun CarExecutiveChampagneCockpit(
                 horizontal = true,
                 activeFillAlpha = 0.32f,
                 isGlassMode = palette.isGlassMode,
-                iconSize = 13.dp,
-                fontSize = 8.1f,
+                iconSize = 14.dp,
+                fontSize = 8.6f,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
-                modifier = Modifier.weight(1f).height(34.dp)
-            )
-            CarRefTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_car_silent,
-                accent = gold,
-                isActive = state.silenceModeOn,
-                isDark = isDark,
-                surfaceTop = surfTop,
-                surfaceBottom = surfBot,
-                borderIdle = borderIdle,
-                shape = slimShape,
-                horizontal = true,
-                activeFillAlpha = 0.30f,
-                isGlassMode = palette.isGlassMode,
-                iconSize = 13.dp,
-                fontSize = 7.9f,
-                onClick = callbacks.onToggleSilence,
-                modifier = Modifier.weight(1.04f).height(34.dp)
+                modifier = Modifier.weight(1f).height(38.dp)
             )
         }
 
@@ -179,7 +148,7 @@ internal fun CarExecutiveChampagneCockpit(
                         iconSize = 16.dp,
                         fontSize = 8.4f,
                         onClick = callbacks.onLockDoors,
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                        modifier = Modifier.fillMaxWidth().height(60.dp)
                     )
                     CarRefTile(
                         title = "BUKA PINTU",
@@ -197,13 +166,13 @@ internal fun CarExecutiveChampagneCockpit(
                         iconSize = 16.dp,
                         fontSize = 8.4f,
                         onClick = callbacks.onUnlockDoors,
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                        modifier = Modifier.fillMaxWidth().height(60.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(126.dp))
 
-                // Right stack: AC/ACC ON/OFF & KONTAK ON/OFF
+                // Right stack: ACC / Audio ON/OFF & KONTAK ON/OFF
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -224,7 +193,7 @@ internal fun CarExecutiveChampagneCockpit(
                         iconSize = 16.dp,
                         fontSize = 8.4f,
                         onClick = callbacks.onToggleAcc,
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                        modifier = Modifier.fillMaxWidth().height(60.dp)
                     )
                     CarRefTile(
                         title = "KONTAK",
@@ -242,7 +211,7 @@ internal fun CarExecutiveChampagneCockpit(
                         iconSize = 16.dp,
                         fontSize = 8.3f,
                         onClick = callbacks.onToggleKontakOn,
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                        modifier = Modifier.fillMaxWidth().height(60.dp)
                     )
                 }
             }

@@ -297,7 +297,7 @@ String buildCarHandshakeJson() {
   json += (inSetupApMode ? F("true") : F("false"));
   json += F(",\"wsPort\":");
   json += String((unsigned int)WS_PORT);
-  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"seat\":false,\"alarm\":true,\"autoStart\":true,\"sleep\":false,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"remoteStartCutoff\":true,\"antiBegal\":true,\"immoCut\":true,\"ignSense\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true,\"signedUtil\":true},\"features\":[]}");
+  json += F(",\"capabilities\":{\"ignition\":true,\"starter\":true,\"alarm\":true,\"autoStart\":true,\"sleep\":false,\"silence\":true,\"remoteFisik\":true,\"vibrationSensor\":true,\"findMotor\":true,\"valet\":true,\"remoteStartCutoff\":true,\"antiBegal\":true,\"immoCut\":true,\"ignSense\":true,\"ota\":true,\"ble\":true,\"batteryAdc\":true,\"signedUtil\":true},\"features\":[]}");
   return json;
 }
 

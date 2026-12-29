@@ -400,6 +400,7 @@ void loop() {
   }
 
   now = millis();
+  updateAutoOffWarningLoop(now);
   updateTimersAndSafety(now);
   updatePhysicalInputsAndTamper(now);
   updateStatusGuard(now);

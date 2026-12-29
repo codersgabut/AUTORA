@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AssistChip
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,21 +52,28 @@ internal fun EmergencyPinSettingsSection(
     isCar: Boolean,
     isModuleConnected: Boolean,
     emergencyPinSet: Boolean,
+    iconTint: Color,
     onConfigurePin: () -> Unit,
     onDisablePin: () -> Unit
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            SettingsIconBadge(
+                icon = Icons.Filled.Password,
+                contentDescription = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
+                tint = iconTint
+            )
             Text(
-                text = if (isCar) "PIN Darurat Push Start" else "PIN Darurat Tombol Starter",
+                text = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
             Surface(
                 shape = RoundedCornerShape(8.dp),
@@ -89,8 +98,8 @@ internal fun EmergencyPinSettingsSection(
         }
         Text(
             text = when {
-                isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Push Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
-                isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Push Start jika HP mati."
+                isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP habis baterai saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
+                isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Tombol Start jika HP mati."
                 emergencyPinSet -> "PIN 4 digit tersimpan aman di modul. Jika HP mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
                 else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika HP mati & remote tertinggal."
             },
@@ -534,7 +543,7 @@ internal fun BatteryCalibrationSettingsSection(
                 }
                 if (!isModuleConnected) {
                     Text(
-                        text = "Hubungkan motor untuk menyimpan kalibrasi aki ke modul.",
+                        text = "Hubungkan kendaraan untuk menyimpan kalibrasi aki ke modul.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

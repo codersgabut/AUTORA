@@ -737,11 +737,6 @@ private fun MotorProfileCard(
                             icon = SaramaCarFilledIcon,
                             label = "Autora - Mobil • Kunci Sentral"
                         )
-                    } else if (motor.hasSeatActuator) {
-                        ModuleCapabilityMiniBadge(
-                            iconRes = id.sarama.autora.core.designsystem.R.drawable.ic_motor_seat,
-                            label = "Buka Jok"
-                        )
                     }
                 }
 

@@ -5,7 +5,7 @@
 - Motor Produksi (`ESP32-C3`): [`PCB_MOTOR_ESP32C3_X1_V4.0`](../hardware/PCB_MOTOR_ESP32C3_X1_V4.0/README.md) (Full 6-Relay, Box X1)
 - Mobil CAR PRO (`ESP32-C3`): [`PCB_MOBIL_ESP32C3_X3_V4.3`](../hardware/PCB_MOBIL_ESP32C3_X3_V4.3/README.md) (8-Relay + True Immobilizer, Box X3)
 
-**Firmware:** `Sarama_SmartKey v3.1.8` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.43` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.39` *(Mobil Box X3)*  
+**Firmware:** `Sarama_SmartKey v3.1.9` *(ESP8266)* / `Sarama_SmartKey_ESP32C3 v3.0.44` *(Motor Box X1)* / `Sarama_CarSmartKey_ESP32C3 v3.0.40` *(Mobil Box X3)*  
 **Target Kendaraan:** Yamaha NMAX 155, sepeda motor injeksi/karburator 12V umum, dan mobil 12V *(untuk pinout soket PCB `V4.0`/`V4.3`, lihat dokumentasi PCB masing-masing di atas)*
 
 ---
@@ -19,7 +19,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 | **`D6`** | GPIO12 | Output | **Active-HIGH** (`HIGH` = ON) | `IC2 IN2/OUT2` → **Relay KONTAK** (suplai kelistrikan utama motor) |
 | **`D5`** | GPIO14 | Output | **Active-HIGH** (`HIGH` = ON) | `IC2 IN1/OUT1` → **Relay STARTER + REM paralel** (koil rem paralel dgn starter di D5) |
 | **`D7`** | GPIO13 | Output | **Active-HIGH** (`HIGH` = ON) | `IC2 IN5/OUT5` → **Relay STANDAR** (bypass switch standar samping saat kendali App/RF/SmartKey; **OFF** saat pakai kunci fisik di Mode Normal) |
-| **`D3`** | GPIO0 | Output | **Active-HIGH** (`HIGH` = ON) | `IC2 IN4/OUT4` → **Relay JOK** (pulsa 1.000 ms untuk selenoid pembuka jok) |
+| **`D3`** | GPIO0 | Output | **Active-HIGH** (`LOW` permanen) | `IC2 IN4/OUT4` → **Cadangan nonaktif** (fitur pembuka jok dihapus di `v3.1.9+`; ditahan `LOW` saat boot demi keamanan) |
 | **`D4`** | GPIO2 | Output | **Active-LOW** (`HIGH` = Diam, `LOW` = Bunyi) | `OK-BEEP` → `IC2 IN3/OUT3` → **Relay BEEP / Sirine SFM-27** |
 | **`D1`** | GPIO5 | Input (INT) | Digital | Header `JP1 Pin 3` → **Data Receiver RF 433 MHz** (EV1527 / PT2262) |
 | **`D2`** | GPIO4 | Input | Active-HIGH (`LOW` = OFF, `HIGH` = ON) | `OK-IN` + pull-down `103A` (10k ke GND) → **Sensor Kunci Kontak Fisik** |
@@ -37,7 +37,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 1. Ambil suplai **+12V Standby langsung dari aki** melalui **sekering (fuse) pengaman 5A–10A** sedekat mungkin ke kutub positif aki.
 2. Pastikan regulator step-down **12V → 5V (minimal 2A, ripple rendah)** stabil saat tegangan aki turun (*voltage sag*) ketika dinamo starter memutar mesin.
 3. Pasang kabel **Ground (GND)** langsung ke massa rangka atau kutub negatif aki dengan sambungan kuat (hindari ground longgar yang memicu reset ESP8266 saat starter).
-4. **Dioda Flyback / Isolasi:** Pastikan PCB & relai sudah memiliki proteksi flyback untuk beban induktif (selenoid jok & koil starter).
+4. **Dioda Flyback / Isolasi:** Pastikan PCB & relai sudah memiliki proteksi flyback untuk beban induktif (koil starter & sirine).
 
 ### B. Penyambungan Jalur Motor
 - **Kontak (`D6`):** Potong/cabang jalur output kunci kontak sesuai skema relay pemutus sehingga di **Mode Aman**, memutar kunci kontak fisik **tidak** meneruskan tegangan ke ECU/pengapian, melainkan hanya terbaca oleh sensor `OK-IN` (`D2`) untuk memicu alarm.

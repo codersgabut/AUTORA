@@ -859,7 +859,7 @@ private fun GloveActionTilesSection(
             }
             }
 
-            // Bottom Row: LANGSUNG HIDUP (atau SIDIK JARI jika aktif) + BUKA JOK (or MODE AMAN/NORMAL)
+            // Bottom Row: LANGSUNG HIDUP (atau SIDIK JARI jika aktif) + KUNCI/BUKA PINTU (mobil) atau MODE AMAN/NORMAL (motor)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1114,7 +1114,6 @@ private fun GloveActionTilesSection(
                     }
                 }
 
-                val hasSeatActuator = uiState.effectiveHasSeatActuator
                 if (uiState.isCarMode) {
                     var doorFlashing by remember { mutableStateOf(false) }
                     LaunchedEffect(uiState.lastTriggeredActionNonce) {
@@ -1241,97 +1240,6 @@ private fun GloveActionTilesSection(
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                } else if (hasSeatActuator) {
-                    var seatFlashing by remember { mutableStateOf(false) }
-                    LaunchedEffect(uiState.lastTriggeredActionNonce) {
-                        if (uiState.lastTriggeredActionId == "seat" && uiState.lastTriggeredActionNonce > 0L) {
-                            seatFlashing = true
-                            delay(850L)
-                            seatFlashing = false
-                        }
-                    }
-                    val seatContainerColor by animateColorAsState(
-                        targetValue = when {
-                            seatFlashing -> MaterialTheme.colorScheme.secondaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        animationSpec = tween(220),
-                        label = "glove_seat_bg"
-                    )
-                    val seatBorderColor by animateColorAsState(
-                        targetValue = when {
-                            seatFlashing -> MaterialTheme.colorScheme.secondary
-                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (highContrastSunMode) 0.92f else 0.48f)
-                        },
-                        animationSpec = tween(220),
-                        label = "glove_seat_border"
-                    )
-                    HoldToConfirmCard(
-                        requireHold = false,
-                        onConfirm = { onExecuteAction(MotorAction.SEAT) },
-                        containerColor = seatContainerColor,
-                        borderColor = seatBorderColor,
-                        borderWidth = (if (seatFlashing) 2.4.dp else 1.dp) + sunStrokeBoost,
-                        shadowElevation = if (seatFlashing) 5.dp else 0.dp,
-                        progressColor = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .testTag("glove_btn_seat")
-                    ) { isHolding, _ ->
-                        val seatHighlighted = isHolding || seatFlashing
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(tileInnerPadding),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            val seatChipBg = when {
-                                seatHighlighted -> MaterialTheme.colorScheme.secondary
-                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                            }
-                            GloveStateChip(
-                                label = when {
-                                    !isModuleConnected -> "TERPUTUS"
-                                    isHolding -> "BUKA..."
-                                    seatFlashing -> "TERKIRIM"
-                                    else -> "SIAP"
-                                },
-                                containerColor = seatChipBg,
-                                contentColor = if (seatHighlighted) null else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
-                            Icon(
-                                painter = painterResource(id = id.sarama.autora.core.designsystem.R.drawable.ic_motor_seat),
-                                contentDescription = "Buka Jok",
-                                tint = if (seatHighlighted) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(tileIconSize)
-                            )
-                            Spacer(modifier = Modifier.height(if (isCompactTiles) 4.dp else 8.dp))
-                            Text(
-                                text = when {
-                                    isHolding -> "MEMBUKA..."
-                                    seatFlashing -> "JOK DIBUKA"
-                                    else -> "BUKA JOK"
-                                },
-                                style = if (isCompactTiles) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (seatFlashing) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(if (isCompactTiles) 2.dp else 4.dp))
-                            Text(
-                                text = when {
-                                    seatFlashing -> "Perintah terkirim"
-                                    else -> "Pembuka bagasi"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -1585,7 +1493,7 @@ private fun GloveBottomUtilityRow(
 ) {
     val isConnected = uiState.isModuleConnected
     val isLocked = uiState.lockModeAman
-    val hasModeCardsAbove = !uiState.isCarMode && !uiState.effectiveHasSeatActuator
+    val hasModeCardsAbove = !uiState.isCarMode
     val requireHoldForAman = isConnected && !isLocked && uiState.ignitionOn
     var showAmanHoldTip by remember { mutableStateOf(false) }
     LaunchedEffect(showAmanHoldTip) {

@@ -30,7 +30,6 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
         val fixedMotorAction = when (incomingAction) {
             ACTION_IGNITION_ON -> MotorAction.IGNITION_ON
             ACTION_IGNITION_OFF -> MotorAction.IGNITION_OFF
-            ACTION_SEAT -> MotorAction.SEAT
             else -> null
         }
         if (!isToggleSecurity && !isStarterCrank && fixedMotorAction == null) return
@@ -59,7 +58,6 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 val title = motor?.name ?: context.getString(R.string.widget_title)
                 var snap = bg.snapshot
                 val isCarMode = bg.isCarMode
-                val showSeat = !isCarMode && (motor?.hasSeatActuator ?: false)
                 val wsConnected = bg.isWsConnected
                 var isLiveSnapshotFresh = id.sarama.autora.service.BackgroundCommandGuard.isSnapshotFresh(
                     repo = repo,
@@ -77,7 +75,6 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     MotorWidgetProvider.updateAllWidgetsNow(
                         context = context,
                         title = title,
-                        showSeatButton = showSeat,
                         snapshot = repo.liveSnapshot.value,
                         isCarMode = isCarMode,
                         overrideStatusText = text,
@@ -99,11 +96,11 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 }
 
                 val appLockEnforced = bg.appLockEnforced
-                if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
+                if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
                     pushWidgetStatus("Kunci Aplikasi Aktif", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
-                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON || incomingAction == ACTION_SEAT)) {
+                if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
                     pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
                     return@launch
                 }
@@ -324,7 +321,6 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_IGNITION_ON = "id.sarama.autora.wifimotor.WIDGET_IGNITION_ON"
         const val ACTION_IGNITION_OFF = "id.sarama.autora.wifimotor.WIDGET_IGNITION_OFF"
         const val ACTION_STARTER = "id.sarama.autora.wifimotor.WIDGET_STARTER"
-        const val ACTION_SEAT = "id.sarama.autora.wifimotor.WIDGET_SEAT"
         const val ACTION_TOGGLE_SECURITY = "id.sarama.autora.wifimotor.WIDGET_TOGGLE_SECURITY"
 
         private const val WIDGET_PRE_STARTER_DELAY_MS = 180L

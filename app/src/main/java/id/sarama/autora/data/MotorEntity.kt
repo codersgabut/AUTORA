@@ -16,7 +16,6 @@ data class MotorEntity(
     val port: Int = 80,
     val serialNumber: String = "",
     val photoPath: String = "",
-    val hasSeatActuator: Boolean = false,
     val isManualTransmission: Boolean = false,
     val hasAlarmModule: Boolean = false,
     val hasAutoStartModule: Boolean = true,
@@ -29,7 +28,6 @@ data class MotorEntity(
     val endpointIgnitionOff: String = "/kontak_off",
     val endpointStarter: String = "/starter",
     val endpointAlarm: String = "/alarm",
-    val endpointSeat: String = "/jok",
     val endpointHazard: String = "/hazard",
     val lastHandshakeJson: String = "",
     val createdAt: Long = System.currentTimeMillis()

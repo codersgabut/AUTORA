@@ -172,7 +172,7 @@ void handleOtaUploadChunk() {
       otaErrorMessage = "Nonaktifkan Mode Aman terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
-    if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+    if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
       otaErrorMessage = "Matikan kontak dan mesin motor terlebih dahulu sebelum memperbarui perangkat.";
       return;
     }
@@ -458,7 +458,7 @@ void handleSetupResetWifi() {
     sendHttpJson(409, F("{\"ok\":false,\"message\":\"Nonaktifkan Mode Aman terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }
-  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE || jokActive) {
+  if (kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     sendHttpJson(409, F("{\"ok\":false,\"message\":\"Matikan kontak dan mesin motor terlebih dahulu sebelum mengatur ulang koneksi WiFi.\"}"));
     return;
   }

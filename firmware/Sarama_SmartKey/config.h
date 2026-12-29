@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.1.8"
+#define FIRMWARE_VERSION         "3.1.9"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -50,7 +50,7 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_VIBRATION_SENSOR     D0   // GPIO16 -> Sensor Getar HW-072 (DO Output) tanpa ubah PCB (D0 NC di V3.0, pakai INPUT_PULLDOWN_16)
 #define ENABLE_VIBRATION_SENSOR_D0  true  // Set false jika sensor getar HW-072 belum dipasang atau ingin dinonaktifkan sementara
 #define VIBRATION_SENSOR_ACTIVE_LOW false // HW-072 (SW-420 + LM393): diam = LOW (LED DO padam), bergetar = HIGH (LED DO menyala)
-#define PIN_RELAY_JOK            D3   // GPIO0  -> IC2 IN4/OUT4 -> Relay JOK (Active-HIGH, selenoid bagasi)
+#define PIN_RELAY_AUX_UNUSED     D3   // GPIO0  -> IC2 IN4/OUT4 (tidak dipakai; selalu LOW saat boot agar relay K5 pada PCB V3.0/V3.1 tidak mengambang)
 #define PIN_RELAY_BEEP           D4   // GPIO2  -> OK-BEEP (Katoda Pin 2, Anoda Pin 1 ke 3V3 via 102B 1k) -> IC2 IN3/OUT3 -> Relay BEEP (Active-LOW: HIGH=Diam, LOW=Bunyi)
 
 #define PIN_RF_RECEIVER          D1   // GPIO5  -> Data Receiver RF 433MHz (Header JP1 Pin 3)
@@ -97,7 +97,6 @@ const unsigned long STARTER_COOLDOWN_LOCK_MS   = 5000UL;
 const unsigned long WARMUP_DEFAULT_MS          = 180000UL;    // Default pemanasan mesin native 3 menit (auto-cutoff aman meski HP padam)
 const unsigned long WARMUP_MIN_MS              = 30000UL;     // Minimum 30 detik
 const unsigned long WARMUP_MAX_MS              = 600000UL;    // Maksimum 10 menit
-const unsigned long JOK_PULSE_MS               = 1000UL;      // Durasi pulsa selenoid jok (1,0 detik)
 const unsigned long MODE_AMAN_ALARM_MS         = 10000UL;     // Durasi sirine saat kontak D2 dipaksa ON di Mode Aman
 const unsigned long ALARM_ON_MS                = 180UL;       // Durasi ON sirine alarm Mode Aman (SFM-27 Active 95dB + Relay)
 const unsigned long ALARM_OFF_MS               = 140UL;       // Durasi OFF sirine alarm Mode Aman agar ketukan tajam & kontak relay dingin
@@ -151,3 +150,6 @@ const int8_t        AUTO_START_RSSI_MIN              = -77;     // Batas terjauh
 const int8_t        AUTO_START_RSSI_MAX              = -47;     // Batas terdekat (~0,6 m ON / ~1,2 m OFF)
 const int8_t        AUTO_START_HYSTERESIS_DBM        = 7;       // Jarak histeresis Auto-OFF (threshold - 7 dBm)
 const unsigned long AUTO_START_CHECK_MS              = 750UL;   // Interval filter & evaluasi RSSI Auto-Start
+const unsigned long AUTO_OFF_WARN_MS                 = 5000UL;  // 1A: peringatan buzzer 5 dtk sebelum mesin mati otomatis saat HP menjauh
+const unsigned long AUTO_OFF_WARN_BLINK_MS           = 160UL;
+const uint8_t       AUTO_OFF_AWAY_TICKS_WIFI         = 6;       // ~4,5 dtk RSSI Wi-Fi jauh konsisten sebelum mulai peringatan 5 dtk

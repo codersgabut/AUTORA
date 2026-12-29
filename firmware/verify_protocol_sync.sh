@@ -280,8 +280,17 @@ check_contains "Mobil remote rampasan tidak bisa membuka" "firmware/Sarama_CarSm
 check_contains "Motor C3 remote wajib dengan HP" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
 check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear()"
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
-check_contains "Motor C3 RSSI tidak mematikan mesin" "firmware/Sarama_SmartKey_ESP32C3/wifi_manager.h" "!mungkinDikendarai"
-check_contains "ESP8266 RSSI tidak mematikan mesin" "firmware/Sarama_SmartKey/wifi_manager.h" "!mungkinDikendarai"
+check_contains "Motor C3 Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "startAutoOffWarning(now);"
+check_contains "Motor C3 WiFi Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey_ESP32C3/wifi_manager.h" "startAutoOffWarning(now);"
+check_contains "ESP8266 WiFi Auto-Off 1A memakai peringatan 5 detik" "firmware/Sarama_SmartKey/wifi_manager.h" "startAutoOffWarning(now);"
+check_contains "Motor C3 Mode Aman 2A buka kunci tanpa start" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "unlockedByManualProx = true;"
+check_contains "ESP8266 Mode Aman 2A buka kunci tanpa start" "firmware/Sarama_SmartKey/wifi_manager.h" "unlockedByManualProx = true;"
+if grep -q '"jok/buka"' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"; then
+  echo "FAIL: perintah jok/buka masih ada di motor_commands.h"
+  FAIL=1
+else
+  echo "OK:   perintah jok/buka sudah dihapus dari motor_commands.h"
+fi
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
   check_contains "${FW_DIR} upload OTA bertanda tangan" "firmware/${FW_DIR}/web_ota_routes.h" '"/cmd/ota", HTTP_POST'
 done

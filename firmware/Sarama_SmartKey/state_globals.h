@@ -89,7 +89,6 @@ bool kontakOn                   = false;
 bool engineStartedInCycle       = false;
 bool starterOn                  = false;
 bool starterPreDelayActive      = false;
-bool jokActive                  = false;
 bool sleepModeActive            = false;
 bool alarmTriggered             = false; // Aktif 10 dtk saat D2 dipaksa ON di Mode Aman
 bool wifiWasConnected           = false;
@@ -139,7 +138,6 @@ unsigned long starterEndedMs          = 0;     // Saat starter terakhir berhenti
 unsigned long engineVibSeenMs         = 0;     // Getaran terakhir selama kontak ON (petunjuk mesin hidup)
 bool          sleepAgainWhenIdle      = false; // Dibangunkan sementara dari Mode Hemat oleh kunci / tombol starter
 unsigned long starterPreDelayMs       = 0;
-unsigned long jokStartMs              = 0;
 unsigned long alarmTriggeredMs        = 0;
 unsigned long alarmLastBlinkMs        = 0;
 bool          alarmHornPulse          = false;
@@ -325,16 +323,24 @@ unsigned long lastAutoCheckMs     = 0;
 uint8_t       awayCount           = 0;
 uint8_t       nearCount           = 0;
 uint8_t       autoDeadbandTicks   = 0;
-bool          autoStartReady      = false;
-bool          autoStartLockedAway = false;
-bool          autoStartRelocked   = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
-bool          autoStartTampered   = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
-unsigned long autoStartAwayMs     = 0;     // Saat HP pemilik dipastikan pergi
+bool          autoStartReady         = false;
+bool          autoStartLockedAway    = false;
+bool          autoStartRelocked      = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
+bool          autoStartTampered      = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
+unsigned long autoStartAwayMs        = 0;     // Saat HP pemilik dipastikan pergi
+bool          autoOffWarnActive      = false; // 1A: sedang bunyi peringatan 5 dtk sebelum mesin dimatikan otomatis oleh jarak
+bool          autoOffWarnPulse       = false;
+unsigned long autoOffWarnStartedMs   = 0;
+unsigned long autoOffWarnLastBlinkMs = 0;
+bool          manualLockAwayArmed    = false; // 2A: Mode Aman manual & HP sempat menjauh -> mendekat hanya membuka kunci (tanpa start)
+bool          unlockedByManualProx   = false; // 2A: dibuka proximity dari Mode Aman manual; bila tidak dipakai kembali ke 2A (bukan 1A)
 static inline void markAutoStartAway(unsigned long now) {
-  autoStartLockedAway = cfg.autoStartOn;
-  autoStartRelocked   = false;
-  autoStartTampered   = false;
-  autoStartAwayMs     = (now == 0) ? 1 : now;
+  autoStartLockedAway  = cfg.autoStartOn;
+  autoStartRelocked    = false;
+  autoStartTampered    = false;
+  manualLockAwayArmed  = false;
+  unlockedByManualProx = false;
+  autoStartAwayMs      = (now == 0) ? 1 : now;
 }
 float         autoRssiFiltered    = 0.0f;
 bool          autoRssiInit        = false;
@@ -368,6 +374,10 @@ void        setRfLearnMode(RfLearnTarget target, unsigned long now);
 void        startUdpDiscoveryService();
 void        stopUdpDiscoveryService();
 void        handleUdpDiscovery();
+void        cancelAutoOffWarning();
+bool        canAutoOffByDistance();
+void        startAutoOffWarning(unsigned long now);
+void        updateAutoOffWarningLoop(unsigned long now);
 void        actionKontakOnFromSmartStarter();
 void        actionMatikanFromSmartStarter();
 bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);

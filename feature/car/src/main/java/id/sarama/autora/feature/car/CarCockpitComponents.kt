@@ -291,33 +291,22 @@ internal fun formatCarWarmUpLabel(remainingSeconds: Int): String {
 private data class CarStatusBadge(
     val label: String,
     val color: Color,
-    val alert: Boolean = false,
-    val blinking: Boolean = false,
-    val onClick: (() -> Unit)? = null
+    val alert: Boolean = false
 )
 
 @Composable
 internal fun CarTelemetryStatusStrip(
     state: CarCockpitState,
     palette: CarCockpitPalette,
-    onTurnOffHazard: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val alerts = buildList {
         if (state.ignTamperActive) add(CarStatusBadge("KONTAK PAKSA!", palette.neonRed, alert = true))
         if (state.hijackStage > 0) add(CarStatusBadge("BEGAL T${state.hijackStage}", palette.neonRed, alert = true))
         if (state.immoCutActive) add(CarStatusBadge("IMMO AKTIF", palette.neonAmber, alert = true))
+        if (state.rollingBatteryLow) add(CarStatusBadge("BATERAI REMOTE", palette.neonAmber, alert = true))
         if (state.battLow) add(CarStatusBadge("AKI LEMAH", palette.neonRed, alert = true))
         else if (state.battHigh) add(CarStatusBadge("OVERCHARGE", palette.neonAmber, alert = true))
-        if (state.hazardOn) add(
-            CarStatusBadge(
-                label = "HAZARD AKTIF ×",
-                color = palette.neonAmber,
-                alert = true,
-                blinking = true,
-                onClick = onTurnOffHazard
-            )
-        )
         if (state.handbrakeOn) add(CarStatusBadge("REM TANGAN", palette.neonGreen))
         state.crankMinVolts?.takeIf { it > 0f && it < 10.5f }?.let { minV ->
             add(CarStatusBadge(String.format(Locale.US, "DROP %.1fV", minV), palette.neonAmber))
@@ -325,22 +314,6 @@ internal fun CarTelemetryStatusStrip(
     }.take(3)
 
     if (alerts.isEmpty()) return
-
-    val blinkAlpha = if (alerts.any { it.blinking }) {
-        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "car_hazard_blink")
-        val alpha by transition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                animation = tween(durationMillis = 450, easing = LinearEasing),
-                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
-            ),
-            label = "car_hazard_blink_alpha"
-        )
-        alpha
-    } else {
-        1f
-    }
 
     Row(
         modifier = modifier
@@ -350,26 +323,14 @@ internal fun CarTelemetryStatusStrip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         alerts.forEach { badge ->
-            val dotAlpha = if (badge.blinking) blinkAlpha else 1f
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(99.dp))
                     .background(badge.color.copy(alpha = if (palette.isDark) 0.22f else 0.16f))
                     .border(
                         width = 0.8.dp,
-                        color = badge.color.copy(alpha = if (badge.alert) (0.78f * if (badge.blinking) (0.55f + 0.45f * dotAlpha) else 1f) else 0.42f),
+                        color = badge.color.copy(alpha = if (badge.alert) 0.78f else 0.42f),
                         shape = RoundedCornerShape(99.dp)
-                    )
-                    .then(
-                        if (badge.onClick != null) {
-                            Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = badge.onClick
-                            )
-                        } else {
-                            Modifier
-                        }
                     )
                     .padding(horizontal = 7.dp, vertical = 1.5.dp),
                 contentAlignment = Alignment.Center
@@ -382,7 +343,7 @@ internal fun CarTelemetryStatusStrip(
                         modifier = Modifier
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(badge.color.copy(alpha = dotAlpha))
+                            .background(badge.color)
                     )
                     Text(
                         text = badge.label,
@@ -1230,60 +1191,6 @@ internal fun CarRefTile(
                     textAlign = TextAlign.Center
                 )
             }
-        }
-    }
-}
-
-@Composable
-internal fun CarCockpitSectionHeader(
-    title: String,
-    isDark: Boolean,
-    accent: Color,
-    showLines: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 1.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (showLines) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, accent.copy(alpha = if (isDark) 0.36f else 0.32f))
-                        )
-                    )
-            )
-        }
-        Text(
-            text = title,
-            fontFamily = ChakraPetchFamily,
-            fontSize = 9.sp,
-            lineHeight = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.25.sp,
-            color = if (isDark) Color(0xFF9EB1C2) else Color(0xFF5B6B7B),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = if (showLines) Modifier else Modifier.fillMaxWidth()
-        )
-        if (showLines) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = if (isDark) 0.36f else 0.32f), Color.Transparent)
-                        )
-                    )
-            )
         }
     }
 }

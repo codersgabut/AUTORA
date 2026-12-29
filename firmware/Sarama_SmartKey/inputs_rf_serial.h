@@ -480,17 +480,15 @@ void updateTimersAndSafety(unsigned long now) {
         applyModeAman(false);
         flushConfigNow();
         forceBeepCount(3); // 3x beep pendek paksa (termasuk Mode Senyap) tanda sesi PIN Darurat terkunci kembali
+      } else if (unlockedByManualProx) {
+        // 2A: dibuka proximity dari Mode Aman manual, 45 dtk tidak dipakai -> kunci ulang tetap di 2A
+        unlockedByManualProx = false;
+        applyModeAman(true);
       } else {
         applyModeAman(true);
         autoStartRelocked = cfg.autoStartOn; // Bukan kunci manual: Auto-Start tetap berlaku setelah HP pergi lalu kembali
       }
     }
-  }
-
-  if (jokActive && (elapsedSince(now, jokStartMs) >= JOK_PULSE_MS)) {
-    jokActive = false;
-    setRelay(PIN_RELAY_JOK, false);
-    broadcastWsStatus();
   }
 
   // Proteksi Anti-Begal Kunci Fisik & Auto-Lock Kunci Tertinggal (10 / 15 / 20 detik)
@@ -1049,7 +1047,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     if (elapsedSince(now, alarmTriggeredMs) >= ((theftLockPending || theftCutSiren) ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
       alarmTriggered = false;
       alarmHornPulse = false;
-      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive) {
+      if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
       if (!sleepModeActive) {
@@ -1090,7 +1088,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   }
   vibPrevAlarmTriggered = alarmTriggered;
 
-  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || keyAntiBegalWarnActive || jokActive;
+  bool audioOrRelayBusy = alarmTriggered || (beepRemaining > 0) || isFinderSequenceActive() || hotspotCountdownWarnActive || keyAntiBegalWarnActive || autoOffWarnActive;
   if (audioOrRelayBusy) {
     vibLastAudioActiveMs = now;
   } else if (vibLastAudioActiveMs != 0 && elapsedSince(now, vibLastAudioActiveMs) >= VIBRATION_POST_QUIET_MS) {
@@ -1152,7 +1150,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
     bool rawVibActive   = (digitalRead(PIN_VIBRATION_SENSOR) == (VIBRATION_SENSOR_ACTIVE_LOW ? LOW : HIGH));
 
     if (inArmingGrace || inAudioQuiet || inAlarmCool) {
-      // Abaikan seluruh getaran selama jeda aktivasi, bunyi buzzer/sirine/selenoid jok, dan cooldown; wajib diam stabil lagi sebelum armed
+      // Abaikan seluruh getaran selama jeda aktivasi, bunyi buzzer/sirine, dan cooldown; wajib diam stabil lagi sebelum armed
       vibArmed              = false;
       vibIdleLowSinceMs     = 0;
       vibLastActive         = rawVibActive;

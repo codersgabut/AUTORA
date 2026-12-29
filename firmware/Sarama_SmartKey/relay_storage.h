@@ -80,7 +80,7 @@ inline void stopFinderSequenceCompletely() {
     beepRemaining = 0;
     beepIsHigh = false;
     activeBeepOnMs = BEEP_ON_MS;
-    if (!alarmTriggered && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
       setRelay(PIN_RELAY_BEEP, false);
     }
   }
@@ -90,7 +90,7 @@ void allRelaysOffSafe() {
   disarmBeepHardwareCutoff();
   setRelay(PIN_RELAY_KONTAK,  false);
   releaseStarter();
-  setRelay(PIN_RELAY_JOK,     false);
+  setRelay(PIN_RELAY_AUX_UNUSED, false);
   setRelay(PIN_RELAY_BEEP,    false);
   setRelay(PIN_RELAY_STANDAR, false);
   kontakOn                   = false;
@@ -118,6 +118,10 @@ void allRelaysOffSafe() {
   hotspotWarnPulse           = false;
   keyAntiBegalWarnActive     = false;
   keyAntiBegalWarnPulse      = false;
+  autoOffWarnActive          = false;
+  autoOffWarnPulse           = false;
+  autoOffWarnStartedMs       = 0;
+  autoOffWarnLastBlinkMs     = 0;
   keyAntiBegalStartedMs      = 0;
   keyOffAutoLockArmed        = false;
   keyOffAutoLockForce        = false;
@@ -128,7 +132,6 @@ void allRelaysOffSafe() {
   emergPinWaitEnterRelease   = false;
   emergPinDigitIdx           = 0;
   emergPinCurrentClicks      = 0;
-  jokActive                  = false;
   dsPhase                    = DS_IDLE;
 }
 
@@ -566,7 +569,7 @@ void updateBeepTimer(unsigned long now) {
       activeBeepOnMs = BEEP_ON_MS;
       activeBeepGapMs = BEEP_GAP_MS;
     }
-    if (!alarmTriggered && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive) {
+    if (!alarmTriggered && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
       // Failsafe keras: pastikan pin buzzer selalu OFF saat idle agar mustahil nyangkut bunyi panjang
       setRelay(PIN_RELAY_BEEP, false);
     }

@@ -291,8 +291,12 @@ void updateWifiStation(unsigned long now) {
       !wifiConnectedNow &&
       (elapsedSince(now, lastConnectedActivityMs) >= IDLE_SLEEP_TIMEOUT_MS)) {
     const bool siapAutoStart = autoStartLockedAway; // Tidur sendiri bukan kunci manual
+    const bool siapManual2A  = manualLockAwayArmed; // Kunci manual 2A tetap siap buka otomatis setelah tidur 12 jam
     enterPowerSaveSleep();
-    if (sleepModeActive) autoStartLockedAway = siapAutoStart;
+    if (sleepModeActive) {
+      autoStartLockedAway = siapAutoStart;
+      manualLockAwayArmed = siapManual2A;
+    }
     return;
   }
 
@@ -444,15 +448,17 @@ void updateWifiStation(unsigned long now) {
       onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
-      bool shouldAutoRearmOnReturn = cfg.autoStartOn && (!cfg.modeAman || autoStartRelocked || autoStartLockedAway);
+      bool shouldAutoRearmOnReturn = cfg.autoStartOn && (!cfg.modeAman || autoStartRelocked || autoStartLockedAway) && !unlockedByManualProx;
+      bool shouldArmManualProx = cfg.autoStartOn && ((cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) || (!cfg.modeAman && unlockedByManualProx));
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive) {
+      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
-      applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn);
+      applyModeAman(wasEngineOrKontakActive || !cfg.autoStartOn || unlockedByManualProx);
       if (shouldAutoRearmOnReturn) markAutoStartAway(now);
+      else if (shouldArmManualProx) manualLockAwayArmed = true;
     }
   }
 
@@ -499,8 +505,10 @@ void updateWifiStation(unsigned long now) {
 }
 
 void updateAutoStartRssi(unsigned long now) {
-  if (!cfg.autoStartOn || sleepModeActive || bengkelModeActive) return;
-  if (cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) return;
+  if (!cfg.autoStartOn || sleepModeActive || bengkelModeActive) {
+    cancelAutoOffWarning();
+    return;
+  }
   if (elapsedSince(now, lastAutoCheckMs) < AUTO_START_CHECK_MS) return;
   lastAutoCheckMs = now;
 
@@ -527,19 +535,34 @@ void updateAutoStartRssi(unsigned long now) {
     if (smoothRssi >= cfg.rssiThreshold) {
       awayCount = 0;
       autoDeadbandTicks = 0;
-      if (!kontakOn && !alarmTriggered && dsPhase == DS_IDLE && autoStartReady &&
-          (!cfg.modeAman || (autoStartLockedAway && !autoStartTampered)) && hasAuthenticatedWsClient()) {
-        nearCount++;
-        if (nearCount >= 2) {
-          nearCount = 0;
-          autoStartReady = false;
-          if (keylessStart) {
-            lastAutoEvent = "auto_on";
-            autoEventSeq++;
-            actionLangsungHidup();
-          } else if (cfg.modeAman) {
-            actionModeNormal(); // Tingkat "kunci dan buka": mendekat hanya membuka
+      cancelAutoOffWarning();
+      if (!kontakOn && !alarmTriggered && !robberyLock && !theftLockPending && dsPhase == DS_IDLE && hasAuthenticatedWsClient()) {
+        if (autoStartReady && (!cfg.modeAman || (autoStartLockedAway && !autoStartTampered))) {
+          // 1A: Kembali mendekat dari Mode Normal / terkunci otomatis -> langsung hidup
+          nearCount++;
+          if (nearCount >= 2) {
+            nearCount = 0;
+            autoStartReady = false;
+            if (keylessStart) {
+              lastAutoEvent = "auto_on";
+              autoEventSeq++;
+              actionLangsungHidup();
+            } else if (cfg.modeAman) {
+              actionModeNormal(); // Tingkat "kunci dan buka": mendekat hanya membuka
+            }
           }
+        } else if (cfg.modeAman && !autoStartLockedAway && manualLockAwayArmed &&
+                   !physicalKeyStable && !readPhysicalKontakOn()) {
+          // 2A: Mode Aman manual & HP sempat menjauh -> mendekat membuka kunci saja (tanpa start)
+          nearCount++;
+          if (nearCount >= 2) {
+            nearCount = 0;
+            manualLockAwayArmed = false;
+            actionModeNormal();
+            unlockedByManualProx = true;
+          }
+        } else {
+          nearCount = 0;
         }
       } else {
         nearCount = 0;
@@ -547,20 +570,34 @@ void updateAutoStartRssi(unsigned long now) {
     } else if (smoothRssi < offCutoff) {
       nearCount = 0;
       autoDeadbandTicks = 0;
-      awayCount++;
-      if (awayCount >= 3) {
-        awayCount = 0;
-        // Keselamatan: sinyal HP lemah (HP di tas/jok) tidak membuktikan motor ditinggal. Begitu starter pernah berputar,
-        // RSSI tidak boleh mematikan mesin karena motor mungkin sedang dikendarai.
-        const bool mungkinDikendarai = engineStartedInCycle || crankAttemptedInCycle || engineRunningDetectedByVolt;
-        if (kontakOn && !mungkinDikendarai && !physicalKeyOwnsKontak && !rfAuthorizedStart) {
-          lastAutoEvent = "auto_off";
-          autoEventSeq++;
-          actionKontakOff();
-          autoStartReady = true;
-        } else if (!kontakOn) {
-          autoStartReady = true;
-          if (autoStartRelocked) markAutoStartAway(now);
+      if (kontakOn) {
+        // 1A: Mesin hidup -> menjauh konsisten memulai peringatan buzzer 5 dtk sebelum mati & terkunci
+        if (canAutoOffByDistance()) {
+          if (!autoOffWarnActive && ++awayCount >= AUTO_OFF_AWAY_TICKS_WIFI) {
+            awayCount = 0;
+            startAutoOffWarning(now);
+          }
+        } else {
+          awayCount = 0;
+          cancelAutoOffWarning();
+        }
+      } else {
+        cancelAutoOffWarning();
+        awayCount++;
+        if (awayCount >= 3) {
+          awayCount = 0;
+          if (cfg.modeAman && !autoStartLockedAway && !autoStartRelocked) {
+            // 2A: HP menjauh setelah kunci manual -> siap buka saat kembali
+            manualLockAwayArmed = true;
+          } else if (!cfg.modeAman && unlockedByManualProx) {
+            // 2A: dibuka proximity tapi tidak jadi dipakai -> kunci lagi tetap di 2A
+            unlockedByManualProx = false;
+            applyModeAman(true);
+            manualLockAwayArmed = true;
+          } else {
+            autoStartReady = true;
+            if (autoStartRelocked) markAutoStartAway(now);
+          }
         }
       }
     } else {

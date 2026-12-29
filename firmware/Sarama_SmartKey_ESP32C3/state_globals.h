@@ -338,15 +338,23 @@ unsigned long lastAutoCheckMs     = 0;
 uint8_t       awayCount           = 0;
 uint8_t       nearCount           = 0;
 uint8_t       autoDeadbandTicks   = 0;
-bool          autoStartReady      = false;
-bool          autoStartLockedAway = false;
-bool          autoStartRelocked   = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
-bool          autoStartTampered   = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
-unsigned long autoStartAwayMs     = 0;     // Saat HP pemilik dipastikan pergi
+bool          autoStartReady         = false;
+bool          autoStartLockedAway    = false;
+bool          autoStartRelocked      = false; // Terkunci ulang otomatis (bukan oleh pemilik): Auto-Start siap lagi setelah HP pergi
+bool          autoStartTampered      = false; // Kunci kontak dicoba orang saat terkunci: mesin tidak menyala sendiri pada kedatangan berikutnya
+unsigned long autoStartAwayMs        = 0;     // Saat HP pemilik dipastikan pergi
+bool          autoOffWarnActive      = false; // 1A: sedang bunyi peringatan 5 dtk sebelum mesin dimatikan otomatis oleh jarak
+bool          autoOffWarnPulse       = false;
+unsigned long autoOffWarnStartedMs   = 0;
+unsigned long autoOffWarnLastBlinkMs = 0;
+bool          manualLockAwayArmed    = false; // 2A: Mode Aman manual & HP sempat menjauh -> mendekat hanya membuka kunci (tanpa start)
+bool          unlockedByManualProx   = false; // 2A: dibuka proximity dari Mode Aman manual; bila tidak dipakai kembali ke 2A (bukan 1A)
 static inline void markAutoStartAway(unsigned long now) {
   autoStartLockedAway = cfg.autoStartOn;
   autoStartRelocked   = false;
   autoStartTampered   = false;
+  manualLockAwayArmed = false;
+  unlockedByManualProx = false;
   autoStartAwayMs     = (now == 0) ? 1 : now;
 }
 float         autoRssiFiltered    = 0.0f;
@@ -387,6 +395,10 @@ void        handleUdpDiscovery();
 void        actionKontakOnFromSmartStarter();
 void        actionMatikanFromSmartStarter();
 bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);
+void        cancelAutoOffWarning();
+bool        canAutoOffByDistance();
+void        startAutoOffWarning(unsigned long now);
+void        updateAutoOffWarningLoop(unsigned long now);
 
 // --- Penjaga Anti-Begal & Anti-Maling ---
 bool          ownerPaired       = false; // HP pemilik pernah terverifikasi; unit pabrik tidak mengunci sendiri

@@ -98,19 +98,18 @@ internal fun CarbonConsoleMotorCockpit(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // 1. Smooth Metallic Header Tab + Woven Carbon-Fiber Console Deck
+        // 1. Woven Carbon-Fiber Console Deck (tanpa tab header)
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(248.dp)
+                .height(227.dp)
         ) {
             val w = with(density) { maxWidth.toPx() }
             val h = with(density) { maxHeight.toPx() }
-            val tabH = with(density) { 24.dp.toPx() }
             val cx = w * 0.50f
             val dialSize = 96.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
-            val dialCy = with(density) { 112.dp.toPx() }
+            val dialCy = with(density) { 91.dp.toPx() }
             val cutR = dialR + with(density) { 8.dp.toPx() }
             val padX = with(density) { 10.dp.toPx() }
             val outerR = with(density) { 12.dp.toPx() }
@@ -118,13 +117,13 @@ internal fun CarbonConsoleMotorCockpit(
             val midOuterR = with(density) { 11.dp.toPx() }
             val midTipR = with(density) { 7.dp.toPx() }
 
-            val topBtnTop = with(density) { 30.dp.toPx() }
-            val topBtnBot = with(density) { 107.dp.toPx() }
+            val topBtnTop = with(density) { 10.dp.toPx() }
+            val topBtnBot = with(density) { 86.dp.toPx() }
             val topLeftRight = cx - with(density) { 4.dp.toPx() }
             val topRightLeft = cx + with(density) { 4.dp.toPx() }
 
-            val midBtnTop = with(density) { 118.dp.toPx() }
-            val midBtnBot = with(density) { 178.dp.toPx() }
+            val midBtnTop = with(density) { 97.dp.toPx() }
+            val midBtnBot = with(density) { 157.dp.toPx() }
             val midLeftRight = cx - with(density) { 32.dp.toPx() }
             val midRightLeft = cx + with(density) { 32.dp.toPx() }
 
@@ -181,9 +180,9 @@ internal fun CarbonConsoleMotorCockpit(
                 val frameColor = if (isDark) Color(0xFF53687D) else Color(0xFF94A3B8)
                 val deckCorner = 16.dp.toPx()
 
-                // 1. Carbon-weave body ONLY for y = tabH .. h
+                // 1. Carbon-weave body full height
                 val carbonBodyPath = Path().apply {
-                    addRoundRect(RoundRect(0f, tabH, w, h, CornerRadius(deckCorner, deckCorner)))
+                    addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(deckCorner, deckCorner)))
                 }
                 drawCarbonWeave(carbonBodyPath, isDark)
                 drawPath(
@@ -194,36 +193,11 @@ internal fun CarbonConsoleMotorCockpit(
                     style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
                 )
 
-                // 2. Smooth metallic trapezoidal header tab (NOT carbon weave inside)
-                val tabBotHalf = w * 0.34f
-                val tabTopHalf = w * 0.27f
-                val tabPath = buildRoundedPolygonPath(
-                    points = listOf(
-                        Offset(cx - tabBotHalf, tabH + 2.dp.toPx()),
-                        Offset(cx - tabTopHalf, 0f),
-                        Offset(cx + tabTopHalf, 0f),
-                        Offset(cx + tabBotHalf, tabH + 2.dp.toPx())
-                    ),
-                    cornerR = 7.dp.toPx()
-                )
-                drawPath(
-                    tabPath,
-                    brush = Brush.verticalGradient(
-                        if (isDark) listOf(Color(0xFF202D3A), Color(0xFF121B24))
-                        else listOf(Color(0xFFF8FAFC), Color(0xFFCBD5E1))
-                    )
-                )
-                drawPath(
-                    tabPath,
-                    color = frameColor.copy(alpha = 0.85f),
-                    style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
-                )
-
-                // 3. Subtle horizontal recessed metallic groove at y = dialCy & vertical center seam above dial
+                // 2. Subtle horizontal recessed metallic groove at y = dialCy & vertical center seam above dial
                 val seamColor = if (isDark) Color(0xFF475C70).copy(alpha = 0.45f) else Color(0xFF94A3B8).copy(alpha = 0.45f)
                 drawLine(seamColor, Offset(padX, dialCy), Offset(cx - cutR - 2.dp.toPx(), dialCy), 1.4.dp.toPx())
                 drawLine(seamColor, Offset(cx + cutR + 2.dp.toPx(), dialCy), Offset(w - padX, dialCy), 1.4.dp.toPx())
-                drawLine(seamColor, Offset(cx, tabH + 6.dp.toPx()), Offset(cx, dialCy - cutR - 2.dp.toPx()), 1.2.dp.toPx())
+                drawLine(seamColor, Offset(cx, 8.dp.toPx()), Offset(cx, dialCy - cutR - 2.dp.toPx()), 1.2.dp.toPx())
 
                 // 4. Four TRUE Concave Double-Bezel Buttons hugging the center dial
                 drawDoubleBezelCarbonButton(amanPath, cyan, actions.lockAman, pressedButton == CarbonDeckButton.AMAN, isDark, Offset(cx - 80.dp.toPx(), topBtnTop + 30.dp.toPx()))
@@ -245,25 +219,6 @@ internal fun CarbonConsoleMotorCockpit(
                     drawRoundRect(green.copy(alpha = 0.42f), Offset(rightLedX - 2.dp.toPx(), ledY - 2.dp.toPx()), Size(ledW + 4.dp.toPx(), ledH + 4.dp.toPx()), CornerRadius(ledH, ledH))
                 }
                 drawRoundRect(if (!actions.lockAman) green else green.copy(alpha = 0.25f), Offset(rightLedX, ledY), Size(ledW, ledH), CornerRadius(ledH / 2f, ledH / 2f))
-            }
-
-            // Tab Header Title
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .height(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "KONTROL UTAMA",
-                    fontFamily = ChakraPetchFamily,
-                    fontSize = 10.sp,
-                    lineHeight = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp,
-                    color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A),
-                    maxLines = 1
-                )
             }
 
             // Safe-Centroid Labels (Icon on Top + Centered Title Below, away from concave arc)

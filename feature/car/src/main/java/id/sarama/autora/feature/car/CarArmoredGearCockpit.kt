@@ -193,26 +193,13 @@ internal fun CarArmoredGearCockpit(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        CarTelemetryStatusStrip(
-            state = state,
-            palette = palette,
-            onTurnOffHazard = { if (state.hazardOn) callbacks.onToggleHazard() }
-        )
-
-        CarCockpitSectionHeader(
-            title = "KONTROL UTAMA",
-            isDark = isDark,
-            accent = armor.accent,
-            showLines = false
-        )
-
         // Central Hub: Side riveted brackets w/ glowing curved slits + 4 concave armor wings + giant gear dial
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(122.dp),
+                .height(124.dp),
             contentAlignment = Alignment.Center
         ) {
             // Side riveted bumper brackets + curved neon energy slits
@@ -302,7 +289,7 @@ internal fun CarArmoredGearCockpit(
                         armor = armor,
                         isGlassMode = palette.isGlassMode,
                         onClick = callbacks.onLockDoors,
-                        modifier = Modifier.weight(1f).height(56.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(102.dp))
                     CarArmorWingTile(
@@ -314,7 +301,7 @@ internal fun CarArmoredGearCockpit(
                         armor = armor,
                         isGlassMode = palette.isGlassMode,
                         onClick = callbacks.onUnlockDoors,
-                        modifier = Modifier.weight(1f).height(56.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                 }
                 Row(
@@ -331,7 +318,7 @@ internal fun CarArmoredGearCockpit(
                         armor = armor,
                         isGlassMode = palette.isGlassMode,
                         onClick = callbacks.onToggleAcc,
-                        modifier = Modifier.weight(1f).height(56.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                     Spacer(modifier = Modifier.width(102.dp))
                     CarArmorWingTile(
@@ -343,7 +330,7 @@ internal fun CarArmoredGearCockpit(
                         armor = armor,
                         isGlassMode = palette.isGlassMode,
                         onClick = callbacks.onToggleKontakOn,
-                        modifier = Modifier.weight(1f).height(56.dp)
+                        modifier = Modifier.weight(1f).height(58.dp)
                     )
                 }
             }
@@ -361,15 +348,9 @@ internal fun CarArmoredGearCockpit(
             )
         }
 
-        CarCockpitSectionHeader(
-            title = "AKSI CEPAT",
-            isDark = isDark,
-            accent = armor.accent,
-            showLines = false
-        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             CarArmorPlateTile(
                 title = if (state.warmUpRunning) formatCarWarmUpLabel(state.warmUpRemainingSeconds) else "PANASKAN",
@@ -377,9 +358,10 @@ internal fun CarArmoredGearCockpit(
                 isActive = state.warmUpRunning,
                 isDark = isDark,
                 armor = armor,
+                horizontal = true,
                 isGlassMode = palette.isGlassMode,
-                fontSize = 8.3f,
-                iconSize = 13.5.dp,
+                fontSize = 8.8f,
+                iconSize = 14.5.dp,
                 onClick = callbacks.onOpenWarmUp,
                 modifier = Modifier.weight(1f).height(42.dp)
             )
@@ -390,22 +372,11 @@ internal fun CarArmoredGearCockpit(
                 accentOverride = if (state.sirenActive) alertRed else null,
                 isDark = isDark,
                 armor = armor,
+                horizontal = true,
                 isGlassMode = palette.isGlassMode,
-                fontSize = 8.3f,
-                iconSize = 13.5.dp,
+                fontSize = 8.8f,
+                iconSize = 14.5.dp,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
-                modifier = Modifier.weight(1f).height(42.dp)
-            )
-            CarArmorPlateTile(
-                title = "MODE SENYAP",
-                iconRes = R.drawable.ic_car_silent,
-                isActive = state.silenceModeOn,
-                isDark = isDark,
-                armor = armor,
-                isGlassMode = palette.isGlassMode,
-                fontSize = 8.0f,
-                iconSize = 13.5.dp,
-                onClick = callbacks.onToggleSilence,
                 modifier = Modifier.weight(1f).height(42.dp)
             )
         }

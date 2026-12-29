@@ -442,7 +442,7 @@ internal fun WifiProvisioningDialog(
                             }
                             Text(
                                 text = provisionState.statusMessage
-                                    ?: "Nyalakan Hotspot HP Anda sekarang, lalu ketuk Cari & Sambungkan $vehicleLabel untuk mulai mengendalikan $vehicleLower.",
+                                    ?: "Nyalakan Hotspot HP Anda sekarang, lalu ketuk Cari & Hubungkan $vehicleLabel untuk mulai mengendalikan $vehicleLower.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -459,7 +459,7 @@ internal fun WifiProvisioningDialog(
                     }
                 } else {
                     Text(
-                        text = "1. Sambungkan Wi-Fi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
+                        text = "1. Hubungkan Wi-Fi HP ke \"$setupSsidLabel\" (sandi pada stiker perangkat), lalu ketuk Cek Perangkat.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -630,7 +630,7 @@ internal fun WifiProvisioningDialog(
                         }
                     }
                     val resetRequirementHint = when {
-                        !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, sambungkan $vehicleLower lewat Hotspot HP terlebih dahulu."
+                        !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, hubungkan $vehicleLower lewat Hotspot HP terlebih dahulu."
                         isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot HP (bukan Bluetooth saja)."
                         isModeAman -> "Buka Mode Normal terlebih dahulu agar tombol Atur Ulang aktif."
                         isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu agar tombol Atur Ulang aktif."
@@ -670,7 +670,7 @@ internal fun WifiProvisioningDialog(
             title = { Text("Atur Ulang Koneksi $vehicleLabel?") },
             text = {
                 Text(
-                    "Pengaturan Hotspot HP pada perangkat $vehicleLower akan dihapus dan perangkat akan masuk ke Mode Pengaturan Awal ($setupSsidLabel). Kode Perangkat dan Remote Fisik tetap tersimpan aman."
+                    "Setelan Hotspot HP pada perangkat $vehicleLower akan dihapus dan perangkat akan masuk ke Mode Setelan Awal ($setupSsidLabel). Kode Perangkat dan Remote Fisik tetap tersimpan aman."
                 )
             },
             confirmButton = {

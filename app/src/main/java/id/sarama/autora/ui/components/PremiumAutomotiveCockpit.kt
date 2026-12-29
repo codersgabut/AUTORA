@@ -119,7 +119,7 @@ fun PremiumAutomotiveCockpit(
     }
     val isCompactShell = viewportHeight.isSpecified && viewportHeight < 780.dp
     val shellVerticalPad = if (isCompactShell) 4.dp else 7.dp
-    val shellGap = 3.dp
+    val shellGap = 2.dp
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
@@ -129,7 +129,6 @@ fun PremiumAutomotiveCockpit(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (fillAvailableHeight) Modifier.fillMaxHeight() else Modifier)
             .then(
                 if (useFramelessShell) {
                     Modifier
@@ -148,7 +147,6 @@ fun PremiumAutomotiveCockpit(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (fillAvailableHeight) Modifier.fillMaxHeight() else Modifier)
                 .drawBehind {
                     if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
                         when (tokens.carTheme) {
@@ -162,7 +160,7 @@ fun PremiumAutomotiveCockpit(
                 }
                 .then(
                     if (useFramelessShell) {
-                        Modifier.padding(horizontal = 2.dp, vertical = if (isCompactShell) 2.dp else 4.dp)
+                        Modifier.padding(start = 2.dp, end = 2.dp, top = 1.dp, bottom = 2.dp)
                     } else {
                         Modifier
                             .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
@@ -200,15 +198,11 @@ fun PremiumAutomotiveCockpit(
             )
 
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 ProportionalMiddleControlSlot(
                     fillAvailableHeight = fillAvailableHeight,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     AnimatedContent(
                         targetState = Triple(
@@ -244,12 +238,12 @@ fun PremiumAutomotiveCockpit(
                                 warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
                                 valetModeOn = uiState.settings.valetModeEnabled,
                                 remoteRfOn = uiState.remoteFisikOn,
+                                rollingBatteryLow = uiState.lending?.rollBattLow == true,
                                 isStarterPressed = uiState.isStarterPressed,
                                 batteryVolts = uiState.moduleBatteryVolts,
                                 tempC = uiState.moduleTempC,
                                 isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
-                                isBleActive = uiState.isBleActive,
-                                hasSeatActuator = uiState.effectiveHasSeatActuator
+                                isBleActive = uiState.isBleActive
                             ),
                             palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
                                 isDark = palette.isDark,
@@ -274,8 +268,7 @@ fun PremiumAutomotiveCockpit(
                                 onToggleValetMode = onToggleValetMode,
                                 onToggleRemoteRf = onToggleRemoteFisik,
                                 onStarterPressDown = onStarterPressDown,
-                                onStarterRelease = onStarterRelease,
-                                onOpenSeat = { onExecuteAction(MotorAction.SEAT) }
+                                onStarterRelease = onStarterRelease
                             )
                         )
                 } else {
@@ -289,7 +282,6 @@ fun PremiumAutomotiveCockpit(
                             engineStartedInCycle = uiState.engineStartedInCycle,
                             acOn = uiState.carAcOn,
                             doorsLocked = uiState.carDoorsLocked,
-                            hazardOn = uiState.carHazardOn,
                             lockModeAman = uiState.lockModeAman,
                             handbrakeOn = uiState.carHandbrakeOn,
                             autoLockRemOn = uiState.carAutoLockRemOn,
@@ -313,6 +305,7 @@ fun PremiumAutomotiveCockpit(
                             remoteRfOn = uiState.remoteFisikOn,
                             valetModeOn = uiState.settings.valetModeEnabled,
                             vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
+                            rollingBatteryLow = uiState.lending?.rollBattLow == true,
                             isStarterPressed = uiState.isStarterPressed
                         ),
                         palette = id.sarama.autora.feature.car.CarCockpitPalette(
@@ -335,7 +328,6 @@ fun PremiumAutomotiveCockpit(
                             },
                             onStartEngine = { onExecuteAction(MotorAction.CAR_ENGINE_START) },
                             onStopEngine = { onExecuteAction(MotorAction.CAR_ENGINE_STOP) },
-                            onToggleHazard = { onExecuteAction(MotorAction.CAR_HAZARD_TOGGLE) },
                             onFindCar = { onExecuteAction(MotorAction.FIND_VEHICLE) },
                             onStopAlarm = { onExecuteAction(MotorAction.CAR_ALARM_STOP) },
                             onOpenWarmUp = onOpenWarmUpSheet,
@@ -472,32 +464,27 @@ private fun ProportionalMiddleControlSlot(
         if (placeable == null) {
             return@Layout layout(maxW, 0) {}
         }
-        val availableH = if (fillAvailableHeight && constraints.hasBoundedHeight) {
-            constraints.maxHeight
-        } else {
-            placeable.height
-        }
-        if (!fillAvailableHeight || !constraints.hasBoundedHeight || availableH <= 0) {
+        if (!fillAvailableHeight || !constraints.hasBoundedHeight || constraints.maxHeight <= 0) {
             return@Layout layout(maxW, placeable.height) {
                 placeable.placeRelative(0, 0)
             }
         }
-        val fitScale = if (placeable.height > availableH) {
-            (availableH.toFloat() / placeable.height.toFloat()).coerceIn(0.64f, 1f)
+        val maxH = constraints.maxHeight
+        val fitScale = if (placeable.height > maxH) {
+            (maxH.toFloat() / placeable.height.toFloat()).coerceIn(0.64f, 1f)
         } else {
             1f
         }
         val effectiveH = (placeable.height * fitScale).roundToInt()
-        val topOffset = ((availableH - effectiveH) / 2).coerceAtLeast(0)
-        layout(maxW, availableH) {
+        layout(maxW, effectiveH) {
             if (fitScale < 0.999f) {
-                placeable.placeRelativeWithLayer(0, topOffset) {
+                placeable.placeRelativeWithLayer(0, 0) {
                     scaleX = fitScale
                     scaleY = fitScale
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
             } else {
-                placeable.placeRelative(0, topOffset)
+                placeable.placeRelative(0, 0)
             }
         }
     }
