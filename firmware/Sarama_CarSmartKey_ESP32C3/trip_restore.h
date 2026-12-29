@@ -123,6 +123,8 @@ static void tripApplyState(uint32_t flags) {
   engineDetectedByVolt    = (flags & TRIP_VOLT) != 0;
   engineCrankedThisCycle  = (flags & TRIP_CRANKED) != 0;
   pintuTerkunci           = (flags & TRIP_KUNCI) != 0;
+  kunciDariDalam          = pintuTerkunci; // Terkunci di tengah perjalanan
+  bukaSaatMatiPerlu       = pintuTerkunci;
   ownerSeenThisTrip       = (flags & TRIP_OWNER) != 0;
   bengkelModeActive       = (flags & TRIP_BENGKEL) != 0;
   emergencyPinTripActive  = (flags & TRIP_PIN) != 0;

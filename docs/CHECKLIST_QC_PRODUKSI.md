@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.41` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.35` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.6` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.42` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.38` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.7` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -73,6 +73,9 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] Start dari remote atau aplikasi **ditolak dengan alasan** saat rem tangan turun, dan saat mobil terkunci dengan pintu terbuka.
 - [ ] Kontak ON, rem tangan turun: tombol STARTER di aplikasi **ditolak**.
 - [ ] Mesin hidup, **rem tangan aktif**: tombol 4 remote dan aplikasi bisa mematikan mesin.
+- [ ] Starter mesin, tutup semua pintu, injak rem sekali: pintu **terkunci**. Matikan lewat tombol 4: pintu **terbuka sekitar 1 detik** kemudian, lalu buka pintu dari dalam: **tidak boleh ada sirine**. Ulangi dengan tombol MESIN di aplikasi, tombol start, dan kunci asli.
+- [ ] Mesin hidup, buka kunci dengan tombol 2, injak rem beberapa kali: pintu **tetap terbuka**. Buka lalu tutup satu pintu, injak rem: terkunci lagi.
+- [ ] Mesin hidup, turun, kunci mobil dari luar, lalu matikan mesin dari remote: pintu **tetap terkunci**.
 - [ ] Mesin hidup, **rem tangan turun**: tombol 4 remote, Kontak OFF, dan Mode Aman di aplikasi **ditolak**. Tombol start ditahan 2 detik tetap mematikan mesin.
 - [ ] Start Jarak Jauh dimatikan di Setelan: start dari aplikasi dan remote RF **ditolak**, tombol start di mobil tetap bekerja.
 - [ ] **Kunci asli, HP pemilik dekat:** ON lalu START, mesin hidup tanpa alarm. Kunci OFF, mesin mati.
@@ -145,3 +148,21 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 | `starter set <crank> <pump>` | Kalibrasi starter `400..2500` ms dan pompa `0..4000` ms | Ditolak saat Mode Aman / starter aktif |
 
 Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log dan Kode Perangkat.
+
+## Uji fitur tambahan mobil (`v3.0.38`)
+
+- [ ] Mesin hidup, satu pintu terbuka, rem diinjak: 3x bip pendek, sekali saja sampai pintu ditutup.
+- [ ] Aktifkan Buka Kunci Saat Rem Tangan: tarik rem tangan, kunci terbuka setelah 1 detik. Lepas rem tangan, injak rem: terkunci lagi.
+- [ ] Aktifkan ACC Tetap Hidup: matikan mesin, radio tetap hidup; buka pintu, radio mati.
+- [ ] Ukur tegangan aki saat mesin idle dengan beban penuh. Harus di atas 12,5 V; bila tidak, peringatan pengisian akan salah bunyi.
+- [ ] Pilih Pengingat Servis 100 jam: sisa jam tampil di aplikasi dan bertahan setelah aki dilepas.
+
+## Uji keyless, jarak, dan batas mesin (motor v3.0.42 / v3.1.7, mobil v3.0.38)
+
+- [ ] Motor pilihan **Buka**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
+- [ ] Motor pilihan **Buka dan nyalakan**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).
+- [ ] Pilihan keyless tetap sama setelah aki dilepas.
+- [ ] Kalibrasi jarak motor dan mobil: terbuka di titik kalibrasi, terkunci saat menjauh, diulang dengan HP di saku.
+- [ ] Mobil: mesin dari tombol 4, ditinggal, mati pada menit ke-30 dengan bip di menit ke-29.
+- [ ] Mobil: mesin dari tombol 4, lalu dikemudikan lebih dari 30 menit, mesin tidak mati.
+- [ ] Aplikasi: lepas daya modul saat terkunci, pasang lagi, peringatan daya terputus muncul.

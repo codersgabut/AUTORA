@@ -334,6 +334,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     isError = true
                 )
             }
+            val prevExtras = transientState.value.carExtras
+            if (event.carExtras?.chargingWeak == true && prevExtras?.chargingWeak != true) {
+                repository.appendSecurityEvent(vehicleLogLabel, "Pengisian aki lemah saat mesin hidup", "WARN")
+            }
+            if (event.carExtras?.serviceDue == true && prevExtras?.serviceDue != true) {
+                emitCommandFeedback("Waktunya servis mobil. Sesudah servis, tekan Servis Selesai di Setelan.", isError = false)
+            }
             val incomingResetReason = event.resetReason ?: parsed?.resetReason
             val incomingBootCount = event.bootCount ?: parsed?.bootCount
             if (id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason(incomingResetReason) &&
@@ -341,6 +348,26 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             ) {
                 val reasonLabel = id.sarama.autora.network.ModuleTelemetryParser.formatResetReason(incomingResetReason) ?: incomingResetReason
                 repository.appendSecurityEvent(vehicleLogLabel, "Reset perangkat terdeteksi: $reasonLabel", "WARN")
+            }
+            val vehicleKey = "$vehicleLogLabel|${currentSettings.deviceSerial}"
+            var crankHistory: List<Float>? = null
+            event.crankMinVolts?.let { volts ->
+                val (history, added) = repository.recordCrankVolts(vehicleKey, volts)
+                crankHistory = history
+                if (added && id.sarama.autora.data.ModuleHealth.isBatteryWeak(history)) {
+                    repository.appendSecurityEvent(vehicleLogLabel, "Aki melemah: tegangan starter turun", "WARN")
+                    emitCommandFeedback("Aki melemah. Periksa aki sebelum mogok.", isError = true)
+                }
+            }
+            if (incomingBootCount != null && parsed != null && !parsed.alarmHidesState) {
+                val previous = repository.swapModuleSeen(
+                    vehicleKey,
+                    id.sarama.autora.data.ModuleHealth.Seen(incomingBootCount, parsed.lockModeAman)
+                )
+                if (id.sarama.autora.data.ModuleHealth.powerLostWhileLocked(previous, incomingBootCount, incomingResetReason)) {
+                    repository.appendSecurityEvent(vehicleLogLabel, "Daya modul terputus saat kendaraan terkunci", "ALERT")
+                    emitCommandFeedback("Daya modul sempat terputus saat terkunci. Periksa aki dan kabel.", isError = true)
+                }
             }
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
@@ -370,6 +397,9 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     rfAllowNoPhone = event.rfAllowNoPhone ?: current.rfAllowNoPhone,
                     emergencyPinSet = event.emergencyPinSet ?: current.emergencyPinSet,
                     lending = event.lending ?: current.lending,
+                    carExtras = event.carExtras ?: current.carExtras,
+                    motorKeylessStart = event.keylessStart ?: current.motorKeylessStart,
+                    moduleCrankHistory = crankHistory ?: current.moduleCrankHistory,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
                     lowBatteryAlertMessage = when {
                         event.batteryOvercharge == true -> {
@@ -384,6 +414,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             }.orEmpty()
                             "Tegangan aki rendah$vText — Wi-Fi dihemat otomatis, segera isi/cek aki."
                         }
+                        event.carExtras?.chargingWeak == true ->
+                            "Pengisian aki lemah saat mesin hidup — periksa alternator dan sabuk kipas."
                         event.batteryOvercharge == false || event.batteryLow == false -> {
                             if (current.lowBatteryAlertMessage?.startsWith("Baterai HP tersisa") == true) {
                                 current.lowBatteryAlertMessage

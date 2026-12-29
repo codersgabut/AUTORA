@@ -1340,6 +1340,12 @@ class WifiMotorRepository(
     suspend fun appendSecurityEvent(vehicleLabel: String, title: String, severity: String = "INFO") =
         settingsStore.appendSecurityEvent(vehicleLabel, title, severity)
 
+    suspend fun recordCrankVolts(vehicleKey: String, volts: Float) =
+        settingsStore.recordCrankVolts(vehicleKey, volts)
+
+    suspend fun swapModuleSeen(vehicleKey: String, seen: ModuleHealth.Seen) =
+        settingsStore.swapModuleSeen(vehicleKey, seen)
+
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
 

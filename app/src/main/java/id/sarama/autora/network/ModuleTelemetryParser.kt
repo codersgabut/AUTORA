@@ -69,6 +69,20 @@ internal object ModuleTelemetryParser {
                 basicRemoteEqual = jsonObj["rfSetara"] as? Boolean ?: false
             )
         }
+        // Hanya modul mobil 3.0.38+ yang mengirim ini; kolom servis dan pengisian dikirim bila berarti saja
+        val carExtras = (jsonObj["buka_rem_tangan"] as? Boolean)?.let { bukaRemTangan ->
+            CarExtras(
+                unlockOnHandbrake = bukaRemTangan,
+                retainedAcc = jsonObj["acc_tahan"] as? Boolean ?: false,
+                chargingWeak = jsonObj["isi_lemah"] as? Boolean ?: false,
+                serviceIntervalHours = (jsonObj["servisInterval"] as? Number)?.toInt() ?: 0,
+                serviceRemainingHours = (jsonObj["servisSisa"] as? Number)?.toInt() ?: 0,
+                engineHours = (jsonObj["jamMesin"] as? Number)?.toInt() ?: 0,
+                serviceDue = jsonObj["servisPerlu"] as? Boolean ?: false,
+                engineLimit = jsonObj["batas_mesin"] as? Boolean ?: true
+            )
+        }
+        val keylessStart = jsonObj["keylessStart"] as? Boolean
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
         val moduleTempHigh = jsonObj["tempHigh"] as? Boolean
         val lastAlarmReason = (jsonObj["lastAlarm"] as? String)
@@ -120,6 +134,8 @@ internal object ModuleTelemetryParser {
                 rfAllowNoPhone = rfAllowNoPhone,
                 emergencyPinSet = emergencyPinSet,
                 lending = lending,
+                carExtras = carExtras,
+                keylessStart = keylessStart,
                 physicalKeyOn = physicalKeyOn,
                 moduleTempHigh = moduleTempHigh,
                 lastAlarmReason = lastAlarmReason,
@@ -173,6 +189,17 @@ internal object ModuleTelemetryParser {
  * [cutoffSec] = detik sejak sirine anti-begal sampai mesin dimatikan otomatis. 0 = mati, null = firmware lama.
  * [loanMin] = sisa menit "Sedang dipinjamkan" (anti-begal tidak memutus mesin). 0 = tidak dipinjamkan, null = tidak didukung.
  */
+data class CarExtras(
+    val unlockOnHandbrake: Boolean,
+    val retainedAcc: Boolean,
+    val chargingWeak: Boolean,
+    val serviceIntervalHours: Int,
+    val serviceRemainingHours: Int,
+    val engineHours: Int,
+    val serviceDue: Boolean,
+    val engineLimit: Boolean = true
+)
+
 data class LendingStatus(
     val supportsPasses: Boolean = true,
     val cutoffSec: Int? = null,

@@ -156,8 +156,109 @@ u.kirim('rflearn/1', 1000); u.kirim('rfcancel', 1000); cek('Batal rekam', tel().
 u.kirim('pintu/kunci'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat terkunci', tel().rfLearn === 0); u.kirim('rfclear', 1500); cek('Hapus kode ditolak saat terkunci', tel().rfMask === 15);
 u = baru(); u.kirim('mesin/pemanasan/120', 9000); t = tel(); cek('Sisa pemanasan terkirim ke aplikasi', t.remote_start === true && t.warmupRemSec > 90 && t.warmupRemSec <= 120, String(t.warmupRemSec)); u.kirim('mesin/pemanasan/batal'); cek('Batal pemanasan: sisa waktu 0', tel().warmupRemSec === 0);
 
+// --- Pengemudi masih di dalam saat mesin dimatikan: tidak boleh disambut sirine ---
+const jalanTerkunci = () => { const k = baru(); k.kirim('pintu/buka'); k.pintu = 1; k.maju(2000); k.pintu = 0; k.maju(1000); k.kirim('mesin/start', 9000); k.ketukRem(); k.remTangan = 0; k.maju(3000); k.ketukRem(); k.ketukRem(); k.maju(3000); return k; };
+const parkir = (k) => { k.remTangan = 1; k.maju(1000); };
+const keluarMobil = (k, tunggu = 3000) => { k.maju(tunggu); k.pintu = 1; return k.maju(1500); };
+for (const [nama, matikan] of [['remote biasa', (k) => k.tahan('biasa', 4, 3000, 3000)], ['rolling code', (k) => k.tahan('rolling', 4, 3000, 3000)], ['aplikasi', (k) => k.kirim('mesin/stop', 3000)], ['kontak OFF aplikasi', (k) => k.kirim('kontak/off', 3000)]]) {
+  u = jalanTerkunci(); const terkunci = u.baca().terkunci; parkir(u); matikan(u); s = u.baca(); const mati = !u.mesin, terbuka = !s.terkunci && !u.pintuKunci; s = keluarMobil(u, 60000);
+  cek(`Terkunci otomatis di jalan, dimatikan lewat ${nama}: pintu dibuka, keluar tanpa sirine`, terkunci && mati && terbuka && !s.alarm && !u.sirine, JSON.stringify([terkunci, mati, terbuka, s.alarm]));
+}
+u = baru(); u.kirim('pintu/buka'); u.pintu = 1; u.maju(2000); u.pintu = 0; u.maju(1000); u.asli = 1; u.asliStart = 1; u.maju(1500); u.asliStart = 0; u.maju(5000); u.ketukRem(); u.remTangan = 0; u.maju(2000); u.ketukRem(); u.ketukRem(); u.maju(2000); { const terkunci = u.baca().terkunci; parkir(u); u.asli = 0; u.maju(3000); s = keluarMobil(u); cek('Kunci asli diputar OFF: keluar tanpa sirine', terkunci && !s.terkunci && !s.alarm, JSON.stringify([terkunci, s.terkunci, s.alarm])); }
+u = jalanTerkunci(); parkir(u); u.rem = 1; u.maju(300); u.tombol = 1; u.maju(300); u.tombol = 0; u.maju(300); u.rem = 0; s = keluarMobil(u, 90000); cek('Stop dengan tombol start, duduk 90 detik, keluar tanpa sirine', !u.mesin && !s.alarm && !s.aman, JSON.stringify([s.alarm, s.aman]));
+u = jalanTerkunci(); u.pintu = 1; s = u.maju(1500); { const terbuka = !s.terkunci && u.mesin && !s.alarm; u.pintu = 0; u.maju(1000); u.ketukRem(); u.ketukRem(); s = u.maju(1500); cek('Pintu dibuka di jalan: status terbuka, lalu terkunci otomatis lagi', terbuka && s.terkunci && u.mesin, JSON.stringify([terbuka, s.terkunci])); }
+u = jalanTerkunci(); u.pintu = 1; u.maju(100); u.pintu = 0; s = u.maju(1000); cek('Sakelar pintu bergetar sesaat tidak membuka status kunci', s.terkunci);
+u = jalanTerkunci(); u.kirim('pintu/kunci'); parkir(u); u.tahan('rolling', 4, 3000, 3000); s = keluarMobil(u); cek('Dikunci dari dalam saat jalan, dimatikan remote: keluar tanpa sirine', !u.mesin && !s.alarm, String(s.alarm));
+u = jalanTerkunci(); parkir(u); u.pintu = 1; u.maju(2000); u.pintu = 0; u.maju(1000); u.tahan('rolling', 1, 300, 1500); u.tahan('rolling', 4, 3000, 3000); s = u.baca(); { const tetap = !u.mesin && s.terkunci && u.pintuKunci; s = keluarMobil(u); cek('Dikunci dari luar saat mesin hidup: setelah dimatikan tetap terkunci dan dijaga', tetap && s.alarm, JSON.stringify([tetap, s.alarm])); }
+u = jalanTerkunci(); parkir(u); u.kirim('keamanan/aman', 3000); s = u.baca(); cek('Mode Aman saat mesin hidup: mesin mati dan tetap terkunci', !u.mesin && s.aman && s.terkunci && u.pintuKunci);
+u = baru(); u.kirim('pintu/kunci', 3000); u.tahan('rolling', 4, 3000, 8000); u.tahan('rolling', 4, 3000, 3000); s = u.baca(); cek('Hidup dari terkunci lalu dimatikan tanpa dinaiki: tetap terkunci', !u.mesin && s.aman && s.terkunci && u.pintuKunci);
+// Perjalanan PIN Darurat: siap lagi setelah pengemudi keluar, bukan selagi ia masih duduk
+const perjalananPin = () => { const k = baru(); k.kirim('fitur/pin_darurat/set/2314'); k.kirim('keamanan/aman', 3000); k.hpHidup = false; k.jarak = 45; k.maju(40000); k.rem = 1; k.maju(200); k.tombol = 1; k.maju(3400); k.tombol = 0; k.rem = 0; k.maju(900); for (const d of [2, 3, 1, 4]) { for (let i = 0; i < d; i++) { k.tombol = 1; k.maju(140); k.tombol = 0; k.maju(180); } k.maju(1700); } k.pintu = 1; k.maju(2000); k.pintu = 0; k.maju(1000); k.rem = 1; k.maju(300); k.tombol = 1; k.maju(300); k.tombol = 0; k.maju(7000); k.rem = 0; k.remTangan = 0; k.maju(3000); k.ketukRem(); k.ketukRem(); k.maju(2000); parkir(k); k.rem = 1; k.maju(300); k.tombol = 1; k.maju(300); k.tombol = 0; k.maju(300); k.rem = 0; return k; };
+u = perjalananPin(); { const mati = !u.mesin; s = keluarMobil(u, 90000); cek('PIN Darurat: duduk 90 detik setelah mesin mati, keluar tanpa sirine', mati && !s.alarm && !s.aman, JSON.stringify([mati, s.alarm, s.aman])); u.pintu = 0; s = u.maju(6000); cek('PIN Darurat: setelah keluar, Mode Aman dan kunci aktif kembali', s.aman && s.terkunci); }
+u = perjalananPin(); u.maju(590000); { const belum = !u.baca().aman; s = u.maju(20000); cek('PIN Darurat tanpa pintu dibuka: Mode Aman setelah 10 menit', belum && s.aman, JSON.stringify([belum, s.aman])); }
+
 // --- Sakelar tersimpan ---
 u = baru(); for (const c of ['fitur/anti_begal/off', 'fitur/alarm_rem/on', 'fitur/senyap/on', 'fitur/remote_rf/off', 'fitur/remote_start/off', 'fitur/proximity/on']) u.kirim(c, 400); u.maju(6000); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000);
 cek('Semua sakelar tersimpan walau aki dicabut', !s.ab && s.remOn && s.senyap && !s.rfOn && !s.rs && s.dekat, JSON.stringify(s));
+
+// --- Kunci otomatis saat rem diinjak, buka otomatis sesudah mesin mati ---
+const hidupSiap = (cara = 'aplikasi') => { const k = baru(); k.kirim('pintu/buka'); k.pintu = 1; k.maju(2000); k.pintu = 0; k.maju(1000);
+  if (cara === 'aplikasi') k.kirim('mesin/start', 9000); else if (cara === 'tombol') { k.rem = 1; k.maju(500); k.tombol = 1; k.maju(200); k.tombol = 0; k.maju(7000); k.rem = 0; k.maju(500); }
+  else if (cara === 'kunci') { k.asli = 1; k.asliStart = 1; k.maju(1500); k.asliStart = 0; k.maju(5000); } else k.tahan(cara, 4, 3000, 8000);
+  return k; };
+const terkunciNyata = (k) => k.baca().terkunci === 1 && !!k.pintuKunci;
+for (const cara of ['aplikasi', 'tombol', 'kunci', 'biasa', 'rolling']) {
+  u = hidupSiap(cara); const sebelum = u.baca().terkunci; u.ketukRem(); cek(`Hidup lewat ${cara}: terkunci pada injakan rem pertama`, u.mesin && !sebelum && terkunciNyata(u), JSON.stringify([u.mesin, sebelum, u.baca().terkunci]));
+}
+u = hidupSiap('tombol'); cek('Rem yang ditahan saat menstarter tidak langsung mengunci', u.mesin && !u.baca().terkunci);
+u = baru(); u.kirim('kontak/on', 2000); u.ketukRem(); u.ketukRem(); cek('Kontak ON tanpa starter: rem tidak mengunci', !u.baca().terkunci);
+u = hidupSiap(); u.pintu = 1; u.maju(500); u.ketukRem(); const saatTerbuka = u.baca().terkunci; u.pintu = 0; u.maju(1000); u.ketukRem(); cek('Pintu masih terbuka: tidak mengunci; setelah ditutup, injakan berikutnya mengunci', !saatTerbuka && terkunciNyata(u));
+u = baru(); u.kirim('fitur/kunci_otomatis/off'); u.kirim('mesin/start', 9000); u.ketukRem(); u.ketukRem(); u.ketukRem(); cek('Kunci Otomatis OFF: rem tidak mengunci', u.mesin && !u.baca().terkunci);
+u = baru(); u.kirim('fitur/bengkel/on'); u.kirim('mesin/start', 9000); u.ketukRem(); u.ketukRem(); cek('Mode Bengkel: rem tidak mengunci', !u.baca().terkunci);
+
+const CARA_MATI = [['remote biasa', (k) => { k.rf = 4444; }], ['rolling code', (k) => k.tekanFob(4)], ['aplikasi', (k) => k.perintah('mesin/stop')], ['kontak OFF', (k) => k.perintah('kontak/off')],
+  ['tombol start', (k) => { k.rem = 1; k.maju(300); k.tombol = 1; k.maju(200); k.tombol = 0; k.rem = 0; }]];
+const tungguMati = (k) => { let t = 0; while ((k.out & R.IG1) && t < 4000) { k.langkah(20); t += 20; } return !(k.out & R.IG1); };
+for (const [nama, matikan] of CARA_MATI) {
+  u = hidupSiap(); u.ketukRem(); const kunci = terkunciNyata(u);
+  u.maju(100); let ms = -1, matiPada = -1; matikan(u);
+  for (let t = 0; t < 8000; t += 20) { u.langkah(20); if (matiPada < 0 && !(u.out & R.IG1)) matiPada = t; if (matiPada >= 0 && (u.out & R.BUKA)) { ms = t - matiPada; break; } }
+  u.rf = 0; u.fob = 0; u.maju(1500); cek(`Mati lewat ${nama}: pintu dibuka sekitar 1 detik sesudah mesin mati`, kunci && ms >= 800 && ms <= 1300 && !u.pintuKunci && !u.baca().terkunci && !u.baca().alarm, JSON.stringify([kunci, ms, u.pintuKunci]));
+}
+u = hidupSiap('kunci'); u.ketukRem(); { const kunci = terkunciNyata(u); u.asli = 0; u.maju(5000); cek('Kunci asli diputar OFF: pintu dibuka otomatis', kunci && !u.mesin && !u.pintuKunci && !u.baca().terkunci); }
+u = hidupSiap(); u.ketukRem(); u.perintah('mesin/stop'); tungguMati(u); u.pintu = 1; s = u.maju(3000); cek('Pintu dibuka selama jeda: tanpa sirine', !s.alarm && !u.sirine);
+u = hidupSiap(); u.ketukRem(); u.perintah('mesin/stop'); tungguMati(u); u.perintah('pintu/kunci'); s = u.maju(3000); cek('Dikunci lagi selama jeda: tetap terkunci', s.terkunci === 1 && u.pintuKunci, JSON.stringify([s.terkunci, u.pintuKunci]));
+u = hidupSiap(); u.ketukRem(); u.kirim('pintu/buka'); u.ketukRem(); u.ketukRem(); const hormat = !u.baca().terkunci && !u.pintuKunci; u.pintu = 1; u.maju(2000); u.pintu = 0; u.maju(1000); u.ketukRem(); cek('Dibuka sengaja saat mesin hidup: tidak dikunci lagi sampai ada pintu dibuka', hormat && terkunciNyata(u), JSON.stringify([hormat, u.baca().terkunci]));
+u = hidupSiap(); u.ketukRem(); u.tahan('biasa', 2, 300); u.ketukRem(); cek('Tombol 2 remote saat mesin hidup: tetap terbuka saat rem diinjak', !u.baca().terkunci);
+u = hidupSiap(); u.ketukRem(); u.pintu = 1; u.maju(1500); u.pintu = 0; u.maju(1000); { u.perintah('mesin/stop'); u.pernah = 0; s = u.maju(4000); cek('Satu pintu sempat dibuka di jalan: saat mesin mati semua pintu tetap dibuka', !!(u.pernah & R.BUKA) && !u.pintuKunci && !s.alarm); }
+u = hidupSiap(); u.pintu = 1; u.maju(2000); u.pintu = 0; u.maju(1000); u.tahan('rolling', 1, 300, 1500); { const kunci = terkunciNyata(u); u.perintah('mesin/stop'); s = u.maju(4000); cek('Dikunci dari luar saat mesin hidup: mesin mati, tetap terkunci', kunci && !u.mesin && s.terkunci === 1 && u.pintuKunci, JSON.stringify([kunci, s.terkunci])); }
+u = hidupSiap(); u.ketukRem(); u.restartModul(); u.maju(5000); { const tetap = u.baca().terkunci === 1; u.perintah('mesin/stop'); s = u.maju(4000); cek('Modul restart saat terkunci: tetap dibuka otomatis saat mesin mati', tetap && !u.pintuKunci && !s.terkunci, JSON.stringify([tetap, u.pintuKunci])); }
+u = hidupSiap(); u.remTangan = 0; u.maju(1000); u.pintu = 1; u.maju(1500); u.pintu = 0; u.maju(500); u.jarak = 45; u.jalan = 1; s = u.maju(8000); { const begal = s.begal > 0; u.ketukRem(); u.ketukRem(); cek('Anti-begal berjalan: rem tidak mengunci pintu', begal && !u.baca().terkunci, JSON.stringify([s.begal, u.baca().terkunci])); }
+u = baru(); u.kirim('mesin/pemanasan/60', 9000); { const kunci = terkunciNyata(u); s = u.maju(2 * MENIT); cek('Panaskan habis waktu tanpa pengemudi: tetap terkunci', kunci && !u.mesin && s.terkunci === 1 && u.pintuKunci); }
+
+// --- Fitur 3.0.38: peringatan pintu, buka saat rem tangan, ACC tertahan, pengisian lemah, pengingat servis ---
+const stop = (k) => { k.perintah('mesin/stop'); return k.maju(3000); };
+const injak = (k) => { k.rem = 1; k.maju(1000); const n = k.bunyiX; k.rem = 0; k.maju(400); return n; };
+u = hidupSiap(); u.kirim('fitur/kunci_otomatis/off'); u.pintu = 1; u.maju(1000); { const sekali = injak(u), lagi = injak(u); u.pintu = 0; u.maju(800); const tutup = injak(u); u.pintu = 1; u.maju(800); const baru2 = injak(u);
+  cek('Pintu terbuka saat mesin hidup: rem membunyikan peringatan sekali per pintu', u.mesin && sekali === 3 && lagi === 0 && tutup === 0 && baru2 === 3, `${sekali} ${lagi} ${tutup} ${baru2}`); }
+u = hidupSiap(); u.pintu = 1; u.maju(800); u.rem = 1; u.maju(1000); cek('Peringatan pintu berbunyi pada injakan pertama', u.bunyiX === 3, `${u.bunyiX}`); u.rem = 0;
+u = baru(); u.pintu = 1; u.maju(800); u.ketukRem(1000); cek('Mesin mati: rem dengan pintu terbuka tidak berbunyi', u.bunyiMs === 0, `${u.bunyiMs}`);
+
+const tarik = (k) => { k.remTangan = 0; k.maju(1500); k.remTangan = 1; return k.maju(2500); };
+u = hidupSiap(); u.remTangan = 0; u.maju(800); u.ketukRem(); u.remTangan = 1; s = u.maju(3000); cek('Buka Saat Rem Tangan bawaan OFF: tetap terkunci', s.terkunci === 1 && u.pintuKunci);
+u = hidupSiap(); u.kirim('fitur/buka_rem_tangan/on'); u.remTangan = 0; u.maju(800); u.ketukRem(); { const kunci = terkunciNyata(u); u.remTangan = 1; u.maju(600); const belum = u.pintuKunci; s = u.maju(2000); cek('Rem tangan ditarik 1 detik: kunci dibuka, mesin tetap hidup', kunci && belum && !u.pintuKunci && !s.terkunci && u.mesin);
+  u.ketukRem(); u.ketukRem(); cek('Selama rem tangan ditarik rem tidak mengunci lagi', !u.baca().terkunci); u.remTangan = 0; u.maju(800); u.ketukRem(); cek('Sesudah rem tangan dilepas, injakan rem mengunci lagi', terkunciNyata(u)); }
+u = hidupSiap(); u.kirim('fitur/buka_rem_tangan/on'); u.pintu = 1; u.maju(1500); u.pintu = 0; u.maju(800); u.tahan('rolling', 1, 300, 1500); s = tarik(u); cek('Dikunci dari luar: rem tangan tidak membuka', s.terkunci === 1 && u.pintuKunci);
+
+const aktifAcc = (cara) => { const k = hidupSiap(); k.kirim('fitur/acc_tahan/on'); k.ketukRem(); if (cara === 'tombol') { k.rem = 1; k.maju(300); k.tombol = 1; k.maju(200); k.tombol = 0; k.rem = 0; k.maju(3000); } else stop(k); return k; };
+u = hidupSiap(); u.ketukRem(); stop(u); cek('ACC Tertahan bawaan OFF: ACC ikut mati', !(u.out & R.ACC) && !u.baca().acc);
+for (const cara of ['aplikasi', 'tombol']) {
+  u = aktifAcc(cara); s = u.baca(); cek(`Mati lewat ${cara}: ACC tetap hidup, kontak dan IG2 mati`, !u.mesin && (u.out & R.ACC) && !(u.out & (R.IG1 | R.IG2)) && s.acc === 1 && !s.kontakFw, JSON.stringify([u.mesin, u.out, s.acc]));
+  u.pintu = 1; s = u.maju(2000); cek(`Mati lewat ${cara}: pintu dibuka memutus ACC tanpa alarm`, !(u.out & R.ACC) && !s.acc && !s.alarm);
+}
+u = aktifAcc(); u.maju(9 * MENIT); { const masih = !!(u.out & R.ACC); u.maju(2 * MENIT); cek('ACC tertahan mati sendiri sesudah 10 menit', masih && !(u.out & R.ACC)); }
+u = aktifAcc(); u.kirim('pintu/kunci'); cek('Kunci dari luar memutus ACC tertahan', !(u.out & R.ACC) && u.baca().aman);
+u = aktifAcc(); u.kirim('ac/off'); cek('Aplikasi ACC OFF memutus ACC tertahan', !(u.out & R.ACC));
+u = aktifAcc(); u.kirim('mesin/start', 9000); cek('Starter ulang selagi ACC tertahan: mesin hidup, ACC kembali', u.mesin && (u.out & R.ACC)); u.maju(11 * MENIT); cek('Timer ACC lama tidak memutus ACC saat mesin hidup', u.mesin && (u.out & R.ACC));
+u = hidupSiap(); u.kirim('fitur/acc_tahan/on'); u.ketukRem(); u.pintu = 1; u.maju(1500); u.pintu = 0; u.maju(800); stop(u); cek('Pengemudi sudah turun: ACC tidak ditahan', !(u.out & R.ACC));
+u = baru(); u.kirim('fitur/acc_tahan/on'); u.kirim('mesin/pemanasan/60', 9000); u.maju(2 * MENIT); cek('Panaskan selesai: ACC tidak ditahan', !u.mesin && !(u.out & R.ACC));
+
+const lemahkan = (k, v) => { const f = k.fisika.bind(k); k.lemah = v; k.fisika = (ms) => { f(ms); if (k.lemah && k.mesin) k.volt = k.lemah; }; };
+u = hidupSiap(); u.remTangan = 0; u.maju(1000); lemahkan(u, 12.3); u.maju(2 * MENIT); { const belum = !u.baca().isiLemah; u.maju(2 * MENIT); const T = JSON.parse(u.teks(u.x.telemetri())); cek('Pengisian lemah 3 menit: peringatan', belum && T.isi_lemah === true, JSON.stringify([belum, T.isi_lemah, T.battV, u.mesin])); u.lemah = 13.9; u.maju(10000); cek('Tegangan pulih: peringatan hilang', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah); }
+u = hidupSiap(); u.maju(5 * MENIT); cek('Pengisian normal: tanpa peringatan', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah);
+
+const tele = (k) => { k.kirim('fitur/senyap/off', 5000); return JSON.parse(k.teks(k.x.telemetri())); };
+u = baru(); cek('Pengingat servis bawaan mati', tele(u).servisInterval === 0 && !tele(u).servisPerlu);
+u = baru(); u.kirim('fitur/batas_mesin/off'); u.kirim('servis/interval/1'); u.kirim('mesin/start', 9000); u.maju(30 * MENIT); { const a = tele(u); u.maju(31 * MENIT); const b = tele(u); cek('Sesudah 1 jam mesin hidup: servis diminta', !a.servisPerlu && a.servisSisa === 1 && b.servisPerlu === true && b.jamMesin === 1, JSON.stringify([a.servisSisa, b.servisPerlu, b.jamMesin]));
+  u.restartModul(); u.maju(5000); const c = tele(u); cek('Jam mesin dan setelan bertahan sesudah modul restart', c.servisInterval === 1 && c.servisPerlu === true); u.kirim('servis/selesai'); const d = tele(u); cek('Servis selesai: hitungan mulai lagi', !d.servisPerlu && d.servisSisa === 1, JSON.stringify(d.servisSisa)); }
+u = baru(); u.maju(20 * MENIT); u.kirim('servis/interval/1'); cek('Mesin mati tidak menambah jam mesin', tele(u).jamMesin === 0);
+u = baru(); u.kirim('servis/interval/9999'); u.kirim('servis/interval/-5'); u.kirim('servis/interval/abc'); cek('Interval servis tidak sah ditolak', tele(u).servisInterval === 0);
+
+// --- Batas 30 menit untuk mesin yang dihidupkan dari luar, dan kalibrasi jarak ---
+for (const cara of ['aplikasi', 'biasa', 'rolling']) { u = hidupSiap(cara); u.maju(28 * MENIT); const a = u.mesin; u.maju(3 * MENIT); cek(`Batas mesin (${cara}): hidup di menit 28, mati sesudah 30 menit`, a && !u.mesin, JSON.stringify([a, u.mesin])); }
+u = hidupSiap(); u.maju(28.5 * MENIT); u.maju(60000); cek('Batas mesin: bip peringatan satu menit sebelumnya', u.mesin && u.bunyiX >= 3, String(u.bunyiX));
+u = hidupSiap(); u.ketukRem(); u.remTangan = 0; u.maju(45 * MENIT); cek('Batas mesin: ada pengemudi, mesin tidak dimatikan', u.mesin);
+u = baru(); u.kirim('fitur/batas_mesin/off'); u.kirim('mesin/start', 9000); u.maju(45 * MENIT); { const h = u.mesin; const t = tele(u); u.restartModul(); u.maju(5000); cek('Batas mesin dimatikan: tetap hidup 45 menit dan setelan tersimpan', h && t.batas_mesin === false && tele(u).batas_mesin === false, JSON.stringify([h, t.batas_mesin])); }
+u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(8000); { const tutup = !!s.terkunci; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(8000); cek('Kalibrasi: 3 meter tidak membuka sebelum, membuka sesudah', tutup && !s.terkunci, JSON.stringify([tutup, s.terkunci])); }
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

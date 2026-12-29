@@ -62,6 +62,8 @@ sealed interface WsModuleEvent {
         val rfAllowNoPhone: Boolean? = null,
         val emergencyPinSet: Boolean? = null,
         val lending: LendingStatus? = null,
+        val carExtras: CarExtras? = null,
+        val keylessStart: Boolean? = null,
         val physicalKeyOn: Boolean? = null,
         val moduleTempHigh: Boolean? = null,
         val lastAlarmReason: String? = null,

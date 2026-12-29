@@ -10,7 +10,7 @@
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_SAMA_ROLLING      true    // Remote biasa berhak sama dengan rolling code, seperti di motor (pilihan pemilik produk). Risiko: sinyalnya bisa direkam & diputar ulang
 #define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
-#define FIRMWARE_VERSION            "3.0.35"
+#define FIRMWARE_VERSION            "3.0.38"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -77,6 +77,10 @@ static const float BATTERY_DIVIDER_RATIO       = (220.0f + 33.0f) / 33.0f; // 7.
 
 // ============================================================================
 // 3. PARAMETER TIMING, VOLTASE AKI & PROXIMITY
+static const int8_t JARAK_DEKAT_BUKA  = -60;  // Bawaan: pintu baru terbuka saat pemilik sudah dekat
+static const int8_t JARAK_DEKAT_KUNCI = -72;
+static const int8_t JARAK_JAUH_BUKA   = -65;
+static const int8_t JARAK_JAUH_KUNCI  = -78;
 // ============================================================================
 static const float BATTERY_DIODE_DROP_V        = 0.48f; // Kompensasi Vf Schottky 100V D2 SS310
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
@@ -96,7 +100,16 @@ static const unsigned long STARTER_COOLDOWN_WINDOW_MS  = 20000UL;
 static const unsigned long STARTER_COOLDOWN_LOCK_MS    = 5000UL;
 static const unsigned long DURASI_AC_JEDA_MS   = 2500UL;
 static const unsigned long PULSA_PINTU_MS      = 350UL;
+static const unsigned long BUKA_SETELAH_MATI_MS = 1000UL; // Jeda buka kunci otomatis sesudah mesin dimatikan
+static const unsigned long REM_TANGAN_BUKA_HOLD_MS = 1000UL;   // Rem tangan harus bertahan ditarik sebelum kunci dibuka (opsional)
+static const unsigned long ACC_TAHAN_MS            = 600000UL; // ACC bertahan sesudah mesin dimatikan, paling lama 10 menit (opsional)
+static const float         BATTERY_ISI_LEMAH_V     = 12.50f;   // Mesin hidup tetapi tegangan di bawah ini terus = pengisian lemah (belum dikalibrasi di mobil)
+static const float         BATTERY_ISI_PULIH_V     = 13.00f;
+static const unsigned long ISI_LEMAH_HOLD_MS       = 180000UL;
+static const unsigned long SIMPAN_JAM_MESIN_MS     = 900000UL; // Jam mesin disimpan tiap 15 menit jalan dan saat mesin mati
+static const uint16_t      SERVIS_INTERVAL_MAKS_JAM = 2000;
 static const unsigned long DEBOUNCE_INPUT_MS   = 45UL;
+static const unsigned long DOOR_UNLOCKED_HOLD_MS = 500UL; // Sakelar pintu yang bergetar di jalan rusak tidak dianggap pintu dibuka
 static const unsigned long RESET_HOLD_MS       = 5000UL;
 static const unsigned long RF_HOLD_START_MS    = 2000UL;
 static const unsigned long RF_PACKET_GAP_MS    = 450UL;
@@ -114,10 +127,11 @@ static const unsigned long HIJACK_SIREN_MS           = 60000UL;  // Anti-Begal T
 static const unsigned long HIJACK_STOP_HOLD_MS       = 3000UL;   // Anti-Begal Tahap 3: rem tangan/Netral aktif >= 3 dtk (satu-satunya bukti mobil berhenti)
 static const unsigned long HIJACK_DOOR_MEMORY_MS     = 120000UL; // Pelaku menutup pintu saat HP korban masih dekat -> tetap diingat 2 menit
 static const unsigned long HIJACK_COAST_MS           = 60000UL;  // Setelah bahan bakar diputus, kontak tetap ON agar setir & rem tetap dibantu
-static const unsigned long HIJACK_OVERRIDE_WINDOW_MS = 5000UL;   // Batas waktu 5x klik tombol + rem + rem tangan untuk pembatalan darurat oleh pemilik
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
 static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // Hanya fitur Panaskan: mesin mati sendiri setelah 10 menit bila tidak ada yang mengemudi
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
+static const unsigned long START_LUAR_BATAS_MS       = 1800000UL; // Mesin dari tombol 4 / aplikasi mati sendiri 30 menit bila tidak ada yang mengemudi
+static const unsigned long START_LUAR_PERINGATAN_MS  = 60000UL;   // Bip peringatan 1 menit sebelumnya
 static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
 static const unsigned long CRANK_RETRY_WINDOW_MS       = 60000UL;   // Rem tangan turun: starter ulang via tombol hanya boleh <= 60 dtk setelah crank terakhir (mesin mungkin sudah hidup)
 static const unsigned long KONTAK_IDLE_AUTO_OFF_MS      = 180000UL;  // Auto-OFF kontak IG1/ON idle 3 menit jika mesin tidak hidup (ACC-only tetap 20 menit)
@@ -134,8 +148,6 @@ static const float         MODULE_TEMP_WARN_C           = 80.0f;     // Ambang p
 static const unsigned long EMERG_PIN_HOLD_ENTER_MS      = 3000UL;    // Hybrid PIN: injak rem + tahan Push Start 3 dtk untuk masuk mode PIN
 static const unsigned long EMERG_PIN_DIGIT_GAP_MS       = 1400UL;    // Jeda antar digit PIN 1..5 (kaki boleh lepas rem saat mengetuk digit)
 static const unsigned long EMERG_PIN_TIMEOUT_MS         = 25000UL;   // Batal otomatis jika diam 25 dtk saat input PIN
-static const unsigned long EMERG_PIN_LOCKOUT_MS         = 60000UL;   // Kunci input PIN 60 dtk setelah 3x salah
-static const uint8_t       EMERG_PIN_MAX_FAILS          = 3;
 
 static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;

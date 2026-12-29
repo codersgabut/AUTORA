@@ -543,7 +543,7 @@ void updateBleService(unsigned long now) {
               if (WiFi.getMode() == WIFI_OFF) wifiRadioParkedOff = true;
             }
             actionModeNormal();
-            if (bolehHidup && dsPhase == DS_IDLE) { // Sama dengan jalur Hotspot: sekali menyala untuk setiap kedatangan
+            if (keylessStart && bolehHidup && dsPhase == DS_IDLE) { // Sama dengan jalur Hotspot: sekali menyala untuk setiap kedatangan
               autoStartReady = false;
               lastAutoEvent = "auto_on";
               autoEventSeq++;

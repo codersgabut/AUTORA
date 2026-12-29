@@ -53,6 +53,10 @@ struct PersistState {
 PersistState cfg;
 PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
+static const int     EEPROM_EXT_KEYLESS_ADDR  = 440;
+static const uint8_t EEPROM_EXT_KEYLESS_MAGIC = 0xB3;
+bool         keylessStart = true; // Keyless tingkat penuh: mendekat juga menyalakan mesin. false = hanya kunci dan buka
+void         persistKeylessStart();
 static const int     EEPROM_EXT_VIB_ADDR  = 400;
 static const uint8_t EEPROM_EXT_VIB_MAGIC = 0xA5;
 uint8_t      vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)

@@ -223,6 +223,10 @@ static void writeAllToNvs() {
   autoraPrefs.putUChar("v", 1);
 }
 
+void persistKeylessStart() {
+  if (nvsStorageReady) autoraPrefs.putUChar("kls", keylessStart ? 1 : 0);
+}
+
 void persistGuardState() {
   if (!nvsStorageReady) return;
   autoraPrefs.putUChar("own", ownerPaired ? 1 : 0);
@@ -375,6 +379,8 @@ void loadConfig() {
 
     rfAllowNoPhone = (autoraPrefs.getUChar("rfnp", 0) == 1);
     rfAllowNoPhoneDirty = false;
+
+    keylessStart = (autoraPrefs.getUChar("kls", 1) == 1);
 
     int16_t parsedMv = autoraPrefs.getShort("boff", 0);
     if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {

@@ -786,6 +786,33 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    /** Riwayat tegangan starter per kendaraan, dan apakah panggilan ini menambah angka baru. */
+    suspend fun recordCrankVolts(vehicleKey: String, volts: Float): Pair<List<Float>, Boolean> {
+        val key = stringPreferencesKey("crank_history_$vehicleKey")
+        var history = emptyList<Float>()
+        var added = false
+        context.wifiMotorDataStore.edit { prefs ->
+            val old = prefs[key]?.split(',')?.mapNotNull { it.toFloatOrNull() }.orEmpty()
+            history = ModuleHealth.addCrank(old, volts)
+            added = history != old
+            if (added) prefs[key] = history.joinToString(",")
+        }
+        return history to added
+    }
+
+    /** Simpan kondisi modul terakhir, kembalikan kondisi sebelumnya. */
+    suspend fun swapModuleSeen(vehicleKey: String, seen: ModuleHealth.Seen): ModuleHealth.Seen? {
+        val key = stringPreferencesKey("module_seen_$vehicleKey")
+        var previous: ModuleHealth.Seen? = null
+        context.wifiMotorDataStore.edit { prefs ->
+            previous = prefs[key]?.split('|')?.let { parts ->
+                parts.getOrNull(0)?.toIntOrNull()?.let { ModuleHealth.Seen(it, parts.getOrNull(1) == "1") }
+            }
+            prefs[key] = "${seen.bootCount}|${if (seen.locked) 1 else 0}"
+        }
+        return previous
+    }
+
     suspend fun clearSecurityEventLog() {
         context.wifiMotorDataStore.edit { prefs ->
             prefs.remove(Keys.SECURITY_EVENT_LOG)

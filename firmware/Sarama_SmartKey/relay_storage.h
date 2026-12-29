@@ -265,6 +265,12 @@ void flushConfigNow() {
   eepromFastFlushAtMs = 0;
 }
 
+void persistKeylessStart() {
+  vault.write(EEPROM_EXT_KEYLESS_ADDR, EEPROM_EXT_KEYLESS_MAGIC);
+  vault.write(EEPROM_EXT_KEYLESS_ADDR + 1, keylessStart ? 1 : 0);
+  vault.commit();
+}
+
 void saveConfig() {
   cfg.magic = EEPROM_MAGIC;
   eepromDirty = true;
@@ -472,6 +478,7 @@ void loadConfig() {
   }
   emergencyPinDirty = false;
 
+  keylessStart = !(vault.read(EEPROM_EXT_KEYLESS_ADDR) == EEPROM_EXT_KEYLESS_MAGIC && vault.read(EEPROM_EXT_KEYLESS_ADDR + 1) == 0);
   rfAllowNoPhone = (vault.read(EEPROM_EXT_RF_NOPHONE_ADDR) == EEPROM_EXT_RF_NOPHONE_MAGIC &&
                     vault.read(EEPROM_EXT_RF_NOPHONE_ADDR + 1) == 1);
   rfAllowNoPhoneDirty = false;

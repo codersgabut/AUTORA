@@ -1,6 +1,6 @@
 # Remote Rolling Code: Pembelian, Pemrograman, dan Pendaftaran
 
-Berlaku untuk Motor ESP8266 `v3.1.6`, Motor ESP32-C3 `v3.0.41`, Mobil ESP32-C3 `v3.0.35`, dan yang lebih baru.
+Berlaku untuk Motor ESP8266 `v3.1.7`, Motor ESP32-C3 `v3.0.42`, Mobil ESP32-C3 `v3.0.38`, dan yang lebih baru.
 
 ## 1. Yang harus dibeli
 

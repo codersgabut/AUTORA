@@ -189,7 +189,6 @@ object OtaFirmwareValidator {
 
     internal fun computeMd5Hex(bytes: ByteArray): String = computeHashHex(bytes, "MD5")
 
-    internal fun computeSha256Hex(bytes: ByteArray): String = computeHashHex(bytes, "SHA-256")
 
     private fun computeHashHex(bytes: ByteArray, algorithm: String): String {
         val digest = MessageDigest.getInstance(algorithm).digest(bytes)

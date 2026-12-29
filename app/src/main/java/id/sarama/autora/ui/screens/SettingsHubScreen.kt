@@ -613,6 +613,16 @@ fun SettingsHubScreen(
                         }
                     }
 
+                    if (!isCar) {
+                        item(key = "cat_connection_motor_keyless") {
+                            MotorKeylessSettingsCard(
+                                uiState = uiState,
+                                warningTint = warningTint,
+                                onExecuteAction = onExecuteCarAction
+                            )
+                        }
+                    }
+
                     if (isCar) {
                         item(key = "cat_connection_car_features") {
                             CarVehicleFeaturesSettingsCard(

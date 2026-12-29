@@ -99,6 +99,25 @@ enum class MotorAction(
     CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
     CAR_AUTOLOCK_ON("Kunci Otomatis ON", "fitur/kunci_otomatis/on"),
     CAR_AUTOLOCK_OFF("Kunci Otomatis OFF", "fitur/kunci_otomatis/off"),
+    MOTOR_KEYLESS_OPEN_ONLY("Keyless Kunci dan Buka", "fitur/keyless/buka"),
+    MOTOR_KEYLESS_FULL("Keyless Buka dan Nyalakan", "fitur/keyless/penuh"),
+    MOTOR_RANGE_NEAR("Jarak Lebih Dekat", "fitur/proximity/dekat"),
+    MOTOR_RANGE_FAR("Jarak Lebih Jauh", "fitur/proximity/jauh"),
+    MOTOR_RANGE_CALIBRATE("Kalibrasi Jarak", "fitur/proximity/kalibrasi"),
+    CAR_RANGE_NEAR("Jarak Dekat", "fitur/proximity/dekat"),
+    CAR_RANGE_FAR("Jarak Jauh", "fitur/proximity/jauh"),
+    CAR_RANGE_CALIBRATE("Kalibrasi Jarak", "fitur/proximity/kalibrasi"),
+    CAR_ENGINE_LIMIT_ON("Batas Mesin 30 Menit ON", "fitur/batas_mesin/on"),
+    CAR_ENGINE_LIMIT_OFF("Batas Mesin 30 Menit OFF", "fitur/batas_mesin/off"),
+    CAR_HANDBRAKE_UNLOCK_ON("Buka Saat Rem Tangan ON", "fitur/buka_rem_tangan/on"),
+    CAR_HANDBRAKE_UNLOCK_OFF("Buka Saat Rem Tangan OFF", "fitur/buka_rem_tangan/off"),
+    CAR_RETAINED_ACC_ON("ACC Tetap Hidup ON", "fitur/acc_tahan/on"),
+    CAR_RETAINED_ACC_OFF("ACC Tetap Hidup OFF", "fitur/acc_tahan/off"),
+    CAR_SERVICE_OFF("Pengingat Servis Mati", "servis/interval/0"),
+    CAR_SERVICE_100("Servis Tiap 100 Jam", "servis/interval/100"),
+    CAR_SERVICE_250("Servis Tiap 250 Jam", "servis/interval/250"),
+    CAR_SERVICE_500("Servis Tiap 500 Jam", "servis/interval/500"),
+    CAR_SERVICE_DONE("Servis Selesai", "servis/selesai"),
     CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
     CAR_ALARM_REM_OFF("Alarm Rem OFF", "fitur/alarm_rem/off"),
     CAR_PROXIMITY_ON("Sensor Dekat Mobil ON", "fitur/proximity/on"),
@@ -116,7 +135,8 @@ enum class MotorAction(
         get() = name.startsWith("CAR_") && this != CAR_HAZARD_TOGGLE
 
     val isMotorOnlyAction: Boolean
-        get() = this == SEAT ||
+        get() = name.startsWith("MOTOR_") ||
+            this == SEAT ||
             this == SLEEP ||
             this == DIRECT_START ||
             this == IGNITION_ON ||

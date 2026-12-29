@@ -66,7 +66,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Auto-Start, Panaskan & Buka Jok",
-                detail = "Auto-Start menyalakan motor saat Anda pergi lalu kembali membawa HP. Jangan tekan Kunci sebelum pergi, karena motor terkunci sendiri; bila dikunci manual, mesin tidak menyala sendiri. Jangan dipakai di garasi tertutup. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
+                detail = "Di Setelan pilih keyless: Mati, Buka, atau Buka dan nyalakan. Auto-Start menyalakan motor saat Anda pergi lalu kembali membawa HP. Jangan tekan Kunci sebelum pergi, karena motor terkunci sendiri; bila dikunci manual, mesin tidak menyala sendiri. Jangan dipakai di garasi tertutup. Demi keselamatan, mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah. Panaskan menjalankan mesin sesuai durasi timer. Tombol Buka Jok tampil otomatis bila modul mendukung aktuator jok."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
@@ -202,7 +202,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem 2×, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit: tombol Mode Senyap. Kokpit → Keamanan & Sistem: Sensor Getar, Remote Fisik, dan Mode Bengkel. Setelan → Perangkat → Fitur Kendaraan Mobil: Keyless / Proximity, Kunci Otomatis Rem, dan Lampu Hazard. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",

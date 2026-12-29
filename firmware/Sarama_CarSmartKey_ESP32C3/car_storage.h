@@ -50,7 +50,18 @@ static void writeCarAllToNvs() {
     obf[i] = (uint8_t)(emergencyPin[i] ^ emergPinMaskByte(i));
   }
   carPrefs.putBytes("epin", obf, sizeof(obf));
+  carPrefs.putUChar("bukart", bukaRemTanganAktif ? 1 : 0);
+  carPrefs.putUChar("accth", accTahanAktif ? 1 : 0);
+  carPrefs.putUShort("srvint", servisIntervalJam);
+  carPrefs.putUChar("batasl", batasStartLuarAktif ? 1 : 0);
   carPrefs.putUChar("v", 1);
+}
+
+// Dipisah dari setelan supaya penyimpanan berkala tidak menulis ulang seluruh konfigurasi
+void persistJamMesin() {
+  if (!carNvsReady) return;
+  carPrefs.putULong("jam", detikMesin);
+  carPrefs.putULong("srvjam", detikMesinServis);
 }
 
 void persistGuardState() {
@@ -161,8 +172,8 @@ void loadConfig() {
       cfg.remoteRFAktif = true;
       cfg.autoLockRem   = true;
       cfg.modeProximity = false;
-      cfg.rssiBuka      = -65;
-      cfg.rssiKunci     = -78;
+      cfg.rssiBuka      = JARAK_DEKAT_BUKA;
+      cfg.rssiKunci     = JARAK_DEKAT_KUNCI;
       cfg.durasiCrankMs = 1200;
       cfg.durasiEcuMs   = 3500;
       cfg.rfKunci       = DEFAULT_RF_KUNCI;
@@ -170,12 +181,7 @@ void loadConfig() {
       cfg.rfMesin       = DEFAULT_RF_MESIN;
       cfg.rfModeAman    = DEFAULT_RF_MODE_AMAN;
       // Field legacy EEPROM dipertahankan demi kompatibilitas struct (GPIO20=IMMO_CUT, GPIO21=IGN_SENSE)
-      cfg.aux1Mode       = 2;
-      cfg.aux1Trigger    = 1;
-      cfg.aux1BlockIgnOn = true;
-      cfg.aux2Mode       = 2;
-      cfg.aux2Trigger    = 0;
-      cfg.aux2BlockIgnOn = true;
+      memset(cfg.cadangan, 0, sizeof(cfg.cadangan));
       antiBegalAktif     = true;
       vibSensitivityLevel = 2;
       rfAllowNoPhone      = false;
@@ -242,6 +248,14 @@ void loadConfig() {
     alarmRemAktif   = (carPrefs.getUChar("arem", 0) == 1);
     ownerPaired     = (carPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
     hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
+    bukaRemTanganAktif = (carPrefs.getUChar("bukart", 0) == 1);
+    accTahanAktif      = (carPrefs.getUChar("accth", 0) == 1);
+    batasStartLuarAktif = (carPrefs.getUChar("batasl", 1) == 1);
+    const uint16_t srv = carPrefs.getUShort("srvint", 0);
+    servisIntervalJam  = (srv <= SERVIS_INTERVAL_MAKS_JAM) ? srv : 0;
+    detikMesin         = carPrefs.getULong("jam", 0UL);
+    detikMesinServis   = carPrefs.getULong("srvjam", 0UL);
+    if (detikMesinServis > detikMesin) detikMesinServis = detikMesin;
     pinFailTotal    = carPrefs.getUChar("epf", 0);
     const uint8_t cut = carPrefs.getUChar("cut", 0);
     cutoffBegalSec  = validCutoffSec(cut) ? cut : 0;

@@ -719,6 +719,30 @@ void actionDisableEmergencyPin() {
   broadcastWsStatus();
 }
 
+void actionKeylessStart(bool aktif) {
+  if (keylessStart != aktif) {
+    keylessStart = aktif;
+    persistKeylessStart();
+    nearCount = 0;
+    queueBeep(aktif ? 2 : 1);
+  }
+  broadcastWsStatus();
+}
+
+// Pemilik berdiri di titik tempat motor harus terbuka: sinyal HP saat itu menjadi batasnya.
+bool actionKalibrasiJarak() {
+  const int r = (bleClientConnected && bleClientAuthed && bleRssiSamples >= 3) ? (int)lroundf(bleRssiAvg) : (WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0);
+  if (r >= 0 || r <= -120) return false;
+  cfg.rssiThreshold = (int8_t)constrain(r - 2, (int)AUTO_START_RSSI_MIN, (int)AUTO_START_RSSI_MAX);
+  nearCount = 0;
+  awayCount = 0;
+  autoDeadbandTicks = 0;
+  saveConfig();
+  queueBeep(2);
+  broadcastWsStatus();
+  return true;
+}
+
 void actionJarakPlus() {
   if (cfg.rssiThreshold <= AUTO_START_RSSI_MIN) {
     broadcastWsStatus();

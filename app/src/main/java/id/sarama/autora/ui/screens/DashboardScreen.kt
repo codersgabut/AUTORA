@@ -339,7 +339,7 @@ fun DashboardScreen(
                         onToggleAutoStart = {
                             if (uiState.isVehicleModeHardwareMismatch) {
                                 onToggleAutoStart()
-                            } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled) {
+                            } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled && uiState.motorKeylessStart != false) {
                                 showManualAutoStartDialog = true
                             } else {
                                 onToggleAutoStart()

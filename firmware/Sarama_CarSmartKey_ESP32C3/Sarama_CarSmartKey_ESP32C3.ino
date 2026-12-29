@@ -258,6 +258,27 @@ void setup() {
   }
 }
 
+static unsigned long isiLemahSejakMs = 0;
+
+static bool mesinDianggapJalan() {
+  return kontakHidup && (mesinHidup || engineDetectedByVolt || (engineCrankedThisCycle && !handbrakeStable));
+}
+
+static void hitungJamMesin(unsigned long now) {
+  static unsigned long lastMs = 0, sisaMs = 0, simpanMs = 0;
+  const unsigned long lewat = now - lastMs;
+  lastMs = now;
+  if (startState != START_IDLE || !mesinDianggapJalan()) return;
+  sisaMs += lewat;
+  detikMesin += sisaMs / 1000UL;
+  sisaMs %= 1000UL;
+  simpanMs += lewat;
+  if (simpanMs >= SIMPAN_JAM_MESIN_MS) {
+    simpanMs = 0;
+    persistJamMesin();
+  }
+}
+
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
@@ -403,6 +424,8 @@ void loop() {
       if (!acHidup && cachedBatteryVolts > 9.0f) preCrankRestVolts = cachedBatteryVolts;
       engineStallLowVoltTicks = 0;
       batteryOverchargeActive = false;
+      isiLemahAktif = false;
+      isiLemahSejakMs = 0;
       if (cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_LOW_WARN_V) {
         if (!batteryLowActive) {
           batteryLowActive = true;
@@ -502,6 +525,25 @@ void loop() {
       } else {
         engineStallLowVoltTicks = 0;
       }
+      // Pengisian lemah: rem tangan turun sesudah starter juga dihitung mesin hidup (alternator mati sejak awal tidak terdeteksi volt)
+      if (startState == START_IDLE && mesinDianggapJalan() && cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ISI_LEMAH_V) {
+        if (isiLemahSejakMs == 0) {
+          isiLemahSejakMs = (now == 0) ? 1 : now;
+        } else if (!isiLemahAktif && elapsedSince(now, isiLemahSejakMs) >= ISI_LEMAH_HOLD_MS) {
+          isiLemahAktif = true;
+          bip(2, 300, 200);
+          broadcastStatusAll();
+          pushedThisTick = true;
+        }
+      } else {
+        isiLemahSejakMs = 0;
+        if (isiLemahAktif && cachedBatteryVolts >= BATTERY_ISI_PULIH_V) {
+          isiLemahAktif = false;
+          broadcastStatusAll();
+          pushedThisTick = true;
+        }
+      }
+
       if (cachedBatteryVolts >= BATTERY_OVERCHARGE_V && !batteryOverchargeActive) {
         batteryOverchargeActive = true;
         broadcastStatusAll();
@@ -546,6 +588,7 @@ void loop() {
   updateSein();
   updatePulsaPintu();
   updateStartMesin();
+  hitungJamMesin(now);
 
   prosesProximityWiFi();
   prosesRemoteRF(now);

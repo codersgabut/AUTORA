@@ -1,7 +1,7 @@
 # Buku Panduan Pengguna — Autora SmartKey
 
 **Sistem Keamanan & Kendali Pintar Motor dan Mobil**  
-*Aplikasi Android `v2.7.15` • Motor ESP8266 `v3.1.6` • Motor ESP32-C3 `v3.0.41` • Mobil `v3.0.35`*
+*Aplikasi Android `v2.7.15` • Motor ESP8266 `v3.1.7` • Motor ESP32-C3 `v3.0.42` • Mobil `v3.0.38`*
 
 ---
 
@@ -111,6 +111,20 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 | **4 — START/STOP** | — | **Hidupkan / Matikan Mesin**. **Jangan ditahan saat motor melaju**, karena mesin akan mati. Berlaku untuk remote biasa dan rolling code | **3x cepat (tanpa bunyi) + tahan ke-4 (±2,4 dtk)** saat Mode Normal & Kontak OFF = **Reset WiFi / Ganti HP** *(4x pendek)* |
 
 **Di mobil:** Tombol 1 mengunci, Tombol 2 membuka, Tombol 3 Cari Mobil, dan Tombol 4 yang ditahan ±2 detik menghidupkan atau mematikan mesin selama **rem tangan aktif**. Mesin tidak mati sendiri, jadi **jangan menghidupkannya di garasi tertutup**. Bila ingin mati sendiri, pakai **Panaskan** di aplikasi.
+
+**Kunci dan buka otomatis (mobil):**
+- Sesudah mesin distarter, pintu terkunci pada **injakan rem pertama**. Bila masih ada pintu terbuka, terkunci pada injakan berikutnya setelah pintu ditutup.
+- Saat mesin dimatikan lewat remote, aplikasi, tombol start, atau kunci asli, pintu terbuka otomatis **sekitar 1 detik** kemudian.
+- Bila Anda membuka kunci sendiri saat mesin hidup (tombol 2 atau aplikasi), mobil tidak menguncinya lagi sampai ada pintu yang dibuka.
+- Mobil yang dikunci dari luar saat mesin hidup tetap terkunci saat mesin dimatikan.
+- Bisa dimatikan lewat **Kunci Otomatis Rem** di Setelan.
+
+**Fitur tambahan mobil (modul `v3.0.38`).** Tidak perlu perangkat atau kabel baru.
+- **Peringatan pintu:** bila rem diinjak saat mesin hidup dan pintu belum rapat, terdengar 3x bip pendek.
+- **Buka Kunci Saat Rem Tangan** (bawaan Mati): rem tangan ditarik 1 detik membuka kunci, mesin tetap hidup. Selama rem tangan ditarik, rem kaki tidak mengunci lagi. Jangan aktifkan bila kabelnya tersambung ke posisi Netral pada mobil matik.
+- **ACC Tetap Hidup** (bawaan Mati): sesudah mesin dimatikan oleh pengemudi, radio tetap hidup sampai pintu dibuka, paling lama 10 menit.
+- **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, modul berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
+- **Pengingat Servis** (bawaan Mati): pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
 
 **Remote menggantikan HP.** Kendaraan bisa dibuka, dihidupkan, dan dibawa jalan hanya dengan remote. Bila Anda khawatir remote hilang atau sinyalnya direkam orang, pilih **Wajib dengan HP** (lihat bagian 6A).
 
@@ -225,3 +239,21 @@ Butuh bantuan pemasangan, kendala teknis, atau informasi pembaruan firmware? Hub
 - **WhatsApp:** https://wa.me/62811361414
 - **Telegram:** https://t.me/SaramaByteCraft
 - **Email:** codersgabut@gmail.com
+
+## Keyless dan jarak
+
+**Motor** (Setelan → Keyless Motor):
+
+| Pilihan | Saat HP menjauh | Saat HP mendekat |
+| --- | --- | --- |
+| Mati | Tidak ada | Tidak ada |
+| Buka | Terkunci | Terbuka |
+| Buka dan nyalakan | Terkunci | Terbuka dan mesin menyala |
+
+Mesin yang sudah menyala tidak dimatikan hanya karena sinyal HP melemah.
+
+**Jarak (motor dan mobil):** berdiri di tempat kendaraan harus terbuka sambil membawa HP, lalu tekan **Kalibrasi**. Bila HP di saku membuat jaraknya tidak pas, ulangi dengan HP di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih Jauh atau kalibrasi.
+
+**Batas mesin 30 menit (mobil):** mesin yang dihidupkan dari tombol 4 atau aplikasi mati sendiri setelah 30 menit bila rem tangan masih aktif dan tidak ada yang mengemudi. Bip 3 kali terdengar satu menit sebelumnya. Bisa dimatikan di Setelan.
+
+**Peringatan di aplikasi:** "Daya modul terputus" berarti modul mati total setelah terakhir terlihat terkunci. "Aki melemah" muncul bila rata-rata tiga starter terakhir di bawah 9,6 V. Batas ini belum dikalibrasi di kendaraan.

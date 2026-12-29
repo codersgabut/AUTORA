@@ -33,12 +33,7 @@ struct MobilConfig {
   uint32_t rfBuka;
   uint32_t rfMesin;
   uint32_t rfModeAman;
-  uint8_t  aux1Mode;       // 0=OFF, 1=800ms, 2=1500ms, 3=15s, 4=30s, 5=TOGGLE
-  uint8_t  aux1Trigger;    // 0=MANUAL, 1=ON_LOCK, 2=ON_UNLOCK, 3=ON_ENGINE_OFF
-  bool     aux1BlockIgnOn; // true = blokir saat kontak/mesin ON
-  uint8_t  aux2Mode;
-  uint8_t  aux2Trigger;
-  bool     aux2BlockIgnOn;
+  uint8_t  cadangan[6];    // Bekas setelan AUX (dihapus). Dipertahankan agar setelan tersimpan tetap terbaca
   uint16_t crc16;
 };
 
@@ -157,6 +152,22 @@ bool     remoteStartActive       = false; // Mesin dihidupkan dari luar (aplikas
 unsigned long remoteStartEndAtMs = 0;     // Batas waktu Panaskan; 0 = start biasa, mesin tidak mati sendiri
 bool     amanSebelumStartLuar    = false; // Mobil sedang terkunci saat dihidupkan dari luar: bila dimatikan lagi tanpa dipakai, kembali terkunci
 bool     terakhirTanpaHp         = false; // Mobil terakhir dibuka / dihidupkan dengan remote atau PIN, tanpa HP di dekatnya
+bool     remSejakPintu           = false; // Rem diinjak sejak pintu terakhir dibuka (kontak ON): pengemudi masih di kursinya
+bool     kunciDariDalam          = false; // Pintu terkunci selagi pengemudi di dalam: dibuka lagi saat kontak dimatikan
+bool     bukaSaatMatiPerlu       = false; // Pernah terkunci dari dalam di perjalanan ini (tetap berlaku walau satu pintu sudah dibuka)
+bool     tundaKunciOtomatis      = false; // Pintu sengaja dibuka saat mesin hidup: jangan dikunci lagi sebelum ada pintu dibuka
+bool          bukaRemTanganAktif  = false; // Setelan: rem tangan ditarik = kunci dibuka
+bool          accTahanAktif       = false; // Setelan: ACC bertahan sesudah mesin dimatikan
+unsigned long accTahanSampaiMs    = 0;     // 0 = ACC tidak sedang ditahan
+bool          peringatanPintuSudah = false; // Satu peringatan per pintu terbuka
+bool          isiLemahAktif       = false;
+uint16_t      servisIntervalJam   = 0;     // 0 = pengingat servis mati
+bool          batasStartLuarAktif = true;  // Setelan: batas 30 menit untuk mesin yang dihidupkan dari luar
+unsigned long batasStartLuarAtMs  = 0;     // 0 = tanpa batas
+bool          batasStartLuarDiingatkan = false;
+uint32_t      detikMesin          = 0;     // Total waktu mesin hidup sejak modul dipasang
+uint32_t      detikMesinServis    = 0;     // Nilai detikMesin saat servis terakhir
+unsigned long bukaTertundaPadaMs = 0;     // Buka kunci otomatis yang sedang menunggu jeda (0 = tidak ada)
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
 unsigned long carAutoRelockStartedMs = 0;
 static const unsigned long CAR_AUTO_RELOCK_IDLE_MS = 45000UL;
@@ -219,7 +230,6 @@ unsigned long tombolHoldStartMs        = 0;
 bool          tombolEmergencyStopFired = false;
 unsigned long resetBtnHoldStart        = 0;
 int           countPushNonRem   = 0;
-int           countInjakRem     = 0;
 bool          wifiTerhubungPrev = false;
 const char*   lastResetReasonCode = "power_on";
 uint32_t      deviceBootCount     = 0;
@@ -296,9 +306,10 @@ String buildCarHandshakeJson();
 void broadcastStatusAll();
 void saveConfig();
 void flushConfigNow();
+void persistJamMesin();
 void setModeAman(bool aktif);
 void aksiKunciPintu(bool olehMenjauh = false);
-void aksiBukaPintu();
+void aksiBukaPintu(unsigned long jedaPulsaMs = 0);
 void aksiStartMesin(bool dariLuar = false, unsigned long batasMs = 0, bool disarmModeAman = false);
 void aksiMatikanMesin(bool autoUnlockPintu = false, bool skipBeep = false);
 void aksiKontakOn();

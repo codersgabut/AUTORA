@@ -87,6 +87,9 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   // --- Sakelar fitur ---
   if (cmd.equalsIgnoreCase("fitur/proximity/on"))     { actionAutoStartOn(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/off"))    { actionAutoStartOff(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/keyless/buka"))  { actionKeylessStart(false); actionAutoStartOn(); return MOTOR_CMD_OK; } // Hanya kunci dan buka
+  if (cmd.equalsIgnoreCase("fitur/keyless/penuh")) { actionKeylessStart(true); actionAutoStartOn(); return MOTOR_CMD_OK; }  // Sekaligus menyalakan
+  if (cmd.equalsIgnoreCase("fitur/proximity/kalibrasi")) return actionKalibrasiJarak() ? MOTOR_CMD_OK : MOTOR_CMD_INVALID;
   if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))   { actionJarakPlus(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))  { actionJarakMin(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/senyap/on"))        { actionModeSenyap(); return MOTOR_CMD_OK; }

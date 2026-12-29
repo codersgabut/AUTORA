@@ -81,4 +81,10 @@ u.kirim('keamanan/aman'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat ter
 
 cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, String(u.teks(u.x.telemetri()).length));
 
+// --- Keyless tiga tingkat dan kalibrasi ---
+const keyless = (atur) => { const k = baru(); k.kirim('fitur/proximity/on'); if (atur) k.kirim(atur); k.jarak = 45; k.maju(5 * 60000); const kunci = !!k.baca().aman; k.jarak = 1; k.maju(9000); return { k, kunci }; };
+{ const { k, kunci } = keyless('fitur/keyless/buka'); cek('Keyless kunci dan buka: mendekat membuka tanpa menyalakan mesin', kunci && !k.baca().aman && !k.mesin, JSON.stringify([kunci, k.baca().aman, k.mesin])); k.cabutAki(); k.maju(500); k.pasangAki(); k.maju(3000); cek('Tingkat keyless tersimpan walau aki dicabut', k.tel().keylessStart === false); }
+{ const { k, kunci } = keyless(); cek('Keyless penuh (bawaan): mendekat membuka dan menyalakan', kunci && !k.baca().aman && k.mesin && k.tel().keylessStart === true, JSON.stringify([kunci, k.baca().aman, k.mesin])); }
+u = baru(); u.kirim('fitur/keyless/buka'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); { const tutup = !!u.baca().aman; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(5 * 60000); u.jarak = 3; u.maju(9000); cek('Kalibrasi motor: 3 meter tidak membuka sebelum, membuka sesudah', tutup && !u.baca().aman, JSON.stringify([tutup, u.baca().aman])); }
+
 console.log(`fungsi motor: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

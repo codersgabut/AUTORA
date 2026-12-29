@@ -697,9 +697,13 @@ void updateAutoStartRssi(unsigned long now) {
         if (nearCount >= 2) {
           nearCount = 0;
           autoStartReady = false;
-          lastAutoEvent = "auto_on";
-          autoEventSeq++;
-          actionLangsungHidup();
+          if (keylessStart) {
+            lastAutoEvent = "auto_on";
+            autoEventSeq++;
+            actionLangsungHidup();
+          } else if (cfg.modeAman) {
+            actionModeNormal(); // Tingkat "kunci dan buka": mendekat hanya membuka
+          }
         }
       } else {
         nearCount = 0;

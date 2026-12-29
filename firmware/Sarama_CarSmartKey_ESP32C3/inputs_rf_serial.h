@@ -84,6 +84,8 @@ static bool pengemudiMengambilAlih(unsigned long now) {
   return false;
 }
 
+static unsigned long remTanganDitarikMs = 0;
+
 void prosesInputFisikMobil(unsigned long now) {
   // 0. Tombol RESET Fisik (SW1 di GPIO9, tahan 5 detik = Reset Wi-Fi & masuk Setup AP)
   //    Keamanan: Ditolak saat Mode Aman atau saat kontak/mesin/AC/starter aktif agar aman saat berkendara.
@@ -118,8 +120,19 @@ void prosesInputFisikMobil(unsigned long now) {
   }
   if (elapsedSince(now, handbrakeChangedMs) >= DEBOUNCE_INPUT_MS && rawHandbrake != handbrakeStable) {
     handbrakeStable = rawHandbrake;
+    remTanganDitarikMs = !handbrakeStable ? 0 : (now == 0 ? 1 : now);
     broadcastStatusAll();
     if (!handbrakeStable && startState != START_WAIT_ECU && !pengemudiMengambilAlih(now)) return; // Mobil manual bisa berangkat tanpa menginjak rem
+  }
+
+  // Opsional: rem tangan ditarik selagi mesin hidup = kunci yang dipasang dari dalam dibuka (seperti posisi P pada matik)
+  if (remTanganDitarikMs != 0 && elapsedSince(now, remTanganDitarikMs) >= REM_TANGAN_BUKA_HOLD_MS) {
+    remTanganDitarikMs = 0;
+    if (bukaRemTanganAktif && mesinMungkinHidup() && startState == START_IDLE && pintuTerkunci && bukaSaatMatiPerlu &&
+        !remoteStartActive && !cfg.modeAman && !bengkelModeActive && hijackStage == HIJACK_IDLE) {
+      aksiBukaPintu();
+      bip(1, 200, 0);
+    }
   }
 
   if (rawIgnSense != ignSenseLastRaw) {
@@ -191,14 +204,19 @@ void prosesInputFisikMobil(unsigned long now) {
       if (alarmRemAktif && (cfg.modeAman || pintuTerkunci) && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
         remDiinjakTerkunciMs = (now == 0) ? 1 : now;
       }
-      if (mesinHidup) {
-        countInjakRem++;
-        if (countInjakRem == 2 && !pintuTerkunci && cfg.autoLockRem && !bengkelModeActive) {
-          countInjakRem = 0;
-          aksiKunciPintu();
-        } else if (countInjakRem >= 3) {
-          countInjakRem = 0;
-        }
+      // Pintu belum rapat saat mesin hidup: bunyi sekali, seperti peringatan pintu pabrikan
+      if (mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && digitalRead(PIN_SENSOR) == LOW &&
+          !peringatanPintuSudah && !bengkelModeActive && hijackStage == HIJACK_IDLE) {
+        peringatanPintuSudah = true;
+        bip(3, 60, 60, true);
+      }
+      // Kunci otomatis: mesin sudah distarter, semua pintu tertutup, pedal rem diinjak. Tidak saat anti-begal berjalan,
+      // supaya orang di dalam tidak terkurung.
+      if (cfg.autoLockRem && mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING &&
+          !pintuTerkunci && digitalRead(PIN_SENSOR) != LOW && !tundaKunciOtomatis && !bengkelModeActive &&
+          hijackStage == HIJACK_IDLE && !(bukaRemTanganAktif && handbrakeStable)) {
+        remSejakPintu = true; // Ada kaki di pedal: pengemudi di dalam, jadi dibuka lagi saat mesin dimatikan
+        aksiKunciPintu();
       }
     }
   }
@@ -421,6 +439,30 @@ void prosesInputFisikMobil(unsigned long now) {
   bool pintuBuka  = (digitalRead(PIN_SENSOR) == LOW);
   bool getarAktif = (digitalRead(PIN_VIB) == HIGH);
 
+  if (!pintuBuka) peringatanPintuSudah = false;
+  if (accTahanSampaiMs != 0) {
+    if (kontakHidup || startState != START_IDLE || !acHidup) accTahanSampaiMs = 0;
+    else if (pintuBuka || cfg.modeAman || batteryLowActive || !accTahanAktif || (long)(now - accTahanSampaiMs) >= 0) akhiriAccTahan();
+  }
+
+  if (!kontakHidup || pintuBuka) remSejakPintu = false;
+  else if (remStable && !remoteStartActive) remSejakPintu = true;
+
+  if (kontakHidup && pintuBuka) tundaKunciOtomatis = false; // Pintu sudah dibuka: kunci otomatis berlaku lagi
+
+  // Pintu dibuka selagi kontak ON: pintunya sudah tidak terkunci lagi, dan kunci otomatis berlaku kembali saat jalan
+  static unsigned long pintuSaatJalanMs = 0;
+  if (kunciDariDalam && kontakHidup && pintuBuka) {
+    if (pintuSaatJalanMs == 0) pintuSaatJalanMs = (now == 0) ? 1 : now;
+    else if (elapsedSince(now, pintuSaatJalanMs) >= DOOR_UNLOCKED_HOLD_MS) {
+      pintuTerkunci  = false;
+      kunciDariDalam = false; // bukaSaatMatiPerlu tetap: pintu lain masih terkunci sampai mesin dimatikan
+      broadcastStatusAll();
+    }
+  } else {
+    pintuSaatJalanMs = 0;
+  }
+
   // OEM Auto-Relock 45 detik: batal segera jika pintu dibuka, kontak/mesin/AC/starter/SetupAP/RF/OTA/Bengkel aktif
   if (carAutoRelockArmed) {
     if (pintuTerkunci || pintuBuka || kontakHidup || mesinHidup || acHidup || startState != START_IDLE ||
@@ -454,7 +496,7 @@ void prosesInputFisikMobil(unsigned long now) {
     remoteDoorStartMs = 0;
   }
 
-  // Re-arm otomatis setelah perjalanan PIN Darurat selesai: tunggu pengemudi buka-tutup pintu (atau 60 dtk)
+  // Re-arm otomatis setelah perjalanan PIN Darurat selesai: tunggu pengemudi buka-tutup pintu (atau 10 menit)
   if (emergPinRearmAfterExit) {
     if (kontakHidup || mesinHidup || startState != START_IDLE || bengkelModeActive || cfg.modeAman) {
       emergPinRearmAfterExit = false;
@@ -464,7 +506,7 @@ void prosesInputFisikMobil(unsigned long now) {
       emergPinRearmDoorSeen = true;
       emergPinRearmSinceMs  = now;
     } else if ((emergPinRearmDoorSeen && elapsedSince(now, emergPinRearmSinceMs) >= 4000UL) ||
-               elapsedSince(now, emergPinRearmSinceMs) >= 60000UL) {
+               elapsedSince(now, emergPinRearmSinceMs) >= UNATTENDED_DUDUK_MS) { // Belum ada pintu dibuka: mungkin masih duduk di dalam
       emergPinRearmAfterExit = false;
       emergPinRearmDoorSeen  = false;
       emergPinRearmSinceMs   = 0;
@@ -486,8 +528,8 @@ void prosesInputFisikMobil(unsigned long now) {
   }
 
   // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri.
-  // Bila terakhir dipakai dengan remote/PIN saja, remote bisa tertinggal di kabin atau pengemudinya masih duduk di dalam. Karena itu
-  // hitungannya menunggu pintu dibuka-tutup sesudah mesin mati, dan yang diaktifkan hanya alarm + pemutus mesin, pintu tidak dikunci.
+  // Selama belum ada pintu dibuka sesudah mesin mati (atau terakhir dipakai dengan remote/PIN saja), pengemudi mungkin masih duduk di
+  // dalam (mis. HP-nya mati), jadi ditunggu 10 menit. Bila dipakai tanpa HP, yang diaktifkan hanya alarm + pemutus mesin, pintu tidak dikunci.
   static unsigned long unattendedSinceMs = 0;
   static bool pernahKontak = false, sudahKeluar = false, pintuSebelumnya = false;
   if (kontakHidup) { pernahKontak = true; sudahKeluar = false; }
@@ -507,7 +549,7 @@ void prosesInputFisikMobil(unsigned long now) {
       !pintuBuka && !bengkelModeActive && !inSetupApMode && !emergPinRearmAfterExit && rfLearnSlot == RF_LEARN_NONE && !otaUpdateAuth) {
     if (unattendedSinceMs == 0) {
       unattendedSinceMs = (now == 0) ? 1 : now;
-    } else if (elapsedSince(now, unattendedSinceMs) >= ((terakhirTanpaHp && !sudahKeluar) ? UNATTENDED_DUDUK_MS : UNATTENDED_LOCK_MS)) {
+    } else if (elapsedSince(now, unattendedSinceMs) >= (((terakhirTanpaHp || pernahKontak) && !sudahKeluar) ? UNATTENDED_DUDUK_MS : UNATTENDED_LOCK_MS)) {
       unattendedSinceMs = 0;
       setModeAman(true);
       if (terakhirTanpaHp) {

@@ -62,6 +62,33 @@ class CarTelemetryTest {
     }
 
     @Test
+    fun `car extras are parsed only when the module reports them`() {
+        fun extras(map: Map<String, Any>) = id.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = map,
+            rawPayload = "",
+            ip = "192.168.43.50",
+            wsPort = 81
+        ).statusPush.carExtras
+
+        assertEquals(null, extras(mapOf("type" to "status", "vehicleType" to "car")))
+
+        val base = mapOf("type" to "status", "vehicleType" to "car", "buka_rem_tangan" to true, "acc_tahan" to false, "servisInterval" to 0)
+        val quiet = requireNotNull(extras(base))
+        assertTrue(quiet.unlockOnHandbrake)
+        assertFalse(quiet.retainedAcc)
+        assertFalse(quiet.chargingWeak)
+        assertFalse(quiet.serviceDue)
+
+        val busy = requireNotNull(
+            extras(base + mapOf("isi_lemah" to true, "servisInterval" to 250, "servisSisa" to 0, "jamMesin" to 251, "servisPerlu" to true))
+        )
+        assertTrue(busy.chargingWeak)
+        assertTrue(busy.serviceDue)
+        assertEquals(250, busy.serviceIntervalHours)
+        assertEquals(251, busy.engineHours)
+    }
+
+    @Test
     fun `ModuleTelemetryParser formats reset reasons and flags warning causes`() {
         assertEquals(
             "Drop Tegangan / Brownout",
