@@ -14,20 +14,16 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.network.ModuleTelemetryParser
@@ -56,96 +51,66 @@ internal fun EmergencyPinSettingsSection(
     onDisablePin: () -> Unit
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SettingsIconBadge(
-                icon = SettingsIcons.emergencyPin,
-                contentDescription = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
-                tint = iconTint
-            )
-            Text(
-                text = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (emergencyPinSet) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                }
-            ) {
-                Text(
-                    text = if (emergencyPinSet) "Aktif" else "Belum diatur",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (emergencyPinSet) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
-        }
-        Text(
-            text = when {
-                isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel habis baterai saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
-                isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Tombol Start jika ponsel mati."
-                emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
-                else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika ponsel mati & remote tertinggal."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilledTonalButton(
-                onClick = onConfigurePin,
+    SettingsSheetRow(
+        title = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
+        value = if (emergencyPinSet) "Aktif" else "Belum diatur",
+        icon = SettingsIcons.emergencyPin,
+        iconTint = iconTint,
+        testTag = "emerg_pin_row",
+        description = when {
+            isCar && emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel habis baterai saat Mode Aman: injak rem + tahan Tombol Start 3 detik, lalu lepas rem & ketuk 4 digit PIN Anda."
+            isCar -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka mobil secara darurat lewat Tombol Start jika ponsel mati."
+            emergencyPinSet -> "PIN 4 digit tersimpan aman di perangkat. Jika ponsel mati, tahan tombol starter 4 detik saat Mode Aman & kontak OFF lalu ketuk 4 digit PIN Anda."
+            else -> "Belum aktif (aman bawaan pabrik). Atur PIN 4 digit (angka 1–5) agar tetap bisa membuka motor secara darurat lewat tombol starter jika ponsel mati & remote tertinggal."
+        },
+        lockedNote = vehicleLockedNote(isCar, isModuleConnected)
+    ) { close ->
+        FilledTonalButton(
+            onClick = { close(onConfigurePin) },
+            enabled = isModuleConnected,
+            modifier = Modifier.fillMaxWidth().testTag("emerg_pin_configure_button")
+        ) { Text(if (emergencyPinSet) "Ubah PIN" else "Atur PIN") }
+        if (emergencyPinSet) {
+            OutlinedButton(
+                onClick = { close(onDisablePin) },
                 enabled = isModuleConnected,
-                shape = SecuritySectionBtnShape,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("emerg_pin_configure_button")
-            ) {
-                Text(
-                    text = if (emergencyPinSet) "Ubah PIN" else "Atur PIN",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (emergencyPinSet) {
-                OutlinedButton(
-                    onClick = onDisablePin,
-                    enabled = isModuleConnected,
-                    shape = SecuritySectionBtnShape,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("emerg_pin_disable_button")
-                ) {
-                    Text(
-                        text = "Nonaktifkan",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+                modifier = Modifier.fillMaxWidth().testTag("emerg_pin_disable_button")
+            ) { Text("Nonaktifkan") }
         }
     }
 }
 
-
 /** Durasi izin tanpa HP: 0 = selalu, sampai pemilik memilih Wajib dengan HP. */
 internal const val RF_ALWAYS_HOURS = 0
+internal const val RF_PHONE_REQUIRED = -1
+
+/**
+ * Pilihan izin remote dari yang paling longgar. Pilihan sementara butuh PIN Darurat, karena setelah waktunya habis
+ * remote kembali wajib dengan ponsel dan pemilik bisa terkunci di luar.
+ */
+internal fun remoteAccessOptions(isCar: Boolean, canLimitTime: Boolean, emergencyPinSet: Boolean): List<SettingsOption<Int>> = buildList {
+    add(
+        SettingsOption(
+            RF_ALWAYS_HOURS,
+            "Tanpa ponsel, selalu",
+            "Remote menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
+            "rf_no_phone_opt_always"
+        )
+    )
+    if (canLimitTime && emergencyPinSet) {
+        LENDING_HOUR_OPTIONS.forEach { (hours, label) ->
+            add(SettingsOption(hours, "Tanpa ponsel, $label", "Sesudah itu kembali ke Wajib dengan ponsel.", "rf_no_phone_hours_$hours"))
+        }
+    }
+    add(
+        SettingsOption(
+            RF_PHONE_REQUIRED,
+            "Wajib dengan ponsel",
+            "Paling aman. Tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat; Kunci dan Cari selalu bekerja. Bila ponsel mati, masukkan PIN Darurat.",
+            "rf_no_phone_opt_off"
+        )
+    )
+}
 
 /**
  * Akses remote: menggantikan HP sepenuhnya, sementara, atau wajib dengan HP.
@@ -161,143 +126,35 @@ internal fun RemoteAccessSettingsSection(
     canLimitTime: Boolean,
     emergencyPinSet: Boolean,
     rollingOnly: Boolean,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
     onAllowWithoutPhone: (hours: Int) -> Unit,
     onRequirePhone: () -> Unit
 ) {
-    var pickTemporary by remember(access) { mutableStateOf(access == RemoteAccess.TEMPORARY) }
-    val title = if (rollingOnly) "Boleh tanpa ponsel" else "Akses Remote"
-    val summary = when (access) {
-        RemoteAccess.ALWAYS -> "Tanpa ponsel, selalu"
-        RemoteAccess.TEMPORARY -> "Tanpa ponsel, sisa ${formatRemainingMinutes(remainingMinutes)}"
-        RemoteAccess.PHONE_REQUIRED -> "Wajib dengan ponsel"
-    }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onToggleExpanded)
-                .padding(vertical = 4.dp)
-                .testTag("rf_no_phone_toggle"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Saat ini: $summary",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Tutup $title, $summary" else "Buka $title, $summary",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        AnimatedVisibility(visible = expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                RemoteAccessOption(
-                    title = "Tanpa ponsel, selalu",
-                    description = "Remote menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
-                    selected = access == RemoteAccess.ALWAYS && !pickTemporary,
-                    enabled = isModuleConnected,
-                    testTag = "rf_no_phone_opt_always",
-                    onClick = { if (access != RemoteAccess.ALWAYS) onAllowWithoutPhone(RF_ALWAYS_HOURS) else pickTemporary = false }
-                )
-                if (canLimitTime) {
-                    RemoteAccessOption(
-                        title = "Tanpa ponsel, sementara",
-                        description = "Berakhir sendiri, lalu kembali ke Wajib dengan ponsel.",
-                        selected = pickTemporary,
-                        enabled = isModuleConnected && emergencyPinSet,
-                        testTag = "rf_no_phone_opt_temporary",
-                        onClick = { pickTemporary = true }
-                    )
-                    if (pickTemporary && emergencyPinSet) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LENDING_HOUR_OPTIONS.forEach { (hours, label) ->
-                                AssistChip(
-                                    onClick = { onAllowWithoutPhone(hours) },
-                                    enabled = isModuleConnected,
-                                    label = { Text(label) },
-                                    modifier = Modifier.testTag("rf_no_phone_hours_$hours")
-                                )
-                            }
-                        }
-                    }
-                }
-                RemoteAccessOption(
-                    title = "Wajib dengan ponsel",
-                    description = "Paling aman. Tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat; Kunci dan Cari selalu bekerja. Bila ponsel mati, masukkan PIN Darurat.",
-                    selected = access == RemoteAccess.PHONE_REQUIRED && !pickTemporary,
-                    enabled = isModuleConnected,
-                    testTag = "rf_no_phone_opt_off",
-                    onClick = { if (access != RemoteAccess.PHONE_REQUIRED) onRequirePhone() else pickTemporary = false }
-                )
-                Text(
-                    text = when {
-                        !isModuleConnected -> "Hubungkan kendaraan untuk mengubah pilihan ini."
-                        !emergencyPinSet -> "Selain \"selalu\" butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati."
-                        rollingOnly -> "Wajib dengan ponsel berlaku juga untuk remote biasa."
-                        else -> "Sinyal remote biasa bisa disalin orang lain. Remote terenkripsi tidak."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RemoteAccessOption(
-    title: String,
-    description: String,
-    selected: Boolean,
-    enabled: Boolean,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp)
-            .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    SettingsOptionRow(
+        title = if (rollingOnly) "Boleh tanpa ponsel" else "Akses Remote",
+        value = when (access) {
+            RemoteAccess.ALWAYS -> "Tanpa ponsel, selalu"
+            RemoteAccess.TEMPORARY -> "Tanpa ponsel, sisa ${formatRemainingMinutes(remainingMinutes)}"
+            RemoteAccess.PHONE_REQUIRED -> "Wajib dengan ponsel"
+        },
+        icon = null,
+        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        testTag = "rf_no_phone_toggle",
+        options = remoteAccessOptions(isCar, canLimitTime, emergencyPinSet),
+        selected = when (access) {
+            RemoteAccess.ALWAYS -> RF_ALWAYS_HOURS
+            RemoteAccess.TEMPORARY -> null // modul hanya mengirim sisa waktunya
+            RemoteAccess.PHONE_REQUIRED -> RF_PHONE_REQUIRED
+        },
+        note = when {
+            !emergencyPinSet && canLimitTime -> "Pilihan lain butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati. Pilihan sementara tampil setelah PIN dibuat."
+            !emergencyPinSet -> "Wajib dengan ponsel butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati."
+            rollingOnly -> "Wajib dengan ponsel berlaku juga untuk remote biasa."
+            else -> "Sinyal remote biasa bisa disalin orang lain. Remote terenkripsi tidak."
+        },
+        lockedNote = vehicleLockedNote(isCar, isModuleConnected),
+        onSelect = { hours -> if (hours == RF_PHONE_REQUIRED) onRequirePhone() else onAllowWithoutPhone(hours) }
+    )
 }
 
 /**

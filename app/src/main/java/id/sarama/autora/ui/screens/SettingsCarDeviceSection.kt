@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.CarExtras
 import id.sarama.autora.network.StandTest
+import id.sarama.autora.viewmodel.CommandFeedbackToast
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import id.sarama.autora.viewmodel.WifiMotorUiState
 
@@ -87,9 +87,9 @@ internal fun CarVehicleFeaturesSettingsCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 KeylessRangeRow(
                     enabled = isCarLive,
+                    isCar = true,
                     iconTint = securityTint,
-                    nearLabel = "Lebih Dekat",
-                    farLabel = "Lebih Jauh",
+                    feedback = uiState.commandFeedback,
                     onNear = { onExecuteCarAction(MotorAction.CAR_RANGE_NEAR) },
                     onFar = { onExecuteCarAction(MotorAction.CAR_RANGE_FAR) },
                     onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) }
@@ -135,6 +135,12 @@ internal fun CarVehicleFeaturesSettingsCard(
     }
 }
 
+internal fun serviceReminderSummary(extras: CarExtras): String = when {
+    extras.serviceIntervalHours == 0 -> "Nonaktif"
+    extras.serviceDue -> "Waktunya servis"
+    else -> "Sisa ${extras.serviceRemainingHours} dari ${extras.serviceIntervalHours} jam mesin"
+}
+
 @Composable
 private fun ServiceReminderRow(
     extras: CarExtras,
@@ -143,68 +149,62 @@ private fun ServiceReminderRow(
     warningTint: Color,
     onExecuteCarAction: (MotorAction) -> Unit
 ) {
-    val choices = listOf(
-        0 to MotorAction.CAR_SERVICE_OFF,
-        100 to MotorAction.CAR_SERVICE_100,
-        250 to MotorAction.CAR_SERVICE_250,
-        500 to MotorAction.CAR_SERVICE_500
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .testTag("row_car_service"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SettingsIconBadge(
-                icon = SettingsIcons.serviceReminder,
-                contentDescription = "Pengingat Servis",
-                tint = if (extras.serviceDue) warningTint else iconTint
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Pengingat Servis",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = when {
-                        extras.serviceIntervalHours == 0 -> "Dihitung dari jam mesin hidup. Saat ini nonaktif."
-                        extras.serviceDue -> "Waktunya servis. Total jam mesin: ${extras.engineHours}."
-                        else -> "Sisa ${extras.serviceRemainingHours} jam mesin. Total jam mesin: ${extras.engineHours}."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (extras.serviceDue) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            choices.forEach { (hours, action) ->
-                FilterChip(
-                    selected = extras.serviceIntervalHours == hours,
-                    enabled = enabled,
-                    onClick = { onExecuteCarAction(action) },
-                    label = { Text(if (hours == 0) "Nonaktif" else "$hours jam") }
-                )
-            }
-        }
+    SettingsSheetRow(
+        title = "Pengingat Servis",
+        value = serviceReminderSummary(extras),
+        icon = SettingsIcons.serviceReminder,
+        iconTint = if (extras.serviceDue) warningTint else iconTint,
+        testTag = "row_car_service",
+        description = "Dihitung dari jam mesin hidup. Total jam mesin: ${extras.engineHours}.",
+        lockedNote = vehicleLockedNote(isCar = true, connected = enabled),
+        valueColor = if (extras.serviceDue) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
+    ) { close ->
+        SettingsOptionList(
+            options = listOf(
+                SettingsOption(MotorAction.CAR_SERVICE_OFF, "Nonaktif", testTag = "car_service_0"),
+                SettingsOption(MotorAction.CAR_SERVICE_100, "Setiap 100 jam", testTag = "car_service_100"),
+                SettingsOption(MotorAction.CAR_SERVICE_250, "Setiap 250 jam", testTag = "car_service_250"),
+                SettingsOption(MotorAction.CAR_SERVICE_500, "Setiap 500 jam", testTag = "car_service_500")
+            ),
+            selected = when (extras.serviceIntervalHours) {
+                0 -> MotorAction.CAR_SERVICE_OFF
+                100 -> MotorAction.CAR_SERVICE_100
+                250 -> MotorAction.CAR_SERVICE_250
+                500 -> MotorAction.CAR_SERVICE_500
+                else -> null
+            },
+            enabled = enabled,
+            close = close,
+            onSelect = onExecuteCarAction
+        )
         if (extras.serviceIntervalHours > 0) {
             OutlinedButton(
                 enabled = enabled,
-                onClick = { onExecuteCarAction(MotorAction.CAR_SERVICE_DONE) },
-                modifier = Modifier.fillMaxWidth()
+                onClick = { close { onExecuteCarAction(MotorAction.CAR_SERVICE_DONE) } },
+                modifier = Modifier.fillMaxWidth().testTag("car_service_done")
             ) {
                 Text("Servis Selesai")
             }
         }
     }
 }
+
+private const val KEYLESS_OFF = 0
+private const val KEYLESS_OPEN = 1
+private const val KEYLESS_FULL = 2
+
+/** [supportsOpenOnly] false pada perangkat lunak lama yang hanya mengenal nonaktif atau penuh. */
+internal fun motorKeylessOptions(supportsOpenOnly: Boolean): List<SettingsOption<Int>> = listOfNotNull(
+    SettingsOption(KEYLESS_OFF, "Nonaktif", "Motor hanya terbuka dan terkunci lewat aplikasi atau remote.", "motor_keyless_off"),
+    SettingsOption(KEYLESS_OPEN, "Buka", "Mendekat membuka kunci. Menjauh mengunci lagi.", "motor_keyless_open").takeIf { supportsOpenOnly },
+    SettingsOption(
+        KEYLESS_FULL,
+        "Buka & Nyalakan",
+        if (supportsOpenOnly) "Mendekat membuka kunci dan menyalakan mesin. Bila Anda sendiri yang mengunci, mesin tidak ikut menyala."
+        else "Mendekat menyalakan mesin.",
+        "motor_keyless_full"
+    )
+)
 
 /** Keyless motor: nonaktif, buka saja, atau buka dan nyalakan. */
 @Composable
@@ -221,72 +221,37 @@ internal fun MotorKeylessSettingsCard(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("KEYLESS MOTOR")
         GroupedSettingsPanel {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp)
-                    .testTag("row_motor_keyless"),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SettingsIconBadge(
-                        icon = SettingsIcons.keyless,
-                        contentDescription = "Keyless",
-                        tint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Saat Anda Mendekat",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = when {
-                                !enabled -> "Motor hanya terbuka dan terkunci lewat aplikasi atau remote."
-                                start == false -> "Mendekat membuka kunci. Menjauh mengunci lagi."
-                                start == null -> "Mendekat menyalakan mesin. Perbarui perangkat lunak untuk pilihan Buka."
-                                else -> "Mendekat membuka kunci dan menyalakan mesin. Bila Anda sendiri yang mengunci, mesin tidak ikut menyala."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = !enabled,
-                        enabled = isLive,
-                        onClick = { onExecuteAction(MotorAction.AUTO_START_OFF) },
-                        label = { Text("Nonaktif") }
-                    )
-                    if (supportsOpenOnly) {
-                        FilterChip(
-                            selected = enabled && start == false,
-                            enabled = isLive,
-                            onClick = { onExecuteAction(MotorAction.MOTOR_KEYLESS_OPEN_ONLY) },
-                            label = { Text("Buka") }
-                        )
-                    }
-                    FilterChip(
-                        selected = enabled && start != false,
-                        enabled = isLive,
-                        onClick = { confirmFull = true },
-                        label = { Text("Buka & Nyalakan") }
-                    )
-                }
+            val options = motorKeylessOptions(supportsOpenOnly)
+            val selected = when {
+                !enabled -> KEYLESS_OFF
+                start == false -> KEYLESS_OPEN
+                else -> KEYLESS_FULL
             }
+            SettingsOptionRow(
+                title = "Saat Anda Mendekat",
+                value = options.first { it.value == selected }.title,
+                icon = SettingsIcons.keyless,
+                iconTint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                testTag = "row_motor_keyless",
+                options = options,
+                selected = selected,
+                note = if (supportsOpenOnly) null else "Perbarui perangkat lunak untuk pilihan Buka.",
+                lockedNote = vehicleLockedNote(isCar = false, connected = isLive),
+                onSelect = { choice ->
+                    when (choice) {
+                        KEYLESS_OFF -> onExecuteAction(MotorAction.AUTO_START_OFF)
+                        KEYLESS_OPEN -> onExecuteAction(MotorAction.MOTOR_KEYLESS_OPEN_ONLY)
+                        else -> confirmFull = true
+                    }
+                }
+            )
             if (enabled && supportsOpenOnly) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 KeylessRangeRow(
                     enabled = isLive,
+                    isCar = false,
                     iconTint = accentTint,
-                    nearLabel = "Lebih Dekat",
-                    farLabel = "Lebih Jauh",
+                    feedback = uiState.commandFeedback,
                     onNear = { onExecuteAction(MotorAction.MOTOR_RANGE_NEAR) },
                     onFar = { onExecuteAction(MotorAction.MOTOR_RANGE_FAR) },
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) }
@@ -333,66 +298,29 @@ private fun StandTestRow(
     onExecuteAction: (MotorAction) -> Unit
 ) {
     var showSteps by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .testTag("row_stand_test"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SettingsIconBadge(
-                icon = SettingsIcons.engineAutoOff,
-                contentDescription = "Mesin Mati Otomatis",
-                tint = if (standTest == StandTest.PASSED) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Mesin Mati Otomatis",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = standTestStatus(standTest),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (standTest == StandTest.FAILED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-        }
-        if (standTest == StandTest.AWAITING_ANSWER) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilledTonalButton(
-                    onClick = { onExecuteAction(MotorAction.MOTOR_STAND_PASS) },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Mesin Mati") }
-                OutlinedButton(
-                    onClick = { onExecuteAction(MotorAction.MOTOR_STAND_FAIL) },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Mesin Masih Hidup") }
-            }
+    SettingsNavRow(
+        title = "Mesin Mati Otomatis",
+        subtitle = standTestStatus(standTest),
+        icon = SettingsIcons.engineAutoOff,
+        iconTint = if (standTest == StandTest.PASSED) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
+        testTag = "row_stand_test",
+        subtitleColor = if (standTest == StandTest.FAILED) {
+            MaterialTheme.colorScheme.error
         } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        onClick = if (standTest == StandTest.RUNNING || standTest == StandTest.AWAITING_ANSWER) null else ({ showSteps = true })
+    )
+    if (standTest == StandTest.AWAITING_ANSWER) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilledTonalButton(
+                onClick = { onExecuteAction(MotorAction.MOTOR_STAND_PASS) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Mesin Mati") }
             OutlinedButton(
-                enabled = standTest != StandTest.RUNNING,
-                onClick = { showSteps = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    when (standTest) {
-                        StandTest.RUNNING -> "Sedang Diuji"
-                        StandTest.NOT_TESTED -> "Uji Standar Samping"
-                        else -> "Uji Lagi"
-                    }
-                )
-            }
+                onClick = { onExecuteAction(MotorAction.MOTOR_STAND_FAIL) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Mesin Masih Hidup") }
         }
     }
     if (showSteps) {
@@ -423,76 +351,55 @@ private fun StandTestRow(
 }
 
 internal fun standTestStatus(standTest: StandTest): String = when (standTest) {
-    StandTest.NOT_TESTED -> "Belum aktif. Lakukan uji satu kali agar mesin dapat mati otomatis saat Anda tinggalkan."
+    StandTest.NOT_TESTED -> "Belum aktif. Ketuk untuk melakukan uji satu kali agar mesin dapat mati otomatis saat Anda tinggalkan."
     StandTest.PASSED -> "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
     StandTest.RUNNING -> "Sedang diuji. Jangan memutar gas atau menyentuh motor."
     StandTest.AWAITING_ANSWER -> "Apakah mesin sudah mati?"
-    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi, lalu uji lagi."
+    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi, lalu ketuk untuk menguji lagi."
 }
 
+/** Lembar tetap terbuka supaya jaraknya bisa diubah bertahap, jadi hasil perintah ditampilkan di dalamnya. */
 @Composable
 private fun KeylessRangeRow(
     enabled: Boolean,
+    isCar: Boolean,
     iconTint: Color,
-    nearLabel: String,
-    farLabel: String,
+    feedback: CommandFeedbackToast?,
     onNear: () -> Unit,
     onFar: () -> Unit,
     onCalibrate: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .testTag("row_keyless_range"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    SettingsSheetRow(
+        title = "Jarak Buka",
+        value = "Atur seberapa dekat ${if (isCar) "mobil" else "motor"} terbuka",
+        icon = SettingsIcons.openRange,
+        iconTint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
+        testTag = "row_keyless_range",
+        description = "Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi. Bila masih kurang pas, geser sedikit dengan Lebih Dekat atau Lebih Jauh.",
+        lockedNote = vehicleLockedNote(isCar, enabled)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SettingsIconBadge(
-                icon = SettingsIcons.openRange,
-                contentDescription = "Jarak Buka",
-                tint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Jarak Buka",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        FilledTonalButton(
+            enabled = enabled,
+            onClick = onCalibrate,
+            modifier = Modifier.fillMaxWidth().testTag("range_calibrate")
+        ) { Text("Kalibrasi") }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 enabled = enabled,
                 onClick = onNear,
-                modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 6.dp)
-            ) { Text(nearLabel, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                modifier = Modifier.weight(1f).testTag("range_near")
+            ) { Text("Lebih Dekat", maxLines = 1) }
             OutlinedButton(
                 enabled = enabled,
                 onClick = onFar,
-                modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 6.dp)
-            ) { Text(farLabel, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-            FilledTonalButton(
-                enabled = enabled,
-                onClick = onCalibrate,
-                modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 6.dp)
-            ) { Text("Kalibrasi", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                modifier = Modifier.weight(1f).testTag("range_far")
+            ) { Text("Lebih Jauh", maxLines = 1) }
+        }
+        if (feedback != null) {
+            SheetText(
+                text = feedback.message,
+                color = if (feedback.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

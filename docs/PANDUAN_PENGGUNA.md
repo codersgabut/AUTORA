@@ -124,7 +124,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Buka Kunci Saat Rem Tangan** (bawaan Mati, di *Setelan → Perangkat → Opsi Teknisi & Diagnostik*): rem tangan ditarik 1 detik membuka kunci, mesin tetap hidup. Selama rem tangan ditarik, rem kaki tidak mengunci lagi. Jangan aktifkan bila kabelnya tersambung ke posisi Netral pada mobil matik.
 - **ACC Tetap Hidup** (bawaan Mati): sesudah mesin dimatikan oleh pengemudi, radio tetap hidup sampai pintu dibuka, paling lama 10 menit.
 - **Peringatan pengisian aki:** bila mesin hidup tetapi tegangan di bawah 12,5 V selama 3 menit, perangkat berbunyi 2x panjang dan aplikasi memberi tahu. Batas ini belum dikalibrasi di mobil asli.
-- **Pengingat Servis** (bawaan Mati): pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
+- **Pengingat Servis** (bawaan Nonaktif): ketuk, lalu pilih 100, 250, atau 500 jam mesin di Setelan. Sesudah servis, tekan **Servis Selesai**.
 
 **Dua jenis remote.** Masing-masing bisa 2 buah: **Utama** dan **Cadangan**.
 
@@ -148,9 +148,11 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 
 ## 6. Fitur Pintar di Aplikasi Autora
 
+**Cara mengubah setelan:** tiap baris menampilkan nilai yang sedang berlaku. Ketuk barisnya untuk membuka pilihan dari bawah layar, lalu ketuk pilihan yang diinginkan. Setelan keamanan meminta verifikasi pemilik setelah Anda memilih. Saat kendaraan tidak terhubung, pilihan tetap bisa dilihat tetapi belum bisa diubah.
+
 ### A. Anti-Begal & Kunci Otomatis
 - **Ponsel hilang saat mesin hidup** (bawaan 15 detik, bisa 10 atau 20): sirene dan sein menyala, dan motor terkunci begitu kontak dimatikan. Mesin **tidak** diputus di jalan kecuali Anda menyalakannya.
-- **Mesin mati otomatis di jalan (bawaan: Mati):** nyalakan di *Setelan → Keamanan → Anti-Begal → Matikan Mesin Saat Dirampas*. Pilihannya 30 detik, 1, 2, atau 3 menit setelah sirene. **Uji dulu di tempat sepi**, karena ponsel mati atau aplikasi ditutup paksa juga memicunya pada motor.
+- **Mesin mati otomatis di jalan (bawaan: Mati):** nyalakan di *Setelan → Keamanan → Matikan Mesin Saat Dirampas* (tampil saat Anti-Begal aktif). Pilihannya 30 detik, 1, 2, atau 3 menit setelah sirene. **Uji dulu di tempat sepi**, karena ponsel mati atau aplikasi ditutup paksa juga memicunya pada motor.
 - **Bila sirene berbunyi saat Anda sendiri yang berkendara, SEGERA MENEPI.** Hitung mundur batal begitu ponsel tersambung lagi.
 - **Menutup aplikasi tidak memutus sambungan.** Autora selalu menjaganya di latar belakang dan menyambung lagi sendiri; tidak ada tombol untuk mematikannya, karena kendaraan menganggap ponsel yang hilang sebagai perampasan. Setelah ponsel dimulai ulang, buka Autora satu kali. Izinkan Autora dikecualikan dari penghemat baterai, dan jangan memakai "Paksa berhenti".
 - **Mobil:** aktif bila pintu dibuka saat mesin hidup lalu ponsel hilang. Ada 30 detik peringatan di kabin, lalu sirene. Mobil dikunci setelah berhenti dengan rem tangan aktif, atau diputus di jalan bila setelan di atas dinyalakan. Ponsel yang mati lebih dari 2 menit sebelum pintu dibuka tidak memicunya.
@@ -163,9 +165,9 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Cara peminjam membuka kunci:** buat **PIN Tamu** (6 jam, 1 hari, atau 3 hari) di *Setelan → Keamanan*. PIN itu hangus sendiri. Bisa juga memberikan remote yang sudah terdaftar.
 - **Boleh tanpa ponsel (*Setelan → Perangkat → Remote*):**
   - **Remote Biasa:** satu tombol nyala/mati. Bawaannya mati pada unit baru, dan baru berlaku setelah PIN Darurat dibuat. Menyalakannya juga membuat Remote Terenkripsi menjadi Tanpa ponsel, selalu.
-  - **Remote Terenkripsi** punya tiga pilihan berikut.
+  - **Remote Terenkripsi:** ketuk **Boleh tanpa ponsel**, lalu pilih salah satu berikut.
   - **Tanpa ponsel, selalu (bawaan):** remote menggantikan ponsel. Siapa pun yang memegang remote bisa membawa kendaraan.
-  - **Tanpa ponsel, sementara:** berlaku 6 jam, 1 hari, atau 3 hari, lalu kembali sendiri ke Wajib dengan ponsel.
+  - **Tanpa ponsel, 6 jam / 1 hari / 3 hari:** sesudah itu kembali sendiri ke Wajib dengan ponsel. Tampil setelah PIN Darurat dibuat.
   - **Wajib dengan ponsel (paling aman):** berlaku juga untuk Remote Biasa, dan mematikan izinnya. Bila nanti Remote Terenkripsi diizinkan lagi, izin Remote Biasa harus Anda nyalakan sendiri. Buka dan Mesin dari remote hanya bekerja saat ponsel pemilik dekat. Kunci dan Cari selalu bekerja. **Ponsel mati?** Masukkan PIN Darurat; setelah itu remote bekerja sampai kendaraan terkunci lagi. Pilihan ini butuh PIN Darurat, supaya Anda tidak terkunci di luar.
   - Unit yang diperbarui dari versi lama tetap memakai aturan lamanya sampai Anda mengubahnya, dan remote yang sudah terdaftar menjadi remote Utama.
 - **Lupa PIN:** pasang Autora di ponsel lain dan masukkan Kode Perangkat. Simpan kode itu di rumah, jangan di kendaraan.
@@ -173,7 +175,7 @@ Gunakan mode ini saat motor akan diparkir lama (misalnya menginap beberapa hari)
 - **Bila dibegal, serahkan kendaraan dan jangan melawan.** Alat ini mempersulit pencurian, bukan menjamin kendaraan kembali.
 
 ### B. Keyless Motor (Mendekat & Menjauh)
-Pilih di *Setelan → Perangkat → Keyless Motor*: **Nonaktif**, **Buka**, atau **Buka & Nyalakan**. **Jarak Buka** dan **Mesin Mati Otomatis** baru tampil setelah Keyless aktif.
+Ketuk *Setelan → Perangkat → Keyless Motor → Saat Anda Mendekat*, lalu pilih **Nonaktif**, **Buka**, atau **Buka & Nyalakan**. **Jarak Buka** dan **Mesin Mati Otomatis** baru tampil setelah Keyless aktif.
 
 - **Mendekat:** motor membuka kunci sendiri. Pada pilihan **Buka & Nyalakan**, mesin ikut menyala, satu kali untuk setiap kedatangan.
 - **Bila Anda sendiri yang mengunci:** saat Anda kembali, motor hanya membuka kunci. Mesinnya tidak ikut menyala.
@@ -189,11 +191,11 @@ Pilih di *Setelan → Perangkat → Keyless Motor*: **Nonaktif**, **Buka**, atau
 
 **Uji Standar Samping (sekali, setelah pemasangan)**
 
-Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus. Aktifkan Keyless lebih dulu supaya tombol ujinya tampil.
+Motor hanya mematikan mesin yang Anda tinggalkan setelah uji ini lulus. Aktifkan Keyless lebih dulu supaya **Mesin Mati Otomatis** tampil.
 
 1. Parkir di tempat terbuka dengan gigi netral.
 2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.
-3. Tunggu mesin langsam. Dalam 3 menit setelah mesin menyala, ketuk *Setelan → Keyless Motor → Uji Standar Samping → Mulai*.
+3. Tunggu mesin langsam. Dalam 3 menit setelah mesin menyala, ketuk *Setelan → Perangkat → Mesin Mati Otomatis → Mulai*.
 4. Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik.
 
 Perangkat ESP32-C3 membaca hasilnya sendiri dari tegangan aki. Perangkat ESP8266 tidak punya sensor itu, jadi aplikasi bertanya apakah mesinnya mati. Pada ESP8266, kontak juga tetap ON setelah mesin mati karena ditinggal, sehingga aplikasi mengingatkan Anda untuk mematikannya.
@@ -283,7 +285,7 @@ Bila mesin masih hidup saat Anda menjauh, lihat bagian Keyless Motor di atas.
 
 **Mobil:** menjauh mengunci pintu, dan mendekat membukanya lagi. Pintu yang Anda kunci sendiri tidak dibuka oleh jarak. Bila pintu masih terbuka saat Anda menjauh, mobil berbunyi 3 kali dan aplikasi memberi tahu bahwa mobil belum terkunci.
 
-**Jarak (motor dan mobil):** berdiri di tempat kendaraan harus terbuka sambil membawa ponsel, lalu tekan **Kalibrasi**. Bila ponsel di saku membuat jaraknya tidak pas, ulangi dengan ponsel di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih Jauh atau kalibrasi.
+**Jarak (motor dan mobil):** buka *Setelan → Perangkat → Jarak Buka*, berdiri di tempat kendaraan harus terbuka sambil membawa ponsel, lalu tekan **Kalibrasi**. Bila ponsel di saku membuat jaraknya tidak pas, ulangi dengan ponsel di tempat biasa Anda membawanya. Jarak bawaan mobil baru adalah **Dekat**; bila pintu tidak terbuka, pilih **Lebih Jauh** atau kalibrasi.
 
 **Batas mesin 30 menit (mobil):** mesin yang dihidupkan dari tombol 4 atau aplikasi mati sendiri setelah 30 menit bila rem tangan masih aktif dan tidak ada yang mengemudi. Bip 3 kali terdengar satu menit sebelumnya. Batas ini selalu aktif.
 

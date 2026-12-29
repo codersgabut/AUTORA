@@ -41,14 +41,14 @@ enum class AppLockMethod(
 }
 
 enum class AutoLockDelay(
-    val shortLabel: String,
+    val label: String,
     val description: String,
     val delayMs: Long
 ) {
     IMMEDIATE("Langsung", "Langsung mengunci saat keluar aplikasi", 0L),
-    SECONDS_15("15 dtk", "Mengunci 15 detik setelah keluar aplikasi", 15_000L),
-    SECONDS_30("30 dtk", "Mengunci 30 detik setelah keluar aplikasi", 30_000L),
-    MINUTE_1("1 mnt", "Mengunci 1 menit setelah keluar aplikasi", 60_000L);
+    SECONDS_15("15 detik", "Mengunci 15 detik setelah keluar aplikasi", 15_000L),
+    SECONDS_30("30 detik", "Mengunci 30 detik setelah keluar aplikasi", 30_000L),
+    MINUTE_1("1 menit", "Mengunci 1 menit setelah keluar aplikasi", 60_000L);
 
     companion object {
         fun fromStored(value: String?): AutoLockDelay =

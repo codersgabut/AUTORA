@@ -3,7 +3,6 @@ package id.sarama.autora.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
@@ -140,15 +137,15 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum memperpanjang jeda kunci otomatis aplikasi",
         actionButtonLabel = "Verifikasi & Ubah"
     ),
-    OPEN_VIB_SENSITIVITY(
+    CHANGE_VIB_SENSITIVITY(
         featureName = "Sensitivitas Sensor Getar",
-        promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah sensitivitas sensor getar",
-        actionButtonLabel = "Verifikasi & Buka"
+        promptSubtitle = "Konfirmasi pemilik sebelum mengubah sensitivitas sensor getar",
+        actionButtonLabel = "Verifikasi & Ubah"
     ),
-    OPEN_ANTI_BEGAL(
+    CHANGE_ANTI_BEGAL(
         featureName = "Setelan Anti-Begal",
-        promptSubtitle = "Konfirmasi pemilik sebelum membuka & mengubah setelan Anti-Begal",
-        actionButtonLabel = "Verifikasi & Buka"
+        promptSubtitle = "Konfirmasi pemilik sebelum mengubah setelan Anti-Begal",
+        actionButtonLabel = "Verifikasi & Ubah"
     ),
     DISABLE_CAR_ANTI_BEGAL(
         featureName = "Nonaktifkan Anti-Begal",
@@ -196,6 +193,19 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Hapus"
     )
 }
+
+internal val ANTI_BEGAL_OPTIONS = listOf(
+    SettingsOption(0, "Nonaktif", "Motor tetap menyala walau sinyal ponsel putus.", "anti_begal_key_opt_0"),
+    SettingsOption(10, "10 detik (Cepat)", "Sirene menyala setelah ponsel hilang 10 detik.", "anti_begal_key_opt_10"),
+    SettingsOption(15, "15 detik (Disarankan)", "Lebih tahan terhadap sinyal yang putus sesaat.", "anti_begal_key_opt_15"),
+    SettingsOption(20, "20 detik (Toleran)", "Untuk ponsel yang Bluetooth-nya sering putus.", "anti_begal_key_opt_20")
+)
+
+internal val VIB_LEVEL_OPTIONS = listOf(
+    SettingsOption(1, "Rendah", "Untuk parkir ramai. Tahan getaran lalu lintas dan knalpot.", "vib_sensitivity_opt_1"),
+    SettingsOption(2, "Normal", "Standar pabrik, seimbang untuk parkir harian.", "vib_sensitivity_opt_2"),
+    SettingsOption(3, "Tinggi", "Untuk parkir sepi atau malam. Peka terhadap sentuhan halus.", "vib_sensitivity_opt_3")
+)
 
 /** Yang dikerjakan otomatis setelah PIN Darurat berhasil dibuat. */
 private enum class AfterPin { REQUIRE_PHONE, REQUIRE_PHONE_FOR_BASIC, REGISTER_BASIC }
@@ -259,14 +269,11 @@ fun SettingsHubScreen(
     var pendingCutoffSec by remember { mutableStateOf(60) }
     var afterPin by remember { mutableStateOf<AfterPin?>(null) }
     var pendingLoanHours by remember { mutableStateOf(6) }
-    var vibSensitivityExpanded by remember { mutableStateOf(false) }
-    var antiBegalExpanded by remember { mutableStateOf(false) }
-    var remoteAccessExpanded by remember { mutableStateOf(false) }
+    var pendingVibLevel by remember { mutableStateOf(2) }
+    var pendingAntiBegalSec by remember { mutableStateOf(15) }
     var openRemoteType by remember { mutableStateOf<RemoteType?>(null) }
     var batteryCalExpanded by remember { mutableStateOf(false) }
     var techOptionsExpanded by remember { mutableStateOf(false) }
-    var themeModeExpanded by remember { mutableStateOf(false) }
-    var navMenuPositionExpanded by remember { mutableStateOf(false) }
     var categoryHistoryRaw by rememberSaveable { mutableStateOf(SettingsCategory.CONNECTION.name) }
     val categoryHistory = remember(categoryHistoryRaw) {
         categoryHistoryRaw.split(',')
@@ -295,12 +302,7 @@ fun SettingsHubScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 bioCaps = BiometricAuthHelper.getCapabilities(context)
             } else if (event == Lifecycle.Event.ON_STOP) {
-                vibSensitivityExpanded = false
-                antiBegalExpanded = false
-                remoteAccessExpanded = false
                 techOptionsExpanded = false
-                themeModeExpanded = false
-                navMenuPositionExpanded = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -355,11 +357,11 @@ fun SettingsHubScreen(
                 pendingAutoLockDelay?.let { onSelectAutoLockDelay(it) }
                 pendingAutoLockDelay = null
             }
-            ProtectedSettingsAction.OPEN_VIB_SENSITIVITY -> {
-                vibSensitivityExpanded = true
+            ProtectedSettingsAction.CHANGE_VIB_SENSITIVITY -> {
+                onSelectVibrationLevel(pendingVibLevel)
             }
-            ProtectedSettingsAction.OPEN_ANTI_BEGAL -> {
-                antiBegalExpanded = true
+            ProtectedSettingsAction.CHANGE_ANTI_BEGAL -> {
+                onSelectAntiBegalKeySec(pendingAntiBegalSec)
             }
             ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL -> {
                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_OFF)
@@ -586,7 +588,6 @@ fun SettingsHubScreen(
                                 ?: if (!uiState.isModuleConnected) LendingStatus(supportsPasses = true) else null
                             fun toggle(type: RemoteType) {
                                 openRemoteType = type.takeIf { it != openRemoteType }
-                                remoteAccessExpanded = false
                             }
                             GroupedSettingsPanel {
                                 SettingsSwitchRow(
@@ -649,8 +650,6 @@ fun SettingsHubScreen(
                                         canLimitTime = rolling != null,
                                         emergencyPinSet = uiState.emergencyPinSet,
                                         rollingOnly = separateAccess,
-                                        expanded = remoteAccessExpanded,
-                                        onToggleExpanded = { remoteAccessExpanded = !remoteAccessExpanded },
                                         onAllowWithoutPhone = { hours ->
                                             pendingRfHours = hours
                                             requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
@@ -848,60 +847,26 @@ fun SettingsHubScreen(
                                         // Jeda Kunci Otomatis (hanya tampil saat kredensial aktif)
                                         if (settings.hasAnyAppLockCredential) {
                                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "Jeda Kunci Otomatis",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = settings.autoLockDelay.shortLabel,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = securityTint
-                                                )
-                                            }
-                                            val delayOptions = AutoLockDelay.entries
-                                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                                delayOptions.forEachIndexed { idx, delayOption ->
-                                                    SegmentedButton(
-                                                        selected = settings.autoLockDelay == delayOption,
-                                                        onClick = {
-                                                            HapticHelper.vibrateTick(context, strong = false)
-                                                            if (delayOption.delayMs > settings.autoLockDelay.delayMs &&
-                                                                settings.requireAppPin &&
-                                                                settings.hasAnyAppLockCredential
-                                                            ) {
-                                                                pendingAutoLockDelay = delayOption
-                                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_AUTO_LOCK_DELAY)
-                                                            } else {
-                                                                onSelectAutoLockDelay(delayOption)
-                                                            }
-                                                        },
-                                                        shape = SegmentedButtonDefaults.itemShape(
-                                                            index = idx,
-                                                            count = delayOptions.size
-                                                        ),
-                                                        icon = {},
-                                                        modifier = Modifier
-                                                            .minimumInteractiveComponentSize()
-                                                            .testTag("btn_auto_lock_${delayOption.name.lowercase()}")
-                                                    ) {
-                                                        Text(
-                                                            text = delayOption.shortLabel,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            maxLines = 1,
-                                                            softWrap = false,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
+                                            SettingsOptionRow(
+                                                title = "Jeda Kunci Otomatis",
+                                                value = settings.autoLockDelay.label,
+                                                icon = SettingsIcons.autoLockDelay,
+                                                iconTint = securityTint,
+                                                testTag = "auto_lock_row",
+                                                options = AutoLockDelay.entries.map {
+                                                    SettingsOption(it, it.label, it.description, "btn_auto_lock_${it.name.lowercase()}")
+                                                },
+                                                selected = settings.autoLockDelay,
+                                                onSelect = { delayOption ->
+                                                    // Memperpanjang jeda melemahkan kunci, jadi hanya itu yang perlu verifikasi
+                                                    if (delayOption.delayMs > settings.autoLockDelay.delayMs && settings.requireAppPin) {
+                                                        pendingAutoLockDelay = delayOption
+                                                        requestProtectedAccess(ProtectedSettingsAction.CHANGE_AUTO_LOCK_DELAY)
+                                                    } else {
+                                                        onSelectAutoLockDelay(delayOption)
                                                     }
                                                 }
-                                            }
+                                            )
 
                                             // Aksi singkat: Uji Kunci
                                             FilledTonalButton(
@@ -948,10 +913,11 @@ fun SettingsHubScreen(
                                         }
                                     )
                                     uiState.lending?.cutoffSec?.takeIf { uiState.carAntiBegalOn }?.let { cutoffSec ->
-                                        CutoffSettingsSection(
+                                        CutoffSettingsRow(
                                             isCar = true,
                                             isModuleConnected = isVehicleLive,
                                             cutoffSec = cutoffSec,
+                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
                                             onSelect = { sec ->
                                                 pendingCutoffSec = sec
                                                 requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
@@ -959,130 +925,33 @@ fun SettingsHubScreen(
                                         )
                                     }
                                 } else {
-                                    val antiBegalSummary = when (uiState.antiBegalKeySec) {
-                                        10 -> "10 detik (Cepat)"
-                                        15 -> "15 detik (Disarankan)"
-                                        20 -> "20 detik (Toleran)"
-                                        else -> "Nonaktif"
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .minimumInteractiveComponentSize()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable {
-                                                    if (antiBegalExpanded) {
-                                                        antiBegalExpanded = false
-                                                    } else if (!uiState.isModuleConnected) {
-                                                        Toast.makeText(
-                                                            context,
-                                                            "Hubungkan motor untuk mengubah setelan Anti-Begal.",
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
-                                                    } else {
-                                                        requestProtectedAccess(ProtectedSettingsAction.OPEN_ANTI_BEGAL)
-                                                    }
-                                                }
-                                                .padding(vertical = 4.dp)
-                                                .testTag("anti_begal_toggle"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            SettingsIconBadge(
-                                                icon = SettingsIcons.antiHijack,
-                                                contentDescription = "Anti-Begal & Kunci Tertinggal",
-                                                tint = if (uiState.isModuleConnected && uiState.antiBegalKeySec > 0) securityTint else warningTint
-                                            )
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Anti-Begal & Kunci Tertinggal",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "Saat ini: $antiBegalSummary • Dilindungi verifikasi",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Icon(
-                                                imageVector = if (antiBegalExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                                contentDescription = if (antiBegalExpanded) "Tutup setelan Anti-Begal $antiBegalSummary" else "Buka setelan Anti-Begal $antiBegalSummary",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(22.dp)
-                                            )
+                                    SettingsOptionRow(
+                                        title = "Anti-Begal & Kunci Tertinggal",
+                                        value = ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif",
+                                        icon = SettingsIcons.antiHijack,
+                                        iconTint = if (uiState.isModuleConnected && uiState.antiBegalKeySec > 0) securityTint else warningTint,
+                                        testTag = "anti_begal_toggle",
+                                        options = ANTI_BEGAL_OPTIONS,
+                                        selected = uiState.antiBegalKeySec,
+                                        description = "Bila ponsel Anda hilang saat motor dipakai: sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis.",
+                                        note = "Aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
+                                        lockedNote = vehicleLockedNote(isCar = false, connected = uiState.isModuleConnected),
+                                        onSelect = { sec ->
+                                            pendingAntiBegalSec = sec
+                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
                                         }
-                                        AnimatedVisibility(visible = antiBegalExpanded) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    text = when (uiState.antiBegalKeySec) {
-                                                        10 -> "10 Detik (Cepat): sirene menyala bila ponsel Anda hilang 10 detik. Begitu kontak dimatikan, motor terkunci dan starter ditolak. Motor yang ditinggal juga terkunci otomatis."
-                                                        15 -> "15 Detik (Disarankan): lebih tahan sinyal putus sesaat. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis."
-                                                        20 -> "20 Detik (Toleran): untuk ponsel yang Bluetooth-nya sering putus. Sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan."
-                                                        else -> "Nonaktif: kontak dari kunci fisik tetap menyala walau sinyal ponsel putus (standar pabrik, cocok saat motor dipinjam keluarga)."
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                val antiBegalOptions = listOf(
-                                                    0 to "Nonaktif",
-                                                    10 to "10 detik",
-                                                    15 to "15 detik",
-                                                    20 to "20 detik"
-                                                )
-                                                SingleChoiceSegmentedButtonRow(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .testTag("anti_begal_key_selector")
-                                                ) {
-                                                    antiBegalOptions.forEachIndexed { idx, (sec, label) ->
-                                                        SegmentedButton(
-                                                            selected = uiState.antiBegalKeySec == sec,
-                                                            enabled = uiState.isModuleConnected,
-                                                            onClick = { onSelectAntiBegalKeySec(sec) },
-                                                            modifier = Modifier.testTag("anti_begal_key_opt_$sec"),
-                                                            shape = SegmentedButtonDefaults.itemShape(
-                                                                index = idx,
-                                                                count = antiBegalOptions.size
-                                                            ),
-                                                            icon = {},
-                                                            label = {
-                                                                Text(
-                                                                    text = label,
-                                                                    style = MaterialTheme.typography.labelMedium,
-                                                                    maxLines = 1,
-                                                                    softWrap = false,
-                                                                    overflow = TextOverflow.Ellipsis
-                                                                )
-                                                            }
-                                                        )
-                                                    }
-                                                }
-                                                uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
-                                                    CutoffSettingsSection(
-                                                        isCar = false,
-                                                        isModuleConnected = uiState.isModuleConnected,
-                                                        cutoffSec = cutoffSec,
-                                                        onSelect = { sec ->
-                                                            pendingCutoffSec = sec
-                                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
-                                                        }
-                                                    )
-                                                }
-                                                if (uiState.antiBegalKeySec > 0) {
-                                                    Text(
-                                                        text = "Tips: aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
+                                    )
+                                    uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
+                                        CutoffSettingsRow(
+                                            isCar = false,
+                                            isModuleConnected = uiState.isModuleConnected,
+                                            cutoffSec = cutoffSec,
+                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
+                                            onSelect = { sec ->
+                                                pendingCutoffSec = sec
+                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
                                             }
-                                        }
+                                        )
                                     }
                                 }
                                 EmergencyPinSettingsSection(
@@ -1098,107 +967,22 @@ fun SettingsHubScreen(
                                     }
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                val vibLevelName = when (uiState.vibrationSensitivityLevel) {
-                                    1 -> "Rendah"
-                                    3 -> "Tinggi"
-                                    else -> "Normal"
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                if (vibSensitivityExpanded) {
-                                                    vibSensitivityExpanded = false
-                                                } else if (!uiState.isModuleConnected) {
-                                                    Toast.makeText(
-                                                        context,
-                                                        "Hubungkan $vehicleLower untuk mengubah sensitivitas sensor getar.",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                } else {
-                                                    requestProtectedAccess(ProtectedSettingsAction.OPEN_VIB_SENSITIVITY)
-                                                }
-                                            }
-                                            .padding(vertical = 4.dp)
-                                            .testTag("vib_sensitivity_toggle"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        SettingsIconBadge(
-                                            icon = SettingsIcons.vibrationLevel,
-                                            contentDescription = "Sensitivitas Sensor Getar",
-                                            tint = if (uiState.isModuleConnected && settings.vibrationSensorEnabled) securityTint else connectionTint
-                                        )
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = "Sensitivitas Sensor Getar",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = if (settings.vibrationSensorEnabled) {
-                                                    "Saat ini: $vibLevelName"
-                                                } else {
-                                                    "Sensor Getar sedang nonaktif. Nyalakan di Kokpit → Keamanan & Sistem."
-                                                },
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Icon(
-                                            imageVector = if (vibSensitivityExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                            contentDescription = if (vibSensitivityExpanded) "Tutup pilihan sensitivitas $vibLevelName" else "Buka pilihan sensitivitas $vibLevelName",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp)
-                                        )
+                                val vibLevelName = VIB_LEVEL_OPTIONS.firstOrNull { it.value == uiState.vibrationSensitivityLevel }?.title ?: "Normal"
+                                SettingsOptionRow(
+                                    title = "Sensitivitas Sensor Getar",
+                                    value = if (settings.vibrationSensorEnabled) vibLevelName else "$vibLevelName. Sensor Getar sedang nonaktif.",
+                                    icon = SettingsIcons.vibrationLevel,
+                                    iconTint = if (uiState.isModuleConnected && settings.vibrationSensorEnabled) securityTint else connectionTint,
+                                    testTag = "vib_sensitivity_toggle",
+                                    options = VIB_LEVEL_OPTIONS,
+                                    selected = uiState.vibrationSensitivityLevel,
+                                    note = if (settings.vibrationSensorEnabled) null else "Sensor Getar sedang nonaktif. Nyalakan di Kokpit → Keamanan & Sistem.",
+                                    lockedNote = vehicleLockedNote(isCar, uiState.isModuleConnected),
+                                    onSelect = { level ->
+                                        pendingVibLevel = level
+                                        requestProtectedAccess(ProtectedSettingsAction.CHANGE_VIB_SENSITIVITY)
                                     }
-                                    AnimatedVisibility(visible = vibSensitivityExpanded) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text(
-                                                text = when (uiState.vibrationSensitivityLevel) {
-                                                    1 -> "Rendah (Parkir Ramai) — tahan getaran lalu lintas & knalpot"
-                                                    3 -> "Tinggi (Parkir Sepi/Malam) — sangat peka terhadap sentuhan halus"
-                                                    else -> "Normal (Standar Pabrik) — seimbang untuk parkir harian"
-                                                },
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            val vibOptions = listOf(1 to "Rendah", 2 to "Normal", 3 to "Tinggi")
-                                            SingleChoiceSegmentedButtonRow(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("vib_sensitivity_selector")
-                                            ) {
-                                                vibOptions.forEachIndexed { idx, (lv, label) ->
-                                                    SegmentedButton(
-                                                        selected = uiState.vibrationSensitivityLevel == lv,
-                                                        enabled = uiState.isModuleConnected,
-                                                        onClick = { onSelectVibrationLevel(lv) },
-                                                        modifier = Modifier.testTag("vib_sensitivity_opt_$lv"),
-                                                        shape = SegmentedButtonDefaults.itemShape(
-                                                            index = idx,
-                                                            count = vibOptions.size
-                                                        ),
-                                                        label = {
-                                                            Text(
-                                                                text = label,
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                maxLines = 1
-                                                            )
-                                                        }
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                )
                                 if (isCar) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     SettingsSwitchRow(
@@ -1513,12 +1297,9 @@ fun SettingsHubScreen(
 
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 SettingsThemeModeRow(
-                                    context = context,
                                     settings = settings,
                                     isDark = isDark,
                                     appearanceTint = appearanceTint,
-                                    themeModeExpanded = themeModeExpanded,
-                                    onToggleThemeModeExpanded = { themeModeExpanded = !themeModeExpanded },
                                     onSelectThemeMode = onSelectThemeMode
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -1537,12 +1318,9 @@ fun SettingsHubScreen(
                             SettingsSectionHeader("INTERAKSI & PINTASAN")
                             GroupedSettingsPanel {
                                 SettingsInteractionControlsSection(
-                                    context = context,
                                     settings = settings,
                                     isCar = isCar,
                                     appearanceTint = appearanceTint,
-                                    navMenuPositionExpanded = navMenuPositionExpanded,
-                                    onToggleNavMenuPositionExpanded = { navMenuPositionExpanded = !navMenuPositionExpanded },
                                     onSelectNavMenuPosition = onSelectNavMenuPosition,
                                     onToggleHaptic = onToggleHaptic
                                 )

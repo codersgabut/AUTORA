@@ -110,7 +110,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Anti-Begal & Pengingat Kendaraan",
-                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Anti-Begal. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Pengingat Kendaraan selalu aktif: ponsel memberi notifikasi saat Anda menjauh dan kontak masih ON."
+                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Keamanan → Matikan Mesin Saat Dirampas. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Pengingat Kendaraan selalu aktif: ponsel memberi notifikasi saat Anda menjauh dan kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan Ponsel",

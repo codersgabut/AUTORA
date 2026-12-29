@@ -62,7 +62,7 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 - [ ] **Bangun dari Mode Hemat (ESP8266):** aktifkan Hemat dari aplikasi, tunggu 1 menit, lalu putar kunci kontak ON. Ponsel tersambung lagi dan unit **tetap terkunci**.
 - [ ] **Data tahan putus daya (ESP8266):** daftarkan Hotspot dan remote, lalu cabut-pasang aki 10 kali, sebagian tepat saat menekan Kunci di aplikasi. Hotspot, remote, dan Kode Perangkat harus tetap ada.
 - [ ] **Keyless dan mesin yang ditinggal (di tempat terbuka, gigi netral):**
-  - **Uji Standar Samping:** standar samping turun, mesin langsam, ketuk Mulai. Mesin langsung mati. ESP32-C3 menampilkan lulus sendiri; ESP8266 bertanya, lalu jawab **Ya, Mati**.
+  - **Uji Standar Samping:** standar samping turun, mesin langsam, ketuk **Mesin Mati Otomatis**, lalu Mulai. Mesin langsung mati. ESP32-C3 menampilkan lulus sendiri; ESP8266 bertanya, lalu jawab **Mesin Mati**.
   - **Buka & Nyalakan:** jangan tekan Kunci, bawa ponsel pergi 5 menit lalu kembali. Mesin menyala sendiri.
   - **Dikunci pemilik:** tekan Kunci sebelum pergi, lalu kembali. Motor terbuka dan mesin **tetap mati**.
   - **Standar samping turun, mesin hidup, ponsel menjauh:** buzzer 5 detik, mesin mati. ESP32-C3 lalu mematikan kontak dan terkunci tanpa sirene. Ulangi dan mendekat sebelum 5 detik: mesin tetap hidup.
@@ -112,8 +112,10 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 
 - [ ] **Remote saat mesin hidup:** tekan LOCK singkat. Mesin **tidak boleh mati**.
 - [ ] **Ponsel hilang saat mesin hidup:** matikan Bluetooth & Hotspot ponsel. Sirene menyala dan starter ditolak. Matikan kontak: unit terkunci.
-- [ ] **Setelan bawaan:** *Matikan Mesin Saat Dirampas* harus **Mati** pada unit baru.
+- [ ] **Setelan bawaan:** *Matikan Mesin Saat Dirampas* harus **Nonaktif** pada unit baru.
 - [ ] **Selalu aktif:** tab Jaringan dan Setelan tidak punya tombol untuk mematikan sambungan otomatis, sambungan latar belakang, atau Pengingat Kendaraan, dan notifikasi Autora tidak punya tombol Hentikan. Perbarui aplikasi di ponsel yang dulu mematikannya: ketiganya harus aktif lagi.
+- [ ] **Lembar pilihan:** ketuk *Matikan Mesin Saat Dirampas* dan pilih 1 menit. Verifikasi pemilik diminta setelah memilih. Batalkan: nilai di baris **tidak berubah**. Ulangi dan verifikasi: baris menampilkan "1 menit setelah sirene". Ulangi untuk *Anti-Begal* (motor) dan *Sensitivitas Sensor Getar*.
+- [ ] **Lembar dan kunci aplikasi:** buka salah satu lembar, tekan tombol Home, tunggu lewat Jeda Kunci Otomatis, lalu buka Autora. Layar kunci tampil **tanpa** lembar di atasnya.
 - [ ] **Setelan bersyarat:** matikan Keyless: Jarak Buka (dan Mesin Mati Otomatis di motor) hilang. Aktifkan lagi: keduanya tampil.
 - [ ] **Aplikasi ditutup, tanpa Hotspot:** geser Autora dari daftar aplikasi dan matikan layar 10 menit dengan mesin hidup. Sambungan harus tetap ada. Lalu matikan-nyalakan Bluetooth ponsel tanpa membuka aplikasi: harus tersambung lagi dalam 1 menit.
 - [ ] **Mesin mati otomatis (uji di tempat, standar tengah / rem tangan):** setel ke 1 menit, biarkan mesin hidup. Motor harus mati sekitar 75 detik setelah ponsel dimatikan, lalu terkunci. Mobil: buka-tutup pintu, bawa ponsel menjauh, dan mesin mati sekitar 90 detik kemudian dengan kontak tetap ON 1 menit.

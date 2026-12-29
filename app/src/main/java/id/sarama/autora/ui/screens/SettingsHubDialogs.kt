@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -111,35 +110,36 @@ internal fun GroupedSettingsPanel(content: @Composable () -> Unit) {
 internal fun SettingsNavRow(
     title: String,
     subtitle: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     iconTint: Color,
     testTag: String,
-    badgeText: String? = null,
-    badgeColor: Color = iconTint,
-    onClick: () -> Unit
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    dimmed: Boolean = false,
+    onClick: (() -> Unit)?
 ) {
     val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
+            .alpha(if (dimmed) 0.56f else 1f)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(
-                onClick = {
-                    HapticHelper.vibrateTick(context, strong = false)
-                    onClick()
-                }
-            )
+            .clickable(enabled = onClick != null) {
+                HapticHelper.vibrateTick(context, strong = false)
+                onClick?.invoke()
+            }
             .padding(vertical = 4.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SettingsIconBadge(
-            icon = icon,
-            contentDescription = title,
-            tint = iconTint
-        )
+        if (icon != null) {
+            SettingsIconBadge(
+                icon = icon,
+                contentDescription = title,
+                tint = iconTint
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -150,28 +150,16 @@ internal fun SettingsNavRow(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = subtitleColor
             )
         }
-        if (!badgeText.isNullOrBlank()) {
-            Surface(
-                color = badgeColor.copy(alpha = 0.15f),
-                shape = CircleShape
-            ) {
-                Text(
-                    text = badgeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeColor,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                )
-            }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Buka $title",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "Buka $title",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
