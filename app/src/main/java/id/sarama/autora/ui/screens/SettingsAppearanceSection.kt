@@ -7,6 +7,45 @@ import androidx.compose.ui.graphics.Color
 import id.sarama.autora.data.AppSettings
 import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.NavMenuPosition
+import id.sarama.autora.ui.theme.CarCockpitTheme
+import id.sarama.autora.ui.theme.MotorCockpitTheme
+
+@Composable
+internal fun SettingsCockpitStyleRow(
+    settings: AppSettings,
+    isCar: Boolean,
+    appearanceTint: Color,
+    onSelectMotorTheme: (MotorCockpitTheme) -> Unit,
+    onSelectCarTheme: (CarCockpitTheme) -> Unit
+) {
+    if (isCar) {
+        SettingsOptionRow(
+            title = "Gaya Kokpit Mobil",
+            value = settings.carTheme.title,
+            icon = SettingsIcons.cockpitStyle,
+            iconTint = appearanceTint,
+            testTag = "cockpit_style_toggle",
+            options = CarCockpitTheme.entries.map {
+                SettingsOption(it, it.title, testTag = "cockpit_car_${it.name.lowercase()}")
+            },
+            selected = settings.carTheme,
+            onSelect = onSelectCarTheme
+        )
+    } else {
+        SettingsOptionRow(
+            title = "Gaya Kokpit Motor",
+            value = settings.motorTheme.title,
+            icon = SettingsIcons.cockpitStyle,
+            iconTint = appearanceTint,
+            testTag = "cockpit_style_toggle",
+            options = MotorCockpitTheme.entries.map {
+                SettingsOption(it, it.title, testTag = "cockpit_motor_${it.name.lowercase()}")
+            },
+            selected = settings.motorTheme,
+            onSelect = onSelectMotorTheme
+        )
+    }
+}
 
 @Composable
 internal fun SettingsThemeModeRow(

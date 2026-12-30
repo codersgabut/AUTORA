@@ -1056,6 +1056,8 @@ internal fun WifiMotorAppRoot(
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,
                                 onToggleHaptic = viewModel::toggleHaptic,
                                 onSelectThemeMode = viewModel::setThemeMode,
+                                onSelectMotorTheme = viewModel::setMotorTheme,
+                                onSelectCarTheme = viewModel::setCarTheme,
                                 onSelectNavMenuPosition = viewModel::setNavMenuPosition,
                                 onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
                                 onPickCustomBackground = onPickCustomBackgroundStable,

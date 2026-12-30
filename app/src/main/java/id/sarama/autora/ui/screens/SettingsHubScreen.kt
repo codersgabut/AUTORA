@@ -253,6 +253,8 @@ fun SettingsHubScreen(
     onClearSecurityEventLog: () -> Unit = {},
     onToggleHaptic: (Boolean) -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
+    onSelectMotorTheme: (id.sarama.autora.ui.theme.MotorCockpitTheme) -> Unit = {},
+    onSelectCarTheme: (id.sarama.autora.ui.theme.CarCockpitTheme) -> Unit = {},
     onSelectNavMenuPosition: (NavMenuPosition) -> Unit = {},
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onPickCustomBackground: () -> Unit = {},
@@ -933,167 +935,8 @@ fun SettingsHubScreen(
                                         }
                                     }
                                 }
-                            }
-                        }
-                    }
 
-                    item(key = "cat_security_vehicle") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("PERLINDUNGAN KENDARAAN")
-                            GroupedSettingsPanel {
-                                if (isCar) {
-                                    SettingsSwitchRow(
-                                        title = "Anti-Begal",
-                                        subtitle = "Aktif bila pintu dibuka saat mesin hidup, lalu ponsel Anda hilang",
-                                        icon = SettingsIcons.antiHijack,
-                                        iconTint = if (isVehicleLive && uiState.carAntiBegalOn) securityTint else warningTint,
-                                        checked = uiState.carAntiBegalOn,
-                                        hardwareLocked = !isVehicleLive,
-                                        testTag = "switch_car_anti_begal",
-                                        onCheckedChange = { enabled ->
-                                            if (!enabled && uiState.carAntiBegalOn) {
-                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL)
-                                            } else {
-                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_ON)
-                                            }
-                                        }
-                                    )
-                                    uiState.lending?.cutoffSec?.takeIf { uiState.carAntiBegalOn }?.let { cutoffSec ->
-                                        CutoffSettingsRow(
-                                            isCar = true,
-                                            isModuleConnected = isVehicleLive,
-                                            cutoffSec = cutoffSec,
-                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
-                                            onSelect = { sec ->
-                                                pendingCutoffSec = sec
-                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
-                                            }
-                                        )
-                                    }
-                                } else {
-                                    SettingsOptionRow(
-                                        title = "Anti-Begal & Kunci Tertinggal",
-                                        value = ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif",
-                                        icon = SettingsIcons.antiHijack,
-                                        iconTint = if (uiState.isModuleConnected && uiState.antiBegalKeySec > 0) securityTint else warningTint,
-                                        testTag = "anti_begal_toggle",
-                                        options = ANTI_BEGAL_OPTIONS,
-                                        selected = uiState.antiBegalKeySec,
-                                        description = "Bila ponsel Anda hilang saat motor dipakai: sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis.",
-                                        note = "Aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
-                                        lockedNote = vehicleLockedNote(isCar = false, connected = uiState.isModuleConnected),
-                                        onSelect = { sec ->
-                                            pendingAntiBegalSec = sec
-                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
-                                        }
-                                    )
-                                    uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
-                                        CutoffSettingsRow(
-                                            isCar = false,
-                                            isModuleConnected = uiState.isModuleConnected,
-                                            cutoffSec = cutoffSec,
-                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
-                                            onSelect = { sec ->
-                                                pendingCutoffSec = sec
-                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
-                                            }
-                                        )
-                                    }
-                                }
-                                EmergencyPinSettingsSection(
-                                    isCar = isCar,
-                                    isModuleConnected = uiState.isModuleConnected,
-                                    emergencyPinSet = uiState.emergencyPinSet,
-                                    iconTint = if (uiState.emergencyPinSet) securityTint else connectionTint,
-                                    onConfigurePin = {
-                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
-                                    },
-                                    onDisablePin = {
-                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
-                                    }
-                                )
-                                PhoneAccessSettingsSection(
-                                    isCar = isCar,
-                                    isModuleConnected = uiState.isModuleConnected,
-                                    isModeAman = uiState.lockModeAman,
-                                    isKontakOrEngineOn = uiState.ignitionOn || uiState.engineStartedInCycle || uiState.isStarterPressed,
-                                    phoneAccess = uiState.phoneAccess,
-                                    localPhoneSlot = uiState.localPhoneSlot,
-                                    accentTint = securityTint,
-                                    warningTint = warningTint,
-                                    onReplacePrimary = {
-                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REPLACE_PRIMARY)
-                                    },
-                                    onAddBackup = {
-                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_ADD_BACKUP)
-                                    },
-                                    onCancelWindow = {
-                                        onSendLendingCommand("hp/batal", "Jendela ganti ponsel dibatalkan.")
-                                    },
-                                    onRevokeBackup = {
-                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REVOKE_BACKUP)
-                                    },
-                                    onReleaseLock = {
-                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_RELEASE_LOCK)
-                                    }
-                                )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                val vibLevelName = VIB_LEVEL_OPTIONS.firstOrNull { it.value == uiState.vibrationSensitivityLevel }?.title ?: "Normal"
-                                SettingsOptionRow(
-                                    title = "Sensitivitas Sensor Getar",
-                                    value = if (settings.vibrationSensorEnabled) vibLevelName else "$vibLevelName. Sensor Getar sedang nonaktif.",
-                                    icon = SettingsIcons.vibrationLevel,
-                                    iconTint = if (uiState.isModuleConnected && settings.vibrationSensorEnabled) securityTint else connectionTint,
-                                    testTag = "vib_sensitivity_toggle",
-                                    options = VIB_LEVEL_OPTIONS,
-                                    selected = uiState.vibrationSensitivityLevel,
-                                    note = if (settings.vibrationSensorEnabled) null else "Sensor Getar sedang nonaktif. Nyalakan di Kokpit → Keamanan & Sistem.",
-                                    lockedNote = vehicleLockedNote(isCar, uiState.isModuleConnected),
-                                    onSelect = { level ->
-                                        pendingVibLevel = level
-                                        requestProtectedAccess(ProtectedSettingsAction.CHANGE_VIB_SENSITIVITY)
-                                    }
-                                )
-                                if (isCar) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    SettingsSwitchRow(
-                                        title = "Start Jarak Jauh",
-                                        subtitle = when {
-                                            uiState.selectedMotor?.isManualTransmission == true ->
-                                                "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
-                                            else -> "Hidupkan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
-                                        },
-                                        icon = SettingsIcons.remoteStart,
-                                        iconTint = if (isVehicleLive && uiState.carRemoteStartAllowed) securityTint else warningTint,
-                                        checked = uiState.carRemoteStartAllowed,
-                                        hardwareLocked = !isVehicleLive,
-                                        testTag = "switch_car_remote_start",
-                                        onCheckedChange = { enabled ->
-                                            if (enabled) {
-                                                requestProtectedAccess(ProtectedSettingsAction.ENABLE_CAR_REMOTE_START)
-                                            } else {
-                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_OFF)
-                                            }
-                                        }
-                                    )
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    SettingsSwitchRow(
-                                        title = "Alarm Rem Parkir",
-                                        subtitle = "Berbunyi bila pedal rem diinjak saat mobil terkunci",
-                                        icon = SettingsIcons.brakeAlarm,
-                                        iconTint = if (isVehicleLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        checked = uiState.carAlarmBrake,
-                                        hardwareLocked = !isVehicleLive,
-                                        testTag = "switch_car_alarm_brake",
-                                        onCheckedChange = { enabled ->
-                                            onExecuteCarAction(
-                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_ALARM_REM_ON
-                                                else id.sarama.autora.data.MotorAction.CAR_ALARM_REM_OFF
-                                            )
-                                        }
-                                    )
-                                }
-                                // Tanpa sensor di ponsel, baris ini disembunyikan; bila fiturnya terlanjur aktif, tetap tampil supaya bisa dimatikan
+                                // Kontrol sidik jari lokal ponsel: tetap aktif saat offline
                                 if (BiometricAuthHelper.hasFingerprintSensor(context) || settings.fingerprintMotorControlEnabled) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val canUseFingerprintForMotor = BiometricAuthHelper.isStrongFingerprintAvailable(context)
@@ -1149,9 +992,169 @@ fun SettingsHubScreen(
                         }
                     }
 
+                    item(key = "cat_security_vehicle") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsSectionHeader("PERLINDUNGAN KENDARAAN")
+                            GroupedSettingsPanel {
+                                if (isCar) {
+                                    SettingsSwitchRow(
+                                        title = "Anti-Begal",
+                                        subtitle = "Aktif bila pintu dibuka saat mesin hidup, lalu ponsel Anda hilang",
+                                        icon = SettingsIcons.antiHijack,
+                                        iconTint = if (isVehicleLive && uiState.carAntiBegalOn) securityTint else warningTint,
+                                        checked = uiState.carAntiBegalOn,
+                                        hardwareLocked = !isVehicleLive,
+                                        testTag = "switch_car_anti_begal",
+                                        onCheckedChange = { enabled ->
+                                            if (!enabled && uiState.carAntiBegalOn) {
+                                                requestProtectedAccess(ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL)
+                                            } else {
+                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_ON)
+                                            }
+                                        }
+                                    )
+                                    uiState.lending?.cutoffSec?.takeIf { uiState.carAntiBegalOn }?.let { cutoffSec ->
+                                        CutoffSettingsRow(
+                                            isCar = true,
+                                            isModuleConnected = isVehicleLive,
+                                            cutoffSec = cutoffSec,
+                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
+                                            onSelect = { sec ->
+                                                pendingCutoffSec = sec
+                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    SettingsOptionRow(
+                                        title = "Anti-Begal & Kunci Tertinggal",
+                                        value = ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif",
+                                        icon = SettingsIcons.antiHijack,
+                                        iconTint = if (isVehicleLive && uiState.antiBegalKeySec > 0) securityTint else warningTint,
+                                        testTag = "anti_begal_toggle",
+                                        options = ANTI_BEGAL_OPTIONS,
+                                        selected = uiState.antiBegalKeySec,
+                                        description = "Bila ponsel Anda hilang saat motor dipakai: sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis.",
+                                        note = "Aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
+                                        lockedNote = vehicleLockedNote(isCar = false, connected = isVehicleLive),
+                                        onSelect = { sec ->
+                                            pendingAntiBegalSec = sec
+                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
+                                        }
+                                    )
+                                    uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
+                                        CutoffSettingsRow(
+                                            isCar = false,
+                                            isModuleConnected = isVehicleLive,
+                                            cutoffSec = cutoffSec,
+                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
+                                            onSelect = { sec ->
+                                                pendingCutoffSec = sec
+                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
+                                            }
+                                        )
+                                    }
+                                }
+                                EmergencyPinSettingsSection(
+                                    isCar = isCar,
+                                    isModuleConnected = isVehicleLive,
+                                    emergencyPinSet = uiState.emergencyPinSet,
+                                    iconTint = if (uiState.emergencyPinSet) securityTint else connectionTint,
+                                    onConfigurePin = {
+                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_CONFIG)
+                                    },
+                                    onDisablePin = {
+                                        requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
+                                    }
+                                )
+                                PhoneAccessSettingsSection(
+                                    isCar = isCar,
+                                    isModuleConnected = isVehicleLive,
+                                    isModeAman = uiState.lockModeAman,
+                                    isKontakOrEngineOn = uiState.ignitionOn || uiState.engineStartedInCycle || uiState.isStarterPressed,
+                                    phoneAccess = uiState.phoneAccess,
+                                    localPhoneSlot = uiState.localPhoneSlot,
+                                    accentTint = securityTint,
+                                    warningTint = warningTint,
+                                    onReplacePrimary = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REPLACE_PRIMARY)
+                                    },
+                                    onAddBackup = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_ADD_BACKUP)
+                                    },
+                                    onCancelWindow = {
+                                        onSendLendingCommand("hp/batal", "Jendela ganti ponsel dibatalkan.")
+                                    },
+                                    onRevokeBackup = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REVOKE_BACKUP)
+                                    },
+                                    onReleaseLock = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_RELEASE_LOCK)
+                                    }
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                val vibLevelName = VIB_LEVEL_OPTIONS.firstOrNull { it.value == uiState.vibrationSensitivityLevel }?.title ?: "Normal"
+                                SettingsOptionRow(
+                                    title = "Sensitivitas Sensor Getar",
+                                    value = if (settings.vibrationSensorEnabled) vibLevelName else "$vibLevelName. Sensor Getar sedang nonaktif.",
+                                    icon = SettingsIcons.vibrationLevel,
+                                    iconTint = if (isVehicleLive && settings.vibrationSensorEnabled) securityTint else connectionTint,
+                                    testTag = "vib_sensitivity_toggle",
+                                    options = VIB_LEVEL_OPTIONS,
+                                    selected = uiState.vibrationSensitivityLevel,
+                                    note = if (settings.vibrationSensorEnabled) null else "Sensor Getar sedang nonaktif. Nyalakan di Kokpit → Keamanan & Sistem.",
+                                    lockedNote = vehicleLockedNote(isCar, isVehicleLive),
+                                    onSelect = { level ->
+                                        pendingVibLevel = level
+                                        requestProtectedAccess(ProtectedSettingsAction.CHANGE_VIB_SENSITIVITY)
+                                    }
+                                )
+                                if (isCar) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Start Jarak Jauh",
+                                        subtitle = when {
+                                            uiState.selectedMotor?.isManualTransmission == true ->
+                                                "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
+                                            else -> "Hidupkan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
+                                        },
+                                        icon = SettingsIcons.remoteStart,
+                                        iconTint = if (isVehicleLive && uiState.carRemoteStartAllowed) securityTint else warningTint,
+                                        checked = uiState.carRemoteStartAllowed,
+                                        hardwareLocked = !isVehicleLive,
+                                        testTag = "switch_car_remote_start",
+                                        onCheckedChange = { enabled ->
+                                            if (enabled) {
+                                                requestProtectedAccess(ProtectedSettingsAction.ENABLE_CAR_REMOTE_START)
+                                            } else {
+                                                onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_OFF)
+                                            }
+                                        }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Alarm Rem Parkir",
+                                        subtitle = "Berbunyi bila pedal rem diinjak saat mobil terkunci",
+                                        icon = SettingsIcons.brakeAlarm,
+                                        iconTint = if (isVehicleLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = uiState.carAlarmBrake,
+                                        hardwareLocked = !isVehicleLive,
+                                        testTag = "switch_car_alarm_brake",
+                                        onCheckedChange = { enabled ->
+                                            onExecuteCarAction(
+                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_ALARM_REM_ON
+                                                else id.sarama.autora.data.MotorAction.CAR_ALARM_REM_OFF
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Perangkat lunak lama tidak mendukung peminjaman; saat terputus tetap ditampilkan supaya mudah ditemukan
                     val lendingForDisplay = uiState.lending?.takeIf { it.supportsPasses }
-                        ?: if (!uiState.isModuleConnected) LendingStatus(supportsPasses = true, loanMin = 0) else null
+                        ?: if (!isVehicleLive) LendingStatus(supportsPasses = true, loanMin = 0) else null
                     lendingForDisplay?.let { lending ->
                         item(key = "cat_security_lending") {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1159,9 +1162,9 @@ fun SettingsHubScreen(
                                 GroupedSettingsPanel {
                                     LendingSettingsSection(
                                         isCar = isCar,
-                                        isModuleConnected = uiState.isModuleConnected,
+                                        isModuleConnected = isVehicleLive,
                                         lending = lending,
-                                        iconTint = if (uiState.isModuleConnected) securityTint else connectionTint,
+                                        iconTint = if (isVehicleLive) securityTint else connectionTint,
                                         onStartLoan = { hours ->
                                             pendingLoanHours = hours
                                             requestProtectedAccess(ProtectedSettingsAction.START_LOAN)
@@ -1231,7 +1234,7 @@ fun SettingsHubScreen(
                                             )
                                             Text(
                                                 text = if (hasCustomBg) {
-                                                    "Foto galeri perangkat"
+                                                    "Foto galeri ponsel"
                                                 } else if (uiState.isCarMode) {
                                                     "Bawaan Autora - Mobil"
                                                 } else {
@@ -1373,6 +1376,14 @@ fun SettingsHubScreen(
                                     isDark = isDark,
                                     appearanceTint = appearanceTint,
                                     onSelectThemeMode = onSelectThemeMode
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                SettingsCockpitStyleRow(
+                                    settings = settings,
+                                    isCar = isCar,
+                                    appearanceTint = appearanceTint,
+                                    onSelectMotorTheme = onSelectMotorTheme,
+                                    onSelectCarTheme = onSelectCarTheme
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 SettingsKeepScreenOnRow(
