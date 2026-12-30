@@ -1007,6 +1007,7 @@ internal fun WifiMotorAppRoot(
                                 onSelectMotor = viewModel::selectMotor,
                                 onSaveMotor = viewModel::saveMotor,
                                 onDeleteMotor = viewModel::deleteMotor,
+                                onOpenCockpit = { navigateTopLevel(WifiMotorRoutes.ROUTE_DASHBOARD) },
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
