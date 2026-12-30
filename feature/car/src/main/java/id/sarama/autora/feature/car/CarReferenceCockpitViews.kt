@@ -53,6 +53,7 @@ fun CarReferenceCockpitSection(
             CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks) { showSecuritySheet = true }
             CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks) { showSecuritySheet = true }
             CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks) { showSecuritySheet = true }
+            CarCockpitTheme.AVIATION_HUD -> CarAviationHudCockpit(state, palette, callbacks) { showSecuritySheet = true }
         }
     }
 

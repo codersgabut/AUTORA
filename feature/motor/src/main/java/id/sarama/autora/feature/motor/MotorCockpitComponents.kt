@@ -492,11 +492,24 @@ internal fun rememberOneButtonDialModifier(
         else -> holdPhase
     }
     val holdProgress = remember { Animatable(0f) }
+    val shockwave = remember { Animatable(0f) }
+    var shockwaveTrigger by remember { mutableStateOf(0) }
     val ringAlpha by animateFloatAsState(
         targetValue = if (effectivePhase == StarterHoldPhase.IDLE) 0f else 1f,
         animationSpec = tween(durationMillis = if (effectivePhase == StarterHoldPhase.IDLE) 180 else 90),
         label = "starter_hold_ring_alpha"
     )
+
+    LaunchedEffect(shockwaveTrigger) {
+        if (shockwaveTrigger > 0) {
+            shockwave.snapTo(0.01f)
+            shockwave.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 560, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            )
+            shockwave.snapTo(0f)
+        }
+    }
 
     LaunchedEffect(effectivePhase) {
         when (effectivePhase) {
@@ -530,6 +543,18 @@ internal fun rememberOneButtonDialModifier(
     return Modifier
         .drawWithContent {
             drawContent()
+            val sw = shockwave.value
+            if (sw in 0.01f..0.99f) {
+                val baseR = (size.minDimension / 2f) * (1f - ringInsetRatio).coerceIn(0.60f, 0.96f)
+                val swR = baseR * (0.94f + sw * 0.42f)
+                val swAlpha = (1f - sw) * 0.72f
+                drawCircle(
+                    color = Color(0xFF00E676).copy(alpha = swAlpha),
+                    radius = swR,
+                    center = Offset(size.width / 2f, size.height / 2f),
+                    style = Stroke(width = (3.4.dp.toPx() * (1f - sw * 0.55f)).coerceAtLeast(1f))
+                )
+            }
             if (ringAlpha > 0.01f) {
                 val radius = (size.minDimension / 2f) * (1f - ringInsetRatio).coerceIn(0.60f, 0.96f)
                 val center = Offset(size.width / 2f, size.height / 2f)
@@ -568,6 +593,16 @@ internal fun rememberOneButtonDialModifier(
                     size = arcSize,
                     style = Stroke(width = trackStroke, cap = StrokeCap.Round)
                 )
+                // Metallic sweep shimmer sliding along active arc edge
+                drawArc(
+                    color = Color.White.copy(alpha = 0.52f * ringAlpha),
+                    startAngle = (-90f + sweep - 48f),
+                    sweepAngle = 48f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = trackStroke * 0.85f, cap = StrokeCap.Round)
+                )
                 // Bright tip dot on leading edge
                 val endRad = (-90.0 + sweep) * PI / 180.0
                 val tip = Offset(
@@ -592,10 +627,12 @@ internal fun rememberOneButtonDialModifier(
                         val up = waitForUpOrCancellation()
                         if (up != null) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            shockwaveTrigger++
                             latestToggleIgnition()
                         }
                     }
                     engOn -> {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (online) {
                             holdPhase = StarterHoldPhase.CHARGING
                         }
@@ -606,11 +643,13 @@ internal fun rememberOneButtonDialModifier(
                         holdPhase = StarterHoldPhase.IDLE
                         if (!releasedEarly) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            shockwaveTrigger++
                             latestIgnitionOff()
                             waitForUpOrCancellation()
                         }
                     }
                     else -> {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (online) {
                             holdPhase = StarterHoldPhase.CHARGING
                         }
@@ -623,10 +662,12 @@ internal fun rememberOneButtonDialModifier(
                             holdPhase = StarterHoldPhase.IDLE
                             if (upBeforeHold != null) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                shockwaveTrigger++
                                 latestIgnitionOff()
                             }
                         } else {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            shockwaveTrigger++
                             if (online) {
                                 holdPhase = StarterHoldPhase.CRANKING
                             }
@@ -1213,10 +1254,10 @@ internal fun CyberHaloRadialControlCluster(
                 .align(Alignment.TopStart)
                 .padding(start = 4.dp, top = 8.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    latestModeAman()
-                }
+                .motorHoldWhenRunning(
+                    requiresHold = actions.engineStarted,
+                    onTrigger = latestModeAman
+                )
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         )
         Text(

@@ -1,6 +1,13 @@
 package id.sarama.autora.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -235,9 +242,23 @@ internal fun DrawScope.drawArmorCornerRivets(
     }
 }
 
+internal fun resolveLiveCockpitAuraColor(
+    uiState: WifiMotorUiState,
+    palette: GlowingCockpitPalette
+): Color = when {
+    uiState.alarmVibrationAlert != null ||
+        uiState.carAlarmDoor ||
+        uiState.carAlarmBrakeRinging ||
+        uiState.carHijackStage > 0 -> palette.neonRed
+    uiState.engineStartedInCycle || uiState.warmUpTimer.isRunning -> palette.neonGreen
+    uiState.ignitionOn -> palette.neonCyan
+    uiState.lockModeAman || (uiState.isCarMode && uiState.carDoorsLocked) -> palette.neonAmber
+    else -> palette.themeAccent
+}
+
 /**
- * Hero vehicle stage card with integrated top bar, 6-theme cycle chip, vehicle mode toggle,
- * telemetry badges (WIFI/BLE, AKI V), optional Radar HUD circular ring, and glowing status pills.
+ * Hero vehicle stage card with integrated top bar, 7-theme cycle chip, vehicle mode toggle,
+ * Live Ambient Aura, Welcome Puddle Light, and Instrument Telemetry Bar.
  */
 @Composable
 internal fun CockpitHeroStageCard(
@@ -514,6 +535,72 @@ internal fun CockpitHeroStageCard(
             isConnecting -> "MENGHUBUNGKAN…"
             else -> "TERPUTUS • SAMBUNG"
         }
+        val liveAuraColor by animateColorAsState(
+            targetValue = resolveLiveCockpitAuraColor(uiState, palette),
+            animationSpec = tween(320),
+            label = "hero_live_ambient_aura"
+        )
+        val hasAlarmAlert = uiState.alarmVibrationAlert != null ||
+            uiState.carAlarmDoor ||
+            uiState.carAlarmBrakeRinging ||
+            uiState.carHijackStage > 0
+        val shouldPulseAura = isOnline && (isEngineRunning || hasAlarmAlert)
+        val shouldScanSecurity = isOnline && uiState.lockModeAman && !isEngineRunning && !hasAlarmAlert
+
+        val auraPulse = if (shouldPulseAura) {
+            val inf = rememberInfiniteTransition(label = "hero_aura_pulse")
+            val v by inf.animateFloat(
+                initialValue = 0.55f,
+                targetValue = 1.0f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = if (hasAlarmAlert) 520 else 1700, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "aura_pulse_alpha"
+            )
+            v
+        } else {
+            0.78f
+        }
+
+        val scanProgress = if (shouldScanSecurity) {
+            val inf = rememberInfiniteTransition(label = "hero_security_scan")
+            val v by inf.animateFloat(
+                initialValue = -0.35f,
+                targetValue = 1.35f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 2500, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "scan_progress"
+            )
+            v
+        } else {
+            -1f
+        }
+
+        // #2 Welcome Puddle Light: trigger saat Mode Aman -> Mode Normal atau baru terhubung di Mode Normal
+        val welcomeAnim = remember { Animatable(0f) }
+        var prevLockModeAman by remember { mutableStateOf(uiState.lockModeAman) }
+        var prevOnline by remember { mutableStateOf(isOnline) }
+        var welcomeTrigger by remember { mutableStateOf(0) }
+        LaunchedEffect(uiState.lockModeAman, isOnline) {
+            val unlockedJustNow = isOnline && prevLockModeAman && !uiState.lockModeAman
+            val connectedUnlocked = !prevOnline && isOnline && !uiState.lockModeAman
+            if (unlockedJustNow || connectedUnlocked) {
+                welcomeTrigger++
+            }
+            prevLockModeAman = uiState.lockModeAman
+            prevOnline = isOnline
+        }
+        LaunchedEffect(welcomeTrigger) {
+            if (welcomeTrigger > 0) {
+                welcomeAnim.snapTo(0.01f)
+                welcomeAnim.animateTo(1f, tween(durationMillis = 1900, easing = FastOutSlowInEasing))
+                welcomeAnim.snapTo(0f)
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -671,6 +758,28 @@ internal fun CockpitHeroStageCard(
                                 cornerRadius = CornerRadius(12.6.dp.toPx(), 12.6.dp.toPx()),
                                 style = Stroke(width = 0.8.dp.toPx())
                             )
+                        }
+                        id.sarama.autora.ui.theme.CarCockpitTheme.AVIATION_HUD -> {
+                            // Tema 7 (Aviation HUD): corner reticle brackets + subtle horizon lines
+                            val rimColor = if (palette.isDark) Color(0xFF4B5563) else Color(0xFF94A3B8)
+                            drawRoundRect(
+                                color = rimColor.copy(alpha = 0.55f),
+                                topLeft = Offset(pad, pad),
+                                size = Size(size.width - pad * 2f, size.height - pad * 2f),
+                                cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                                style = Stroke(width = 1.dp.toPx())
+                            )
+                            val bLen = 14.dp.toPx()
+                            val bStroke = 2.dp.toPx()
+                            val bCol = liveAuraColor.copy(alpha = if (palette.isDark) 0.90f else 0.78f)
+                            drawLine(bCol, Offset(pad, pad), Offset(pad + bLen, pad), bStroke)
+                            drawLine(bCol, Offset(pad, pad), Offset(pad, pad + bLen), bStroke)
+                            drawLine(bCol, Offset(size.width - pad, pad), Offset(size.width - pad - bLen, pad), bStroke)
+                            drawLine(bCol, Offset(size.width - pad, pad), Offset(size.width - pad, pad + bLen), bStroke)
+                            drawLine(bCol, Offset(pad, size.height - pad), Offset(pad + bLen, size.height - pad), bStroke)
+                            drawLine(bCol, Offset(pad, size.height - pad), Offset(pad, size.height - pad - bLen), bStroke)
+                            drawLine(bCol, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - bLen, size.height - pad), bStroke)
+                            drawLine(bCol, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - bLen), bStroke)
                         }
                         else -> {
                             // Tema 1, 4, 5: Sleek thin glowing theme border
@@ -863,6 +972,22 @@ internal fun CockpitHeroStageCard(
                             drawPath(hexInner, color = radarColor.copy(alpha = if (palette.isDark) 0.28f else 0.22f), style = Stroke(0.9.dp.toPx()))
                             drawLine(radarColor.copy(alpha = 0.22f), Offset(cx - size.width * 0.36f, cy), Offset(cx + size.width * 0.36f, cy), 0.8.dp.toPx())
                         }
+
+                        MotorCockpitTheme.SUPERBIKE_TFT -> {
+                            val crimson = if (palette.isDark) Color(0xFFF43F5E) else Color(0xFFBE123C)
+                            drawOval(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(crimson.copy(alpha = if (palette.isDark) 0.20f else 0.12f), Color.Transparent),
+                                    center = Offset(cx, cy),
+                                    radius = rxOuter * 1.15f
+                                ),
+                                topLeft = Offset(cx - rxOuter * 1.15f, cy - ryOuter * 1.3f),
+                                size = Size(rxOuter * 2.3f, ryOuter * 2.6f)
+                            )
+                            drawArc(crimson.copy(alpha = 0.52f), 140f, 100f, false, Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+                            drawArc(radarColor.copy(alpha = 0.48f), -40f, 100f, false, Offset(cx - rxOuter, cy - ryOuter), Size(rxOuter * 2f, ryOuter * 2f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+                            drawOval(radarColor.copy(alpha = 0.30f), Offset(cx - rxInner, cy - ryInner), Size(rxInner * 2f, ryInner * 2f), style = Stroke(1.dp.toPx()))
+                        }
                     }
                 }
             }
@@ -1049,26 +1174,109 @@ internal fun CockpitHeroStageCard(
                             }
                         }
 
-                        // 2. Tegangan aki utama
+                        // 2. Tegangan aki utama + 4 segmen bar aki mini (#3 Instrument Telemetry Bar)
                         if (caps.hasBatteryAdc && battVolts != null && battVolts > 0f) {
                             val battColor = when {
                                 battVolts >= 12.2f -> palette.neonGreen
                                 battVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V -> palette.neonAmber
                                 else -> palette.neonRed
                             }
-                            Box(
+                            val battSegments = when {
+                                battVolts >= 13.3f -> 4
+                                battVolts >= 12.5f -> 3
+                                battVolts >= 11.8f -> 2
+                                else -> 1
+                            }
+                            Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(pillSurface)
                                     .border(1.dp, battColor.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
-                                    .padding(horizontal = 7.dp, vertical = 3.5.dp)
+                                    .padding(horizontal = 7.dp, vertical = 3.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(1.5.dp)) {
+                                    for (s in 1..4) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(2.5.dp)
+                                                .height(7.5.dp)
+                                                .clip(RoundedCornerShape(1.dp))
+                                                .background(
+                                                    if (s <= battSegments) battColor
+                                                    else battColor.copy(alpha = 0.20f)
+                                                )
+                                        )
+                                    }
+                                }
                                 Text(
-                                    text = String.format(Locale.US, "AKI %.1fV", battVolts),
+                                    text = String.format(Locale.US, "%.1fV", battVolts),
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = battColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        // 2b. 5-bar indikator kedekatan sinyal Keyless (#3 Instrument Telemetry Bar)
+                        val rssiNow = uiState.moduleRssi
+                        if (isOnline && rssiNow != null && rssiNow in -110..-1) {
+                            val proxBars = when {
+                                rssiNow >= -58 -> 5
+                                rssiNow >= -67 -> 4
+                                rssiNow >= -76 -> 3
+                                rssiNow >= -85 -> 2
+                                else -> 1
+                            }
+                            val proxColor = if (proxBars >= 3) palette.neonGreen else palette.neonAmber
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, proxColor.copy(alpha = 0.48f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 6.dp, vertical = 3.5.dp),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+                            ) {
+                                for (b in 1..5) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(2.dp)
+                                            .height((3 + b * 1.4f).dp)
+                                            .clip(RoundedCornerShape(1.dp))
+                                            .background(
+                                                if (b <= proxBars) proxColor
+                                                else proxColor.copy(alpha = 0.22f)
+                                            )
+                                    )
+                                }
+                            }
+                        }
+
+                        // 2c. Lencana konteks aktif (hanya muncul saat aktif)
+                        val activeModeChip = when {
+                            uiState.warmUpTimer.isRunning -> "PANAS" to palette.neonGreen
+                            uiState.settings.silenceMode -> "SENYAP" to palette.neonAmber
+                            else -> null
+                        }
+                        if (activeModeChip != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pillSurface)
+                                    .border(1.dp, activeModeChip.second.copy(alpha = 0.58f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                            ) {
+                                Text(
+                                    text = activeModeChip.first,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = activeModeChip.second,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -1149,18 +1357,77 @@ internal fun CockpitHeroStageCard(
                 }
             }
 
+            // #1 Live Ambient Aura underbody glow & security scan sweep (lightweight, battery-friendly)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val underCenter = Offset(size.width * 0.5f, size.height * 0.78f)
+                val underRadius = size.width * 0.38f
+                val glowAlpha = if (palette.isDark) 0.22f * auraPulse else 0.12f * auraPulse
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(liveAuraColor.copy(alpha = glowAlpha), Color.Transparent),
+                        center = underCenter,
+                        radius = underRadius
+                    ),
+                    topLeft = Offset(underCenter.x - underRadius, underCenter.y - size.height * 0.18f),
+                    size = Size(underRadius * 2f, size.height * 0.36f)
+                )
+
+                // Security scan sweep saat Mode Aman & online
+                if (shouldScanSecurity && scanProgress >= -0.35f) {
+                    val beamW = size.width * 0.34f
+                    val bx = scanProgress * size.width - beamW * 0.5f
+                    val by = size.height - 3.dp.toPx()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, liveAuraColor.copy(alpha = 0.85f), Color.Transparent),
+                            startX = bx,
+                            endX = bx + beamW
+                        ),
+                        topLeft = Offset(bx, by),
+                        size = Size(beamW, 2.5.dp.toPx())
+                    )
+                }
+            }
+
+            // #2 Welcome Puddle Light Projection saat buka kunci (Mode Aman -> Mode Normal)
+            val wp = welcomeAnim.value
+            if (wp in 0.01f..0.99f) {
+                val wpAlpha = when {
+                    wp < 0.24f -> (wp / 0.24f)
+                    wp < 0.72f -> 1f
+                    else -> ((1f - wp) / 0.28f)
+                }.coerceIn(0f, 1f)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 34.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (palette.isDark) palette.neonCyan.copy(alpha = 0.20f * wpAlpha)
+                            else Color(0xFF0F172A).copy(alpha = 0.78f * wpAlpha)
+                        )
+                        .border(
+                            1.dp,
+                            if (palette.isDark) Color.White.copy(alpha = 0.55f * wpAlpha)
+                            else palette.neonCyan.copy(alpha = 0.85f * wpAlpha),
+                            RoundedCornerShape(999.dp)
+                        )
+                        .padding(horizontal = 16.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = vehicleTitle.uppercase(Locale.ROOT),
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White.copy(alpha = 0.96f * wpAlpha),
+                        letterSpacing = 2.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+
             // Flagship Ambient Floor Glow Line at bottom edge of framed hero (skip for frameless bundled Motor hero)
             if (!useBundledMotorHero) {
-                val ambientFloorColor by animateColorAsState(
-                    targetValue = when {
-                        uiState.alarmVibrationAlert != null || uiState.carAlarmDoor || uiState.carAlarmBrakeRinging -> palette.neonRed
-                        isEngineRunning -> palette.neonGreen
-                        uiState.lockModeAman || (isCar && uiState.carDoorsLocked) -> palette.neonGreen
-                        else -> palette.neonCyan
-                    },
-                    animationSpec = tween(260),
-                    label = "hero_ambient_floor"
-                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1170,7 +1437,7 @@ internal fun CockpitHeroStageCard(
                             Brush.horizontalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    ambientFloorColor.copy(alpha = 0.85f),
+                                    liveAuraColor.copy(alpha = 0.85f * auraPulse),
                                     Color.Transparent
                                 )
                             )

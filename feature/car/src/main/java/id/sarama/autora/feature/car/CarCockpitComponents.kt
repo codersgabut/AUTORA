@@ -398,11 +398,20 @@ internal fun CarReferenceStarterDial(
         label = "car_dial_scale"
     )
     val holdProgress = remember { Animatable(0f) }
+    val shockwave = remember { Animatable(0f) }
+    var shockwaveTrigger by remember { mutableStateOf(0) }
     val holdRingAlpha by animateFloatAsState(
         targetValue = if (isRingActive) 1f else 0f,
         animationSpec = tween(durationMillis = if (isRingActive) 90 else 180),
         label = "car_hold_ring_alpha"
     )
+    LaunchedEffect(shockwaveTrigger) {
+        if (shockwaveTrigger > 0) {
+            shockwave.snapTo(0.01f)
+            shockwave.animateTo(1f, tween(durationMillis = 560, easing = FastOutSlowInEasing))
+            shockwave.snapTo(0f)
+        }
+    }
     LaunchedEffect(isRingActive, isHoldingEngine) {
         if (isRingActive) {
             holdProgress.snapTo(0.06f)
@@ -466,6 +475,17 @@ internal fun CarReferenceStarterDial(
             .clip(CircleShape)
             .drawWithContent {
                 drawContent()
+                val sw = shockwave.value
+                if (sw in 0.01f..0.99f) {
+                    val baseR = (size.minDimension / 2f) * 0.94f
+                    val swR = baseR * (0.94f + sw * 0.42f)
+                    drawCircle(
+                        color = activeColor.copy(alpha = (1f - sw) * 0.72f),
+                        radius = swR,
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        style = Stroke(width = (3.4.dp.toPx() * (1f - sw * 0.55f)).coerceAtLeast(1f))
+                    )
+                }
                 if (holdRingAlpha > 0.01f) {
                     val radius = (size.minDimension / 2f) * 0.94f
                     val center = Offset(size.width / 2f, size.height / 2f)
@@ -497,6 +517,16 @@ internal fun CarReferenceStarterDial(
                         size = arcSize,
                         style = Stroke(width = strokeW, cap = StrokeCap.Round)
                     )
+                    // Metallic sweep shimmer sliding along active arc edge
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.52f * holdRingAlpha),
+                        startAngle = (-90f + sweep - 48f),
+                        sweepAngle = 48f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round)
+                    )
                 }
             }
             .pointerInput(Unit) {
@@ -506,6 +536,7 @@ internal fun CarReferenceStarterDial(
                     if (holdAction == null) {
                         isPointerDown = true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        shockwaveTrigger++
                         latestPressDown()
                         try {
                             waitForUpOrCancellation()
@@ -524,6 +555,7 @@ internal fun CarReferenceStarterDial(
                             isHoldingEngine = false
                             if (!releasedEarly) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                shockwaveTrigger++
                                 holdAction()
                                 waitForUpOrCancellation()
                             }

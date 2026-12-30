@@ -52,7 +52,7 @@ internal val motorGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kokpit & Tampilan",
-        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang & 6 tema",
+        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang & 7 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
@@ -80,8 +80,8 @@ internal val motorGuideCategories = listOf(
                 detail = "Aktifkan Mode Stang (tombol besar + pengaman tahan 1 detik) dan Tombol Melayang dari ikon header atas, atau gunakan Widget Layar Utama & pintasan Panel Notifikasi Ponsel."
             ),
             GuideTopic(
-                title = "Lokasi Parkir & 6 Tema Kokpit",
-                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 6 tema, atau atur latar galeri di Setelan."
+                title = "Lokasi Parkir & 7 Tema Kokpit",
+                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 7 tema, atau atur latar galeri di Setelan."
             )
         )
     ),
@@ -192,7 +192,7 @@ internal val carGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kabin & Tampilan",
-        summary = "ACC / Audio, Kontak/Starter, Kunci Sentral, parkir & 6 tema",
+        summary = "ACC / Audio, Kontak/Starter, Kunci Sentral, parkir & 7 tema",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
@@ -208,8 +208,8 @@ internal val carGuideCategories = listOf(
                 detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Pengingat Servis, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
-                title = "Lokasi Parkir & 6 Tema Kabin",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
+                title = "Lokasi Parkir & 7 Tema Kabin",
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 7 tema kabin lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
             )
         )
     ),

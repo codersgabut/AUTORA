@@ -52,6 +52,7 @@ fun MotorReferenceCockpitSection(
             MotorCockpitTheme.STEALTH_NIGHT_OPS -> CarbonConsoleMotorCockpit(actions, palette) { showSecuritySheet = true }
             MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> TacticalCrownMotorCockpit(actions, palette) { showSecuritySheet = true }
             MotorCockpitTheme.RETRO_STREET_VOLT -> StealthHexMotorCockpit(actions, palette) { showSecuritySheet = true }
+            MotorCockpitTheme.SUPERBIKE_TFT -> SuperbikeTftMotorCockpit(actions, palette) { showSecuritySheet = true }
         }
     }
 

@@ -1,8 +1,10 @@
 package id.sarama.autora.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -72,12 +74,18 @@ fun ThemedCockpitUtilityDock(
     val palette = rememberGlowingCockpitPalette()
     val isCar = uiState.isCarMode
     val carTheme = if (isCar) tokens.carTheme else null
+    val liveAuraColor by animateColorAsState(
+        targetValue = resolveLiveCockpitAuraColor(uiState, palette),
+        animationSpec = tween(320),
+        label = "dock_live_aura"
+    )
     val dockAccent = if (isCar) palette.themeAccent else palette.neonCyan
     val isCarArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER || carTheme == CarCockpitTheme.DAYLIGHT_CRYSTAL
     val isCopperArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER
     val isChampagneDock = carTheme == CarCockpitTheme.EXECUTIVE_CHAMPAGNE
     val shellShape: Shape = when (carTheme) {
         CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> RoundedCornerShape(18.dp)
+        CarCockpitTheme.AVIATION_HUD -> RoundedCornerShape(12.dp)
         CarCockpitTheme.GT_GRAND_TOURER,
         CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(14.dp)
         else -> RoundedCornerShape(22.dp)
@@ -108,7 +116,7 @@ fun ThemedCockpitUtilityDock(
                             isChampagneDock -> if (palette.isDark) Color(0xFF8C6F3E).copy(alpha = 0.72f) else Color(0xFFCBB48A)
                             isCopperArmorDock -> if (palette.isDark) Color(0xFF6B5342) else Color(0xFFBBA896)
                             isCarArmorDock -> if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097)
-                            else -> dockAccent.copy(alpha = if (palette.isDark) 0.34f else 0.26f)
+                            else -> liveAuraColor.copy(alpha = if (palette.isDark) 0.42f else 0.30f)
                         },
                         shape = shellShape
                     )
@@ -144,14 +152,14 @@ fun ThemedCockpitUtilityDock(
                                         radius = size.height * 1.15f,
                                         center = Offset(size.width * 0.22f, size.height * 0.50f)
                                     )
-                                    // Crisp top specular hairline
+                                    // Crisp top specular hairline synced to Live Ambient Aura
                                     drawLine(
                                         brush = Brush.horizontalGradient(
                                             colors = listOf(
                                                 Color.Transparent,
-                                                dockAccent.copy(alpha = if (palette.isDark) 0.55f else 0.42f),
-                                                Color.White.copy(alpha = if (palette.isDark) 0.30f else 0.65f),
-                                                dockAccent.copy(alpha = if (palette.isDark) 0.40f else 0.30f),
+                                                liveAuraColor.copy(alpha = if (palette.isDark) 0.62f else 0.46f),
+                                                Color.White.copy(alpha = if (palette.isDark) 0.32f else 0.65f),
+                                                liveAuraColor.copy(alpha = if (palette.isDark) 0.46f else 0.34f),
                                                 Color.Transparent
                                             )
                                         ),

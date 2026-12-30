@@ -43,6 +43,7 @@ fun heroDrawableForMotorTheme(
         MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono
         MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber
         MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical
+        MotorCockpitTheme.SUPERBIKE_TFT -> R.drawable.hero_motor_cyber
     }
 } else {
     when (theme) {
@@ -52,6 +53,7 @@ fun heroDrawableForMotorTheme(
         MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono_light
         MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber_light
         MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical_light
+        MotorCockpitTheme.SUPERBIKE_TFT -> R.drawable.hero_motor_cyber_light
     }
 }
 
@@ -66,6 +68,7 @@ fun heroDrawableForCarTheme(
         CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight
         CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight
         CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev
+        CarCockpitTheme.AVIATION_HUD -> R.drawable.hero_car_gt
     }
 } else {
     when (theme) {
@@ -75,6 +78,7 @@ fun heroDrawableForCarTheme(
         CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight_light
         CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight_light
         CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev_light
+        CarCockpitTheme.AVIATION_HUD -> R.drawable.hero_car_gt_light
     }
 }
 

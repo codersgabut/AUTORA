@@ -14,9 +14,9 @@ import org.junit.Test
 class MultiVehicleThemeSystemTest {
 
     @Test
-    fun allSixMotorAndSixCarThemesHaveDistinctDarkAndLightLuminance() {
-        assertEquals(6, MotorCockpitTheme.entries.size)
-        assertEquals(6, CarCockpitTheme.entries.size)
+    fun allSevenMotorAndSevenCarThemesHaveDistinctDarkAndLightLuminance() {
+        assertEquals(7, MotorCockpitTheme.entries.size)
+        assertEquals(7, CarCockpitTheme.entries.size)
 
         MotorCockpitTheme.entries.forEach { theme ->
             val p = motorPaletteFor(theme)
@@ -38,7 +38,8 @@ class MultiVehicleThemeSystemTest {
             MotorCockpitTheme.NMAX_TOURING_SLATE to id.sarama.autora.core.designsystem.R.drawable.hero_motor_orbital,
             MotorCockpitTheme.STEALTH_NIGHT_OPS to id.sarama.autora.core.designsystem.R.drawable.hero_motor_chrono,
             MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to id.sarama.autora.core.designsystem.R.drawable.hero_motor_cyber,
-            MotorCockpitTheme.RETRO_STREET_VOLT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_tactical
+            MotorCockpitTheme.RETRO_STREET_VOLT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_tactical,
+            MotorCockpitTheme.SUPERBIKE_TFT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_cyber
         )
         val motorExpectedLight = mapOf(
             MotorCockpitTheme.MOTOSPORT_CYAN to id.sarama.autora.core.designsystem.R.drawable.hero_motor_quadrant_light,
@@ -46,7 +47,8 @@ class MultiVehicleThemeSystemTest {
             MotorCockpitTheme.NMAX_TOURING_SLATE to id.sarama.autora.core.designsystem.R.drawable.hero_motor_orbital_light,
             MotorCockpitTheme.STEALTH_NIGHT_OPS to id.sarama.autora.core.designsystem.R.drawable.hero_motor_chrono_light,
             MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS to id.sarama.autora.core.designsystem.R.drawable.hero_motor_cyber_light,
-            MotorCockpitTheme.RETRO_STREET_VOLT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_tactical_light
+            MotorCockpitTheme.RETRO_STREET_VOLT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_tactical_light,
+            MotorCockpitTheme.SUPERBIKE_TFT to id.sarama.autora.core.designsystem.R.drawable.hero_motor_cyber_light
         )
         val carExpectedDark = mapOf(
             CarCockpitTheme.EXECUTIVE_CHAMPAGNE to id.sarama.autora.core.designsystem.R.drawable.hero_car_champagne,
@@ -54,7 +56,8 @@ class MultiVehicleThemeSystemTest {
             CarCockpitTheme.GT_GRAND_TOURER to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt,
             CarCockpitTheme.MIDNIGHT_LOUNGE to id.sarama.autora.core.designsystem.R.drawable.hero_car_midnight,
             CarCockpitTheme.DAYLIGHT_CRYSTAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_daylight,
-            CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev
+            CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev,
+            CarCockpitTheme.AVIATION_HUD to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt
         )
         val carExpectedLight = mapOf(
             CarCockpitTheme.EXECUTIVE_CHAMPAGNE to id.sarama.autora.core.designsystem.R.drawable.hero_car_champagne_light,
@@ -62,7 +65,8 @@ class MultiVehicleThemeSystemTest {
             CarCockpitTheme.GT_GRAND_TOURER to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt_light,
             CarCockpitTheme.MIDNIGHT_LOUNGE to id.sarama.autora.core.designsystem.R.drawable.hero_car_midnight_light,
             CarCockpitTheme.DAYLIGHT_CRYSTAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_daylight_light,
-            CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev_light
+            CarCockpitTheme.URBAN_EV_MINIMAL to id.sarama.autora.core.designsystem.R.drawable.hero_car_urban_ev_light,
+            CarCockpitTheme.AVIATION_HUD to id.sarama.autora.core.designsystem.R.drawable.hero_car_gt_light
         )
 
         val resolvedDrawables = mutableSetOf<Int>()
