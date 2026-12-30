@@ -56,10 +56,14 @@ internal fun CarSecuritySystemSheet(
     onDismiss: () -> Unit
 ) {
     val isDark = palette.isDark
+    val isOnline = state.isConnected
     SecuritySystemSheet(
         title = "Keamanan & Sistem Mobil",
         subtitle = "Kontrol harian. Anti-Begal, Alarm Rem Parkir, dan Remote Fisik diatur di Setelan.",
         isDark = isDark,
+        offlineNotice = if (!isOnline) {
+            "Mobil belum terhubung. Hubungkan kendaraan terlebih dahulu untuk mengubah kontrol ini."
+        } else null,
         onDismiss = onDismiss
     ) {
         if (state.hijackStage > 0) {
@@ -104,6 +108,7 @@ internal fun CarSecuritySystemSheet(
             title = "Sensor Getar",
             subtitle = if (state.vibrationSensorOn) "Aktif memantau guncangan saat Mode Aman" else "Nonaktif sementara",
             isActive = state.vibrationSensorOn,
+            enabled = isOnline,
             accent = palette.neonRed,
             isDark = isDark,
             onClick = callbacks.onToggleVibration
@@ -117,6 +122,7 @@ internal fun CarSecuritySystemSheet(
                 "Bunyi bip konfirmasi aktif normal"
             },
             isActive = state.silenceModeOn,
+            enabled = isOnline,
             accent = palette.neonCyan,
             isDark = isDark,
             onClick = callbacks.onToggleSilence
@@ -126,6 +132,7 @@ internal fun CarSecuritySystemSheet(
             title = "Mode Bengkel",
             subtitle = if (state.valetModeOn) "Aktif — alarm dinonaktifkan saat servis" else "Nonaktif",
             isActive = state.valetModeOn,
+            enabled = isOnline,
             accent = palette.neonGold,
             isDark = isDark,
             onClick = callbacks.onToggleValetMode

@@ -41,11 +41,15 @@ internal fun MotorSecuritySystemSheet(
     onDismiss: () -> Unit
 ) {
     val isDark = palette.isDark
-    val powerSaveAllowed = !actions.ignitionOn && !actions.engineStarted
+    val isOnline = actions.isOnline
+    val powerSaveAllowed = isOnline && !actions.ignitionOn && !actions.engineStarted
     SecuritySystemSheet(
         title = "Keamanan & Sistem Motor",
         subtitle = "Kontrol harian. Anti-Begal dan Remote Fisik diatur di Setelan.",
         isDark = isDark,
+        offlineNotice = if (!isOnline) {
+            "Motor belum terhubung. Hubungkan kendaraan terlebih dahulu untuk mengubah kontrol ini."
+        } else null,
         onDismiss = onDismiss
     ) {
         if (actions.rollingBatteryLow) {
@@ -65,6 +69,7 @@ internal fun MotorSecuritySystemSheet(
             title = "Sensor Getar",
             subtitle = if (actions.vibOn) "Aktif memantau guncangan saat Mode Aman" else "Nonaktif sementara",
             isActive = actions.vibOn,
+            enabled = isOnline,
             accent = palette.neonRed,
             isDark = isDark,
             onClick = actions.onToggleVibrationSensor
@@ -78,6 +83,7 @@ internal fun MotorSecuritySystemSheet(
                 "Bunyi bip konfirmasi aktif normal"
             },
             isActive = actions.silentOn,
+            enabled = isOnline,
             accent = palette.neonCyan,
             isDark = isDark,
             onClick = actions.onToggleSilence
@@ -85,10 +91,10 @@ internal fun MotorSecuritySystemSheet(
         SecurityToggleRow(
             iconRes = R.drawable.ic_act_batt_saver,
             title = "Hemat Daya",
-            subtitle = if (powerSaveAllowed) {
-                "Masuk mode hemat aki untuk parkir lama"
-            } else {
-                "Matikan kontak & mesin terlebih dahulu"
+            subtitle = when {
+                !isOnline -> "Hubungkan motor terlebih dahulu"
+                powerSaveAllowed -> "Masuk mode hemat aki untuk parkir lama"
+                else -> "Matikan kontak & mesin terlebih dahulu"
             },
             isActive = false,
             enabled = powerSaveAllowed,
@@ -105,6 +111,7 @@ internal fun MotorSecuritySystemSheet(
             title = "Mode Bengkel",
             subtitle = if (actions.valetOn) "Aktif — alarm dinonaktifkan saat servis" else "Nonaktif",
             isActive = actions.valetOn,
+            enabled = isOnline,
             accent = palette.neonGold,
             isDark = isDark,
             onClick = actions.onToggleValetMode

@@ -213,6 +213,7 @@ fun SecuritySystemSheet(
     title: String,
     subtitle: String,
     isDark: Boolean,
+    offlineNotice: String? = null,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -244,6 +245,26 @@ fun SecuritySystemSheet(
                     color = panelSubInk(isDark)
                 )
             }
+            if (offlineNotice != null) {
+                val noticeBg = if (isDark) Color(0x28F59E0B) else Color(0x1FD97706)
+                val noticeBorder = if (isDark) Color(0x66F59E0B) else Color(0x66D97706)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(noticeBg)
+                        .border(1.dp, noticeBorder, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        text = offlineNotice,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = panelTitleInk(isDark)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(2.dp))
             content()
         }
@@ -270,23 +291,27 @@ fun SecurityToggleRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val rowShape = RoundedCornerShape(16.dp)
+    val mutedInk = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val effectiveActive = isActive && enabled
     val bg = when {
-        isActive -> accent.copy(alpha = if (isDark) 0.14f else 0.10f)
+        effectiveActive -> accent.copy(alpha = if (isDark) 0.14f else 0.10f)
         isDark -> Color(0xFF142233)
         else -> Color(0xFFFFFFFF)
     }
     val border = when {
-        isActive -> accent.copy(alpha = 0.72f)
+        effectiveActive -> accent.copy(alpha = 0.72f)
         isDark -> Color(0xFF23384E)
         else -> Color(0xFFE2E8F0)
     }
     val pillBg = when {
+        !enabled -> if (isDark) Color(0xFF223244) else Color(0xFFE2E8F0)
         actionLabel != null -> accent.copy(alpha = if (isDark) 0.22f else 0.14f)
         isActive -> accent
         isDark -> Color(0xFF223244)
         else -> Color(0xFFE2E8F0)
     }
     val pillInk = when {
+        !enabled -> mutedInk
         actionLabel != null -> accent
         isActive -> if (isDark) Color(0xFF07111A) else Color(0xFFFFFFFF)
         isDark -> Color(0xFFCBD5E1)
@@ -297,10 +322,10 @@ fun SecurityToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 58.dp)
-            .alpha(if (enabled) 1f else 0.48f)
+            .alpha(if (enabled) 1f else 0.56f)
             .clip(rowShape)
             .background(bg)
-            .border(width = if (isActive) 1.3.dp else 1.dp, color = border, shape = rowShape)
+            .border(width = if (effectiveActive) 1.3.dp else 1.dp, color = border, shape = rowShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(enabled = enabled) {
@@ -319,13 +344,20 @@ fun SecurityToggleRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f)),
+                .background(
+                    if (enabled) accent.copy(alpha = if (isDark) 0.18f else 0.12f)
+                    else mutedInk.copy(alpha = if (isDark) 0.16f else 0.12f)
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
-                tint = if (isActive) accent else panelTitleInk(isDark).copy(alpha = 0.78f),
+                tint = when {
+                    !enabled -> mutedInk
+                    isActive -> accent
+                    else -> panelTitleInk(isDark).copy(alpha = 0.78f)
+                },
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -335,7 +367,7 @@ fun SecurityToggleRow(
                 fontFamily = ChakraPetchFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = panelTitleInk(isDark),
+                color = if (enabled) panelTitleInk(isDark) else mutedInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
