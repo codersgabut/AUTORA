@@ -141,15 +141,18 @@ internal fun RemoteTypeSection(
     icon: ImageVector,
     iconTint: Color,
     expanded: Boolean,
+    dimmed: Boolean = false,
     testTag: String,
     onToggle: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()
+                .alpha(if (dimmed) 0.56f else 1f)
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onToggle)
                 .padding(vertical = 4.dp)
@@ -160,14 +163,14 @@ internal fun RemoteTypeSection(
             SettingsIconBadge(
                 icon = icon,
                 contentDescription = title,
-                tint = iconTint
+                tint = if (dimmed) mutedColor else iconTint
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (dimmed) mutedColor else MaterialTheme.colorScheme.onSurface
                 )
                 Text(text = summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (warning != null) {

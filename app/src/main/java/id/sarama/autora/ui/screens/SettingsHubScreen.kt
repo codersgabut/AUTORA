@@ -658,6 +658,7 @@ fun SettingsHubScreen(
                                     icon = SettingsIcons.basicRemote,
                                     iconTint = connectionTint,
                                     expanded = openRemoteType == RemoteType.BASIC,
+                                    dimmed = !uiState.isModuleConnected,
                                     testTag = "remote_type_basic",
                                     onToggle = { toggle(RemoteType.BASIC) }
                                 ) {
@@ -723,6 +724,7 @@ fun SettingsHubScreen(
                                         icon = SettingsIcons.encryptedRemote,
                                         iconTint = securityTint,
                                         expanded = openRemoteType == RemoteType.ROLLING,
+                                        dimmed = !uiState.isModuleConnected,
                                         testTag = "remote_type_rolling",
                                         onToggle = { toggle(RemoteType.ROLLING) }
                                     ) {

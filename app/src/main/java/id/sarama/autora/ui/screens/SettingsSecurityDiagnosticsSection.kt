@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -298,6 +299,7 @@ internal fun BatteryCalibrationSettingsSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .alpha(if (isModuleConnected) 1f else 0.56f)
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onToggleExpanded)
                 .padding(vertical = 4.dp),
@@ -309,7 +311,7 @@ internal fun BatteryCalibrationSettingsSection(
                     text = "Kalibrasi Tegangan Aki (Teknisi)",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (isModuleConnected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Terbaca $liveVoltLabel • Offset $offsetSummary",
@@ -339,7 +341,7 @@ internal fun BatteryCalibrationSettingsSection(
                     text = "Target Offset: $draftLabel",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = if (isModuleConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -261,6 +262,7 @@ internal fun MotorKeylessSettingsCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 StandTestRow(
                     standTest = standTest,
+                    isLive = isLive,
                     ignitionOn = uiState.ignitionOn,
                     iconTint = accentTint,
                     onExecuteAction = onExecuteAction
@@ -293,6 +295,7 @@ internal fun MotorKeylessSettingsCard(
 @Composable
 private fun StandTestRow(
     standTest: StandTest,
+    isLive: Boolean,
     ignitionOn: Boolean,
     iconTint: Color,
     onExecuteAction: (MotorAction) -> Unit
@@ -309,6 +312,7 @@ private fun StandTestRow(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
+        dimmed = !isLive,
         onClick = if (standTest == StandTest.RUNNING || standTest == StandTest.AWAITING_ANSWER) null else ({ showSteps = true })
     )
     if (standTest == StandTest.AWAITING_ANSWER) {
@@ -338,7 +342,7 @@ private fun StandTestRow(
             },
             confirmButton = {
                 TextButton(
-                    enabled = ignitionOn,
+                    enabled = isLive && ignitionOn,
                     onClick = {
                         showSteps = false
                         onExecuteAction(MotorAction.MOTOR_STAND_TEST)
@@ -462,6 +466,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
+                    .alpha(if (isLive) 1f else 0.56f)
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onToggleExpanded)
                     .padding(vertical = 4.dp)
@@ -477,14 +482,18 @@ internal fun TechnicianDiagnosticsSettingsCard(
                     SettingsIconBadge(
                         icon = SettingsIcons.technician,
                         contentDescription = "Opsi Teknisi & Diagnostik",
-                        tint = if (uiState.moduleTempHigh) warningTint else connectionTint
+                        tint = when {
+                            !isLive -> MaterialTheme.colorScheme.onSurfaceVariant
+                            uiState.moduleTempHigh -> warningTint
+                            else -> connectionTint
+                        }
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "Opsi Teknisi & Diagnostik",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = if (isLive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = when {
@@ -518,6 +527,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         icon = SettingsIcons.starterPump,
                         iconTint = connectionTint,
                         testTag = "tile_starter_calibration",
+                        dimmed = !isLive,
                         onClick = onOpenStarterCalibration
                     )
                     if (isCar) {

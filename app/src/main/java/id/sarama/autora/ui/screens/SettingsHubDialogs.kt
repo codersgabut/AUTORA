@@ -118,6 +118,7 @@ internal fun SettingsNavRow(
     onClick: (() -> Unit)?
 ) {
     val context = LocalContext.current
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,7 +138,7 @@ internal fun SettingsNavRow(
             SettingsIconBadge(
                 icon = icon,
                 contentDescription = title,
-                tint = iconTint
+                tint = if (dimmed) mutedColor else iconTint
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -145,12 +146,12 @@ internal fun SettingsNavRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (dimmed) mutedColor else MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = subtitleColor
+                color = if (dimmed) mutedColor else subtitleColor
             )
         }
         if (onClick != null) {
@@ -189,6 +190,7 @@ internal fun SettingsSwitchRow(
         }
         onCheckedChange(nextChecked)
     }
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -205,14 +207,14 @@ internal fun SettingsSwitchRow(
         SettingsIconBadge(
             icon = icon,
             contentDescription = title,
-            tint = iconTint
+            tint = if (hardwareLocked) mutedColor else iconTint
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (hardwareLocked) mutedColor else MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
