@@ -12,8 +12,8 @@ android {
     applicationId = "id.sarama.autora"
     minSdk = 26
     targetSdk = 36
-    versionCode = 196
-    versionName = "2.7.19"
+    versionCode = 197
+    versionName = "2.7.20"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -109,6 +109,7 @@ dependencies {
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
+  implementation(libs.androidx.profileinstaller)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

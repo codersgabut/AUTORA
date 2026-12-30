@@ -331,9 +331,10 @@ internal fun OwnerSecurityAuthGateDialog(
                                 .testTag("input_rf_pairing_pin")
                         )
                     }
-                    if (!isLockedOut && !authError.isNullOrBlank()) {
+                    val errText = authError
+                    if (!isLockedOut && !errText.isNullOrBlank()) {
                         Text(
-                            text = authError!!,
+                            text = errText,
                             style = MaterialTheme.typography.bodySmall,
                             color = dangerTint,
                             modifier = Modifier.fillMaxWidth()

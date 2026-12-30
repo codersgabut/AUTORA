@@ -1,7 +1,7 @@
 # Buku Panduan Pengguna — Autora SmartKey
 
 **Sistem Keamanan & Kendali Pintar Motor dan Mobil**  
-*Aplikasi Android `v2.7.19` • Motor ESP8266 `v3.1.10` • Motor ESP32-C3 `v3.0.45` • Mobil `v3.0.41`*
+*Aplikasi Android `v2.7.20` • Motor ESP8266 `v3.1.10` • Motor ESP32-C3 `v3.0.45` • Mobil `v3.0.41`*
 
 ---
 

@@ -534,9 +534,10 @@ private fun MotorProfileCard(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                if (cardPhoto != null) {
+                                val photo = cardPhoto
+                                if (photo != null) {
                                     Image(
-                                        bitmap = cardPhoto!!,
+                                        bitmap = photo,
                                         contentDescription = "Foto ${motor.name}",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()

@@ -142,7 +142,8 @@ object ParkingLocationHelper {
                         if (!location.hasAccuracy() || location.accuracy <= 0f) return
 
                         val acc = location.accuracy
-                        if (bestObservedAccuracy == null || acc < bestObservedAccuracy!!) {
+                        val prevBest = bestObservedAccuracy
+                        if (prevBest == null || acc < prevBest) {
                             bestObservedAccuracy = acc
                             bestObservedLocation = location
                         }
@@ -180,7 +181,7 @@ object ParkingLocationHelper {
                 }
 
                 var registeredAny = false
-                if (fusedAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (fusedAvailable) {
                     runCatching {
                         lm.requestLocationUpdates(
                             LocationManager.FUSED_PROVIDER,

@@ -384,9 +384,10 @@ fun PinLockOverlay(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
 
+                    val currentError = errorText
                     val subtitleText = when {
                         isLockedOut -> "Coba lagi dalam $lockoutRemainingSec detik"
-                        errorText != null -> errorText!!
+                        currentError != null -> currentError
                         !hasLocalCredential -> "Verifikasi dengan keamanan bawaan ponsel"
                         activeMethod == AppLockMethod.PATTERN -> "Gambar pola"
                         else -> "Masukkan PIN"

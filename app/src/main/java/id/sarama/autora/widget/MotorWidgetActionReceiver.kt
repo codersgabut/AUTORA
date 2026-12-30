@@ -11,9 +11,11 @@ import id.sarama.autora.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -47,8 +49,9 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
         }
 
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                withTimeoutOrNull(8_500L) {
                 val repo = (context.applicationContext as WifiMotorApp).repository
                 val bg = id.sarama.autora.service.BackgroundCommandGuard.resolveContext(repo)
                 val motor = bg.motor
@@ -84,7 +87,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
 
                 if (activeSerial.trim().length < 6) {
                     pushWidgetStatus("Atur Kode Perangkat", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
                 if (id.sarama.autora.service.BackgroundCommandGuard.isHardwareModeMismatch(
                         isCarMode = isCarMode,
@@ -92,21 +95,21 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     )
                 ) {
                     pushWidgetStatus("Mode tidak cocok", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 val appLockEnforced = bg.appLockEnforced
                 if (appLockEnforced && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
                     pushWidgetStatus("Kunci Aplikasi Aktif", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
                 if (settings.fingerprintMotorControlEnabled && (isStarterCrank || incomingAction == ACTION_IGNITION_ON)) {
                     pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
                 if (isStarterCrank && motor?.isManualTransmission == true) {
                     pushWidgetStatus("Manual: Pakai Kokpit", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 val netSnap = repo.inspectLocalNetwork()
@@ -119,7 +122,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 )
                 if (!hostTrustedOnCurrentNet) {
                     pushWidgetStatus("Terputus", ContextCompat.getColor(context, R.color.widget_danger))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 // Keep live WebSocket link warm for instant RF remote / physical key synchronization.
@@ -129,7 +132,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
 
                 if (isStarterCrank) {
                     if (!starterCrankInProgress.compareAndSet(false, true)) {
-                        return@launch
+                        return@withTimeoutOrNull
                     }
                     try {
                         if (isCarMode) {
@@ -157,11 +160,11 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                                     }
                                 }
                             }
-                            return@launch
+                            return@withTimeoutOrNull
                         }
                         if (isLiveSnapshotFresh && !snap.ignitionOn) {
                             pushWidgetStatus("Kontak Belum ON", ContextCompat.getColor(context, R.color.widget_warning))
-                            return@launch
+                            return@withTimeoutOrNull
                         }
                         // Bounded short timeout so total goAsync() execution stays well under Android's 10s limit
                         when (
@@ -228,7 +231,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     } finally {
                         starterCrankInProgress.set(false)
                     }
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 // Refresh stale snapshot before deciding Mode Aman vs Mode Normal so parked >30s unlocks properly
@@ -253,16 +256,16 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                         if (isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN
                     }
                 } else {
-                    resolvedFixedAction!!
+                    resolvedFixedAction ?: return@withTimeoutOrNull
                 }
 
                 if (appLockEnforced && (motorAction == MotorAction.MODE_NORMAL || motorAction == MotorAction.CAR_MODE_NORMAL)) {
                     pushWidgetStatus("Buka di Aplikasi", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
                 if (settings.fingerprintMotorControlEnabled && (motorAction == MotorAction.MODE_NORMAL || motorAction == MotorAction.CAR_MODE_NORMAL)) {
                     pushWidgetStatus("Wajib Sidik Jari", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 // Widget mudah tersentuh di saku atau dudukan HP. Saat kontak menyala, perintah yang mematikan mesin wajib diketuk dua kali.
@@ -270,7 +273,7 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                     motorAction == MotorAction.IGNITION_OFF || motorAction == MotorAction.CAR_ENGINE_STOP
                 if (stopsEngine && snap.ignitionOn && !confirmStopTap(incomingAction)) {
                     pushWidgetStatus("Ketuk lagi: mesin mati", ContextCompat.getColor(context, R.color.widget_warning))
-                    return@launch
+                    return@withTimeoutOrNull
                 }
 
                 val blockedStatusText = when {
@@ -311,8 +314,11 @@ class MotorWidgetActionReceiver : BroadcastReceiver() {
                 }
 
                 pushWidgetStatus(statusText, statusColor)
+                }
+            } catch (_: Throwable) {
+                // Cegah crash BroadcastReceiver latar belakang bila terjadi error sistem/jaringan tak terduga.
             } finally {
-                pendingResult.finish()
+                runCatching { pendingResult.finish() }
             }
         }
     }

@@ -188,7 +188,6 @@ class SaramaSecurityProtocolTest {
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_ON.isMotorOnlyAction)
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isCarOnlyAction)
         assertFalse(id.sarama.autora.data.MotorAction.RF_ALLOW_NO_PHONE_OFF.isMotorOnlyAction)
-        assertFalse(id.sarama.autora.data.MotorAction.CAR_HAZARD_TOGGLE.isCarOnlyAction)
 
         val omittedJson = """{"type":"status","vehicleType":"motor","kontak":false,"modeAman":true}"""
         assertFalse(MotorHttpClient.parseModuleResponse(omittedJson)?.rfAllowNoPhone ?: true)

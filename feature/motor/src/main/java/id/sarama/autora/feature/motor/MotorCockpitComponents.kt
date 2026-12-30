@@ -3,9 +3,14 @@ package id.sarama.autora.feature.motor
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,8 +49,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -81,6 +86,22 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal const val ENGINE_OFF_HOLD_MS = 900L
+
+/** Efek tekan pegas (spring bounce) berbasis GPU graphicsLayer untuk dial utama semua tema Motor. */
+internal fun Modifier.motorDialSpringPress(pressed: Boolean): Modifier = composed {
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.93f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "motor_dial_spring_scale"
+    )
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 /**
  * Pengaman keselamatan: bila mesin sedang hidup ([requiresHold] = true), aksi wajib ditahan ±0,9 detik
@@ -704,7 +725,7 @@ internal fun CyberHaloCenterStarterDial(
     Box(
         modifier = modifier
             .size(dialSize)
-            .scale(if (actions.starterPressed) 0.94f else 1f)
+            .motorDialSpringPress(actions.starterPressed)
             .shadow(
                 elevation = if (isDark) 20.dp else 0.dp,
                 shape = CircleShape,
@@ -1357,11 +1378,22 @@ internal fun CyberHaloKeylessToggleCard(
         animationSpec = tween(220),
         label = "keyless_icon"
     )
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.982f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessHigh),
+        label = "keyless_press_scale"
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (isActive && isDark) {
@@ -1378,7 +1410,11 @@ internal fun CyberHaloKeylessToggleCard(
             .clip(cardShape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
             .border(width = if (isActive) 1.4.dp else 1.dp, color = borderColor, shape = cardShape)
-            .clickable(enabled = enabled) {
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current
+            ) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }

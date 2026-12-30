@@ -1,10 +1,14 @@
 package id.sarama.autora.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,13 +33,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -112,31 +116,16 @@ fun PremiumAutomotiveCockpit(
             154.dp
         }
     }
-    val isCompactShell = viewportHeight.isSpecified && viewportHeight < 780.dp
-    val shellVerticalPad = if (isCompactShell) 4.dp else 7.dp
     val shellGap = 2.dp
 
     val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
-    val useFramelessShell = true
     val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 500.dp
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (useFramelessShell) {
-                    Modifier
-                } else {
-                    Modifier.border(
-                        width = 1.dp,
-                        color = palette.themeAccent.copy(alpha = if (palette.isDark) 0.28f else 0.22f),
-                        shape = shellShape
-                    )
-                }
-            ),
+        modifier = modifier.fillMaxWidth(),
         shape = shellShape,
-        color = if (useFramelessShell) Color.Transparent else palette.shellBgTop,
+        color = Color.Transparent,
         shadowElevation = 0.dp
     ) {
         Column(
@@ -153,15 +142,7 @@ fun PremiumAutomotiveCockpit(
                         }
                     }
                 }
-                .then(
-                    if (useFramelessShell) {
-                        Modifier.padding(start = 2.dp, end = 2.dp, top = 1.dp, bottom = 2.dp)
-                    } else {
-                        Modifier
-                            .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
-                            .padding(horizontal = 9.dp, vertical = shellVerticalPad)
-                    }
-                ),
+                .padding(start = 2.dp, end = 2.dp, top = 1.dp, bottom = 2.dp),
             verticalArrangement = Arrangement.spacedBy(shellGap)
         ) {
             CockpitHeroStageCard(
@@ -192,6 +173,61 @@ fun PremiumAutomotiveCockpit(
                 label = "cockpit_connection_alpha"
             )
 
+            // Stabilkan callback agar update telemetri cepat (aki, RSSI, detik timer) tidak merekomposisi seluruh tombol.
+            val latestOnExecuteAction by rememberUpdatedState(onExecuteAction)
+            val latestOnToggleIgnition by rememberUpdatedState(onToggleIgnition)
+            val latestOnOpenWarmUpSheet by rememberUpdatedState(onOpenWarmUpSheet)
+            val latestOnToggleVibrationSensor by rememberUpdatedState(onToggleVibrationSensor)
+            val latestOnToggleSilence by rememberUpdatedState(onToggleSilence)
+            val latestOnToggleAutoStart by rememberUpdatedState(onToggleAutoStart)
+            val latestOnRequestSleepMode by rememberUpdatedState(onRequestSleepMode)
+            val latestOnToggleValetMode by rememberUpdatedState(onToggleValetMode)
+            val latestOnStarterPressDown by rememberUpdatedState(onStarterPressDown)
+            val latestOnStarterRelease by rememberUpdatedState(onStarterRelease)
+            val latestCarAcOn by rememberUpdatedState(uiState.carAcOn)
+            val latestIgnitionOn by rememberUpdatedState(uiState.ignitionOn)
+
+            val motorCallbacks = remember {
+                id.sarama.autora.feature.motor.MotorCockpitCallbacks(
+                    onModeAman = { latestOnExecuteAction(MotorAction.MODE_AMAN) },
+                    onModeNormal = { latestOnExecuteAction(MotorAction.MODE_NORMAL) },
+                    onToggleIgnition = { latestOnToggleIgnition() },
+                    onIgnitionOff = { latestOnExecuteAction(MotorAction.IGNITION_OFF) },
+                    onFindMotor = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
+                    onOpenWarmUp = { latestOnOpenWarmUpSheet() },
+                    onToggleVibration = { latestOnToggleVibrationSensor() },
+                    onToggleSilence = { latestOnToggleSilence() },
+                    onToggleKeyless = { latestOnToggleAutoStart() },
+                    onRequestPowerSave = { latestOnRequestSleepMode() },
+                    onToggleValetMode = { latestOnToggleValetMode() },
+                    onStarterPressDown = { latestOnStarterPressDown() },
+                    onStarterRelease = { latestOnStarterRelease() }
+                )
+            }
+            val carCallbacks = remember {
+                id.sarama.autora.feature.car.CarCockpitCallbacks(
+                    onLockDoors = { latestOnExecuteAction(MotorAction.CAR_LOCK) },
+                    onUnlockDoors = { latestOnExecuteAction(MotorAction.CAR_UNLOCK) },
+                    onToggleAcc = {
+                        latestOnExecuteAction(if (latestCarAcOn) MotorAction.CAR_AC_OFF else MotorAction.CAR_AC_ON)
+                    },
+                    onToggleKontakOn = {
+                        latestOnExecuteAction(if (latestIgnitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
+                    },
+                    onStartEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_START) },
+                    onStopEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_STOP) },
+                    onFindCar = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
+                    onStopAlarm = { latestOnExecuteAction(MotorAction.CAR_ALARM_STOP) },
+                    onOpenWarmUp = { latestOnOpenWarmUpSheet() },
+                    onToggleSilence = { latestOnToggleSilence() },
+                    onToggleVibration = { latestOnToggleVibrationSensor() },
+                    onToggleValetMode = { latestOnToggleValetMode() },
+                    onStarterPressDown = { latestOnStarterPressDown() },
+                    onStarterRelease = { latestOnStarterRelease() }
+                )
+            }
+            val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -205,7 +241,12 @@ fun PremiumAutomotiveCockpit(
                             uiState.isCarMode,
                             palette.isDark
                         ),
-                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+                        transitionSpec = {
+                            (fadeIn(tween(240, easing = emphasizedDecel)) +
+                                scaleIn(initialScale = 0.975f, animationSpec = tween(240, easing = emphasizedDecel))) togetherWith
+                                (fadeOut(tween(140, easing = FastOutLinearInEasing)) +
+                                    scaleOut(targetScale = 0.988f, animationSpec = tween(140, easing = FastOutLinearInEasing)))
+                        },
                         modifier = Modifier.alpha(cockpitAlpha),
                         label = "glowing_cockpit_layout"
                     ) { (_, isCar, _) ->
@@ -249,21 +290,7 @@ fun PremiumAutomotiveCockpit(
                                 neonGold = palette.neonGold,
                                 isGlassMode = hasCustomBg
                             ),
-                            callbacks = id.sarama.autora.feature.motor.MotorCockpitCallbacks(
-                                onModeAman = { onExecuteAction(MotorAction.MODE_AMAN) },
-                                onModeNormal = { onExecuteAction(MotorAction.MODE_NORMAL) },
-                                onToggleIgnition = onToggleIgnition,
-                                onIgnitionOff = { onExecuteAction(MotorAction.IGNITION_OFF) },
-                                onFindMotor = { onExecuteAction(MotorAction.FIND_VEHICLE) },
-                                onOpenWarmUp = onOpenWarmUpSheet,
-                                onToggleVibration = onToggleVibrationSensor,
-                                onToggleSilence = onToggleSilence,
-                                onToggleKeyless = onToggleAutoStart,
-                                onRequestPowerSave = onRequestSleepMode,
-                                onToggleValetMode = onToggleValetMode,
-                                onStarterPressDown = onStarterPressDown,
-                                onStarterRelease = onStarterRelease
-                            )
+                            callbacks = motorCallbacks
                         )
                 } else {
                     id.sarama.autora.feature.car.CarReferenceCockpitSection(
@@ -311,26 +338,7 @@ fun PremiumAutomotiveCockpit(
                             neonGold = palette.neonGold,
                             isGlassMode = hasCustomBg
                         ),
-                        callbacks = id.sarama.autora.feature.car.CarCockpitCallbacks(
-                            onLockDoors = { onExecuteAction(MotorAction.CAR_LOCK) },
-                            onUnlockDoors = { onExecuteAction(MotorAction.CAR_UNLOCK) },
-                            onToggleAcc = {
-                                onExecuteAction(if (uiState.carAcOn) MotorAction.CAR_AC_OFF else MotorAction.CAR_AC_ON)
-                            },
-                            onToggleKontakOn = {
-                                onExecuteAction(if (uiState.ignitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
-                            },
-                            onStartEngine = { onExecuteAction(MotorAction.CAR_ENGINE_START) },
-                            onStopEngine = { onExecuteAction(MotorAction.CAR_ENGINE_STOP) },
-                            onFindCar = { onExecuteAction(MotorAction.FIND_VEHICLE) },
-                            onStopAlarm = { onExecuteAction(MotorAction.CAR_ALARM_STOP) },
-                            onOpenWarmUp = onOpenWarmUpSheet,
-                            onToggleSilence = onToggleSilence,
-                            onToggleVibration = onToggleVibrationSensor,
-                            onToggleValetMode = onToggleValetMode,
-                            onStarterPressDown = onStarterPressDown,
-                            onStarterRelease = onStarterRelease
-                        )
+                        callbacks = carCallbacks
                     )
                 }
                         }

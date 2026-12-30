@@ -333,18 +333,16 @@ class WarmUpTimerService : Service() {
     }
 
     private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Hitung Mundur Pemanasan Mesin",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Menampilkan sisa waktu pemanasan dari perangkat kendaraan dan memberitahukan hasilnya."
-                setShowBadge(false)
-            }
-            nm.createNotificationChannel(channel)
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Hitung Mundur Pemanasan Mesin",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Menampilkan sisa waktu pemanasan dari perangkat kendaraan dan memberitahukan hasilnya."
+            setShowBadge(false)
         }
+        nm.createNotificationChannel(channel)
     }
 
     private fun updateNotification(current: WarmUpTracker) {

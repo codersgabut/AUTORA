@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -562,7 +561,7 @@ private fun TurbineCenterDial(
     Box(
         modifier = modifier
             .size(dialSize)
-            .scale(if (actions.starterPressed) 0.94f else 1f)
+            .motorDialSpringPress(actions.starterPressed)
             .shadow(
                 elevation = if (isDark) 18.dp else 4.dp,
                 shape = CircleShape,

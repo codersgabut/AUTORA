@@ -3,6 +3,9 @@ package id.sarama.autora.network
 import androidx.compose.runtime.Immutable
 import id.sarama.autora.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.FormBody
@@ -261,7 +264,7 @@ class MotorHttpClient(
     }
 
     private val httpNonceCache = ConcurrentHashMap<String, String>()
-    private val httpNonceLocks = ConcurrentHashMap<String, Any>()
+    private val httpNonceLocks = ConcurrentHashMap<String, Mutex>()
 
     private fun isUtilityLegacyPath(cleanCmd: String): Boolean {
         val lower = cleanCmd.trim().lowercase(java.util.Locale.US)
@@ -302,11 +305,11 @@ class MotorHttpClient(
         data class NetworkFailure(val latencyMs: Long) : NonceFetchResult
     }
 
-    private fun fetchHttpNonce(client: OkHttpClient, ip: String, port: Int): NonceFetchResult {
+    private suspend fun fetchHttpNonce(client: OkHttpClient, ip: String, port: Int): NonceFetchResult {
         val first = fetchHttpNonceOnce(client, ip, port)
         // Modul membatasi 1 nonce per 250 ms per HP; permintaan beruntun cukup diulang sekali
         if (first is NonceFetchResult.AuthOrServerFailure && first.statusCode == 429) {
-            Thread.sleep(300L)
+            delay(300L)
             return fetchHttpNonceOnce(client, ip, port)
         }
         return first
@@ -358,7 +361,7 @@ class MotorHttpClient(
      * plaintext Serial Number di URL. Mengembalikan null jika modul adalah firmware lama (404)
      * agar pemanggil otomatis fallback ke jalur legacy.
      */
-    private fun trySendHttpHmacCommand(
+    private suspend fun trySendHttpHmacCommand(
         client: OkHttpClient,
         cleanIp: String,
         port: Int,
@@ -389,8 +392,8 @@ class MotorHttpClient(
             return null
         }
 
-        val hostMutex = httpNonceLocks.computeIfAbsent(hostKey) { Any() }
-        synchronized(hostMutex) {
+        val hostMutex = httpNonceLocks.computeIfAbsent(hostKey) { Mutex() }
+        hostMutex.withLock {
             var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
                 is NonceFetchResult.Ok -> fetched.nonce
                 NonceFetchResult.LegacyUnsupported -> return null

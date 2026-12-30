@@ -25,11 +25,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -103,10 +103,18 @@ internal fun QuadrantGaugeMotorCockpit(
             val midYTop = cy - gap / 2f
             val midYBot = cy + gap / 2f
 
-            val tlPath = buildRoundedConcaveRectPath(0f, 0f, midXLeft, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_END)
-            val trPath = buildRoundedConcaveRectPath(midXRight, 0f, w, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_START)
-            val blPath = buildRoundedConcaveRectPath(0f, midYBot, midXLeft, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_END)
-            val brPath = buildRoundedConcaveRectPath(midXRight, midYBot, w, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_START)
+            val tlPath = remember(w, h, cx, cy, gap, cutR, outerR, tipR) {
+                buildRoundedConcaveRectPath(0f, 0f, midXLeft, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_END)
+            }
+            val trPath = remember(w, h, cx, cy, gap, cutR, outerR, tipR) {
+                buildRoundedConcaveRectPath(midXRight, 0f, w, midYTop, cx, cy, cutR, outerR, tipR, CutoutCorner.BOTTOM_START)
+            }
+            val blPath = remember(w, h, cx, cy, gap, cutR, outerR, tipR) {
+                buildRoundedConcaveRectPath(0f, midYBot, midXLeft, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_END)
+            }
+            val brPath = remember(w, h, cx, cy, gap, cutR, outerR, tipR) {
+                buildRoundedConcaveRectPath(midXRight, midYBot, w, h, cx, cy, cutR, outerR, tipR, CutoutCorner.TOP_START)
+            }
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawQuadrantStyle(tlPath, amber, actions.lockAman, isDark, palette.isGlassMode, Offset(0f, 0f), Offset(midXLeft, midYTop), w * 0.52f)
@@ -324,7 +332,7 @@ private fun QuadrantGaugeCenterDial(
     Box(
         modifier = modifier
             .size(dialSize)
-            .scale(if (actions.starterPressed) 0.94f else 1f)
+            .motorDialSpringPress(actions.starterPressed)
             .shadow(if (isDark) 20.dp else 4.dp, CircleShape, ambientColor = ringColor.copy(alpha = 0.55f), spotColor = cyan.copy(alpha = 0.45f))
             .clip(CircleShape)
             .then(gesture),

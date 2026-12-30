@@ -1175,9 +1175,10 @@ fun SettingsHubScreen(
                                                 .size(44.dp)
                                                 .clip(SettingsPreviewBoxShape)
                                         ) {
-                                            if (hasCustomBg && customBgBitmap != null) {
+                                            val bgBmp = customBgBitmap
+                                            if (hasCustomBg && bgBmp != null) {
                                                 Image(
-                                                    bitmap = customBgBitmap!!,
+                                                    bitmap = bgBmp,
                                                     contentDescription = "Pratinjau latar belakang galeri",
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier.fillMaxSize()

@@ -191,6 +191,36 @@ private fun MotorTacticalCrownDarkPreview() {
     }
 }
 
+@androidx.compose.ui.tooling.preview.Preview(name = "Tema 5 Tactical Crown - Mode Aman (Dark)", showBackground = true)
+@Composable
+private fun MotorTacticalCrownAmanDarkPreview() {
+    id.sarama.autora.ui.theme.WifiMotorTheme(
+        darkTheme = true,
+        isCarMode = false,
+        motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS
+    ) {
+        Box(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .padding(12.dp)
+        ) {
+            MotorReferenceCockpitSection(
+                motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS,
+                state = MotorCockpitState(ignitionOn = false, lockModeAman = true, isOnline = false),
+                palette = MotorCockpitPalette(
+                    isDark = true,
+                    neonCyan = Color(0xFF00E5FF),
+                    neonAmber = Color(0xFFFF9800),
+                    neonGreen = Color(0xFF10E88A),
+                    neonRed = Color(0xFFFF4D5A),
+                    neonGold = Color(0xFFFACC15)
+                ),
+                callbacks = noopMotorCallbacks()
+            )
+        }
+    }
+}
+
 @androidx.compose.ui.tooling.preview.Preview(name = "Tema 6 Stealth Hex - Dark", showBackground = true)
 @Composable
 private fun MotorStealthHexDarkPreview() {

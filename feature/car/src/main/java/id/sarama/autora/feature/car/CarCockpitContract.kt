@@ -51,6 +51,7 @@ data class CarCockpitPalette(
     val isGlassMode: Boolean = false
 )
 
+@Immutable
 data class CarCockpitCallbacks(
     val onLockDoors: () -> Unit,
     val onUnlockDoors: () -> Unit,

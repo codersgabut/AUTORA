@@ -320,7 +320,8 @@ fun GuideAndAboutScreen(
                                         resId = R.drawable.ic_autora_app_logo,
                                         maxDimension = 256
                                     )
-                                    if (creatorIconBitmap != null) {
+                                    val iconBmp = creatorIconBitmap
+                                    if (iconBmp != null) {
                                         Surface(
                                             shape = RoundedCornerShape(20.dp),
                                             color = Color(0xFF09111C),
@@ -331,7 +332,7 @@ fun GuideAndAboutScreen(
                                             modifier = Modifier.size(68.dp)
                                         ) {
                                             Image(
-                                                bitmap = creatorIconBitmap!!,
+                                                bitmap = iconBmp,
                                                 contentDescription = "Ikon Autora",
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()

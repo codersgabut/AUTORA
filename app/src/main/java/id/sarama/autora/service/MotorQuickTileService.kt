@@ -6,6 +6,8 @@ import android.service.quicksettings.TileService
 import id.sarama.autora.WifiMotorApp
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.MotorCommandResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class MotorQuickTileService : TileService() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> }
+    )
     private var listenJob: kotlinx.coroutines.Job? = null
     private val isClickInFlight = AtomicBoolean(false)
     @Volatile private var lastTileClickAtMs = 0L
@@ -32,6 +36,7 @@ class MotorQuickTileService : TileService() {
         if (qsTile == null) return
         listenJob?.cancel()
         listenJob = scope.launch {
+            try {
             val repo = (application as WifiMotorApp).repository
             val settings = repo.getSettingsOnce()
             val motor = repo.getSelectedMotorOnce()
@@ -119,6 +124,11 @@ class MotorQuickTileService : TileService() {
                     }
                 }
                 tile.updateTile()
+            }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Abaikan error sementara saat panel cepat dibuka
             }
         }
     }
@@ -305,6 +315,19 @@ class MotorQuickTileService : TileService() {
                         }
                     }
                     tile.updateTile()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                withContext(Dispatchers.Main) {
+                    runCatching {
+                        val tile = qsTile ?: return@runCatching
+                        tile.state = previousState
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            tile.subtitle = "Gagal — ketuk ulang"
+                        }
+                        tile.updateTile()
+                    }
                 }
             } finally {
                 isClickInFlight.set(false)

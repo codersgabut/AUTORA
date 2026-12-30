@@ -2,7 +2,13 @@ package id.sarama.autora.feature.motor
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,8 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -101,6 +108,42 @@ internal fun TacticalCrownMotorCockpit(
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
     val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
+    val amanActiveProgress by animateFloatAsState(
+        targetValue = if (actions.lockAman) 1f else 0f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "crown_aman_active"
+    )
+    val normalActiveProgress by animateFloatAsState(
+        targetValue = if (!actions.lockAman) 1f else 0f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "crown_normal_active"
+    )
+    val warmActiveProgress by animateFloatAsState(
+        targetValue = if (actions.warmUpRunning) 1f else 0f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "crown_warm_active"
+    )
+    val amanPressBoost by animateFloatAsState(
+        targetValue = if (pressedButton == CrownClusterButton.AMAN) 0.16f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "crown_aman_press"
+    )
+    val normalPressBoost by animateFloatAsState(
+        targetValue = if (pressedButton == CrownClusterButton.NORMAL) 0.16f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "crown_normal_press"
+    )
+    val findPressBoost by animateFloatAsState(
+        targetValue = if (pressedButton == CrownClusterButton.FIND) 0.16f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "crown_find_press"
+    )
+    val warmPressBoost by animateFloatAsState(
+        targetValue = if (pressedButton == CrownClusterButton.WARMUP) 0.16f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "crown_warm_press"
+    )
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -113,32 +156,32 @@ internal fun TacticalCrownMotorCockpit(
         ) {
             val w = with(density) { maxWidth.toPx() }
             val cx = w * 0.50f
-            val cy = with(density) { 104.dp.toPx() }
+            val cy = with(density) { 114.dp.toPx() }
 
             val dialSize = 90.dp
             val dialR = with(density) { (dialSize / 2f).toPx() }
             val bracketR = dialR + with(density) { 7.dp.toPx() }
             val cutR = dialR + with(density) { 13.dp.toPx() }
-            val topInR = dialR + with(density) { 12.dp.toPx() }
-            val topOutR = dialR + with(density) { 54.dp.toPx() }
-            val topMidR = (topInR + topOutR) * 0.52f
+            val topInR = dialR + with(density) { 11.dp.toPx() }
+            val topOutR = dialR + with(density) { 56.dp.toPx() }
+            val topMidR = (topInR + topOutR) * 0.54f
             val topCornerR = with(density) { 10.dp.toPx() }
 
-            val padX = with(density) { 16.dp.toPx() }
-            val peakOffset = minOf(w * 0.29f, with(density) { 100.dp.toPx() })
-            val peakY = cy - with(density) { 44.dp.toPx() }
-            val wingBotY = cy + with(density) { 18.dp.toPx() }
+            val padX = with(density) { 10.dp.toPx() }
+            val peakOffset = minOf(w * 0.305f, with(density) { 108.dp.toPx() })
+            val peakY = cy - with(density) { 42.dp.toPx() }
+            val wingBotY = cy + with(density) { 24.dp.toPx() }
             val shieldTipR = with(density) { 8.dp.toPx() }
             val shieldOuterR = with(density) { 11.dp.toPx() }
             val shieldPeakR = with(density) { 13.dp.toPx() }
             val shieldArcInsetX = with(density) { 4.dp.toPx() }
-            val shieldArcOffsetY = with(density) { 22.dp.toPx() }
+            val shieldArcOffsetY = with(density) { 20.dp.toPx() }
 
             val amanPath = remember(cx, cy, topInR, topOutR, topCornerR) {
-                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 218f, 48f, topCornerR)
+                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 215f, 51f, topCornerR)
             }
             val normalPath = remember(cx, cy, topInR, topOutR, topCornerR) {
-                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 274f, 48f, topCornerR)
+                buildRoundedAnnularSectorPath(cx, cy, topInR, topOutR, 274f, 51f, topCornerR)
             }
             val leftWingPath = remember(w, cx, cy, cutR, padX, peakOffset, peakY, shieldTipR, shieldOuterR, shieldPeakR) {
                 buildCrownShieldWingPath(
@@ -166,8 +209,8 @@ internal fun TacticalCrownMotorCockpit(
                 if (dist < cutR - 2f) return null
                 val deg = normalizeAngle360(atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI)
                 return when {
-                    dist <= topOutR + 6f && deg in 218f..266f -> CrownClusterButton.AMAN
-                    dist <= topOutR + 6f && deg in 274f..322f -> CrownClusterButton.NORMAL
+                    dist <= topOutR + 6f && deg in 215f..266f -> CrownClusterButton.AMAN
+                    dist <= topOutR + 6f && deg in 274f..325f -> CrownClusterButton.NORMAL
                     offset.x < cx && offset.y in (peakY - 6f)..(wingBotY + 10f) && offset.x >= padX - 4f -> CrownClusterButton.FIND
                     offset.x > cx && offset.y in (peakY - 6f)..(wingBotY + 10f) && offset.x <= w - padX + 4f -> CrownClusterButton.WARMUP
                     else -> null
@@ -266,43 +309,43 @@ internal fun TacticalCrownMotorCockpit(
                 )
 
                 // Top 2 rounded trapezoid wedges
-                drawCrownShape(amanPath, cyan, actions.lockAman, pressedButton == CrownClusterButton.AMAN, isDark, luminousAlways = false)
-                drawCrownShape(normalPath, green, !actions.lockAman, pressedButton == CrownClusterButton.NORMAL, isDark, luminousAlways = false)
+                drawCrownShape(amanPath, cyan, amanActiveProgress, amanPressBoost, isDark, luminousAlways = false)
+                drawCrownShape(normalPath, green, normalActiveProgress, normalPressBoost, isDark, luminousAlways = false)
 
                 // Middle 2 density-independent curved shield-wings: CARI MOTOR & PANASKAN
-                drawCrownShape(leftWingPath, electricBlue, false, pressedButton == CrownClusterButton.FIND, isDark, luminousAlways = true)
-                drawCrownShape(rightWingPath, if (actions.warmUpRunning) amber else cyan, actions.warmUpRunning, pressedButton == CrownClusterButton.WARMUP, isDark, luminousAlways = true)
+                drawCrownShape(leftWingPath, electricBlue, 0f, findPressBoost, isDark, luminousAlways = true)
+                drawCrownShape(rightWingPath, if (actions.warmUpRunning) amber else cyan, warmActiveProgress, warmPressBoost, isDark, luminousAlways = true)
             }
 
             // Labels & Icons inside all 4 buttons
             CrownClusterLabel(
-                pos = polarPoint(cx, cy, topMidR, 242f),
+                pos = polarPoint(cx, cy, topMidR, 240.5f),
                 title = "MODE AMAN",
                 iconRes = R.drawable.ic_motor_antitheft,
                 tint = if (actions.lockAman) cyan else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
                 isDark = isDark,
-                widthDp = 64.dp
+                widthDp = 74.dp
             )
             CrownClusterLabel(
-                pos = polarPoint(cx, cy, topMidR, 298f),
+                pos = polarPoint(cx, cy, topMidR, 299.5f),
                 title = "MODE NORMAL",
                 iconRes = R.drawable.ic_motor_ignition,
                 tint = if (!actions.lockAman) green else if (isDark) Color(0xFFB3C5D8) else Color(0xFF1E3A5F),
                 isDark = isDark,
-                widthDp = 68.dp
+                widthDp = 78.dp
             )
             val innerEdgeDist = cutR + with(density) { 4.dp.toPx() }
             val outerFullDist = (cx - padX).coerceAtLeast(peakOffset)
             val outerEdgeDist = outerFullDist + (peakOffset - outerFullDist) * 0.28f - with(density) { 4.dp.toPx() }
             val wingMidDist = (innerEdgeDist + outerEdgeDist) * 0.50f
             val wingSafeWidthDp = with(density) {
-                ((outerEdgeDist - innerEdgeDist) - 6.dp.toPx()).toDp().coerceIn(50.dp, 74.dp)
+                ((outerEdgeDist - innerEdgeDist) - 6.dp.toPx()).toDp().coerceIn(52.dp, 84.dp)
             }
-            val wingLabelY = cy - with(density) { 8.dp.toPx() }
+            val wingLabelY = cy - with(density) { 6.dp.toPx() }
 
             CrownClusterLabel(
                 pos = Offset(cx - wingMidDist, wingLabelY),
-                title = "CARI\nMOTOR",
+                title = "CARI MOTOR",
                 iconRes = R.drawable.ic_act_find_bike,
                 tint = if (pressedButton == CrownClusterButton.FIND) Color(0xFF93C5FD) else if (isDark) Color(0xFF60A5FA) else electricBlue,
                 isDark = isDark,
@@ -333,26 +376,50 @@ internal fun TacticalCrownMotorCockpit(
         // 2. Full-width AUTO-START + Keamanan & Sistem bar
         val botShape = RoundedCornerShape(14.dp)
         val botBgAlpha = if (palette.isGlassMode) (if (isDark) 0.78f else 0.84f) else 1f
+        val keylessInteraction = remember { MutableInteractionSource() }
+        val keylessPressed by keylessInteraction.collectIsPressedAsState()
+        val keylessPressScale by animateFloatAsState(
+            targetValue = if (keylessPressed && autoStartEditable) 0.982f else 1f,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessHigh),
+            label = "crown_keyless_press_scale"
+        )
+        val keylessBgColor by animateColorAsState(
+            targetValue = if (autoStartLit && isDark) green.copy(alpha = 0.20f)
+            else if (autoStartLit) green.copy(alpha = 0.14f)
+            else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
+            else Color(0xFFFFFFFF).copy(alpha = botBgAlpha),
+            animationSpec = tween(220),
+            label = "crown_keyless_bg"
+        )
+        val keylessBorderColor by animateColorAsState(
+            targetValue = if (autoStartLit) green.copy(alpha = 0.90f)
+            else if (isDark) Color(0xFF233952)
+            else Color(0xFFCBD8E6),
+            animationSpec = tween(220),
+            label = "crown_keyless_border"
+        )
+        val keylessIconTint by animateColorAsState(
+            targetValue = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
+            animationSpec = tween(220),
+            label = "crown_keyless_icon"
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
+                .graphicsLayer {
+                    scaleX = keylessPressScale
+                    scaleY = keylessPressScale
+                }
                 .alpha(if (autoStartEditable) 1f else 0.45f)
                 .clip(botShape)
-                .background(
-                    if (autoStartLit && isDark) green.copy(alpha = 0.20f)
-                    else if (autoStartLit) green.copy(alpha = 0.14f)
-                    else if (isDark) Color(0xFF0E1D2E).copy(alpha = botBgAlpha)
-                    else Color(0xFFFFFFFF).copy(alpha = botBgAlpha)
-                )
-                .border(
-                    1.dp,
-                    if (autoStartLit) green.copy(alpha = 0.90f)
-                    else if (isDark) Color(0xFF233952)
-                    else Color(0xFFCBD8E6),
-                    botShape
-                )
-                .clickable(enabled = autoStartEditable) {
+                .background(keylessBgColor)
+                .border(1.dp, keylessBorderColor, botShape)
+                .clickable(
+                    enabled = autoStartEditable,
+                    interactionSource = keylessInteraction,
+                    indication = androidx.compose.foundation.LocalIndication.current
+                ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.onToggleAutoStart()
                 }
@@ -363,7 +430,7 @@ internal fun TacticalCrownMotorCockpit(
             Icon(
                 painter = painterResource(id = R.drawable.ic_act_autostart),
                 contentDescription = "Keyless",
-                tint = if (autoStartLit) green else if (isDark) Color(0xFFB5C7D8) else Color(0xFF334E68),
+                tint = keylessIconTint,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -409,8 +476,8 @@ private fun buildCrownShieldWingPath(
 ): Path = Path().apply {
     val cutRect = Rect(cx - cutR, cy - cutR, cx + cutR, cy + cutR)
     val dTip = Math.toDegrees((tipR / cutR).toDouble()).toFloat()
-    val aTop = if (isLeft) 208f else -28f
-    val aBot = if (isLeft) 163.5f else 16.5f
+    val aTop = if (isLeft) 206.5f else -26.5f
+    val aBot = if (isLeft) 157f else 23f
     val iT = polarPoint(cx, cy, cutR, aTop)
     val iB = polarPoint(cx, cy, cutR, aBot)
     val startArcDeg = if (isLeft) aTop - dTip else aTop + dTip
@@ -442,40 +509,47 @@ private fun buildCrownShieldWingPath(
 private fun DrawScope.drawCrownShape(
     path: Path,
     accent: Color,
-    isActive: Boolean,
-    isPressed: Boolean,
+    activeProgress: Float,
+    pressBoost: Float,
     isDark: Boolean,
     luminousAlways: Boolean
 ) {
-    val boost = if (isPressed) 0.14f else 0f
-    drawPath(
-        path,
-        color = when {
-            isActive && luminousAlways && isDark -> accent.copy(alpha = 0.34f + boost)
-            isActive && isDark -> accent.copy(alpha = 0.24f + boost)
-            isActive -> accent.copy(alpha = 0.18f + boost)
-            luminousAlways && isDark -> accent.copy(alpha = 0.16f + boost)
-            luminousAlways -> accent.copy(alpha = 0.10f + boost)
-            isDark -> Color(0xFF142436).copy(alpha = 0.92f + boost)
-            else -> Color(0xFFFFFFFF)
-        }
-    )
-    if (isActive || luminousAlways) {
+    val p = activeProgress.coerceIn(0f, 1f)
+    val inactiveFill = when {
+        luminousAlways && isDark -> accent.copy(alpha = 0.16f + pressBoost)
+        luminousAlways -> accent.copy(alpha = 0.10f + pressBoost)
+        isDark -> Color(0xFF142436).copy(alpha = (0.92f + pressBoost).coerceAtMost(1f))
+        else -> Color(0xFFFFFFFF)
+    }
+    val activeFill = when {
+        luminousAlways && isDark -> accent.copy(alpha = 0.34f + pressBoost)
+        isDark -> accent.copy(alpha = 0.24f + pressBoost)
+        else -> accent.copy(alpha = 0.18f + pressBoost)
+    }
+    drawPath(path, color = lerp(inactiveFill, activeFill, p))
+
+    val baseGlowAlpha = if (luminousAlways) (if (isDark) 0.28f else 0.14f) else 0f
+    val activeGlowAlpha = if (isDark) 0.40f else 0.22f
+    val glowAlpha = baseGlowAlpha + (activeGlowAlpha - baseGlowAlpha) * p
+    if (glowAlpha > 0.005f) {
         drawPath(
             path,
-            color = accent.copy(alpha = if (isActive) (if (isDark) 0.40f else 0.22f) else (if (isDark) 0.28f else 0.14f)),
+            color = accent.copy(alpha = glowAlpha),
             style = Stroke(width = 6.dp.toPx(), join = StrokeJoin.Round)
         )
     }
+
+    val inactiveStroke = when {
+        luminousAlways -> accent.copy(alpha = if (isDark) 0.86f else 0.72f)
+        isDark -> Color(0xFF334E6A)
+        else -> Color(0xFFCBD8E6)
+    }
+    val inactiveWidth = if (luminousAlways) 1.6f else 1.15f
+    val strokeWidth = (inactiveWidth + (1.6f - inactiveWidth) * p).dp.toPx()
     drawPath(
         path,
-        color = when {
-            isActive -> accent
-            luminousAlways -> accent.copy(alpha = if (isDark) 0.86f else 0.72f)
-            isDark -> Color(0xFF334E6A)
-            else -> Color(0xFFCBD8E6)
-        },
-        style = Stroke(width = if (isActive || luminousAlways) 1.6.dp.toPx() else 1.15.dp.toPx(), join = StrokeJoin.Round)
+        color = lerp(inactiveStroke, accent, p),
+        style = Stroke(width = strokeWidth, join = StrokeJoin.Round)
     )
 }
 
@@ -491,19 +565,24 @@ private fun CrownClusterLabel(
 ) {
     val density = LocalDensity.current
     val halfW = with(density) { (widthDp / 2f).toPx() }
-    val halfH = with(density) { 19.dp.toPx() }
+    val halfH = with(density) { 21.dp.toPx() }
+    val animatedTint by animateColorAsState(
+        targetValue = tint,
+        animationSpec = tween(200),
+        label = "crown_label_tint"
+    )
     Column(
         modifier = Modifier
             .offset { IntOffset((pos.x - halfW).roundToInt(), (pos.y - halfH).roundToInt()) }
             .width(widthDp)
-            .height(38.dp),
+            .height(42.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = title,
-            tint = tint,
+            tint = animatedTint,
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -548,7 +627,7 @@ private fun TacticalCrownCenterDial(
     Box(
         modifier = modifier
             .size(dialSize)
-            .scale(if (actions.starterPressed) 0.94f else 1f)
+            .motorDialSpringPress(actions.starterPressed)
             .shadow(if (isDark) 18.dp else 4.dp, CircleShape, ambientColor = innerColor.copy(alpha = 0.62f), spotColor = cyan.copy(alpha = 0.50f))
             .clip(CircleShape)
             .then(gesture),

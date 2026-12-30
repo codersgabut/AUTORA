@@ -31,6 +31,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -816,6 +817,21 @@ internal fun WifiMotorAppRoot(
                             WifiMotorRoutes.ROUTE_GUIDE_ABOUT to 4
                         )
                     }
+                    val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+                    val onCycleThemeStyleStable = remember(viewModel) {
+                        {
+                            val latest = viewModel.uiState.value
+                            if (latest.isCarMode) {
+                                val allCar = CarCockpitTheme.entries
+                                val nextIndex = (allCar.indexOf(latest.settings.carTheme) + 1) % allCar.size
+                                viewModel.setCarTheme(allCar[nextIndex])
+                            } else {
+                                val allMotor = MotorCockpitTheme.entries
+                                val nextIndex = (allMotor.indexOf(latest.settings.motorTheme) + 1) % allMotor.size
+                                viewModel.setMotorTheme(allMotor[nextIndex])
+                            }
+                        }
+                    }
                     NavHost(
                         navController = navController,
                         startDestination = WifiMotorRoutes.ROUTE_DASHBOARD,
@@ -827,19 +843,19 @@ internal fun WifiMotorAppRoot(
                             when {
                                 toRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideInHorizontally(
-                                        animationSpec = tween(230, easing = FastOutSlowInEasing),
+                                        animationSpec = tween(250, easing = emphasizedDecel),
                                         initialOffsetX = { fullWidth -> fullWidth / 5 }
-                                    ) + fadeIn(animationSpec = tween(190, easing = FastOutSlowInEasing))
+                                    ) + fadeIn(animationSpec = tween(200, easing = emphasizedDecel))
                                 }
                                 fromIdx != null && toIdx != null && fromIdx != toIdx -> {
                                     val dir = if (toIdx > fromIdx) 1 else -1
                                     slideInHorizontally(
-                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 16) }
-                                    ) + fadeIn(animationSpec = tween(190, delayMillis = 25, easing = FastOutSlowInEasing))
+                                        animationSpec = tween(250, easing = emphasizedDecel),
+                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 14) }
+                                    ) + fadeIn(animationSpec = tween(210, delayMillis = 20, easing = emphasizedDecel))
                                 }
                                 else -> {
-                                    fadeIn(animationSpec = tween(160, delayMillis = 25, easing = FastOutSlowInEasing))
+                                    fadeIn(animationSpec = tween(180, delayMillis = 20, easing = emphasizedDecel))
                                 }
                             }
                         },
@@ -858,12 +874,12 @@ internal fun WifiMotorAppRoot(
                                 fromIdx != null && toIdx != null && fromIdx != toIdx -> {
                                     val dir = if (toIdx > fromIdx) -1 else 1
                                     slideOutHorizontally(
-                                        animationSpec = tween(150, easing = FastOutLinearInEasing),
-                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 24) }
-                                    ) + fadeOut(animationSpec = tween(110, easing = FastOutLinearInEasing))
+                                        animationSpec = tween(160, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 22) }
+                                    ) + fadeOut(animationSpec = tween(115, easing = FastOutLinearInEasing))
                                 }
                                 else -> {
-                                    fadeOut(animationSpec = tween(90, easing = FastOutLinearInEasing))
+                                    fadeOut(animationSpec = tween(95, easing = FastOutLinearInEasing))
                                 }
                             }
                         },
@@ -875,19 +891,19 @@ internal fun WifiMotorAppRoot(
                             when {
                                 fromRoute == WifiMotorRoutes.ROUTE_PASSWORD -> {
                                     slideInHorizontally(
-                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                        animationSpec = tween(240, easing = emphasizedDecel),
                                         initialOffsetX = { fullWidth -> -fullWidth / 8 }
-                                    ) + fadeIn(animationSpec = tween(180, delayMillis = 25, easing = FastOutSlowInEasing))
+                                    ) + fadeIn(animationSpec = tween(190, delayMillis = 20, easing = emphasizedDecel))
                                 }
                                 fromIdx != null && toIdx != null && fromIdx != toIdx -> {
                                     val dir = if (toIdx > fromIdx) 1 else -1
                                     slideInHorizontally(
-                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 16) }
-                                    ) + fadeIn(animationSpec = tween(190, delayMillis = 25, easing = FastOutSlowInEasing))
+                                        animationSpec = tween(250, easing = emphasizedDecel),
+                                        initialOffsetX = { fullWidth -> dir * (fullWidth / 14) }
+                                    ) + fadeIn(animationSpec = tween(210, delayMillis = 20, easing = emphasizedDecel))
                                 }
                                 else -> {
-                                    fadeIn(animationSpec = tween(160, delayMillis = 25, easing = FastOutSlowInEasing))
+                                    fadeIn(animationSpec = tween(180, delayMillis = 20, easing = emphasizedDecel))
                                 }
                             }
                         },
@@ -906,12 +922,12 @@ internal fun WifiMotorAppRoot(
                                 fromIdx != null && toIdx != null && fromIdx != toIdx -> {
                                     val dir = if (toIdx > fromIdx) -1 else 1
                                     slideOutHorizontally(
-                                        animationSpec = tween(150, easing = FastOutLinearInEasing),
-                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 24) }
-                                    ) + fadeOut(animationSpec = tween(110, easing = FastOutLinearInEasing))
+                                        animationSpec = tween(160, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { fullWidth -> dir * (fullWidth / 22) }
+                                    ) + fadeOut(animationSpec = tween(115, easing = FastOutLinearInEasing))
                                 }
                                 else -> {
-                                    fadeOut(animationSpec = tween(90, easing = FastOutLinearInEasing))
+                                    fadeOut(animationSpec = tween(95, easing = FastOutLinearInEasing))
                                 }
                             }
                         }
@@ -925,17 +941,7 @@ internal fun WifiMotorAppRoot(
                                 hasLocationPermission = hasLocationPermission,
                                 onSelectMotor = viewModel::selectMotor,
                                 onUpdateVehicleMode = viewModel::setVehicleMode,
-                                onCycleThemeStyle = {
-                                    if (uiState.isCarMode) {
-                                        val allCar = CarCockpitTheme.entries
-                                        val nextIndex = (allCar.indexOf(uiState.settings.carTheme) + 1) % allCar.size
-                                        viewModel.setCarTheme(allCar[nextIndex])
-                                    } else {
-                                        val allMotor = MotorCockpitTheme.entries
-                                        val nextIndex = (allMotor.indexOf(uiState.settings.motorTheme) + 1) % allMotor.size
-                                        viewModel.setMotorTheme(allMotor[nextIndex])
-                                    }
-                                },
+                                onCycleThemeStyle = onCycleThemeStyleStable,
                                 onToggleIgnition = viewModel::toggleIgnition,
                                 onStarterPressDown = viewModel::onStarterPressDown,
                                 onStarterRelease = viewModel::onStarterRelease,

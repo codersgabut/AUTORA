@@ -534,11 +534,18 @@ class MotorBleClient(private val context: Context) {
                 handleIncomingBytes(value, onStatusJson, onConnectionChanged)
             }
         }
-        gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        val connectedGatt = runCatching {
             device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-        } else {
-            device.connectGatt(context, false, callback)
+        }.getOrNull()
+        if (connectedGatt == null) {
+            isConnected = false
+            isAuthenticated = false
+            cmdChar = null
+            gatt = null
+            onConnectionChanged(false, false)
+            return
         }
+        gatt = connectedGatt
     }
 
     private fun handleIncomingBytes(

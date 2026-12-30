@@ -519,11 +519,6 @@ class WifiMotorViewModel(
 
     fun syncEspHandshake(silent: Boolean = false) = performSyncEspHandshake(silent)
 
-    fun shouldResumeAutoReconnect(): Boolean {
-        val local = transientState.value
-        return !local.isModuleConnected && local.localNetwork.hasLocalLan
-    }
-
     fun pollStatusSilently() = performPollStatusSilently()
 
     fun onNetworkAvailabilityChanged(available: Boolean) = performOnNetworkAvailabilityChanged(available)

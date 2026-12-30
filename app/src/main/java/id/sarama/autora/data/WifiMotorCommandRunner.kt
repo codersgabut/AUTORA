@@ -92,7 +92,6 @@ enum class MotorAction(
     CAR_KONTAK_OFF("Kontak Mobil OFF", "kontak/off"),
     CAR_AC_ON("ACC / Audio ON", "ac/on"),
     CAR_AC_OFF("ACC / Audio OFF", "ac/off"),
-    CAR_HAZARD_TOGGLE("Lampu Hazard", "lampu/hazard"),
     CAR_MODE_AMAN("Mode Aman Mobil", "keamanan/aman"),
     CAR_MODE_NORMAL("Mode Normal Mobil", "keamanan/normal"),
     CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
@@ -110,7 +109,6 @@ enum class MotorAction(
     CAR_RANGE_FAR("Jarak Lebih Jauh", "fitur/proximity/jauh"),
     CAR_RANGE_CALIBRATE("Kalibrasi Jarak", "fitur/proximity/kalibrasi"),
     CAR_ENGINE_LIMIT_ON("Batas Mesin 30 Menit ON", "fitur/batas_mesin/on"),
-    CAR_ENGINE_LIMIT_OFF("Batas Mesin 30 Menit OFF", "fitur/batas_mesin/off"),
     CAR_HANDBRAKE_UNLOCK_ON("Buka Saat Rem Tangan ON", "fitur/buka_rem_tangan/on"),
     CAR_HANDBRAKE_UNLOCK_OFF("Buka Saat Rem Tangan OFF", "fitur/buka_rem_tangan/off"),
     CAR_RETAINED_ACC_ON("ACC Tetap Hidup ON", "fitur/acc_tahan/on"),
@@ -134,7 +132,7 @@ enum class MotorAction(
         get() = this == DIRECT_START || this == CAR_ENGINE_START
 
     val isCarOnlyAction: Boolean
-        get() = name.startsWith("CAR_") && this != CAR_HAZARD_TOGGLE
+        get() = name.startsWith("CAR_")
 
     val isMotorOnlyAction: Boolean
         get() = name.startsWith("MOTOR_") ||
@@ -219,7 +217,6 @@ internal fun computeUpdatedLiveSnapshot(
     }
     val nextHazard = when {
         parsed != null && (parsed.vehicleType == "car" || parsed.hasHazardField) -> parsed.hazardOn
-        action == MotorAction.CAR_HAZARD_TOGGLE -> !prev.hazardOn
         else -> prev.hazardOn
     }
     val nextAlarmBrake = when {
@@ -371,14 +368,6 @@ internal class WifiMotorCommandRunner(
         statusCode = 409
     )
 
-    /** Toggle hazard dikirim sebagai ON/OFF eksplisit supaya aman bila terkirim dua kali. */
-    private fun wireCommandFor(action: MotorAction): String =
-        if (action == MotorAction.CAR_HAZARD_TOGGLE) {
-            if (liveSnapshot.value.hazardOn) "lampu/sein/off" else "lampu/sein/on"
-        } else {
-            action.encodedCommand
-        }
-
     suspend fun executeAction(
         action: MotorAction,
         triggerHaptic: Boolean = true,
@@ -481,7 +470,7 @@ internal class WifiMotorCommandRunner(
                 effectiveTarget = effectiveTarget.copy(serial = overrideSerial)
             }
 
-            val wireCommand = wireCommandFor(action)
+            val wireCommand = action.encodedCommand
             val (initialResult, usedWs) = sendWithWsFallback(
                 target = effectiveTarget,
                 encodedCommand = wireCommand,

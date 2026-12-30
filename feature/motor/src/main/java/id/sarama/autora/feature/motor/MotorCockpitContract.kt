@@ -38,6 +38,7 @@ data class MotorCockpitPalette(
     val isGlassMode: Boolean = false
 )
 
+@Immutable
 data class MotorCockpitCallbacks(
     val onModeAman: () -> Unit,
     val onModeNormal: () -> Unit,
