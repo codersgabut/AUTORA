@@ -21,6 +21,7 @@ import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.WifiMotorRepository
 import id.sarama.autora.network.MotorCommandResult
 import id.sarama.autora.network.ModuleStatusBits
+import id.sarama.autora.network.WsModuleEvent
 import id.sarama.autora.viewmodel.WarmUpTimerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,17 +40,16 @@ import kotlinx.coroutines.launch
 
 data class WarmUpCompletionEvent(
     val motorName: String,
-    val shutdownSucceeded: Boolean,
+    val outcome: WarmUpOutcome,
     val parsedStatus: ModuleStatusBits? = null,
     val latencyMs: Long = 0L,
-    val errorMessage: String? = null,
-    val takenOverByDriver: Boolean = false
+    val errorMessage: String? = null
 )
 
 /**
- * Foreground Service that keeps the engine warm-up countdown and automatic
- * engine shutdown alive even when the user leaves the app, closes the Activity,
- * or turns off the screen.
+ * Foreground Service yang menampilkan timer pemanasan milik modul walau aplikasi ditutup atau layar mati.
+ * Modul yang menghitung dan mematikan mesin; service ini hanya mengikuti statusnya lalu memberitahukan hasilnya.
+ * Perintah mati saat waktu habis hanya dikirim untuk firmware lama yang belum punya timer sendiri.
  */
 class WarmUpTimerService : Service() {
 
@@ -61,16 +61,11 @@ class WarmUpTimerService : Service() {
     private var serviceGeneration: Long = 0L
 
     @Volatile
-    private var endElapsedMs: Long = 0L
-
-    @Volatile
-    private var totalSeconds: Int = 0
-
-    @Volatile
-    private var motorName: String = "Motor"
-
-    @Volatile
     private var isCarMode: Boolean = false
+
+    /** Pesan pada notifikasi bila perintah dari tombolnya gagal terkirim. */
+    @Volatile
+    private var notice: String? = null
 
     private val repository: WifiMotorRepository
         get() = (application as WifiMotorApp).repository
@@ -85,91 +80,32 @@ class WarmUpTimerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                val durationSec = intent.getIntExtra(EXTRA_DURATION_SECONDS, 180).coerceAtLeast(10)
+                val durationSec = intent.getIntExtra(EXTRA_DURATION_SECONDS, 180).coerceAtLeast(1)
                 val name = intent.getStringExtra(EXTRA_MOTOR_NAME)?.takeIf { it.isNotBlank() } ?: "Motor"
                 val carMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, false)
-                startCountdown(durationSec, name, carMode)
-            }
-            ACTION_EXTEND -> {
-                val extraSec = intent.getIntExtra(EXTRA_EXTRA_SECONDS, 60).coerceAtLeast(10)
-                if (_state.value.isRunning && endElapsedMs > 0L) {
-                    endElapsedMs += extraSec * 1000L
-                    totalSeconds += extraSec
-                    val remMs = (endElapsedMs - SystemClock.elapsedRealtime()).coerceAtLeast(1000L)
-                    acquireWakeLock(remMs + 30_000L)
-                    val remSec = ((remMs + 999L) / 1000L)
-                        .toInt()
-                        .coerceAtLeast(1)
-                    val updated = WarmUpTimerState(
-                        isRunning = true,
-                        totalSeconds = totalSeconds,
-                        remainingSeconds = remSec,
-                        motorName = motorName
-                    )
-                    _state.value = updated
-                    updateNotification(updated)
-                }
+                val moduleTimed = intent.getBooleanExtra(EXTRA_MODULE_TIMED, true)
+                startCountdown(durationSec, name, carMode, moduleTimed)
             }
             ACTION_CANCEL_KEEP_RUNNING -> {
-                val myGen = ++serviceGeneration
-                val cancelFirmware = intent.getBooleanExtra(EXTRA_CANCEL_FIRMWARE, false)
-                if (cancelFirmware) {
-                    val currentCarMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, isCarMode)
-                    countdownJob?.cancel()
-                    countdownJob = null
-                    endElapsedMs = 0L
-                    _state.value = WarmUpTimerState()
-                    serviceScope.launch {
-                        try {
-                            val cancelAction = if (currentCarMode) MotorAction.CAR_WARMUP_CANCEL else MotorAction.WARMUP_CANCEL
-                            runCatching { repository.executeAction(action = cancelAction, triggerHaptic = false) }
-                        } finally {
-                            if (serviceGeneration == myGen) {
-                                stopForegroundAndSelf()
-                            }
-                        }
-                    }
+                val current = tracker
+                if (intent.getBooleanExtra(EXTRA_CANCEL_FIRMWARE, false) && current?.moduleTimed == true) {
+                    val action = if (isCarMode) MotorAction.CAR_WARMUP_CANCEL else MotorAction.WARMUP_CANCEL
+                    sendFromNotification(action, "Belum terkirim. Timer masih berjalan, mesin bisa mati saat waktu habis.")
                 } else {
+                    ++serviceGeneration
                     stopCountdownAndSelf()
                 }
             }
             ACTION_STOP_AND_SHUTDOWN -> {
-                val myGen = ++serviceGeneration
-                countdownJob?.cancel()
-                countdownJob = null
-                endElapsedMs = 0L
-                val currentName = intent.getStringExtra(EXTRA_MOTOR_NAME)?.takeIf { it.isNotBlank() } ?: motorName
-                val currentCarMode = intent.getBooleanExtra(EXTRA_IS_CAR_MODE, isCarMode)
-                _state.value = WarmUpTimerState()
-                val fgOk = startForegroundCompat(
-                    buildNotification(
-                        WarmUpTimerState(
-                            isRunning = false,
-                            totalSeconds = 1,
-                            remainingSeconds = 0,
-                            motorName = currentName
-                        )
-                    )
-                )
-                acquireWakeLock(20_000L)
-                serviceScope.launch {
-                    try {
-                        executeAutoShutdown(currentName, currentCarMode, notifyFinished = false)
-                    } finally {
-                        if (serviceGeneration == myGen) {
-                            if (fgOk) {
-                                stopForegroundAndSelf()
-                            } else {
-                                isStartPendingOrRunning.set(false)
-                                releaseWakeLock()
-                                stopSelf()
-                            }
-                        }
-                    }
+                if (tracker != null) {
+                    val action = if (isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                    sendFromNotification(action, "Perintah mematikan mesin belum terkirim. Coba lagi.")
+                } else {
+                    stopForegroundAndSelf()
                 }
             }
             else -> {
-                if (!_state.value.isRunning) {
+                if (tracker == null) {
                     stopForegroundAndSelf()
                 }
             }
@@ -178,88 +114,91 @@ class WarmUpTimerService : Service() {
     }
 
     override fun onDestroy() {
-        isStartPendingOrRunning.set(false)
+        markInactive()
         countdownJob?.cancel()
         countdownJob = null
-        endElapsedMs = 0L
-        _state.value = WarmUpTimerState()
+        follow(null)
         releaseWakeLock()
         serviceScope.cancel()
         super.onDestroy()
     }
 
-    private fun startCountdown(durationSeconds: Int, name: String, carMode: Boolean) {
+    private fun startCountdown(durationSeconds: Int, name: String, carMode: Boolean, moduleTimed: Boolean) {
         val myGen = ++serviceGeneration
         countdownJob?.cancel()
-        motorName = name
         isCarMode = carMode
-        totalSeconds = durationSeconds
-        endElapsedMs = SystemClock.elapsedRealtime() + durationSeconds * 1000L
-
-        val initial = WarmUpTimerState(
-            isRunning = true,
-            totalSeconds = totalSeconds,
-            remainingSeconds = durationSeconds,
-            motorName = motorName
-        )
-        _state.value = initial
-        if (!startForegroundCompat(buildNotification(initial))) {
-            isStartPendingOrRunning.set(false)
-            endElapsedMs = 0L
-            _state.value = WarmUpTimerState()
+        notice = null
+        val current = WarmUpTracker(SystemClock.elapsedRealtime(), durationSeconds, moduleTimed, name)
+        follow(current)
+        if (!startForegroundCompat(buildNotification(current))) {
+            markInactive()
+            follow(null)
             releaseWakeLock()
             stopSelf()
             return
         }
-        acquireWakeLock(durationSeconds * 1000L + 30_000L)
 
         countdownJob = serviceScope.launch {
-            while (isActive && _state.value.isRunning && serviceGeneration == myGen) {
-                val remainingMs = endElapsedMs - SystemClock.elapsedRealtime()
-                val nextRemSec = ((remainingMs + 999L) / 1000L).toInt().coerceAtLeast(0)
-                val current = _state.value
-                if (current.isRunning && current.remainingSeconds != nextRemSec) {
-                    val updated = current.copy(remainingSeconds = nextRemSec)
-                    _state.value = updated
-                    updateNotification(updated)
+            val watchers = listOf(
+                launch {
+                    repository.wsEvents.collect { event ->
+                        if (event is WsModuleEvent.StatusPush) event.parsedStatus?.let { onModuleStatus(current, it) }
+                    }
+                },
+                launch {
+                    repository.commandEvents.collect { event ->
+                        when (event.action) {
+                            in STOPPING_ACTIONS -> current.stopByUser()
+                            MotorAction.WARMUP_CANCEL, MotorAction.CAR_WARMUP_CANCEL -> current.timerCancelled()
+                            else -> event.result.parsedStatus?.let { onModuleStatus(current, it) }
+                        }
+                        publish(current)
+                    }
                 }
-                if (remainingMs <= 0L) break
-                delay(minOf(1000L, remainingMs.coerceAtLeast(100L)))
+            )
+            var pollJob: Job? = null
+            var lastPollMs = 0L
+            var wakeLockEndMs = 0L
+            var shown: Any? = null
+            while (isActive && serviceGeneration == myGen) {
+                val now = SystemClock.elapsedRealtime()
+                current.tick(now)
+                publish(current)
+                val step = current.step
+                if (step != WarmUpTracker.Step.COUNTING && step != WarmUpTracker.Step.WAITING_RESULT) break
+
+                val endMs = current.endMs
+                if (endMs != wakeLockEndMs) {
+                    wakeLockEndMs = endMs
+                    acquireWakeLock((endMs - now).coerceAtLeast(0L) + RESULT_MARGIN_MS)
+                }
+                val visible = listOf(step, current.snapshot(now), notice)
+                if (visible != shown) {
+                    shown = visible
+                    updateNotification(current)
+                }
+                // Waktu habis: tanyakan keputusan modul. Aplikasi tidak ikut mematikan mesin.
+                if (step == WarmUpTracker.Step.WAITING_RESULT && pollJob?.isActive != true && now - lastPollMs >= RESULT_POLL_MS) {
+                    lastPollMs = now
+                    pollJob = launch {
+                        repository.executeAction(
+                            action = MotorAction.STATUS,
+                            triggerHaptic = false,
+                            isBackgroundPoll = true
+                        )
+                    }
+                }
+                delay(if (step == WarmUpTracker.Step.COUNTING) (endMs - now).coerceIn(100L, 1000L) else 1000L)
             }
+            watchers.forEach { it.cancel() }
+            pollJob?.cancel()
+            if (!isActive || serviceGeneration != myGen) return@launch
 
-            if (!isActive || !_state.value.isRunning || serviceGeneration != myGen) return@launch
-
-            val finishedName = motorName
-            val finishedCarMode = isCarMode
-            endElapsedMs = 0L
-            _state.value = WarmUpTimerState()
             try {
-                val takenOver = checkTakenOverByDriver()
-                if (takenOver == null) {
-                    // Kondisi kendaraan tidak diketahui: jangan mengirim perintah mati secara buta. Modul punya timer sendiri.
-                    repository.notifyWarmUpFinished(motorName = finishedName, shutdownSucceeded = false)
-                    _completionEvents.tryEmit(
-                        WarmUpCompletionEvent(
-                            motorName = finishedName,
-                            shutdownSucceeded = false,
-                            errorMessage = "Perangkat tidak terjangkau saat timer pemanasan habis."
-                        )
-                    )
-                } else if (takenOver) {
-                    repository.notifyWarmUpFinished(
-                        motorName = finishedName,
-                        shutdownSucceeded = false,
-                        takenOverByDriver = true
-                    )
-                    _completionEvents.tryEmit(
-                        WarmUpCompletionEvent(
-                            motorName = finishedName,
-                            shutdownSucceeded = false,
-                            takenOverByDriver = true
-                        )
-                    )
+                if (current.step == WarmUpTracker.Step.LEGACY_SHUTDOWN) {
+                    finishLegacyWarmUp(name, carMode)
                 } else {
-                    executeAutoShutdown(finishedName, finishedCarMode, notifyFinished = true)
+                    current.outcome?.let { report(WarmUpCompletionEvent(motorName = name, outcome = it)) }
                 }
             } finally {
                 if (serviceGeneration == myGen) {
@@ -269,10 +208,62 @@ class WarmUpTimerService : Service() {
         }
     }
 
+    private fun onModuleStatus(current: WarmUpTracker, status: ModuleStatusBits) {
+        current.onStatus(
+            nowMs = SystemClock.elapsedRealtime(),
+            warmupOn = status.warmupOn,
+            warmupRemSec = status.warmupRemSec,
+            ignitionOn = status.ignitionOn && !status.alarmHidesState
+        )
+        publish(current)
+    }
+
+    /** Hitungan baru berhenti setelah modul menerima perintahnya (lihat [STOPPING_ACTIONS]). Bila gagal, timer modul masih berjalan. */
+    private fun sendFromNotification(action: MotorAction, failureNotice: String) {
+        serviceScope.launch {
+            notice = null
+            val result = repository.executeAction(action = action)
+            if (result is MotorCommandResult.Failure) notice = failureNotice
+        }
+    }
+
+    private fun report(event: WarmUpCompletionEvent) {
+        repository.notifyWarmUpFinished(motorName = event.motorName, outcome = event.outcome)
+        _completionEvents.tryEmit(event)
+    }
+
+    /** Firmware lama tanpa timer sendiri: aplikasi yang harus mematikan mesin. */
+    private suspend fun finishLegacyWarmUp(name: String, carMode: Boolean) {
+        val event = when (checkTakenOverByDriver()) {
+            null -> WarmUpCompletionEvent(
+                motorName = name,
+                outcome = WarmUpOutcome.SHUTDOWN_FAILED,
+                errorMessage = "Perangkat tidak terjangkau saat timer pemanasan habis."
+            )
+            true -> WarmUpCompletionEvent(motorName = name, outcome = WarmUpOutcome.STILL_RUNNING)
+            false -> {
+                val action = if (carMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
+                when (val result = repository.executeAction(action = action)) {
+                    is MotorCommandResult.Success -> WarmUpCompletionEvent(
+                        motorName = name,
+                        outcome = WarmUpOutcome.ENGINE_OFF,
+                        parsedStatus = result.parsedStatus,
+                        latencyMs = result.latencyMs
+                    )
+                    is MotorCommandResult.Failure -> WarmUpCompletionEvent(
+                        motorName = name,
+                        outcome = WarmUpOutcome.SHUTDOWN_FAILED,
+                        errorMessage = result.message
+                    )
+                }
+            }
+        }
+        report(event)
+    }
+
     /**
-     * Timer habis tidak berarti kendaraan masih parkir: pengemudi bisa sudah mengambil alih (injak rem / kunci fisik)
-     * sementara layar aplikasi tertutup. Modul lalu melaporkan pemanasan nonaktif dengan kontak tetap ON,
-     * dan pada kondisi itu perintah mati TIDAK boleh dikirim. Pemutusan saat parkir juga dilakukan modul sendiri.
+     * Pengaman tambahan untuk firmware lama: bila modul ternyata melaporkan pemanasan nonaktif dengan kontak tetap ON,
+     * pengemudi sudah mengambil alih dan perintah mati TIDAK boleh dikirim. Null = modul tidak terjangkau.
      */
     private suspend fun checkTakenOverByDriver(): Boolean? {
         repeat(2) { attempt ->
@@ -285,43 +276,15 @@ class WarmUpTimerService : Service() {
         return null
     }
 
-    private suspend fun executeAutoShutdown(
-        targetName: String,
-        carMode: Boolean,
-        notifyFinished: Boolean
-    ) {
-        val action = if (carMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
-        val stopResult = repository.executeAction(action = action)
-        val shutdownOk = stopResult is MotorCommandResult.Success
-        if (notifyFinished) {
-            repository.notifyWarmUpFinished(motorName = targetName, shutdownSucceeded = shutdownOk)
-        }
-        val event = when (stopResult) {
-            is MotorCommandResult.Success -> WarmUpCompletionEvent(
-                motorName = targetName,
-                shutdownSucceeded = true,
-                parsedStatus = stopResult.parsedStatus,
-                latencyMs = stopResult.latencyMs
-            )
-            is MotorCommandResult.Failure -> WarmUpCompletionEvent(
-                motorName = targetName,
-                shutdownSucceeded = false,
-                errorMessage = stopResult.message
-            )
-        }
-        _completionEvents.tryEmit(event)
-    }
-
     private fun stopCountdownAndSelf() {
         countdownJob?.cancel()
         countdownJob = null
-        endElapsedMs = 0L
-        _state.value = WarmUpTimerState()
+        follow(null)
         stopForegroundAndSelf()
     }
 
     private fun stopForegroundAndSelf() {
-        isStartPendingOrRunning.set(false)
+        markInactive()
         releaseWakeLock()
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -377,19 +340,20 @@ class WarmUpTimerService : Service() {
                 "Hitung Mundur Pemanasan Mesin",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Menjaga hitung mundur pemanasan mesin dan mematikan mesin otomatis di latar belakang."
+                description = "Menampilkan sisa waktu pemanasan dari perangkat kendaraan dan memberitahukan hasilnya."
                 setShowBadge(false)
             }
             nm.createNotificationChannel(channel)
         }
     }
 
-    private fun updateNotification(timerState: WarmUpTimerState) {
+    private fun updateNotification(current: WarmUpTracker) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID, buildNotification(timerState))
+        nm.notify(NOTIFICATION_ID, buildNotification(current))
     }
 
-    private fun buildNotification(timerState: WarmUpTimerState): Notification {
+    private fun buildNotification(current: WarmUpTracker): Notification {
+        val timerState = current.snapshot(SystemClock.elapsedRealtime())
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -402,8 +366,6 @@ class WarmUpTimerService : Service() {
 
         val shutdownIntent = Intent(this, WarmUpTimerService::class.java).apply {
             action = ACTION_STOP_AND_SHUTDOWN
-            putExtra(EXTRA_MOTOR_NAME, timerState.motorName)
-            putExtra(EXTRA_IS_CAR_MODE, isCarMode)
         }
         val shutdownPending = PendingIntent.getService(
             this,
@@ -415,7 +377,6 @@ class WarmUpTimerService : Service() {
         val keepRunningIntent = Intent(this, WarmUpTimerService::class.java).apply {
             action = ACTION_CANCEL_KEEP_RUNNING
             putExtra(EXTRA_CANCEL_FIRMWARE, true)
-            putExtra(EXTRA_IS_CAR_MODE, isCarMode)
         }
         val keepRunningPending = PendingIntent.getService(
             this,
@@ -424,21 +385,29 @@ class WarmUpTimerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val mins = timerState.remainingSeconds / 60
-        val secs = timerState.remainingSeconds % 60
-        val formatted = "%02d:%02d".format(mins, secs)
+        val waitingResult = current.step == WarmUpTracker.Step.WAITING_RESULT
+        val title = if (waitingResult) {
+            "Waktu pemanasan ${current.motorName} habis"
+        } else {
+            "Pemanasan ${current.motorName} • ${timerState.formattedRemaining}"
+        }
+        val text = notice ?: if (waitingResult) {
+            "Memeriksa kondisi mesin..."
+        } else {
+            "Ketuk Lanjut Tanpa Timer sebelum kendaraan dipakai."
+        }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
-            .setContentTitle("Pemanasan ${timerState.motorName} • $formatted")
-            .setContentText("Mesin akan dimatikan otomatis saat waktu habis.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setProgress(timerState.totalSeconds.coerceAtLeast(1), timerState.remainingSeconds, false)
             .setContentIntent(openPending)
             .addAction(0, "Matikan Mesin", shutdownPending)
-            .addAction(0, "Biarkan Menyala", keepRunningPending)
+            .addAction(0, "Lanjut Tanpa Timer", keepRunningPending)
             .build()
     }
 
@@ -450,15 +419,28 @@ class WarmUpTimerService : Service() {
         private const val REQ_KEEP_RUNNING = 42033
 
         private const val ACTION_START = "id.sarama.autora.action.WARMUP_START"
-        private const val ACTION_EXTEND = "id.sarama.autora.action.WARMUP_EXTEND"
         private const val ACTION_CANCEL_KEEP_RUNNING = "id.sarama.autora.action.WARMUP_CANCEL_KEEP"
         private const val ACTION_STOP_AND_SHUTDOWN = "id.sarama.autora.action.WARMUP_STOP_SHUTDOWN"
 
         private const val EXTRA_DURATION_SECONDS = "extra_duration_seconds"
-        private const val EXTRA_EXTRA_SECONDS = "extra_extra_seconds"
         private const val EXTRA_MOTOR_NAME = "extra_motor_name"
         private const val EXTRA_IS_CAR_MODE = "extra_is_car_mode"
         private const val EXTRA_CANCEL_FIRMWARE = "extra_cancel_firmware"
+        private const val EXTRA_MODULE_TIMED = "extra_module_timed"
+
+        private const val RESULT_POLL_MS = 4_000L
+        private const val RESULT_MARGIN_MS = 60_000L
+        private const val RESTART_GUARD_MS = 5_000L
+
+        /** Perintah yang mengakhiri pemanasan begitu modul menerimanya, dari layar mana pun dikirim. */
+        private val STOPPING_ACTIONS = setOf(
+            MotorAction.IGNITION_OFF,
+            MotorAction.MODE_AMAN,
+            MotorAction.SLEEP,
+            MotorAction.CAR_ENGINE_STOP,
+            MotorAction.CAR_KONTAK_OFF,
+            MotorAction.CAR_MODE_AMAN
+        )
 
         internal fun isWarmUpTakenOver(rawStatusBody: String, ignitionOn: Boolean): Boolean {
             if (!ignitionOn) return false
@@ -477,13 +459,59 @@ class WarmUpTimerService : Service() {
 
         private val isStartPendingOrRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        fun start(context: Context, durationSeconds: Int, motorName: String, isCarMode: Boolean): Boolean {
+        @Volatile
+        private var lastInactiveMs = 0L
+
+        @Volatile
+        private var tracker: WarmUpTracker? = null
+
+        /** Service sedang mengikuti pemanasan, termasuk saat menunggu keputusan modul setelah waktu habis. */
+        val isActive: Boolean get() = isStartPendingOrRunning.get()
+
+        /** False hanya untuk firmware lama yang tidak punya timer pemanasan sendiri. */
+        val isModuleTimed: Boolean get() = tracker?.moduleTimed ?: true
+
+        /** Status lama yang datang terlambat tidak boleh menghidupkan lagi hitungan yang baru saja diakhiri. */
+        val canFollowModuleTimer: Boolean
+            get() = !isActive && (lastInactiveMs == 0L || SystemClock.elapsedRealtime() - lastInactiveMs >= RESTART_GUARD_MS)
+
+        private fun markInactive() {
+            if (isStartPendingOrRunning.getAndSet(false)) lastInactiveMs = SystemClock.elapsedRealtime()
+        }
+
+        @Synchronized
+        private fun follow(next: WarmUpTracker?) {
+            tracker = next
+            _state.value = next?.snapshot(SystemClock.elapsedRealtime()) ?: WarmUpTimerState()
+        }
+
+        @Synchronized
+        private fun publish(current: WarmUpTracker) {
+            if (tracker === current) _state.value = current.snapshot(SystemClock.elapsedRealtime())
+        }
+
+        /** Sisa waktu baru yang sudah diterima modul. */
+        fun setRemaining(remainingSeconds: Int) {
+            val current = tracker ?: return
+            current.setRemaining(SystemClock.elapsedRealtime(), remainingSeconds)
+            publish(current)
+        }
+
+        /** [moduleTimed]: modul menerima perintah pemanasan, jadi modul yang menghitung dan mematikan mesin. */
+        fun start(
+            context: Context,
+            durationSeconds: Int,
+            motorName: String,
+            isCarMode: Boolean,
+            moduleTimed: Boolean
+        ): Boolean {
             isStartPendingOrRunning.set(true)
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DURATION_SECONDS, durationSeconds)
                 putExtra(EXTRA_MOTOR_NAME, motorName)
                 putExtra(EXTRA_IS_CAR_MODE, isCarMode)
+                putExtra(EXTRA_MODULE_TIMED, moduleTimed)
             }
             return try {
                 ContextCompat.startForegroundService(context, intent)
@@ -494,21 +522,10 @@ class WarmUpTimerService : Service() {
             }
         }
 
-        fun extend(context: Context, extraSeconds: Int) {
-            if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
-            val intent = Intent(context, WarmUpTimerService::class.java).apply {
-                action = ACTION_EXTEND
-                putExtra(EXTRA_EXTRA_SECONDS, extraSeconds)
-            }
-            try {
-                context.startService(intent)
-            } catch (_: Exception) {
-            }
-        }
-
+        /** Berhenti mengikuti di ponsel ini saja; tidak mengirim apa pun ke modul. */
         fun cancelKeepRunning(context: Context) {
             if (!isStartPendingOrRunning.get() && !_state.value.isRunning) return
-            isStartPendingOrRunning.set(false)
+            markInactive()
             val intent = Intent(context, WarmUpTimerService::class.java).apply {
                 action = ACTION_CANCEL_KEEP_RUNNING
             }

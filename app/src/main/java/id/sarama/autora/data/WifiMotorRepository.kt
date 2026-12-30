@@ -1227,8 +1227,8 @@ class WifiMotorRepository(
         }
     }
 
-    fun notifyWarmUpFinished(motorName: String, shutdownSucceeded: Boolean, takenOverByDriver: Boolean = false) {
-        MotorAlertNotifier.notifyWarmUpFinished(context, motorName, shutdownSucceeded, takenOverByDriver)
+    fun notifyWarmUpFinished(motorName: String, outcome: id.sarama.autora.service.WarmUpOutcome) {
+        MotorAlertNotifier.notifyWarmUpFinished(context, motorName, outcome)
     }
 
     fun notifyWalkAwayAlert(motorName: String, reason: String) {

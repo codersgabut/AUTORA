@@ -24,7 +24,7 @@ EXP(gantiSerial) void gantiSerial(){copySafeCString(cfg.deviceSerial,sizeof(cfg.
 EXP(ujiPinFailCap) int ujiPinFailCap(){bool locked=false;for(int i=0;i<260;i++)locked=recordPinFailure(gNow);return locked?pinFailTotal:-1;}
 EXP(cmd) void cmd(){phoneWrite(gIn);}
 EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
-EXP(telemetri) const char*telemetri(){return gTel.c_str();}
+EXP(aki) float aki(){return cachedBatteryVolts;} EXP(telemetri) const char*telemetri(){return gTel.c_str();}
 EXP(hilang) void hilang(int n){gHilang=n;gHilangN=0;}
 EXP(state) char*state(){STATE return gOut;}
 EXP(outs) int outs(){return (gPin[PIN_RELAY_KONTAK]?1:0)|(gPin[PIN_RELAY_STARTER]?2:0)|(gPin[PIN_RELAY_STANDAR]?4:0)|(gPin[PIN_RELAY_SEIN]?8:0)|(gPin[PIN_RELAY_BEEP]?16:0);}

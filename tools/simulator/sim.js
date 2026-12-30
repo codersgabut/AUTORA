@@ -32,7 +32,7 @@ class Kendaraan {
   // Unit baru: isi konfigurasi, sambungkan ponsel pemilik sekali (autentikasi HMAC asli), simpan PIN 2-3-1-4
   pabrik() {
     Object.assign(this, { waktu: 0, log: [], sisa: '', ket: '', mesin: false, volt: 12.6, crank: 0, mati: 0, daya: true, bootSisa: 0,
-      kunci: 0, starterBtn: 0, rem: 0, remTangan: 1, pintu: 0, tombol: 0, getar: 0, jumper: 0, asli: 0, asliStart: 0, asliAcc: 0, rf: 0, rfLalu: 0, fob: 0, fobLalu: 0, hitung: 100, rekaman: null, jarak: 1, hpHidup: true, bluetooth: true, hotspot: false, jagang: 0, tengah: 0, kabelStandar: true, link: false, jeda: 0, pintuKunci: false, out: 0, jalan: 0 });
+      kunci: 0, starterBtn: 0, rem: 0, remTangan: 1, pintu: 0, tombol: 0, getar: 0, jumper: 0, asli: 0, asliStart: 0, asliAcc: 0, rf: 0, rfLalu: 0, fob: 0, fobLalu: 0, hitung: 100, rekaman: null, jarak: 1, hpHidup: true, bluetooth: true, hotspot: false, jagang: 0, tengah: 0, kabelStandar: true, akiDiam: 12.6, papan: null, outFw: 0, link: false, jeda: 0, pintuKunci: false, out: 0, jalan: 0 });
     this.hidupkanModul(1); this.x.seed(); this.jalanMs(200);
     this.mulaiUlang(true); this.jalanMs(4000);
     this.perintah('fitur/pin_darurat/set/2314'); this.jalanMs(1500);
@@ -46,7 +46,7 @@ class Kendaraan {
     const nvs = this.salin(this.x.nvs(), this.x.nvssize());
     const rtc = dayaPutus ? null : this.salin(this.x.rtc(), this.x.rtcsize());
     this.link = false;
-    this.hidupkanModul(dayaPutus ? 1 : 4, nvs, rtc, dayaPutus ? 0 : this.out & 255);
+    this.hidupkanModul(dayaPutus ? 1 : 4, nvs, rtc, dayaPutus ? 0 : this.outFw & 255);
   }
   restartModul() { this.say('Modul restart mendadak'); this.bootSisa = 300; }        // jeda boot 0,3 detik = asumsi
   cabutAki() { this.say('Aki dicabut'); this.daya = false; this.link = false; this.nvsMati = this.salin(this.x.nvs(), this.x.nvssize()); }
@@ -54,7 +54,7 @@ class Kendaraan {
 
   // ---------- kabel ke modul ----------
   pasangPin() {
-    const x = this.x; x.volt(this.volt);
+    const x = this.x; x.volt(this.papan ? this.papan.voltModul(this) : this.volt); // papan.js: ketelitian sensor aki
     if (this.jenis === 'motor') { x.pin(3, this.kunci); x.pin(4, this.sentakan); x.adc(0, this.starterBtn ? 0 : 4000); }
     else {
       x.pin(3, this.rem ? 0 : 1); x.pin(4, this.pintu ? 0 : 1); x.pin(5, this.remTangan ? 0 : 1); x.pin(9, 1);
@@ -79,10 +79,10 @@ class Kendaraan {
       if (this.fob && this.waktu - this.fobLalu >= 120) { this.fobLalu = this.waktu; this.kirimFob(this.fob, this.hitung); this.rekaman = [this.fob, this.hitung]; }
       this.pasangPin(); this.x.step(ms);
       if (this.x.restart()) this.mulaiUlang(false);
-      this.out = this.x.outs();
+      this.outFw = this.x.outs(); this.out = this.papan ? this.papan.tarik(this, this.outFw) : this.outFw; // papan.js: relay hanya menarik bila koilnya cukup tegangan
       if (this.waktu % 100 < ms) this.ambilLog();
     } else if (!this.daya) this.out = 0;
-    else this.out = this.jenis === 'motor' ? 0 : this.out & 255; // 74HC595 menahan relay selama restart, IMMO_CUT lepas
+    else this.out = this.jenis === 'motor' ? (this.papan ? 16 : 0) : this.out & 255; // Motor: GPIO21 HIGH selama boot, relay sirine menarik. // 74HC595 menahan relay selama restart, IMMO_CUT lepas
     this.fisika(ms);
   }
   fisika(ms) {
@@ -91,7 +91,7 @@ class Kendaraan {
     if (!m && !this.asli) this.asliStart = 0;
     if (starter && this.daya) { this.crank += ms; if (this.crank > 700 && api) this.mesin = true; } else this.crank = 0;
     if (!api) { this.mati += ms; if (this.mati > 500) this.mesin = false; } else this.mati = 0; // mesin bertahan 0,5 detik = asumsi
-    const v = !this.daya && !this.mesin ? 0 : starter && !this.mesin ? 10.6 : this.mesin ? 13.9 : api ? 12.4 : 12.6;
+    const v = !this.daya && !this.mesin ? 0 : starter && !this.mesin ? this.akiDiam - 2 : this.mesin ? 13.9 : api ? this.akiDiam - .2 : this.akiDiam;
     this.volt += (v - this.volt) * Math.min(1, ms / 150);
     if (!m) { if (o & 8) this.pintuKunci = false; if (o & 16) this.pintuKunci = true; }
     if (this.mesin && this.jalan) this.km = (this.km || 0) + ms;

@@ -266,6 +266,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"fuelPumpDelayMs\":" + String((unsigned int)cfg.durasiEcuMs) + ",";
   json += "\"starterCooldownSec\":" + String((unsigned int)getCarStarterCooldownRemainingSec(millis())) + ",";
   json += "\"battV\":"           + String(cachedBatteryVolts, 2) + ",";
+  json += "\"batOffsetMv\":"     + String((int)batOffsetMv) + ","; // Selalu dikirim: tanda bagi aplikasi bahwa modul mengenal kalibrasi aki
   json += "\"crankMinV\":"       + String(lastCrankMinVolts, 2) + ",";
   json += "\"tempC\":"           + String(cachedTempC, 1) + ",";
   json += "\"tempHigh\":"        + String(moduleTempHighActive ? "true" : "false") + ",";
@@ -1352,6 +1353,18 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
     servisIntervalJam = (uint16_t)jam;
     saveConfig();
     bip(jam == 0 ? 1 : 2);
+    broadcastStatusAll();
+  }
+  else if (startsWithIgnoreCase(cmd, "fitur/kalibrasi_aki/")) { // Selisih avometer dan pembacaan modul dalam mV
+    const char awal = cmd.charAt(20);
+    const long mv = cmd.substring(20).toInt();
+    if (!(isDigit(awal) || ((awal == '-' || awal == '+') && isDigit(cmd.charAt(21)))) ||
+        mv < BATTERY_OFFSET_MV_MIN || mv > BATTERY_OFFSET_MV_MAX) return CAR_CMD_INVALID;
+    batOffsetMv = (int16_t)mv;
+    saveConfig();
+    flushConfigNow();
+    cachedBatteryVolts = readBatteryVoltageV();
+    bip(1);
     broadcastStatusAll();
   }
   else if (cmd.equalsIgnoreCase("fitur/kunci_otomatis/on")) { cfg.autoLockRem = true; saveConfig(); broadcastStatusAll(); }

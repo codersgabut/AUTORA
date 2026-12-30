@@ -9,6 +9,7 @@ for x in "motor Sarama_SmartKey_ESP32C3 MOTOR motor" "car Sarama_CarSmartKey_ESP
     echo "const FIRMWARE_$3 = '$(base64 < "$1.wasm" | tr -d '\n')';"; } > "../firmware-$4.js"
 done
 node test.js
+node papan-uji.js          # papan PCB: rumus, jaringan, dan relay
 node fungsi-mobil.js        # setiap fungsi mobil: aplikasi, remote, sensor
 node fungsi-motor.js        # setiap fungsi motor: aplikasi, remote, kunci, stang, sensor
 node sinkron.js 400 14      # status di HP = kondisi nyata, urutan perintah acak

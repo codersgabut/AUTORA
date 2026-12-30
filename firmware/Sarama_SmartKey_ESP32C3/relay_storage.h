@@ -215,6 +215,18 @@ static void writeEmergencyPinToNvs() {
   autoraPrefs.putBytes("epin", obf, sizeof(obf));
 }
 
+static int16_t validBatOffsetMv(int16_t mv) {
+  return (mv >= BATTERY_OFFSET_MV_MIN && mv <= BATTERY_OFFSET_MV_MAX) ? mv : 0;
+}
+
+// Kalibrasi lama dibuat di atas kompensasi D2 0,48 V. Yang belum pernah dikalibrasi (0) tidak digeser.
+static int16_t batOffsetFromLegacyMv(int16_t mv) {
+  mv = validBatOffsetMv(mv);
+  if (mv == 0) return 0;
+  mv += BATTERY_OFFSET_LEGACY_ADD_MV;
+  return mv > BATTERY_OFFSET_MV_MAX ? BATTERY_OFFSET_MV_MAX : mv;
+}
+
 static void writeAllToNvs() {
   if (!nvsStorageReady) return;
   cfg.magic = EEPROM_MAGIC;
@@ -224,7 +236,7 @@ static void writeAllToNvs() {
   autoraPrefs.putUChar("ab", antiBegalKeySec);
   writeEmergencyPinToNvs();
   autoraPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
-  autoraPrefs.putShort("boff", batOffsetMv);
+  autoraPrefs.putShort("boffd", batOffsetMv);
   autoraPrefs.putUChar("v", 1);
 }
 
@@ -274,7 +286,7 @@ void flushConfigNow() {
       rfAllowNoPhoneDirty = false;
     }
     if (batOffsetMvDirty) {
-      autoraPrefs.putShort("boff", batOffsetMv);
+      autoraPrefs.putShort("boffd", batOffsetMv);
       batOffsetMvDirty = false;
     }
     autoraPrefs.putUChar("v", 1);
@@ -392,11 +404,14 @@ void loadConfig() {
     standarTeruji = (autoraPrefs.getUChar("std", 0) == 1);
     standarUji = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
 
-    int16_t parsedMv = autoraPrefs.getShort("boff", 0);
-    if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {
-      batOffsetMv = parsedMv;
+    // "boffd" = kalibrasi di atas kompensasi D2 yang baru. Kunci terpisah: listrik putus saat pindah tidak menggeser dua kali.
+    const int16_t belumPindah = INT16_MIN;
+    int16_t storedMv = autoraPrefs.getShort("boffd", belumPindah);
+    if (storedMv == belumPindah) {
+      batOffsetMv = batOffsetFromLegacyMv(autoraPrefs.getShort("boff", 0));
+      autoraPrefs.putShort("boffd", batOffsetMv);
     } else {
-      batOffsetMv = 0;
+      batOffsetMv = validBatOffsetMv(storedMv);
     }
     batOffsetMvDirty = false;
   }
@@ -591,13 +606,10 @@ void loadConfig() {
   uint8_t extBatHi    = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 1);
   uint8_t extBatLo    = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 2);
   uint8_t extBatChk   = EEPROM.read(EEPROM_EXT_BAT_CAL_ADDR + 3);
-  if (extBatMagic == EEPROM_EXT_BAT_CAL_MAGIC && extBatChk == (uint8_t)(extBatHi ^ extBatLo ^ 0x5A)) {
-    int16_t parsedMv = (int16_t)(((uint16_t)extBatHi << 8) | (uint16_t)extBatLo);
-    if (parsedMv >= BATTERY_OFFSET_MV_MIN && parsedMv <= BATTERY_OFFSET_MV_MAX) {
-      batOffsetMv = parsedMv;
-    } else {
-      batOffsetMv = 0;
-    }
+  const bool extBatLegacy = (extBatMagic == EEPROM_EXT_BAT_CAL_MAGIC_LEGACY);
+  if ((extBatMagic == EEPROM_EXT_BAT_CAL_MAGIC || extBatLegacy) && extBatChk == (uint8_t)(extBatHi ^ extBatLo ^ 0x5A)) {
+    const int16_t storedMv = (int16_t)(((uint16_t)extBatHi << 8) | (uint16_t)extBatLo);
+    batOffsetMv = extBatLegacy ? batOffsetFromLegacyMv(storedMv) : validBatOffsetMv(storedMv);
   } else {
     batOffsetMv = 0;
   }

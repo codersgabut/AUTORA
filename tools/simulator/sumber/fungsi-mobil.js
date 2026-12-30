@@ -272,6 +272,16 @@ u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000);
 // --- Regresi audit OEM: kunci saat pintu terbuka ---
 u = baru(); u.pintu = 1; u.maju(500); u.kirim('pintu/kunci', 2000); const tanpaSirine = !u.baca().alarm; u.pintu = 0; u.maju(1000); u.pintu = 1; u.maju(1000); cek('Kunci saat pintu terbuka: tidak langsung sirene, aktif setelah ditutup lalu dibuka', tanpaSirine && !!u.baca().alarm, JSON.stringify([tanpaSirine, u.baca().alarm]));
 
+// --- Kalibrasi tegangan aki ---
+{
+  const tel = (k) => JSON.parse(k.teks(k.x.telemetri()) || '{}'), V = (k) => +tel(k).battV;
+  u = baru(); u.kirim('fitur/getar/level/2'); const awal = V(u); cek('Tegangan aki terbaca sesuai aki', Math.abs(awal - u.volt) < 0.05 && tel(u).batOffsetMv === 0, `${awal} dari ${u.volt}`);
+  u.kirim('fitur/kalibrasi_aki/-150'); cek('Kalibrasi aki -0,15 V diterapkan', tel(u).batOffsetMv === -150 && Math.abs(V(u) - (awal - 0.15)) < 0.03, `${V(u)}`);
+  for (const c of ['501', '-501', '', 'abc', '-', '12000']) u.kirim('fitur/kalibrasi_aki/' + c); cek('Kalibrasi aki tidak sah ditolak', tel(u).batOffsetMv === -150, `${tel(u).batOffsetMv}`);
+  u.cabutAki(); u.maju(1000); u.pasangAki(); u.maju(3000); u.link = true; u.kirim('fitur/getar/level/2', 3000); cek('Kalibrasi aki bertahan setelah aki dilepas', tel(u).batOffsetMv === -150 && Math.abs(V(u) - (u.volt - 0.15)) < 0.05, `${tel(u).batOffsetMv} ${V(u)}`);
+  u.kirim('fitur/kalibrasi_aki/0'); cek('Kalibrasi aki dikembalikan ke 0', tel(u).batOffsetMv === 0);
+}
+
 require('./remote.js')(baru, cek, 'mobil');
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

@@ -29,6 +29,7 @@ enum UjiMesin : uint8_t { UJI_TIDAK, UJI_PERGI, UJI_PASANG, UJI_WARMUP };
 
 static bool          klSambungan      = false; // Ada sambungan HP pemilik saat ini
 static bool          klPernahTerlihat = false; // HP pernah berada di sekitar motor sejak keadaan kunci/kontak terakhir berubah
+static bool          klBaruDekat      = false; // State baru dibuka/dihidupkan oleh Keyless sendiri saat pemilik dekat
 static bool          klSempatPutus    = false;
 static uint8_t       klJauhTik        = 0;
 static uint8_t       klDekatTik       = 0;
@@ -117,6 +118,7 @@ static void klBukaKarenaDekat() {
   }
 #endif
   actionModeNormal();
+  klBaruDekat = true;
   asalKunci = asal;
   terbukaOlehJarak = true;
   if (nyalakan) { // Sekali untuk setiap kedatangan
@@ -286,8 +288,34 @@ static void klWarmupWarnLoop(unsigned long now) {
     return;
   }
   cancelWarmupWarn();
-  actionKontakOff(true);
-  forceBeepCount(2);
+  if (!motorMungkinDikendarai()) { // Mesin berhenti sendiri selama buzzer
+    actionKontakOff(true);
+    forceBeepCount(2);
+    return;
+  }
+  klLepasBypass(); // Standar samping bekerja sendiri seperti pabrik; kontak tetap ON karena motor mungkin sedang melaju
+  broadcastWsStatus();
+}
+
+// Waktu pemanasan habis. Kontak hanya diputus bila mesin terbukti mati, sama seperti saat pemilik menjauh:
+// lulus uji pemasangan -> bypass dilepas (ESP32-C3 lalu memeriksa tegangan), selain itu -> buzzer 5 dtk dulu.
+void warmupHabis(unsigned long now) {
+  if (!kontakOn || physicalKeyOwnsKontak) {
+    broadcastWsStatus();
+  } else if (!motorMungkinDikendarai()) {
+    actionKontakOff(true);
+    forceBeepCount(2);
+  } else if (standarTeruji && bypassStandarOn) {
+    klUjiMulai(UJI_WARMUP, now);
+    broadcastWsStatus();
+  } else {
+    if (klBuzzerBebas() && !autoOffWarnActive) setRelay(PIN_RELAY_BEEP, true);
+    warmupWarnActive      = true;
+    warmupWarnStartedMs   = klBukanNol(now);
+    warmupWarnLastBlinkMs = now;
+    warmupWarnPulse       = true;
+    broadcastWsStatus();
+  }
 }
 
 void cancelAutoOffWarning() {
@@ -350,7 +378,8 @@ void updateKeyless(unsigned long now) {
   const uint8_t keadaan = (uint8_t)((kontakOn ? 1 : 0) | (cfg.modeAman ? 2 : 0));
   if (keadaan != keadaanLama) {
     keadaanLama = keadaan;
-    klPernahTerlihat = false;
+    klPernahTerlihat = klBaruDekat;
+    klBaruDekat = false;
     klPeringatan = 0;
     klJauhTik = 0;
   }

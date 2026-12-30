@@ -64,7 +64,7 @@ object EspHandshakeParser {
             ),
             DynamicFeatureItem(
                 id = "langsung_hidup",
-                label = "Nyalakan Mesin",
+                label = "Hidupkan Mesin",
                 type = DynamicControlType.SWITCH,
                 commandPath = "mesin/start",
                 offCommandPath = "kontak/off",
@@ -72,7 +72,7 @@ object EspHandshakeParser {
             ),
             DynamicFeatureItem(
                 id = "mesin_hidup",
-                label = "Nyalakan Mesin",
+                label = "Hidupkan Mesin",
                 type = DynamicControlType.SWITCH,
                 commandPath = "mesin/start",
                 offCommandPath = "mesin/stop",
@@ -88,7 +88,7 @@ object EspHandshakeParser {
             ),
             DynamicFeatureItem(
                 id = "auto_start",
-                label = "Proximity",
+                label = "Keyless / Auto Buka",
                 type = DynamicControlType.SWITCH,
                 commandPath = "fitur/proximity/on",
                 offCommandPath = "fitur/proximity/off",
@@ -112,7 +112,7 @@ object EspHandshakeParser {
             ),
             DynamicFeatureItem(
                 id = "jarak_plus",
-                label = "Jarak Proximity Jauh",
+                label = "Jarak Lebih Jauh",
                 type = DynamicControlType.SWITCH,
                 commandPath = "fitur/proximity/jauh",
                 offCommandPath = "fitur/proximity/jauh",
@@ -120,7 +120,7 @@ object EspHandshakeParser {
             ),
             DynamicFeatureItem(
                 id = "jarak_min",
-                label = "Jarak Proximity Dekat",
+                label = "Jarak Lebih Dekat",
                 type = DynamicControlType.SWITCH,
                 commandPath = "fitur/proximity/dekat",
                 offCommandPath = "fitur/proximity/dekat",

@@ -172,6 +172,7 @@ unsigned long warmupWarnStartedMs   = 0;
 unsigned long warmupWarnLastBlinkMs = 0;
 bool warmupWarnPulse            = false;
 void cancelWarmupWarn();
+void warmupHabis(unsigned long now);
 static inline bool hasAuthenticatedWsClient() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     if (wsClientSessionAuthed[i]) return true;

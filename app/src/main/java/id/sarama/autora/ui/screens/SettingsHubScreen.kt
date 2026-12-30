@@ -990,7 +990,7 @@ fun SettingsHubScreen(
                                         subtitle = when {
                                             uiState.selectedMotor?.isManualTransmission == true ->
                                                 "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
-                                            else -> "Nyalakan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
+                                            else -> "Hidupkan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
                                         },
                                         icon = SettingsIcons.remoteStart,
                                         iconTint = if (isVehicleLive && uiState.carRemoteStartAllowed) securityTint else warningTint,
@@ -1027,7 +1027,7 @@ fun SettingsHubScreen(
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     val canUseFingerprintForMotor = BiometricAuthHelper.isStrongFingerprintAvailable(context)
                                     SettingsSwitchRow(
-                                        title = if (isCar) "Nyalakan Mobil via Sidik Jari" else "Nyalakan Motor via Sidik Jari",
+                                        title = if (isCar) "Hidupkan Mobil via Sidik Jari" else "Hidupkan Motor via Sidik Jari",
                                         subtitle = when {
                                             canUseFingerprintForMotor ->
                                                 "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol kontak & mesin disembunyikan saat mesin mati"

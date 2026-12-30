@@ -452,28 +452,11 @@ void updateTimersAndSafety(unsigned long now) {
     }
   }
 
-  // Timer Pemanasan Mesin Native: saat waktu habis, jangan matikan mesin mendadak jika motor sedang dikendarai
+  // Timer pemanasan habis: keputusannya ada di keyless_motor.h (sama untuk ESP8266 dan ESP32-C3)
   if (warmupActive && (long)(now - warmupEndAtMs) >= 0) {
     warmupActive = false;
     warmupEndAtMs = 0;
-    if (!kontakOn || physicalKeyOwnsKontak) {
-      broadcastWsStatus();
-    } else if (!motorMungkinDikendarai()) {
-      Serial.println(F("[WARMUP] Waktu pemanasan selesai (mesin mati) -> matikan kontak."));
-      actionKontakOff(true);
-      forceBeepCount(2);
-    } else {
-      Serial.println(F("[WARMUP] Waktu pemanasan selesai -> peringatan 5 dtk, tekan starter untuk batal."));
-      warmupWarnActive      = true;
-      warmupWarnStartedMs   = (now == 0) ? 1UL : now;
-      warmupWarnLastBlinkMs = now;
-      warmupWarnPulse       = true;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() &&
-          !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
-        setRelay(PIN_RELAY_BEEP, true);
-      }
-      broadcastWsStatus();
-    }
+    warmupHabis(now);
   }
 
   // OEM Auto-Relock (Re-Arm): kunci kembali ke Mode Aman bila 45 dtk tidak ada kontak ON setelah Unlock

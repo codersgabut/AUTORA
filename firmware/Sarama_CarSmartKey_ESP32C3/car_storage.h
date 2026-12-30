@@ -54,6 +54,7 @@ static void writeCarAllToNvs() {
   carPrefs.putUChar("accth", accTahanAktif ? 1 : 0);
   carPrefs.putUShort("srvint", servisIntervalJam);
   carPrefs.putUChar("batasl", batasStartLuarAktif ? 1 : 0);
+  carPrefs.putShort("boff", batOffsetMv);
   carPrefs.putUChar("v", 1);
 }
 
@@ -253,6 +254,8 @@ void loadConfig() {
     batasStartLuarAktif = (carPrefs.getUChar("batasl", 1) == 1);
     const uint16_t srv = carPrefs.getUShort("srvint", 0);
     servisIntervalJam  = (srv <= SERVIS_INTERVAL_MAKS_JAM) ? srv : 0;
+    const int16_t boff = carPrefs.getShort("boff", 0);
+    batOffsetMv        = (boff >= BATTERY_OFFSET_MV_MIN && boff <= BATTERY_OFFSET_MV_MAX) ? boff : 0;
     detikMesin         = carPrefs.getULong("jam", 0UL);
     detikMesinServis   = carPrefs.getULong("srvjam", 0UL);
     if (detikMesinServis > detikMesin) detikMesinServis = detikMesin;
@@ -285,7 +288,8 @@ float readBatteryVoltageV() {
   float avgMv = (float)(samples[1] + samples[2] + samples[3]) / 3.0f;
   float adcV  = avgMv / 1000.0f;
   if (adcV < 0.05f) return 0.0f;
-  return (adcV * BATTERY_DIVIDER_RATIO) + BATTERY_DIODE_DROP_V;
+  const float v = (adcV * BATTERY_DIVIDER_RATIO) + BATTERY_DIODE_DROP_V + ((float)batOffsetMv / 1000.0f);
+  return v < 0.0f ? 0.0f : v;
 }
 
 float readInternalTempC() {

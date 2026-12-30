@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
-#define FIRMWARE_VERSION            "3.0.40"
+#define FIRMWARE_VERSION            "3.0.41"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -81,7 +81,9 @@ static const int8_t JARAK_DEKAT_KUNCI = -72;
 static const int8_t JARAK_JAUH_BUKA   = -65;
 static const int8_t JARAK_JAUH_KUNCI  = -78;
 // ============================================================================
-static const float BATTERY_DIODE_DROP_V        = 0.48f; // Kompensasi Vf Schottky 100V D2 SS310
+static const float BATTERY_DIODE_DROP_V        = 0.37f; // Jatuh tegangan D2 SS310 pada arus papan 0,03-0,25 A (kurva pabrikan: 0,33-0,40 V @25C)
+static const int16_t BATTERY_OFFSET_MV_MIN     = -500;  // Batas kalibrasi tegangan aki, sama dengan motor
+static const int16_t BATTERY_OFFSET_MV_MAX     = 500;
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
 static const float BATTERY_SMART_RISE_MIN_V    = 12.85f; // Lantai minimal deteksi smart charging setelah crank sag
 static const float BATTERY_SMART_DELTA_V       = 0.35f;  // Kenaikan minimal di atas baseline pra-crank

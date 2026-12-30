@@ -645,7 +645,7 @@ internal fun WifiProvisioningDialog(
                         text = if (isCarMode) {
                             "Jika ponsel lama tidak tersedia, atur ulang lewat perangkat mobil saat Mode Normal & kontak mati."
                         } else {
-                            "Tanpa ponsel lama: pastikan Mode Normal & kontak mati, tekan Tombol 4 Remote 3x cepat + tahan tombol ke-4 (±2,5 detik) hingga 4x bunyi pendek."
+                            "Tanpa ponsel lama: pastikan Mode Normal & kontak mati, tekan Tombol 4 Remote 3× cepat + tahan tombol ke-4 (±2,5 detik) hingga 4× bunyi pendek."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

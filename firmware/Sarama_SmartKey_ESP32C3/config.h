@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.44"
+#define FIRMWARE_VERSION         "3.0.45"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -65,7 +65,7 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_STARTER_FISIK        0    // GPIO0 (ADC1_CH0, 12-bit 0..4095) <- D5 M7 + pull-up 10k ke 3V3 + 100nF
 #define PIN_BATTERY_ADC          1    // GPIO1 (ADC1_CH1, 12-bit) <- Pembagi tegangan aki R17 220k / R18 33k + C12 100nF + D10 BAT54S
 const float BATTERY_DIVIDER_RATIO    = (220.0f + 33.0f) / 33.0f; // 7.6667x identik 100k/15k (15V aki -> 1.96V ADC)
-const float BATTERY_DIODE_DROP_V     = 0.48f;                    // Kompensasi jatuh tegangan Schottky 100V D2 SS310
+const float BATTERY_DIODE_DROP_V     = 0.37f;                    // Jatuh tegangan D2 SS310 pada arus papan 0,03-0,25 A (kurva pabrikan: 0,33-0,40 V @25C)
 const float BATTERY_ENGINE_RUNNING_V = 13.40f;                   // Tegangan pengisian kiprok konvensional -> mesin pasti hidup
 const float BATTERY_ENGINE_DELTA_V   = 0.25f;                    // Kenaikan relatif >= +0.25V dari tegangan istirahat sebelum kontak ON (mendukung kick-starter / kiprok lemah)
 const float BATTERY_ENGINE_DELTA_MIN_V = 12.75f;                 // Lantai minimal deteksi delta-voltase agar bebas noise beban
@@ -114,6 +114,7 @@ const unsigned long CRANK_UNPROVEN_REMIND_MS   = 120000UL;    // Pengingat beep 
 const unsigned long IDLE_IGNITION_AUTO_OFF_MS  = 120000UL;    // OEM Auto-OFF Kontak idle 2 menit (anti-aki tekor)
 const int16_t       BATTERY_OFFSET_MV_MIN      = -500;        // Kalibrasi offset tegangan aki minimum (-0.50V)
 const int16_t       BATTERY_OFFSET_MV_MAX      = 500;         // Kalibrasi offset tegangan aki maksimum (+0.50V)
+const int16_t       BATTERY_OFFSET_LEGACY_ADD_MV = 110;       // Kalibrasi yang disimpan saat kompensasi D2 masih 0,48 V digeser sekali agar pembacaannya tetap sama
 const unsigned long BENGKEL_AUTO_OFF_MS        = 14400000UL;  // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak OFF)
 const unsigned long SEIN_BLINK_MS              = 450UL;       // Kedip hazard independen (450ms ON / 450ms OFF, identik Mobil)
 const unsigned long SEIN_FLASH_MS              = 180UL;       // Kedip answer-back sein saat LOCK/UNLOCK/Finder/Mode Senyap

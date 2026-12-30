@@ -48,7 +48,7 @@ u = baru(); u.kirim('fitur/rf_tanpa_hp/on/6'); u.lompat(7); s = u.maju(1000); ce
 u = baru(); u.kirim('kontak/on'); cek('Kontak ON', !!(u.out & R.KONTAK)); u.kirim('starter/tekan', 1200); cek('Tahan STARTER: mesin hidup', u.mesin && !!(u.pernah & R.STARTER)); u.kirim('starter/lepas', 3000); cek('Starter lepas', !(u.out & R.STARTER)); u.kirim('kontak/off', 2000); cek('Kontak OFF mematikan mesin', !u.mesin && !(u.out & R.KONTAK));
 u = baru(); u.kirim('mesin/start', 8000); cek('Langsung Hidup', u.mesin); u.kirim('mesin/stop', 2000); cek('Matikan mesin', !u.mesin);
 u = baru(); u.kirim('keamanan/aman'); u.kirim('mesin/start', 8000); cek('Langsung Hidup dari terkunci', u.mesin && !u.baca().aman);
-u = baru(); u.kirim('mesin/pemanasan/60', 9000); let t = u.tel(); cek('Pemanasan menyala dan sisa waktunya terkirim', u.mesin && t.warmup && t.warmupRemSec > 0, JSON.stringify([t.warmup, t.warmupRemSec])); u.maju(62000); cek('Pemanasan mati sendiri', !u.mesin);
+u = baru(); u.kirim('mesin/pemanasan/60', 9000); let t = u.tel(); cek('Pemanasan menyala dan sisa waktunya terkirim', u.mesin && t.warmup && t.warmupRemSec > 0, JSON.stringify([t.warmup, t.warmupRemSec])); u.maju(62000); cek('Pemanasan habis, belum lulus Uji Standar: kontak tidak diputus', u.mesin && !!(u.out & R.KONTAK));
 u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.kirim('mesin/pemanasan/batal'); u.maju(70000); cek('Batal pemanasan: mesin tetap hidup', u.mesin);
 u = baru(); u.kunci = 1; u.maju(1000); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(2500); s = u.baca(); cek('Kunci asli + starter stang: mesin hidup, status ikut', u.mesin && s.kontakFw && s.mesinFw); u.kunci = 0; u.maju(2000); cek('Kunci OFF: mesin mati, status ikut', !u.mesin && !u.baca().kontakFw);
 u = baru(); u.kirim('keamanan/aman', 2500); u.klik(3); u.maju(2000); cek('Stang 3x saat terkunci: kontak menyala', !!(u.out & R.KONTAK)); u.starterBtn = 1; u.maju(1200); u.starterBtn = 0; u.maju(3000); cek('lalu starter stang: mesin hidup', u.mesin); u.klik(3); u.maju(1500); cek('Stang 3x cepat saat hidup: mesin tetap hidup', u.mesin); u.klik(2); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(2000); cek('Stang 2x + tahan: mesin mati', !u.mesin);
@@ -122,6 +122,18 @@ u.maju(1500);
 cek('PIN tamu bertahan & bisa dipakai setelah ganti Kode Perangkat', tamuBertahan && !u.baca().aman && u.baca().tamuJalan === 1, JSON.stringify([tamuBertahan, masukPin, u.baca().aman, u.baca().tamuJalan, u.baca().pinFail, u.baca().pinIdx, u.baca().tamu]));
 
 cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, String(u.teks(u.x.telemetri()).length));
+
+// --- Kalibrasi aki lama (kompensasi dioda 0,48 V) pindah satu kali ke kompensasi 0,37 V ---
+{
+  // Memori perangkat: 40 catatan x 274 byte (nama 12, panjang 2, isi 260)
+  const ubah = (k, f) => { for (let i = 0; i < 40; i++) { const o = i * 274, n = String.fromCharCode(...k.nvsMati.slice(o, o + 12)).replace(/\0.*$/s, ''); f(n, o, k.nvsMati); } };
+  const jadiLama = (k, mv) => { let ada = false; ubah(k, (n, o, d) => { if (n !== 'boffd') return; ada = true; if (mv === null) { d.fill(0, o, o + 274); return; } d[o + 4] = 0; new DataView(d.buffer, d.byteOffset).setInt16(o + 14, mv, true); }); return ada; };
+  for (const [lama, harap] of [[0, 0], [120, 230], [-200, -90], [450, 500], [null, 0]]) {
+    u = baru(); u.kirim('fitur/kalibrasi_aki/50'); u.cabutAki(); u.maju(500); const ada = jadiLama(u, lama); u.pasangAki(); u.link = true; u.kirim('fitur/getar/level/2', 3000); const satu = u.tel().batOffsetMv;
+    u.cabutAki(); u.maju(500); u.pasangAki(); u.link = true; u.kirim('fitur/getar/level/2', 3000); const dua = u.tel().batOffsetMv;
+    cek(`Kalibrasi aki lama ${lama === null ? 'belum ada' : lama + ' mV'} menjadi ${harap} mV, tidak bergeser lagi`, ada && satu === harap && dua === harap, `${ada} ${satu} ${dua}`);
+  }
+}
 
 require('./keyless.js')(baru, cek);
 require('./remote.js')(baru, cek, 'motor');

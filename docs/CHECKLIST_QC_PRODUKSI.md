@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.44` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.40` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.9` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.45` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.41` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.10` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -54,16 +54,16 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 
 ## 4. QC tambahan motor
 
-- [ ] Semua relay bekerja: Kontak, Starter + Rem, Standar, Sein (ESP32-C3), dan Beep.
+- [ ] Semua relay bekerja: Kontak, Starter + Rem, Standar, Sein (ESP32-C3), dan Bip.
 - [ ] Mode Normal, kunci fisik ON: Kontak ON dan relay Standar tetap OFF.
 - [ ] Mode Aman, kunci fisik ON: Kontak tetap OFF dan alarm berbunyi 10 detik.
-- [ ] Mode Aman, ponsel dekat, ketuk starter 3 kali: Kontak ON. Ketuk 3 kali lagi: Kontak OFF dan terkunci.
+- [ ] Mode Aman, ponsel dekat, ketuk starter 3 kali: Kontak ON. Ketuk 2 kali lalu tahan ±0,8 detik: Kontak OFF dan terkunci.
 - [ ] Kontak ON dari aplikasi tanpa starter: mati sendiri setelah 2 menit.
 - [ ] **Bangun dari Mode Hemat (ESP8266):** aktifkan Hemat dari aplikasi, tunggu 1 menit, lalu putar kunci kontak ON. Ponsel tersambung lagi dan unit **tetap terkunci**.
 - [ ] **Data tahan putus daya (ESP8266):** daftarkan Hotspot dan remote, lalu cabut-pasang aki 10 kali, sebagian tepat saat menekan Kunci di aplikasi. Hotspot, remote, dan Kode Perangkat harus tetap ada.
 - [ ] **Keyless dan mesin yang ditinggal (di tempat terbuka, gigi netral):**
   - **Uji Standar Samping:** standar samping turun, mesin langsam, ketuk **Mesin Mati Otomatis**, lalu Mulai. Mesin langsung mati. ESP32-C3 menampilkan lulus sendiri; ESP8266 bertanya, lalu jawab **Mesin Mati**.
-  - **Buka & Nyalakan:** jangan tekan Kunci, bawa ponsel pergi 5 menit lalu kembali. Mesin menyala sendiri.
+  - **Buka & Hidupkan Mesin:** jangan tekan Kunci, bawa ponsel pergi 5 menit lalu kembali. Mesin menyala sendiri.
   - **Dikunci pemilik:** tekan Kunci sebelum pergi, lalu kembali. Motor terbuka dan mesin **tetap mati**.
   - **Standar samping turun, mesin hidup, ponsel menjauh:** buzzer 5 detik, mesin mati. ESP32-C3 lalu mematikan kontak dan terkunci tanpa sirene. Ulangi dan mendekat sebelum 5 detik: mesin tetap hidup.
   - **Standar tengah, mesin hidup, ponsel menjauh:** buzzer 5 detik, mesin **tetap hidup**, kontak tetap ON.
@@ -100,7 +100,7 @@ Catat nomor unit, versi firmware, tanggal, dan nama penguji.
 
 Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal berarti batch ditahan.
 
-- [ ] **Restart saat jalan:** nyalakan lewat aplikasi dengan suplai 13,9 V, lalu turunkan tegangan sesaat dengan catu daya sampai modul restart. Kontak harus kembali ON dan terdengar 3 beep.
+- [ ] **Restart saat jalan:** nyalakan lewat aplikasi dengan suplai 13,9 V, lalu turunkan tegangan sesaat dengan catu daya sampai modul restart. Kontak harus kembali ON dan terdengar 3 bip.
 - [ ] **Lama jeda:** ukur waktu kontak dan `IMMO_CUT` terputus dengan osiloskop. Hasil: kontak ______ ms, `IMMO_CUT` ______ ms. Tentukan batasnya dari uji kendaraan.
 - [ ] **Starter tidak ikut pulih:** relay starter tidak pernah aktif setelah restart.
 - [ ] **Daya dilepas 1 menit saat kontak ON:** setelah dipasang lagi, kontak harus tetap **OFF**.
@@ -116,7 +116,7 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 - [ ] **Selalu aktif:** tab Jaringan dan Setelan tidak punya tombol untuk mematikan sambungan otomatis, sambungan latar belakang, atau Pengingat Kendaraan, dan notifikasi Autora tidak punya tombol Hentikan. Perbarui aplikasi di ponsel yang dulu mematikannya: ketiganya harus aktif lagi.
 - [ ] **Lembar pilihan:** ketuk *Matikan Mesin Saat Dirampas* dan pilih 1 menit. Verifikasi pemilik diminta setelah memilih. Batalkan: nilai di baris **tidak berubah**. Ulangi dan verifikasi: baris menampilkan "1 menit setelah sirene". Ulangi untuk *Anti-Begal* (motor) dan *Sensitivitas Sensor Getar*.
 - [ ] **Lembar dan kunci aplikasi:** buka salah satu lembar, tekan tombol Home, tunggu lewat Jeda Kunci Otomatis, lalu buka Autora. Layar kunci tampil **tanpa** lembar di atasnya.
-- [ ] **Setelan bersyarat:** matikan Keyless: Jarak Buka (dan Mesin Mati Otomatis di motor) hilang. Aktifkan lagi: keduanya tampil.
+- [ ] **Setelan bersyarat:** matikan Keyless: Jarak Keyless (motor) atau Jarak Auto Buka (mobil) hilang; Mesin Mati Otomatis di motor tetap tampil. Aktifkan lagi: baris jarak tampil kembali.
 - [ ] **Aplikasi ditutup, tanpa Hotspot:** geser Autora dari daftar aplikasi dan matikan layar 10 menit dengan mesin hidup. Sambungan harus tetap ada. Lalu matikan-nyalakan Bluetooth ponsel tanpa membuka aplikasi: harus tersambung lagi dalam 1 menit.
 - [ ] **Mesin mati otomatis (uji di tempat, standar tengah / rem tangan):** setel ke 1 menit, biarkan mesin hidup. Motor harus mati sekitar 75 detik setelah ponsel dimatikan, lalu terkunci. Mobil: buka-tutup pintu, bawa ponsel menjauh, dan mesin mati sekitar 90 detik kemudian dengan kontak tetap ON 1 menit.
 - [ ] **Batal:** matikan Bluetooth ponsel 40 detik, lalu nyalakan lagi. Mesin **tidak boleh mati**.
@@ -152,7 +152,7 @@ Ambil minimal 3 unit dari tiap batch dan tiap versi firmware. Satu unit gagal be
 | Perintah | Fungsi | Batasan |
 | :--- | :--- | :--- |
 | `help` / `status` | Daftar perintah / kondisi pin dan kalibrasi | Selalu aktif |
-| `wifi` | Mode WiFi, Kode, SSID, dan IP | Disamarkan saat Mode Aman |
+| `wifi` | Mode Wi-Fi, Kode, SSID, dan IP | Disamarkan saat Mode Aman |
 | `serial set <SN>` | Ganti Kode (8–20 huruf/angka) lalu restart | Ditolak saat Mode Aman / Kontak ON |
 | `wifi set <SSID>\|<PASS>` | Simpan Hotspot | Ditolak saat Mode Aman / Kontak ON |
 | `rf list` / `rf learn 1..4` / `rf clear` | Lihat, rekam, atau hapus kode remote | Ditolak saat Mode Aman |
@@ -169,15 +169,18 @@ Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log
 - [ ] Ukur tegangan aki saat mesin idle dengan beban penuh. Harus di atas 12,5 V; bila tidak, peringatan pengisian akan salah bunyi.
 - [ ] Pilih Pengingat Servis 100 jam: sisa jam tampil di aplikasi dan bertahan setelah aki dilepas.
 
-## Uji keyless, jarak, dan batas mesin (motor v3.0.44 / v3.1.9, mobil v3.0.40)
+## Uji keyless, jarak, dan batas mesin (motor v3.0.45 / v3.1.10, mobil v3.0.41)
 
-- [ ] Motor pilihan **Buka**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
-- [ ] Motor pilihan **Buka & Nyalakan**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).
+- [ ] Motor pilihan **Buka Kunci Saja**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
+- [ ] Motor pilihan **Buka & Hidupkan Mesin**: pergi minimal 30 detik lalu kembali, mesin menyala (netral atau matic).
 - [ ] Pilihan keyless dan hasil Uji Standar Samping tetap sama setelah aki dilepas.
 - [ ] Motor terbuka karena didekati lalu tidak dipakai: terkunci lagi setelah 45 detik dan tidak buka-tutup sendiri selama ponsel tetap di sekitar motor.
 - [ ] Uji jalan 15 menit dengan ponsel di saku atau bagasi: mesin dan kontak tidak pernah mati.
 - [ ] Mobil: menjauh dengan satu pintu terbuka. Terdengar 3 bip, aplikasi memberi tahu, dan mobil terkunci setelah pintu ditutup.
+- [ ] Motor: Panaskan 1 menit, standar samping turun, Uji Standar sudah lulus: mesin mati saat waktu habis (ESP32-C3: kontak ikut OFF; ESP8266: kontak tetap ON).
+- [ ] Motor: Panaskan 1 menit di standar tengah, roda tidak menyentuh tanah: mesin tidak mati saat waktu habis, dengan uji lulus maupun belum.
 - [ ] Kalibrasi jarak motor dan mobil: terbuka di titik kalibrasi, terkunci saat menjauh, diulang dengan ponsel di saku.
+- [ ] Tegangan aki motor ESP32-C3 dan mobil: selisih dengan avometer di kutub aki paling besar 0,10 V. Bila lebih, kalibrasi di aplikasi, lepas aki, pasang lagi, dan pastikan nilainya tetap.
 - [ ] Mobil: mesin dari tombol 4, ditinggal, mati pada menit ke-30 dengan bip di menit ke-29.
 - [ ] Mobil: mesin dari tombol 4, lalu dikemudikan lebih dari 30 menit, mesin tidak mati.
 - [ ] Aplikasi: lepas daya modul saat terkunci, pasang lagi, peringatan daya terputus muncul.

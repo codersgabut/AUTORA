@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sarama.autora.network.StandTest
 import id.sarama.autora.ui.theme.ChakraPetchFamily
 import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
@@ -202,9 +203,28 @@ internal fun VibrationAlertBanner(
     }
 }
 
+/** Motor hanya mati sendiri setelah pemanasan bila standar samping terbukti mematikan mesin (Uji Standar Samping). */
+internal fun warmUpEndHint(isCar: Boolean, standTest: StandTest?): String = when {
+    isCar -> "Mesin mati otomatis saat waktu selesai."
+    standTest == StandTest.PASSED ->
+        "Turunkan standar samping agar mesin mati saat waktu selesai. Di standar tengah, mesin tetap menyala."
+    standTest == null ->
+        "Periksa mesin saat waktu selesai, dan batalkan timer sebelum berkendara."
+    else ->
+        "Uji Standar Samping belum lulus, jadi mesin mungkin tetap menyala setelah waktu selesai. " +
+            "Lakukan ujinya di Setelan > Perangkat > Mesin Mati Otomatis."
+}
+
+internal fun warmUpCardHint(isCar: Boolean, standTest: StandTest?): String = when {
+    isCar -> "Mesin mati otomatis saat waktu selesai"
+    standTest == StandTest.PASSED -> "Mesin mati saat waktu selesai bila standar samping turun"
+    else -> "Periksa mesin saat waktu selesai. Batalkan timer sebelum berkendara."
+}
+
 @Composable
 internal fun ActiveWarmUpCard(
     warmUpState: WarmUpTimerState,
+    endHint: String,
     onExtendWarmUp: () -> Unit,
     onStopAndKill: () -> Unit,
     onCancelKeepRunning: () -> Unit,
@@ -359,7 +379,7 @@ internal fun ActiveWarmUpCard(
                     modifier = Modifier.testTag("text_warmup_countdown")
                 )
                 Text(
-                    text = "Mesin mati otomatis saat waktu selesai",
+                    text = endHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = inkMuted,
                     textAlign = TextAlign.Center

@@ -69,8 +69,8 @@ internal fun CarVehicleFeaturesSettingsCard(
         SettingsSectionHeader("FITUR KENDARAAN MOBIL")
         GroupedSettingsPanel {
             SettingsSwitchRow(
-                title = "Keyless Mobil",
-                subtitle = "Otomatis membuka kunci saat ponsel mendekat dan mengunci saat menjauh",
+                title = "Auto Buka / Kunci",
+                subtitle = "Buka pintu otomatis saat ponsel mendekat dan kunci otomatis saat menjauh",
                 icon = SettingsIcons.keyless,
                 iconTint = if (isCarLive && settings.autoStartEnabled) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 checked = settings.autoStartEnabled,
@@ -195,13 +195,13 @@ private const val KEYLESS_FULL = 2
 
 /** [supportsOpenOnly] false pada perangkat lunak lama yang hanya mengenal nonaktif atau penuh. */
 internal fun motorKeylessOptions(supportsOpenOnly: Boolean): List<SettingsOption<Int>> = listOfNotNull(
-    SettingsOption(KEYLESS_OFF, "Nonaktif", "Motor hanya terbuka dan terkunci lewat aplikasi atau remote.", "motor_keyless_off"),
-    SettingsOption(KEYLESS_OPEN, "Buka", "Mendekat membuka kunci. Menjauh mengunci lagi.", "motor_keyless_open").takeIf { supportsOpenOnly },
+    SettingsOption(KEYLESS_OFF, "Nonaktif", "Kunci dan mesin hanya dikendalikan lewat aplikasi, remote, atau kunci fisik.", "motor_keyless_off"),
+    SettingsOption(KEYLESS_OPEN, "Buka Kunci Saja", "Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci kembali.", "motor_keyless_open").takeIf { supportsOpenOnly },
     SettingsOption(
         KEYLESS_FULL,
-        "Buka & Nyalakan",
-        if (supportsOpenOnly) "Mendekat membuka kunci dan menyalakan mesin. Bila Anda sendiri yang mengunci, mesin tidak ikut menyala."
-        else "Mendekat menyalakan mesin.",
+        "Buka & Hidupkan Mesin",
+        if (supportsOpenOnly) "Mendekat membuka kunci lalu langsung menghidupkan mesin. Bila dikunci manual, hanya membuka kunci."
+        else "Mendekat langsung menghidupkan mesin.",
         "motor_keyless_full"
     )
 )
@@ -228,14 +228,14 @@ internal fun MotorKeylessSettingsCard(
                 else -> KEYLESS_FULL
             }
             SettingsOptionRow(
-                title = "Saat Anda Mendekat",
+                title = "Mode Keyless",
                 value = options.first { it.value == selected }.title,
                 icon = SettingsIcons.keyless,
                 iconTint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 testTag = "row_motor_keyless",
                 options = options,
                 selected = selected,
-                note = if (supportsOpenOnly) null else "Perbarui perangkat lunak untuk pilihan Buka.",
+                note = if (supportsOpenOnly) null else "Perbarui perangkat lunak untuk pilihan Buka Kunci Saja.",
                 lockedNote = vehicleLockedNote(isCar = false, connected = isLive),
                 onSelect = { choice ->
                     when (choice) {
@@ -257,7 +257,7 @@ internal fun MotorKeylessSettingsCard(
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) }
                 )
             }
-            uiState.motorStandTest?.takeIf { enabled }?.let { standTest ->
+            uiState.motorStandTest?.let { standTest -> // Dipakai Keyless dan Panaskan, jadi tampil juga saat Keyless mati
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 StandTestRow(
                     standTest = standTest,
@@ -271,10 +271,10 @@ internal fun MotorKeylessSettingsCard(
     if (confirmFull) {
         AlertDialog(
             onDismissRequest = { confirmFull = false },
-            title = { Text("Aktifkan Buka & Nyalakan?") },
+            title = { Text("Aktifkan Buka & Hidupkan Mesin?") },
             text = {
                 Text(
-                    "Mesin menyala sendiri saat Anda kembali ke motor. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala.\n\n" +
+                    "Mesin otomatis menyala saat Anda kembali ke motor. Bila motor Anda kunci sendiri, mendekat hanya membuka kunci dan mesin tidak ikut menyala.\n\n" +
                         "Pakai hanya untuk motor matic, atau motor manual yang switch netralnya terpasang. Jangan dipakai di garasi tertutup karena gas buangnya beracun."
                 )
             },
@@ -330,10 +330,10 @@ private fun StandTestRow(
             text = {
                 Text(
                     "1. Parkir di tempat terbuka dengan gigi netral.\n" +
-                        "2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.\n" +
+                        "2. Turunkan standar samping, lalu hidupkan mesin dari aplikasi.\n" +
                         "3. Tunggu sampai mesin langsam, lalu ketuk Mulai dalam 3 menit setelah mesin menyala.\n\n" +
                         "Mesin seharusnya langsung mati. Jangan memutar gas atau menyentuh motor selama sekitar 15 detik." +
-                        if (ignitionOn) "" else "\n\nKontak masih mati. Nyalakan mesin terlebih dahulu."
+                        if (ignitionOn) "" else "\n\nKontak masih mati. Hidupkan mesin terlebih dahulu."
                 )
             },
             confirmButton = {
@@ -351,11 +351,11 @@ private fun StandTestRow(
 }
 
 internal fun standTestStatus(standTest: StandTest): String = when (standTest) {
-    StandTest.NOT_TESTED -> "Belum aktif. Ketuk untuk melakukan uji satu kali agar mesin dapat mati otomatis saat Anda tinggalkan."
-    StandTest.PASSED -> "Aktif. Saat Anda menjauh, motor berbunyi 5 detik lalu mesin mati, asalkan standar samping turun."
-    StandTest.RUNNING -> "Sedang diuji. Jangan memutar gas atau menyentuh motor."
-    StandTest.AWAITING_ANSWER -> "Apakah mesin sudah mati?"
-    StandTest.FAILED -> "Mesin tidak mati saat diuji. Periksa sensor standar samping atau hubungi teknisi, lalu ketuk untuk menguji lagi."
+    StandTest.NOT_TESTED -> "Belum aktif — ketuk untuk uji 1× agar mesin & kontak bisa mati otomatis saat Anda menjauh atau selesai Panaskan (standar samping turun)."
+    StandTest.PASSED -> "Aktif — saat Anda menjauh atau selesai Panaskan, mesin & kontak otomatis mati asalkan standar samping diturunkan."
+    StandTest.RUNNING -> "Sedang menguji standar samping. Jangan memutar gas atau menyentuh motor (±15 detik)."
+    StandTest.AWAITING_ANSWER -> "Apakah mesin motor langsung mati saat standar samping turun?"
+    StandTest.FAILED -> "Mesin tidak mati saat diuji. Pastikan standar samping turun dan kabel standar terpasang benar, lalu uji ulang."
 }
 
 /** Lembar tetap terbuka supaya jaraknya bisa diubah bertahap, jadi hasil perintah ditampilkan di dalamnya. */
@@ -370,8 +370,8 @@ private fun KeylessRangeRow(
     onCalibrate: () -> Unit
 ) {
     SettingsSheetRow(
-        title = "Jarak Buka",
-        value = "Atur seberapa dekat ${if (isCar) "mobil" else "motor"} terbuka",
+        title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
+        value = if (isCar) "Atur jarak mobil terbuka saat ponsel mendekat" else "Atur jarak motor merespons saat ponsel mendekat",
         icon = SettingsIcons.openRange,
         iconTint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
         testTag = "row_keyless_range",
@@ -488,7 +488,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         )
                         Text(
                             text = when {
-                                isCar -> "Starter & pompa, rem tangan, dan diagnostik perangkat"
+                                isCar -> "Starter & pompa, rem tangan, kalibrasi aki, dan diagnostik perangkat"
                                 capabilities.hasBatteryAdc -> "Starter & pompa, kalibrasi aki, dan diagnostik perangkat"
                                 else -> "Starter & pompa dan diagnostik perangkat"
                             },
@@ -540,7 +540,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             )
                         }
                     }
-                    if (!isCar && capabilities.hasBatteryAdc) {
+                    val canCalibrateBattery = !isCar || carExtrasForDisplay(uiState)?.batteryCalibration == true
+                    if (capabilities.hasBatteryAdc && canCalibrateBattery) {
                         BatteryCalibrationSettingsSection(
                             isModuleConnected = uiState.isModuleConnected,
                             batteryVolts = uiState.moduleBatteryVolts,

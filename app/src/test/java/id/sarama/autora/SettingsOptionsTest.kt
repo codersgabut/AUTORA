@@ -28,8 +28,8 @@ class SettingsOptionsTest {
 
     @Test
     fun motorKeyless_hidesOpenOnlyOnOldFirmware() {
-        assertEquals(listOf("Nonaktif", "Buka", "Buka & Nyalakan"), motorKeylessOptions(true).map { it.title })
-        assertEquals(listOf("Nonaktif", "Buka & Nyalakan"), motorKeylessOptions(false).map { it.title })
+        assertEquals(listOf("Nonaktif", "Buka Kunci Saja", "Buka & Hidupkan Mesin"), motorKeylessOptions(true).map { it.title })
+        assertEquals(listOf("Nonaktif", "Buka & Hidupkan Mesin"), motorKeylessOptions(false).map { it.title })
     }
 
     @Test

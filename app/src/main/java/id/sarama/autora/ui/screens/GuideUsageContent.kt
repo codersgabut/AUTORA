@@ -65,7 +65,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Keyless & Panaskan",
-                detail = "Di Setelan pilih Nonaktif, Buka, atau Buka & Nyalakan. Mendekat membuka kunci, dan pada pilihan Buka & Nyalakan mesin ikut menyala. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala. Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi 5 detik lalu mesin dimatikan, asalkan standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
+                detail = "Di Setelan pilih Nonaktif, Buka Kunci Saja, atau Buka & Hidupkan Mesin. Mendekat membuka kunci, dan pada pilihan Buka & Hidupkan Mesin, mesin ikut menyala. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala. Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi 5 detik lalu mesin dimatikan, asalkan standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
@@ -143,7 +143,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
-                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada Motor ESP32-C3, offset tegangan (−0,50 V s.d. +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
+                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada motor ESP32-C3 dan mobil, offset tegangan (−0,50 V s.d. +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
             ),
             GuideTopic(
                 title = "Diagnostik & Riwayat Perangkat",
@@ -193,15 +193,15 @@ internal val carGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Tombol Mesin, Kontak & ACC / Audio",
-                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin yang dinyalakan dari jarak jauh otomatis mati setelah 30 menit bila tidak ada yang mengemudi; pakai Panaskan untuk timer khusus. Jangan menghidupkan mesin di garasi tertutup."
+                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin yang dihidupkan dari jarak jauh otomatis mati setelah 30 menit bila tidak ada yang mengemudi; pakai Panaskan untuk timer khusus. Jangan menghidupkan mesin di garasi tertutup."
             ),
             GuideTopic(
                 title = "Kunci Sentral & Mode Aman",
-                detail = "Kunci/buka pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, peringatan pintu terbuka, serta kedip lampu sein konfirmasi."
+                detail = "Buka/kunci pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, peringatan pintu terbuka, serta kedip lampu sein konfirmasi."
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Keyless Mobil, Jarak Buka (tampil saat Keyless aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Pengingat Servis, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Pengingat Servis, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
@@ -213,12 +213,12 @@ internal val carGuideCategories = listOf(
         id = "keamanan",
         number = "03",
         title = "Keamanan & Darurat",
-        summary = "True Immobilizer, Remote Terenkripsi, Sensor, PIN Darurat & Kunci App",
+        summary = "True Immobilizer, Remote Terenkripsi, Sensor, PIN Darurat & Kunci Aplikasi",
         icon = Icons.Filled.Shield,
         topics = listOf(
             GuideTopic(
                 title = "True Immobilizer & Anti-Begal",
-                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat Anti-Begal menyala di Setelan → Keamanan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila ponsel pemilik di dekat mobil, mobil dibuka dengan remote, atau PIN Darurat dimasukkan. Mesin yang dinyalakan lewat tombol, remote, atau aplikasi dimatikan lewat salah satunya, bukan dengan kunci putar. Mobil yang ditinggal tanpa ponsel terkunci sendiri setelah 2 menit; bila Anda hanya membawa remote, alarm dan pemutus mesin tetap aktif sendiri, tetapi pintu tidak dikunci karena remote bisa tertinggal di dalam."
+                detail = "Memutus jalur bahan bakar/ECU saat Mode Aman atau sabotase daya, serta proteksi bertahap saat Anti-Begal menyala di Setelan → Keamanan. Kunci putar asli dan tombol start hanya menghidupkan mesin bila ponsel pemilik di dekat mobil, mobil dibuka dengan remote, atau PIN Darurat dimasukkan. Mesin yang dihidupkan lewat tombol, remote, atau aplikasi dimatikan lewat salah satunya, bukan dengan kunci putar. Mobil yang ditinggal tanpa ponsel terkunci sendiri setelah 2 menit; bila Anda hanya membawa remote, alarm dan pemutus mesin tetap aktif sendiri, tetapi pintu tidak dikunci karena remote bisa tertinggal di dalam."
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Perlindungan Salin Sinyal",

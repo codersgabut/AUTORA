@@ -46,7 +46,7 @@ inline void delay(int){} inline void delayMicroseconds(int){} inline void yield(
 inline void pinMode(int,int){} inline void analogReadResolution(int){} inline void analogSetAttenuation(int){} inline void setCpuFrequencyMhz(int){}
 void digitalWrite(int p,int v); inline int digitalRead(int p){return gPin[p];}
 inline int analogRead(int p){return gAdc[p];}
-inline uint32_t analogReadMilliVolts(int){return gVolt<0.6f?0:(uint32_t)((gVolt-0.48f)/7.66667f*1000);}
+inline uint32_t analogReadMilliVolts(int){return gVolt<0.6f?0:(uint32_t)((gVolt-0.37f)/7.66667f*1000);}
 inline float temperatureRead(){return 41;}
 static inline bool isDigit(int c){return c>=48&&c<=57;}
 struct String{String(const uint8_t*p,size_t n):s((const char*)p,n){}String(const char*p,size_t n):s(p,n){}std::string s;String(){}String(const char*c):s(c?c:""){}String(const std::string&c):s(c){}String(int v):s(std::to_string(v)){}String(unsigned v):s(std::to_string(v)){}String(unsigned long v):s(std::to_string(v)){}String(long v):s(std::to_string(v)){}

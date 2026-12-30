@@ -95,6 +95,7 @@ float    preCrankRestVolts       = 0.0f;  // Voltase istirahat sebelum crank (di
 bool     batteryLowActive        = false;
 bool     batteryOverchargeActive = false;
 float    cachedBatteryVolts      = 0.0f;
+int16_t  batOffsetMv             = 0;     // Kalibrasi tegangan aki (-500..+500 mV)
 float    lastCrankMinVolts       = 0.0f;
 float    crankBaselineVolts      = 0.0f;
 uint8_t  smartCrankRiseTicks     = 0;

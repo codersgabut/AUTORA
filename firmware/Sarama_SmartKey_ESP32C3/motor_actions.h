@@ -167,6 +167,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   if (stalledFromCharge) {
     engineRunningDetectedByVolt = false;
     engineStartedInCycle = false;
+    crankAttemptedInCycle = false;
     enginePeakRunningV = 0.0f;
   }
   if (dsPhase != DS_IDLE || starterOn || starterPreDelayActive ||
@@ -454,6 +455,7 @@ void actionStarterPress(int8_t wsClientNum = -1) {
   if (stalledFromCharge) {
     engineRunningDetectedByVolt = false;
     engineStartedInCycle = false;
+    crankAttemptedInCycle = false;
     enginePeakRunningV = 0.0f;
   }
   if (engineRunningDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {

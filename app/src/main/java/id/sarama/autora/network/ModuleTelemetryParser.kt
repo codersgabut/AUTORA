@@ -82,7 +82,8 @@ internal object ModuleTelemetryParser {
                 serviceRemainingHours = (jsonObj["servisSisa"] as? Number)?.toInt() ?: 0,
                 engineHours = (jsonObj["jamMesin"] as? Number)?.toInt() ?: 0,
                 serviceDue = jsonObj["servisPerlu"] as? Boolean ?: false,
-                engineLimit = jsonObj["batas_mesin"] as? Boolean ?: true
+                engineLimit = jsonObj["batas_mesin"] as? Boolean ?: true,
+                batteryCalibration = jsonObj["batOffsetMv"] is Number
             )
         }
         val keylessStart = jsonObj["keylessStart"] as? Boolean
@@ -205,7 +206,9 @@ data class CarExtras(
     val serviceRemainingHours: Int,
     val engineHours: Int,
     val serviceDue: Boolean,
-    val engineLimit: Boolean = true
+    val engineLimit: Boolean = true,
+    /** Firmware mobil yang mengenal kalibrasi tegangan aki. */
+    val batteryCalibration: Boolean = true
 )
 
 data class LendingStatus(

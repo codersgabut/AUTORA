@@ -273,4 +273,20 @@ class CarTelemetryTest {
         assertFalse(failure(0, "Waktu habis").isUnknownCommand)
         assertFalse(failure(409, "Mode Aman aktif").isUnknownCommand)
     }
+
+    @Test
+    fun `battery calibration is offered only when the car reports its offset`() {
+        fun extras(vararg more: Pair<String, Any>) = id.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
+            jsonObj = mapOf("type" to "status", "vehicleType" to "car", "code" to "00000", "buka_rem_tangan" to false) + more,
+            rawPayload = "{}",
+            ip = "192.168.43.50",
+            wsPort = 81
+        ).statusPush
+
+        val current = extras("batOffsetMv" to -150)
+        assertTrue(current.carExtras!!.batteryCalibration)
+        assertEquals(-150, current.batOffsetMv)
+        val older = extras()
+        assertFalse(older.carExtras!!.batteryCalibration)
+    }
 }

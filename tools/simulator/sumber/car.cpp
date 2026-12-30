@@ -21,7 +21,7 @@ EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!
 EXP(wifi) void wifi(int on,int rssi){gWifi=on;gWifiRssi=rssi;wsClientAuthed[0]=on!=0;} // Hotspot HP pemilik: tersambung dan terverifikasi
 EXP(cmd) void cmd(){phoneWrite(gIn);}
 EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
-EXP(telemetri) const char*telemetri(){return gTel.c_str();}
+EXP(aki) float aki(){return cachedBatteryVolts;} EXP(telemetri) const char*telemetri(){return gTel.c_str();}
 EXP(hilang) void hilang(int n){gHilang=n;gHilangN=0;}
 EXP(state) char*state(){STATE return gOut;}
 EXP(outs) int outs(){return gLatch|(gPin[PIN_IMMO_CUT]?256:0);}

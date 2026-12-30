@@ -86,7 +86,8 @@ bool         rfAllowNoPhoneDirty = false;
 void         actionSetRfAllowNoPhone(bool allow, uint16_t hours = 24);
 
 static const int     EEPROM_EXT_BAT_CAL_ADDR  = 420;
-static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC = 0xA9;
+static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC_LEGACY = 0xA9; // Disimpan saat kompensasi D2 masih 0,48 V
+static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC = 0xAA;
 int16_t      batOffsetMv         = 0;     // Offset kalibrasi tegangan aki (-500..+500 mV, default 0)
 bool         batOffsetMvDirty    = false;
 void         actionSetBatOffsetMv(int16_t offsetMv);
@@ -175,6 +176,7 @@ unsigned long warmupWarnStartedMs   = 0;
 unsigned long warmupWarnLastBlinkMs = 0;
 bool warmupWarnPulse            = false;
 void cancelWarmupWarn();
+void warmupHabis(unsigned long now);
 float enginePeakRunningV        = 0.0f;
 bool engineRunningDetectedByVolt = false;
 uint8_t starterCrankBurstCount  = 0;

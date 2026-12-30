@@ -57,6 +57,8 @@ data class ModuleStatusBits(
     val stateSeq: Long? = null,
     val stateSource: String? = null,
     val warmupRemSec: Int? = null,
+    /** Timer pemanasan di modul sedang berjalan; null bila status tidak memuat info pemanasan. */
+    val warmupOn: Boolean? = null,
     val hasEngineField: Boolean = false
 ) {
     /** Kode alarm singkat "2" tidak membawa kondisi kontak & kunci. Status lengkap membawanya, jadi harus dipakai apa adanya. */
@@ -1472,7 +1474,8 @@ class MotorHttpClient(
                                 ?: (map["stateSeq"] as? String)?.toLongOrNull())?.takeIf { it > 0L },
                             stateSource = optStr("src").trim().lowercase().takeIf { it.isNotEmpty() },
                             warmupRemSec = ((map["warmupRemSec"] as? Number)?.toInt()
-                                ?: (map["warmupRemSec"] as? String)?.toIntOrNull())?.coerceIn(0, 900)
+                                ?: (map["warmupRemSec"] as? String)?.toIntOrNull())?.coerceIn(0, 900),
+                            warmupOn = (map["warmup"] as? Boolean) ?: (map["remote_start"] as? Boolean)
                         )
                     }
                     if (codeStr.isNotEmpty() && optStr("type").equals("status", ignoreCase = true)) {

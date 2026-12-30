@@ -137,14 +137,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_KONTAK_OFF ||
         action == MotorAction.CAR_MODE_AMAN
     ) {
+        // Hitungan pemanasan berhenti setelah modul menerima perintah ini; bila gagal terkirim, timernya memang masih berjalan
         engineStartedInCycle = false
-        if (prevSnapshot.warmUpTimer.isRunning) {
-            warmUpEndElapsedMs = 0L
-            warmUpJob?.cancel()
-            warmUpJob = null
-            id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-            transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
-        }
     }
 
     val prevAutoStart = prevSnapshot.optimisticAutoStart
@@ -313,7 +307,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     val successBanner = when {
                         action == MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
-                            val effect = if (transientState.value.motorKeylessStart == false) "mendekat membuka kunci" else "mendekat menyalakan mesin"
+                            val effect = if (transientState.value.motorKeylessStart == false) "mendekat membuka kunci (kontak tetap mati)" else "mendekat menghidupkan mesin"
                             "Keyless aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}): $effect"
                         }
                         action == MotorAction.FIND_VEHICLE -> {
@@ -631,12 +625,6 @@ internal fun WifiMotorViewModel.applyParsedStatus(
     if (parsed != null) {
         if (parsed.alarmHidesState || !parsed.ignitionOn) {
             engineStartedInCycle = false
-            if (inFlightIgnitionSeq == 0L && !warmUpAutoShutdownInFlight && transientState.value.warmUpTimer.isRunning) {
-                warmUpEndElapsedMs = 0L
-                warmUpJob?.cancel()
-                warmUpJob = null
-                id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-            }
         }
         if (parsed.hasExtendedRemote &&
             inFlightAutoStartSeq == 0L &&

@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import id.sarama.autora.MainActivity
 import id.sarama.autora.R
 import id.sarama.autora.widget.MotorWidgetActionReceiver
+import id.sarama.autora.service.WarmUpOutcome
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -182,8 +183,7 @@ object MotorAlertNotifier {
     fun notifyWarmUpFinished(
         context: Context,
         motorName: String,
-        shutdownSucceeded: Boolean,
-        takenOverByDriver: Boolean = false
+        outcome: WarmUpOutcome
     ) {
         HapticHelper.vibrateTick(context, strong = true)
 
@@ -195,19 +195,23 @@ object MotorAlertNotifier {
         ensureWarmUpChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
-        val title = if (takenOverByDriver) {
-            "Timer Pemanasan Selesai: $motorName"
-        } else if (shutdownSucceeded) {
-            "Pemanasan Selesai: $motorName"
-        } else {
-            "Pemanasan Selesai: Periksa $motorName"
+        val title = when (outcome) {
+            WarmUpOutcome.ENGINE_OFF -> "Pemanasan Selesai: $motorName"
+            WarmUpOutcome.STILL_RUNNING -> "Timer Pemanasan Selesai: $motorName"
+            WarmUpOutcome.TIMER_NOT_ACTIVE -> "Timer Pemanasan Tidak Aktif: $motorName"
+            WarmUpOutcome.UNKNOWN, WarmUpOutcome.SHUTDOWN_FAILED -> "Pemanasan Selesai: Periksa $motorName"
         }
-        val body = if (takenOverByDriver) {
-            "Mesin dibiarkan menyala karena $motorName sudah diambil alih pengemudi. Jika tidak sedang dipakai, matikan dari aplikasi."
-        } else if (shutdownSucceeded) {
-            "Mesin $motorName telah dimatikan otomatis dan siap digunakan."
-        } else {
-            "Waktu pemanasan selesai, tetapi perintah mematikan mesin belum terkirim. Pastikan Hotspot terhubung, lalu matikan mesin secara manual."
+        val body = when (outcome) {
+            WarmUpOutcome.ENGINE_OFF ->
+                "Mesin $motorName telah dimatikan otomatis dan siap digunakan."
+            WarmUpOutcome.STILL_RUNNING ->
+                "Waktu pemanasan habis, tetapi kontak $motorName masih ON. Jika tidak sedang dipakai, periksa lalu matikan dari aplikasi."
+            WarmUpOutcome.UNKNOWN ->
+                "Waktu pemanasan habis. $motorName mematikan mesin sendiri, tetapi hasilnya belum terbaca karena sambungan terputus. Pastikan mesin sudah mati."
+            WarmUpOutcome.TIMER_NOT_ACTIVE ->
+                "$motorName tidak menjalankan timer pemanasan, misalnya karena kunci fisik sedang dipakai. Mesin tidak akan mati otomatis."
+            WarmUpOutcome.SHUTDOWN_FAILED ->
+                "Waktu pemanasan selesai, tetapi perintah mematikan mesin belum terkirim. Pastikan Hotspot terhubung, lalu matikan mesin secara manual."
         }
 
         val notification = NotificationCompat.Builder(context, WARMUP_CHANNEL_ID)

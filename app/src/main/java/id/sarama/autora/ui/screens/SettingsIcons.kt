@@ -42,7 +42,7 @@ internal object SettingsIcons {
     // Perangkat
     /** Keyless motor dan mobil */
     val keyless: ImageVector get() = Icons.Filled.Radar
-    /** Jarak Buka */
+    /** Jarak Keyless / Auto Buka */
     val openRange: ImageVector by icon("openRange", fill = "M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H3V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h2V8h2v8z")
     /** Mesin Mati Otomatis */
     val engineAutoOff: ImageVector by icon("engineAutoOff", fill = "M9 1h6v2H9zm4 7v2.17l6.98 6.98a8.963 8.963 0 0 0-.95-9.76l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42a8.962 8.962 0 0 0-9.77-.96L10.83 8H13zM2.81 2.81 1.39 4.22l3.4 3.4a8.994 8.994 0 0 0 12.59 12.59l2.4 2.4 1.41-1.41L2.81 2.81z")
@@ -88,7 +88,7 @@ internal object SettingsIcons {
     val remoteStart: ImageVector by icon("remoteStart", fill = "M16.39 9H7.61c-.43 0-.81.28-.95.68l-1.66 5v6.81c0 .29.23.51.5.51h1c.28 0 .5-.22.5-.5V20h10v1.5c0 .28.22.5.5.5h1c.28 0 .5-.22.5-.5v-6.81l-1.66-5a1.01 1.01 0 0 0-.95-.69zm-8.61 9c-.68 0-1.22-.54-1.22-1.22s.54-1.22 1.22-1.22S9 16.11 9 16.78 8.46 18 7.78 18zm8.44 0c-.67 0-1.22-.54-1.22-1.22s.54-1.22 1.22-1.22 1.22.54 1.22 1.22S16.9 18 16.22 18zm-9.93-4 1.33-4h8.78l1.33 4H6.29zm4.54-11A3.01 3.01 0 0 0 8 1C6.34 1 5 2.34 5 4c0 1.65 1.34 3 3 3 1.3 0 2.41-.84 2.83-2H16v2h2V5h1V3h-8.17zM8 5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z")
     /** Alarm Rem Parkir */
     val brakeAlarm: ImageVector by icon("brakeAlarm", stroke = "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4 M4.6 5a10 10 0 0 0 0 14 M19.4 5a10 10 0 0 1 0 14 M12 8.7v3.8 M12 15.2v.1")
-    /** Nyalakan via Sidik Jari */
+    /** Hidupkan via Sidik Jari */
     val fingerprintStart: ImageVector get() = Icons.Filled.Fingerprint
     /** Mode Peminjaman */
     val lending: ImageVector by icon("lending", fill = "M16.48 10.41c-.39.39-1.04.39-1.43 0l-4.47-4.46-7.05 7.04-.66-.63a3 3 0 0 1 0-4.24l4.24-4.24a3 3 0 0 1 4.24 0L16.48 9c.39.39.39 1.02 0 1.41zm.7-2.12c.78.78.78 2.05 0 2.83-1.27 1.27-2.61.22-2.83 0l-3.76-3.76-5.57 5.57a.996.996 0 0 0 0 1.41c.39.39 1.02.39 1.42 0l4.62-4.62.71.71-4.62 4.62a.996.996 0 0 0 0 1.41c.39.39 1.02.39 1.42 0l4.62-4.62.71.71-4.62 4.62a.996.996 0 1 0 1.41 1.41l4.62-4.62.71.71-4.62 4.62a.996.996 0 1 0 1.41 1.41l8.32-8.34a3 3 0 0 0 0-4.24l-4.24-4.24a3.001 3.001 0 0 0-4.18-.06l4.47 4.47z")
@@ -124,7 +124,7 @@ internal object SettingsIcons {
             "Keamanan" to securityTab,
             "Tampilan" to appearanceTab,
             "Keyless motor dan mobil" to keyless,
-            "Jarak Buka" to openRange,
+            "Jarak Keyless / Auto Buka" to openRange,
             "Mesin Mati Otomatis" to engineAutoOff,
             "Kunci Otomatis Rem" to brakeAutoLock,
             "ACC Tetap Hidup" to retainedAcc,
@@ -146,7 +146,7 @@ internal object SettingsIcons {
             "Sensitivitas Sensor Getar" to vibrationLevel,
             "Start Jarak Jauh" to remoteStart,
             "Alarm Rem Parkir" to brakeAlarm,
-            "Nyalakan via Sidik Jari" to fingerprintStart,
+            "Hidupkan via Sidik Jari" to fingerprintStart,
             "Mode Peminjaman" to lending,
             "PIN Tamu" to guestPin,
             "Catatan Kejadian" to eventLog,

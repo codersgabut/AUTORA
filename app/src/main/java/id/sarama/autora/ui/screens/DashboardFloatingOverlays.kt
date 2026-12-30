@@ -160,7 +160,7 @@ internal fun CockpitFloatingOverlayStack(
                 message = if (uiState.lockModeAman) {
                     "Kunci kontak fisik masih di posisi ON saat Mode Aman. Putar ke OFF agar aman saat parkir."
                 } else {
-                    "Kunci kontak fisik masih di posisi ON (pengaman). Putar OFF dulu lalu ON kembali untuk menyalakan motor."
+                    "Kunci kontak fisik masih di posisi ON (pengaman). Putar OFF dulu lalu ON kembali untuk menghidupkan motor."
                 },
                 showDismissButton = false,
                 onDismiss = {}
@@ -200,6 +200,7 @@ internal fun CockpitFloatingOverlayStack(
         ) {
             ActiveWarmUpCard(
                 warmUpState = uiState.warmUpTimer,
+                endHint = warmUpCardHint(uiState.isCarMode, uiState.motorStandTest),
                 onExtendWarmUp = onExtendWarmUp,
                 onStopAndKill = onStopWarmUpAndKill,
                 onCancelKeepRunning = onCancelWarmUpKeepRunning,

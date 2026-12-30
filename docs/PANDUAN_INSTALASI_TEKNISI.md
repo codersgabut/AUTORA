@@ -59,7 +59,7 @@ Seluruh pin permanen di bawah ini terdefinisi pada [`firmware/Sarama_SmartKey/co
 ### D. Lokasi Penempatan Box Modul
 - Tempatkan boks modul di area yang **kering/terlindung dari semprotan air cucian motor** (gunakan seal karet atau silicon sealant di celah masuk kabel).
 - Jauhkan dari **koil pengapian, kabel busi, dan knalpot** (hindari interferensi EMI & panas berlebih).
-- Jangan bungkus modul di dalam kotak logam tertutup rapat karena akan meredam sinyal WiFi 2.4 GHz dan RF 433 MHz.
+- Jangan bungkus modul di dalam kotak logam tertutup rapat karena akan meredam sinyal Wi-Fi 2.4 GHz dan RF 433 MHz.
 
 ---
 
@@ -83,11 +83,11 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
 4. Uji **Mode Aman**:
    - Putar paksa kunci kontak asli → mesin **wajib tetap mati** dan sirene berbunyi 10 detik + notifikasi masuk ke ponsel.
    - Guncang motor setelah 3 detik → sirene sensor getar berbunyi 10 detik + notifikasi masuk ke ponsel.
-   - Uji **3x klik starter stang** saat ponsel dekat (±1–2 m) → kontak ON (2x beep), tahan starter → mesin hidup, 3x klik lagi → mesin mati & terkunci aman.
-   - Uji **saling menggantikan**: nyalakan dari aplikasi lalu matikan dari remote, dan sebaliknya; lalu matikan dengan 3x klik stang. Setiap kali, tombol di aplikasi harus ikut berubah dalam ±1 detik.
-5. Jalankan **Uji Standar Samping** lewat *Setelan → Perangkat → Mesin Mati Otomatis* (aktifkan Keyless dulu supaya barisnya tampil; standar samping turun, gigi netral, mesin langsam). Sebelum uji ini lulus, motor tidak mematikan mesin yang ditinggal.
+   - Uji **3x klik starter stang** saat ponsel dekat (±1–2 m) → kontak ON (2x bip), tahan starter → mesin hidup, 2x ketuk lalu tahan ±0,8 detik → mesin mati & terkunci aman.
+   - Uji **saling menggantikan**: nyalakan dari aplikasi lalu matikan dari remote, dan sebaliknya; lalu matikan dengan 2x ketuk lalu tahan di stang. Setiap kali, tombol di aplikasi harus ikut berubah dalam ±1 detik.
+5. Jalankan **Uji Standar Samping** lewat *Setelan → Perangkat → Mesin Mati Otomatis* (standar samping turun, gigi netral, mesin langsam). Sebelum uji ini lulus, motor tidak mematikan mesin yang ditinggal.
 6. Uji **Remote Fisik 4 Tombol** (LOCK, UNLOCK, FINDER, START/STOP, serta masuk & bangun dari Mode Hemat Daya).
-7. Sebelum diserahkan ke pembeli: lakukan **Reset WiFi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x beep) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke ponsel pembeli.
+7. Sebelum diserahkan ke pembeli: lakukan **Reset Wi-Fi** lewat Tombol 4 RF (3x cepat + tahan ke-4 saat Mode Normal & Kontak OFF hingga 4x bip) agar kredensial Hotspot bengkel terhapus bersih dan unit siap dipasangkan ke ponsel pembeli.
 
 ---
 
@@ -102,5 +102,5 @@ Tidak perlu memodifikasi firmware untuk jenis motor berbeda — cukup atur melal
 - **Mesin yang dinyalakan lewat tombol/aplikasi harus dimatikan lewat tombol/aplikasi.** Memutar kunci asli ke OFF tidak mematikannya, karena relay modul masih menyuplai kontak. Beri tahu pembeli.
 - **Mobil, `IMMO_CUT`:** relay eksternal lepas selama modul restart, sehingga pompa bensin/ECU ikut terputus sesaat. Ukur jedanya (lihat checklist QC) sebelum fitur ini dipasang di kendaraan pelanggan.
 - **Suplai `+12V` modul:** ambil dari B+ dengan sambungan yang kokoh. Pemulihan setelah restart mengandalkan memori yang hilang bila daya terputus lama, jadi kabel longgar tetap bisa mematikan mesin.
-- **3x beep saat berkendara** dapat berarti modul baru saja restart dan kontak dipulihkan. Periksa suplai daya, lalu lihat penyebab restart di aplikasi.
+- **3x bip saat berkendara** dapat berarti modul baru saja restart dan kontak dipulihkan. Periksa suplai daya, lalu lihat penyebab restart di aplikasi.
 - **Sambungkan ponsel pembeli lebih dulu, lalu atur PIN Darurat** sebelum serah terima. Tanpa keduanya, ponsel yang mati membuat kendaraan tidak bisa dinyalakan (mobil) atau terkunci setelah kontak dimatikan (motor).

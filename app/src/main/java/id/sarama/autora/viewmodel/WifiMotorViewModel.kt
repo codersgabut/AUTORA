@@ -90,8 +90,7 @@ class WifiMotorViewModel(
     private var lastHandledDiscoveryIp: String? = null
     @Volatile internal var engineStartedInCycle = false
     @Volatile internal var directStartInFlight = false
-    @Volatile internal var warmUpAutoShutdownInFlight = false
-    @Volatile internal var warmUpEndElapsedMs: Long = 0L
+    internal val warmUpExtendMutex = kotlinx.coroutines.sync.Mutex()
     @Volatile private var lastBackgroundedAtElapsedMs = 0L
     @Volatile private var hasShownKeystoreRecoveryNotice = false
     @Volatile internal var hasSyncedHandshakeThisSession = false
@@ -362,8 +361,8 @@ class WifiMotorViewModel(
         }
         viewModelScope.launch {
             id.sarama.autora.service.WarmUpTimerService.completionEvents.collect { event ->
-                warmUpEndElapsedMs = 0L
-                if (event.shutdownSucceeded) {
+                val engineOff = event.outcome == id.sarama.autora.service.WarmUpOutcome.ENGINE_OFF
+                if (engineOff) {
                     engineStartedInCycle = false
                     applyParsedStatus(event.parsedStatus, event.latencyMs, "Pemanasan selesai — mesin dimatikan")
                     if (event.parsedStatus == null) {
@@ -381,12 +380,16 @@ class WifiMotorViewModel(
                 transientState.update {
                     it.copy(
                         warmUpTimer = WarmUpTimerState(),
-                        pendingTtsAnnouncement = if (event.takenOverByDriver) {
-                            null
-                        } else if (event.shutdownSucceeded) {
-                            "Pemanasan mesin selesai, kendaraan sudah dimatikan otomatis."
-                        } else {
-                            "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan Anda."
+                        pendingTtsAnnouncement = when (event.outcome) {
+                            id.sarama.autora.service.WarmUpOutcome.ENGINE_OFF ->
+                                "Pemanasan mesin selesai, kendaraan sudah dimatikan otomatis."
+                            id.sarama.autora.service.WarmUpOutcome.STILL_RUNNING -> null
+                            id.sarama.autora.service.WarmUpOutcome.TIMER_NOT_ACTIVE ->
+                                "Timer pemanasan tidak aktif. Mesin tidak akan mati otomatis."
+                            id.sarama.autora.service.WarmUpOutcome.UNKNOWN ->
+                                "Waktu pemanasan habis, tetapi kondisi mesin belum terbaca. Mohon periksa kendaraan Anda."
+                            id.sarama.autora.service.WarmUpOutcome.SHUTDOWN_FAILED ->
+                                "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan Anda."
                         }
                     )
                 }
@@ -1094,7 +1097,6 @@ class WifiMotorViewModel(
         sessionGeneration++
         warmUpJob?.cancel()
         warmUpJob = null
-        warmUpEndElapsedMs = 0L
         id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
         starterRestartHoldJob?.cancel()
         starterRestartHoldJob = null

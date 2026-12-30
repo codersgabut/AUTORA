@@ -378,7 +378,7 @@ fun FirstRunSecuritySetupDialog(
                                                 }
                                             }
                                             Text(
-                                                text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang ponsel tidak dapat menyalakan kendaraan.",
+                                                text = "Mengunci aplikasi saat dibuka agar orang lain yang memegang ponsel tidak dapat menghidupkan kendaraan.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

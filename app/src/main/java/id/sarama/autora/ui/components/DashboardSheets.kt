@@ -284,6 +284,7 @@ fun QuickMotorPickerSheet(
 @Composable
 fun WarmUpDurationSheet(
     motorName: String,
+    endHint: String,
     onStartWarmUp: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -330,7 +331,7 @@ fun WarmUpDurationSheet(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Hidupkan $motorName lalu matikan otomatis saat waktu selesai",
+                    text = "Hidupkan $motorName. $endHint",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

@@ -213,7 +213,7 @@ const LEMBAR = {
     const getar = b('q-getar', 'act_shock', 'Sensor Getar', s.getar ? 'Aktif memantau guncangan saat Mode Aman' : 'Nonaktif sementara', s.getar, '#ff5a52'), umum = [b('q-senyap', 'act_silent', 'Mode Senyap', s.senyap ? 'Tanpa bunyi konfirmasi buzzer/sirene' : 'Bunyi konfirmasi normal', s.senyap, '#00d2ff')], akhir = [b('q-bengkel', 'util_workshop', 'Mode Bengkel', s.bengkel ? 'Aktif, alarm dinonaktifkan saat servis' : 'Nonaktif', s.bengkel, '#facc15')];
     return `<h3>Keamanan & Sistem ${RK()}</h3>` + (motor() ? [getar, ...umum, ...akhir] : [s.tamper ? `<div class="jl on" style="--ta:#ff5a52">${ik('dial_contact')}<span><b>Kontak Paksa Terdeteksi!</b><small>Alarm dan pemutus mesin aktif.</small></span><i>BAHAYA</i></div>` : '', getar, ...akhir]).join('') + '<button class="kecil" id="q-tutup">Tutup</button>';
   },
-  panas: () => `<h3>Pemanas Mesin Otomatis</h3><p class="redup">Mesin hidup lalu mati sendiri saat waktu selesai.${motor() ? '' : ' Rem tangan harus aktif.'}</p><div class="baris">${[1, 2, 3, 5].map((m) => `<button class="kecil" id="pm-${m}">${m} menit</button>`).join('')}</div><button class="kecil" id="q-tutup">Batal</button>`,
+  panas: () => `<h3>Pemanas Mesin Otomatis</h3><p class="redup">${!motor() ? 'Mesin hidup lalu mati sendiri saat waktu selesai. Rem tangan harus aktif.' : u.s.standarUji === 1 ? 'Turunkan standar samping agar mesin mati saat waktu selesai.' : 'Uji Standar Samping belum lulus, jadi mesin mungkin tetap menyala setelah waktu selesai.'}</p><div class="baris">${[1, 2, 3, 5].map((m) => `<button class="kecil" id="pm-${m}">${m} menit</button>`).join('')}</div><button class="kecil" id="q-tutup">Batal</button>`,
 };
 function bukaLembar(n) { batal(); if (!u.link) { roti(`${RK()} belum terhubung`); return; } lembar = n; lukisLembar(true); }
 let isiLembar = '';
@@ -320,7 +320,7 @@ function lukisHP(sNyata) {
 
 // ---------- jalannya simulasi ----------
 function mulai(j) {
-  jenis = j; uji = null; antre = []; u = new Kendaraan(j, modul[j]); logN = -1; kec = 0; rpm = 0; lembar = null; sLama = null; kunciGambar = ''; mTahan = 0; cekTolak = null; parkir = null; tutupBanner = false; kejLalu = null;
+  jenis = j; uji = null; antre = []; u = new Kendaraan(j, modul[j]); PapanTampilan.pasang(u, j); logN = -1; kec = 0; rpm = 0; lembar = null; sLama = null; kunciGambar = ''; mTahan = 0; cekTolak = null; parkir = null; tutupBanner = false; kejLalu = null;
   document.body.className = j; setel($('pilih-motor'), 'aria-pressed', motor()); setel($('pilih-mobil'), 'aria-pressed', !motor());
   buatAdegan(); buatDasbor(); buatFisik(); buatPapan(); buatRemote(); buatHP(); daftar();
   $('juduluji').textContent = `Skenario ${j}`;
@@ -378,7 +378,7 @@ function lukis(d) {
 function bingkai(t) {
   const d = Math.min(t - lalu, 100); lalu = t;
   if (!jeda) { sisa += d * laju; while (sisa >= 20) { sisa -= 20; u.langkah(20); langkahUji(20); } }
-  lukis(d); requestAnimationFrame(bingkai);
+  lukis(d); PapanTampilan.lukis(d); requestAnimationFrame(bingkai);
 }
 $('pilih-motor').onclick = () => mulai('motor'); $('pilih-mobil').onclick = () => mulai('mobil'); $('ulang').onclick = () => mulai(jenis); $('henti').onclick = () => setJeda(!jeda);
 for (const b of document.querySelectorAll('[data-x]')) b.onclick = () => { setLaju(+b.dataset.x); setJeda(false); };

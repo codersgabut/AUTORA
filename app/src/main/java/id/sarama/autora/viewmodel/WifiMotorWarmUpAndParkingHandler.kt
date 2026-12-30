@@ -1,17 +1,18 @@
 package id.sarama.autora.viewmodel
 
-import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.MotorCommandResult
 import id.sarama.autora.network.ParkingCaptureResult
+import id.sarama.autora.service.WarmUpTimerService
+import id.sarama.autora.service.WarmUpTracker
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Starts an automatic engine warm-up timer:
- * 1. Sends DIRECT_START (langsung%20hidup) to turn on and crank the engine.
- * 2. Counts down [durationMinutes] using monotonic elapsedRealtime (anti-drift) and automatically sends IGNITION_OFF (s1off) when finished.
+ * Memulai pemanasan: aplikasi hanya mengirim durasinya, lalu modul yang menyalakan mesin, menghitung, dan mematikannya.
+ * Firmware lama yang belum mengenal perintah ini dinyalakan dengan start biasa dan dimatikan oleh [WarmUpTimerService].
  */
 internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
     val snapshot = uiState.value
@@ -42,84 +43,88 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
         engineStartedInCycle
 
     warmUpJob?.cancel()
-    val startAction = if (isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
     if (!alreadyRunning) {
         directStartInFlight = true
     }
     warmUpJob = viewModelScope.launch {
-        if (!alreadyRunning) {
-            try {
-                transientState.update {
-                    it.copy(connectionState = ConnectionBannerState.Sending("Menghidupkan mesin untuk pemanasan $safeMinutes menit..."))
-                }
-                val nativeWarmupRes = repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
-                val shouldFallbackToStart = nativeWarmupRes is MotorCommandResult.Failure && nativeWarmupRes.isUnknownCommand
-                val startResult = if (nativeWarmupRes is MotorCommandResult.Success) {
-                    nativeWarmupRes
-                } else if (shouldFallbackToStart) {
-                    // Fallback aman untuk firmware lama yang belum mendukung mesin/pemanasan
-                    repository.executeAction(action = startAction)
-                } else {
-                    nativeWarmupRes
-                }
-                when (startResult) {
-                    is MotorCommandResult.Failure -> {
-                        val isSafetyReject = startResult.statusCode == 400 || startResult.statusCode == 409
-                        if (isSafetyReject) {
-                            transientState.update {
-                                it.copy(
-                                    connectionState = ConnectionBannerState.Online(
-                                        message = startResult.message,
-                                        latencyMs = startResult.latencyMs
-                                    )
+        try {
+            val sendingMessage = if (alreadyRunning) {
+                "Mengaktifkan timer pemanasan $safeMinutes menit..."
+            } else {
+                "Menghidupkan mesin untuk pemanasan $safeMinutes menit..."
+            }
+            transientState.update { it.copy(connectionState = ConnectionBannerState.Sending(sendingMessage)) }
+            val nativeResult = repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
+            val isLegacyModule = nativeResult is MotorCommandResult.Failure && nativeResult.isUnknownCommand
+            val startResult = when {
+                !isLegacyModule -> nativeResult
+                alreadyRunning -> repository.executeAction(action = MotorAction.STATUS, triggerHaptic = false)
+                else -> repository.executeAction(
+                    action = if (isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+                )
+            }
+            when (startResult) {
+                is MotorCommandResult.Failure -> {
+                    val isSafetyReject = startResult.statusCode == 400 || startResult.statusCode == 409
+                    if (isSafetyReject) {
+                        transientState.update {
+                            it.copy(
+                                connectionState = ConnectionBannerState.Online(
+                                    message = startResult.message,
+                                    latencyMs = startResult.latencyMs
                                 )
-                            }
-                            emitCommandFeedback(message = startResult.message, isError = true)
-                        } else {
-                            transientState.update {
-                                it.copy(
-                                    isModuleConnected = false,
-                                    isWebSocketConnected = false,
-                                    connectionState = ConnectionBannerState.Offline(startResult.message)
-                                )
-                            }
+                            )
                         }
+                        emitCommandFeedback(message = startResult.message, isError = true)
+                    } else {
+                        transientState.update {
+                            it.copy(
+                                isModuleConnected = false,
+                                isWebSocketConnected = false,
+                                connectionState = ConnectionBannerState.Offline(startResult.message)
+                            )
+                        }
+                    }
+                }
+                is MotorCommandResult.Success -> {
+                    val status = startResult.parsedStatus
+                    if (status != null && !status.ignitionOn) {
+                        applyParsedStatus(status, startResult.latencyMs, "Pemanasan belum dimulai")
+                        emitCommandFeedback(
+                            message = "Mesin belum dapat dihidupkan — periksa Mode Aman atau tunggu jeda pendinginan starter.",
+                            isError = true
+                        )
                         return@launch
                     }
-                    is MotorCommandResult.Success -> {
-                        if (startResult.parsedStatus != null && !startResult.parsedStatus.ignitionOn) {
-                            applyParsedStatus(startResult.parsedStatus, startResult.latencyMs, "Pemanasan belum dimulai")
-                            emitCommandFeedback(
-                                message = "Mesin belum dapat dihidupkan — periksa Mode Aman atau tunggu jeda pendinginan starter.",
-                                isError = true
+                    engineStartedInCycle = true
+                    applyParsedStatus(status, startResult.latencyMs, "Pemanasan $safeMinutes menit dimulai")
+                    transientState.update { current ->
+                        if (status == null) {
+                            current.copy(
+                                ignitionOn = true,
+                                lockModeAman = false,
+                                isModuleConnected = true,
+                                engineStartedInCycle = true
                             )
-                            return@launch
+                        } else {
+                            current.copy(engineStartedInCycle = true)
                         }
-                        engineStartedInCycle = true
-                        applyParsedStatus(startResult.parsedStatus, startResult.latencyMs, "Pemanasan $safeMinutes menit dimulai")
-                        transientState.update { current ->
-                            if (startResult.parsedStatus == null) {
-                                current.copy(
-                                    ignitionOn = true,
-                                    lockModeAman = false,
-                                    isModuleConnected = true,
-                                    engineStartedInCycle = true
-                                )
-                            } else {
-                                current.copy(engineStartedInCycle = true)
-                            }
-                        }
-                        startWarmUpCountdown(totalSeconds, motorName, isCarMode, "Pemanasan mesin dimulai selama $safeMinutes menit.")
                     }
+                    startWarmUpCountdown(
+                        totalSeconds = totalSeconds,
+                        motorName = motorName,
+                        isCarMode = isCarMode,
+                        moduleTimed = !isLegacyModule,
+                        announcement = if (alreadyRunning) {
+                            "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan."
+                        } else {
+                            "Pemanasan mesin dimulai selama $safeMinutes menit."
+                        }
+                    )
                 }
-            } finally {
-                directStartInFlight = false
-                warmUpJob = null
             }
-        } else {
-            // Mesin sudah menyala: sinkronkan juga countdown pemanasan native ke modul agar aman bila HP padam
-            repository.sendRawCommand("mesin/pemanasan/$totalSeconds")
-            startWarmUpCountdown(totalSeconds, motorName, isCarMode, "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan.")
+        } finally {
+            if (!alreadyRunning) directStartInFlight = false
             warmUpJob = null
         }
     }
@@ -129,9 +134,9 @@ private fun WifiMotorViewModel.startWarmUpCountdown(
     totalSeconds: Int,
     motorName: String,
     isCarMode: Boolean,
+    moduleTimed: Boolean,
     announcement: String
 ) {
-    warmUpEndElapsedMs = SystemClock.elapsedRealtime() + totalSeconds * 1000L
     transientState.update {
         it.copy(
             warmUpTimer = WarmUpTimerState(
@@ -143,79 +148,94 @@ private fun WifiMotorViewModel.startWarmUpCountdown(
             pendingTtsAnnouncement = announcement
         )
     }
-    val started = id.sarama.autora.service.WarmUpTimerService.start(
+    val started = WarmUpTimerService.start(
         context = repository.appContext,
         durationSeconds = totalSeconds,
         motorName = motorName,
-        isCarMode = isCarMode
+        isCarMode = isCarMode,
+        moduleTimed = moduleTimed
     )
-    if (!started) {
-        warmUpEndElapsedMs = 0L
+    // Tanpa service, modul tetap menghitung sendiri dan sisa waktunya tampil dari status modul. Firmware lama tidak.
+    if (!started && !moduleTimed) {
         transientState.update { it.copy(warmUpTimer = WarmUpTimerState(), pendingTtsAnnouncement = null) }
-        emitCommandFeedback(message = "Gagal menjalankan timer pemanasan di latar belakang.", isError = true)
+        emitCommandFeedback(
+            message = "Timer pemanasan gagal berjalan. Mesin tidak akan mati otomatis, matikan secara manual.",
+            isError = true
+        )
     }
 }
 
+internal fun canExtendWarmUp(remainingSeconds: Int): Boolean = remainingSeconds * 1000L > WarmUpTracker.NEAR_END_MS
+
+/** Waktu di layar baru bertambah setelah modul menerima perubahannya. */
 internal fun WifiMotorViewModel.performExtendWarmUpTimer(extraMinutes: Int) {
-    val currentTimer = transientState.value.warmUpTimer
-    if (!currentTimer.isRunning) return
-    val isCarMode = uiState.value.isCarMode
-    val maxTotalSeconds = if (isCarMode) 900 else 600
-    val requestedExtraSec = extraMinutes.coerceAtLeast(1) * 60
-    val allowedExtraSec = (maxTotalSeconds - currentTimer.remainingSeconds).coerceAtLeast(0)
-    val effectiveExtraSec = minOf(requestedExtraSec, allowedExtraSec)
-    if (effectiveExtraSec <= 0) {
-        val maxMin = maxTotalSeconds / 60
-        emitCommandFeedback(
-            message = "Durasi pemanasan sudah mencapai batas maksimal $maxMin menit.",
-            isError = false
-        )
-        return
-    }
-    if (warmUpEndElapsedMs > 0L) {
-        warmUpEndElapsedMs += effectiveExtraSec * 1000L
-    }
-    id.sarama.autora.service.WarmUpTimerService.extend(repository.appContext, effectiveExtraSec)
-    var updatedRemaining = 0
-    transientState.update { current ->
-        val timer = current.warmUpTimer
-        updatedRemaining = (timer.remainingSeconds + effectiveExtraSec).coerceAtMost(maxTotalSeconds)
-        current.copy(
-            warmUpTimer = timer.copy(
-                totalSeconds = (timer.totalSeconds + effectiveExtraSec).coerceAtMost(maxTotalSeconds),
-                remainingSeconds = updatedRemaining
-            )
-        )
-    }
-    if (updatedRemaining > 0) {
-        viewModelScope.launch {
-            repository.sendRawCommand("mesin/pemanasan/$updatedRemaining")
+    if (!transientState.value.warmUpTimer.isRunning) return
+    val maxTotalSeconds = if (uiState.value.isCarMode) 900 else 600
+    viewModelScope.launch {
+        // Ketukan beruntun diproses satu per satu agar setiap tambahan dihitung dari sisa waktu terbaru
+        warmUpExtendMutex.withLock {
+            val timer = if (WarmUpTimerService.isActive) WarmUpTimerService.state.value else transientState.value.warmUpTimer
+            if (!timer.isRunning) return@withLock
+            // Modul mungkin sudah lebih dulu mematikan mesin, dan perintah ini akan menyalakannya lagi
+            if (!canExtendWarmUp(timer.remainingSeconds)) {
+                emitCommandFeedback(message = "Waktu pemanasan hampir habis dan tidak bisa ditambah lagi.", isError = false)
+                return@withLock
+            }
+            val target = (timer.remainingSeconds + extraMinutes.coerceAtLeast(1) * 60).coerceAtMost(maxTotalSeconds)
+            if (target <= timer.remainingSeconds) {
+                emitCommandFeedback(
+                    message = "Durasi pemanasan sudah mencapai batas maksimal ${maxTotalSeconds / 60} menit.",
+                    isError = false
+                )
+                return@withLock
+            }
+            if (!WarmUpTimerService.isModuleTimed) {
+                WarmUpTimerService.setRemaining(target)
+                return@withLock
+            }
+            if (!transientState.value.isModuleConnected && !transientState.value.isWebSocketConnected) {
+                notifyModuleNotConnected()
+                return@withLock
+            }
+            when (val result = repository.sendRawCommand("mesin/pemanasan/$target")) {
+                is MotorCommandResult.Success -> {
+                    val status = result.parsedStatus
+                    val confirmedSec = if (status?.warmupOn != null) status.warmupRemSec ?: target else target
+                    if (status?.warmupOn == false || confirmedSec <= 0) return@withLock // Status berikutnya yang menentukan
+                    if (WarmUpTimerService.isActive) {
+                        WarmUpTimerService.setRemaining(confirmedSec)
+                    } else {
+                        transientState.update { current ->
+                            current.copy(
+                                warmUpTimer = timer.copy(
+                                    totalSeconds = maxOf(timer.totalSeconds, confirmedSec),
+                                    remainingSeconds = confirmedSec
+                                )
+                            )
+                        }
+                    }
+                }
+                is MotorCommandResult.Failure -> emitCommandFeedback(
+                    message = "Waktu pemanasan belum bertambah. ${result.message}",
+                    isError = true
+                )
+            }
         }
     }
 }
 
+/** Hitungan berhenti setelah modul menerima perintah mati. Bila gagal, timer modul masih berjalan dan tetap ditampilkan. */
 internal fun WifiMotorViewModel.performStopWarmUpAndKillEngine() {
-    warmUpAutoShutdownInFlight = false
-    warmUpEndElapsedMs = 0L
-    warmUpJob?.cancel()
-    warmUpJob = null
-    id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-    transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
-    val stopAction = if (uiState.value.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF
-    executeAction(stopAction)
+    executeAction(if (uiState.value.isCarMode) MotorAction.CAR_ENGINE_STOP else MotorAction.IGNITION_OFF)
 }
 
 internal fun WifiMotorViewModel.performCancelWarmUpKeepRunning() {
-    warmUpAutoShutdownInFlight = false
-    warmUpEndElapsedMs = 0L
-    warmUpJob?.cancel()
-    warmUpJob = null
-    id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-    transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
-    if (transientState.value.isModuleConnected || transientState.value.isWebSocketConnected) {
-        val cancelAction = if (uiState.value.isCarMode) MotorAction.CAR_WARMUP_CANCEL else MotorAction.WARMUP_CANCEL
-        executeAction(cancelAction)
+    if (WarmUpTimerService.isActive && !WarmUpTimerService.isModuleTimed) {
+        WarmUpTimerService.cancelKeepRunning(repository.appContext)
+        transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
+        return
     }
+    executeAction(if (uiState.value.isCarMode) MotorAction.CAR_WARMUP_CANCEL else MotorAction.WARMUP_CANCEL)
 }
 
 internal fun WifiMotorViewModel.performCaptureParkingSpotNow(

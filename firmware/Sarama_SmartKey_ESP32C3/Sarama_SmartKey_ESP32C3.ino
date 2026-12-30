@@ -323,6 +323,7 @@ void loop() {
           engineStallLowVoltTicks = 0;
           engineRunningDetectedByVolt = false;
           engineStartedInCycle = false;
+          crankAttemptedInCycle = false;
           enginePeakRunningV = 0.0f;
           broadcastWsStatus();
         }

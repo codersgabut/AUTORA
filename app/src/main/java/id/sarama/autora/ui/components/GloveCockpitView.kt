@@ -816,8 +816,8 @@ private fun GloveActionTilesSection(
                                     imageVector = if (isStarterLocked) Icons.Filled.Lock else Icons.Filled.Bolt,
                                     contentDescription = when {
                                         !isModuleConnected -> "Perangkat terputus"
-                                        uiState.isSmartProcessing -> "Pola 3x cepat sedang diproses"
-                                        uiState.smartClickCount > 0 -> "Pola 3x cepat: Klik ${uiState.smartClickCount}/3"
+                                        uiState.isSmartProcessing -> "Pola 3× cepat sedang diproses"
+                                        uiState.smartClickCount > 0 -> "Pola 3× cepat: Klik ${uiState.smartClickCount}/3"
                                         isStarterLocked -> "Starter terkunci Mode Aman"
                                         else -> "Starter Tekan dan Tahan"
                                     },

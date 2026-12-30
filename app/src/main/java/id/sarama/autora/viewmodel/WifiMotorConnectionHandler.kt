@@ -34,6 +34,45 @@ private fun stabilizeRssiForUi(currentRssi: Int?, incomingRssi: Int?): Int? {
     return if (abs(incomingRssi - currentRssi) >= 4) incomingRssi else currentRssi
 }
 
+/** Selama service mengikuti timer modul, angkanya hanya datang dari service. Tanpa service, tampilkan langsung angka dari modul. */
+internal fun moduleWarmUpTimer(
+    current: WarmUpTimerState,
+    event: WsModuleEvent.StatusPush,
+    ignitionOn: Boolean,
+    motorName: String,
+    serviceActive: Boolean = id.sarama.autora.service.WarmUpTimerService.isActive
+): WarmUpTimerState {
+    val remainingSec = event.warmupRemSec ?: 0
+    return when {
+        !ignitionOn -> WarmUpTimerState()
+        serviceActive -> current
+        event.firmwareWarmupOn == true && remainingSec > 0 -> WarmUpTimerState(
+            isRunning = true,
+            totalSeconds = maxOf(if (current.isRunning) current.totalSeconds else 0, remainingSec),
+            remainingSeconds = remainingSec,
+            motorName = motorName
+        )
+        event.firmwareWarmupOn == false -> WarmUpTimerState()
+        else -> current
+    }
+}
+
+/** Pemanasan sudah berjalan di modul tetapi belum diikuti ponsel ini, misalnya setelah aplikasi dibuka ulang. */
+private fun WifiMotorViewModel.followModuleWarmUpIfNeeded(event: WsModuleEvent.StatusPush, motorName: String) {
+    val parsed = event.parsedStatus ?: return
+    val remainingSec = event.warmupRemSec ?: return
+    if (event.firmwareWarmupOn != true || remainingSec <= 0 || !parsed.ignitionOn) return
+    if (inFlightIgnitionSeq != 0L || warmUpJob?.isActive == true) return
+    if (!id.sarama.autora.service.WarmUpTimerService.canFollowModuleTimer) return
+    id.sarama.autora.service.WarmUpTimerService.start(
+        context = repository.appContext,
+        durationSeconds = remainingSec,
+        motorName = motorName,
+        isCarMode = parsed.vehicleType == "car",
+        moduleTimed = true
+    )
+}
+
 internal fun WifiMotorViewModel.syncExternalCommandEvent(
     action: MotorAction,
     result: MotorCommandResult.Success
@@ -55,12 +94,6 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
     if (parsed != null && !parsed.alarmHidesState) {
         if (!parsed.ignitionOn && inFlightIgnitionSeq == 0L) {
             engineStartedInCycle = false
-            if (!warmUpAutoShutdownInFlight) {
-                warmUpEndElapsedMs = 0L
-                warmUpJob?.cancel()
-                warmUpJob = null
-                id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-            }
         }
         transientState.update { current ->
             val nextIgn = if (inFlightIgnitionSeq == 0L) parsed.ignitionOn else current.ignitionOn
@@ -83,20 +116,6 @@ internal fun WifiMotorViewModel.syncExternalCommandEvent(
             )
         }
     } else if (action != MotorAction.STATUS && action != MotorAction.STARTER_RELEASE) {
-        if (inFlightIgnitionSeq == 0L &&
-            (action == MotorAction.IGNITION_OFF ||
-                action == MotorAction.MODE_AMAN ||
-                action == MotorAction.SLEEP ||
-                action == MotorAction.CAR_ENGINE_STOP ||
-                action == MotorAction.CAR_KONTAK_OFF ||
-                action == MotorAction.CAR_MODE_AMAN) &&
-            !warmUpAutoShutdownInFlight
-        ) {
-            warmUpEndElapsedMs = 0L
-            warmUpJob?.cancel()
-            warmUpJob = null
-            id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-        }
         transientState.update { current ->
             val nextIgn = if (inFlightIgnitionSeq == 0L) {
                 when (action) {
@@ -249,20 +268,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 null
             }
 
-            val warmUpElapsedSec = (prevStateBeforePush.warmUpTimer.totalSeconds - prevStateBeforePush.warmUpTimer.remainingSeconds)
-                .coerceAtLeast(0)
-            // 10s grace period covers max fuel-pump delay (4s) + max crank duration (2.5s) + margin before firmware sets warmup=true
-            val firmwareCancelledWarmUp = event.firmwareWarmupOn == false && warmUpElapsedSec >= 10
-            val shouldStopWarmUp = prevStateBeforePush.warmUpTimer.isRunning &&
-                inFlightIgnitionSeq == 0L &&
-                !warmUpAutoShutdownInFlight &&
-                ((parsed != null && (parsed.alarmHidesState || !parsed.ignitionOn)) || firmwareCancelledWarmUp)
-            if (shouldStopWarmUp) {
-                warmUpEndElapsedMs = 0L
-                warmUpJob?.cancel()
-                warmUpJob = null
-                id.sarama.autora.service.WarmUpTimerService.cancelKeepRunning(repository.appContext)
-            }
+            followModuleWarmUpIfNeeded(event, motorName)
             if (parsed != null && parsed.alarmHidesState) {
                 engineStartedInCycle = false
             }
@@ -448,7 +454,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         ignitionOn = !parsed.alarmHidesState && parsed.ignitionOn,
                         lockModeAman = parsed.alarmHidesState || parsed.lockModeAman,
                         engineStartedInCycle = !parsed.alarmHidesState && parsed.ignitionOn && parsed.engineRunning,
-                        warmUpTimer = if (!parsed.alarmHidesState && parsed.ignitionOn && event.firmwareWarmupOn != false) base.warmUpTimer else WarmUpTimerState(),
+                        warmUpTimer = moduleWarmUpTimer(base.warmUpTimer, event, !parsed.alarmHidesState && parsed.ignitionOn, motorName),
                         remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) parsed.remoteOn else base.remoteFisikOn,
                         alarmVibrationAlert = if (parsed.vehicleType == "car") {
                             "Peringatan Alarm Mobil: Terdeteksi pintu dibuka paksa, getaran, atau pedal rem diinjak!"
@@ -474,20 +480,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             } else {
                                 syncedEngineOnOverride ?: base.engineStartedInCycle
                             },
-                            warmUpTimer = run {
-                                val incomingWarmupRem = event.warmupRemSec ?: parsed.warmupRemSec
-                                when {
-                                    !nextIgn || event.firmwareWarmupOn == false -> WarmUpTimerState()
-                                    event.firmwareWarmupOn == true && incomingWarmupRem != null && incomingWarmupRem > 0 ->
-                                        WarmUpTimerState(
-                                            isRunning = true,
-                                            totalSeconds = maxOf(base.warmUpTimer.totalSeconds.takeIf { base.warmUpTimer.isRunning } ?: 0, incomingWarmupRem),
-                                            remainingSeconds = incomingWarmupRem,
-                                            motorName = motorName
-                                        )
-                                    else -> base.warmUpTimer
-                                }
-                            },
+                            warmUpTimer = moduleWarmUpTimer(base.warmUpTimer, event, nextIgn, motorName),
                             lockModeAman = if (inFlightLockSeq == 0L) parsed.lockModeAman else base.lockModeAman,
                             hasExtendedRemote = parsed.hasExtendedRemote,
                             remoteFisikOn = if (parsed.hasExtendedRemote && inFlightRemoteSeq == 0L) {
@@ -540,7 +533,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val carRemoteRejection = when (incomingStateSource) {
                 "rf_brake" -> "Remote ditolak: tarik rem tangan (atau Netral) dulu, lalu tahan tombol mesin lagi."
                 "rf_door" -> "Remote ditolak: pintu mobil masih terbuka."
-                "rf_tolak" -> "Remote ditolak: mesin belum bisa dinyalakan. Cek Start Jarak Jauh di Setelan, atau tunggu sebentar lalu coba lagi."
+                "rf_tolak" -> "Remote ditolak: mesin belum bisa dihidupkan. Cek Start Jarak Jauh di Setelan, atau tunggu sebentar lalu coba lagi."
                 else -> null
             }
             if (carRemoteRejection != null &&
@@ -615,13 +608,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             engineStartedInCycle = true
                             repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_STARTED)
                             emitCommandFeedback(
-                                message = "Keyless: $motorName dinyalakan karena Anda mendekat",
+                                message = "Keyless: $motorName dihidupkan karena Anda mendekat",
                                 isError = false
                             )
                             transientState.update {
                                 it.copy(
                                     engineStartedInCycle = true,
-                                    pendingTtsAnnouncement = "$motorName dinyalakan karena Anda mendekat."
+                                    pendingTtsAnnouncement = "$motorName dihidupkan karena Anda mendekat."
                                 )
                             }
                         }
@@ -1248,7 +1241,7 @@ internal suspend fun WifiMotorViewModel.handleConfirmedDisconnect(
     )
     if (networkDropped) {
         stopAutoReconnectLoop()
-        repository.suspendWebSocketForNetworkLoss("WiFi/Hotspot terputus")
+        repository.suspendWebSocketForNetworkLoss("Wi-Fi/Hotspot terputus")
     }
     startAutoReconnectLoop(immediate = true) // Tanpa Hotspot: lewat Bluetooth
 }
