@@ -40,7 +40,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Ganti Ponsel atau Hotspot",
-                detail = "Saat terhubung (Mode Normal & kontak mati), buka Jaringan → Atur Ulang Koneksi. Jika tanpa ponsel lama, tekan Tombol 4 Remote 3× cepat lalu tahan ±2,5 detik."
+                detail = "Saat Kunci Ponsel aktif, buka Setelan → Keamanan → Kunci Ponsel dari Ponsel Utama (jendela 60 detik), atau masukkan PIN Darurat di motor (jendela 3 menit). Untuk mengubah Hotspot, buka Jaringan → Atur Ulang Koneksi (Mode Normal & kontak mati) atau tekan Tombol 4 Remote 3× cepat lalu tahan ±2,5 detik."
             ),
             GuideTopic(
                 title = "Garasi Multi-Kendaraan",
@@ -81,7 +81,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kokpit",
-                detail = "Simpan titik parkir dan buka navigasi Google Maps dari dock bawah. Ketuk ikon palet untuk ganti 6 tema, atau atur latar galeri di Setelan."
+                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 6 tema, atau atur latar galeri di Setelan."
             )
         )
     ),
@@ -115,6 +115,10 @@ internal val motorGuideCategories = listOf(
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan Ponsel",
                 detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Keamanan Bawaan Ponsel di Setelan untuk mengunci aplikasi serta memverifikasi perintah sensitif."
+            ),
+            GuideTopic(
+                title = "Kunci Ponsel (Anti-Kloning)",
+                detail = "Perangkat mengunci otomatis ke Ponsel Utama (maksimal 2 ponsel: Utama & Cadangan), sehingga Kode Perangkat saja ditolak oleh ponsel lain di Bluetooth maupun Wi-Fi. Untuk mengganti Ponsel Utama atau menambah Ponsel Cadangan, buka Setelan → Keamanan → Kunci Ponsel dari Ponsel Utama (jendela 60 detik). Jika Ponsel Utama hilang, masukkan PIN Darurat di motor untuk membuka jendela ganti ponsel selama 3 menit, atau atur ulang perangkat via Mode Pengaturan Awal."
             ),
             GuideTopic(
                 title = "Starter Fisik 3× Klik (Darurat)",
@@ -176,7 +180,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Ganti Ponsel atau Hotspot",
-                detail = "Saat terhubung (Mode Normal & mesin mati), buka Jaringan → Atur Ulang Koneksi agar \"Car_Setup_XXXX\" aktif kembali."
+                detail = "Saat Kunci Ponsel aktif, buka Setelan → Keamanan → Kunci Ponsel dari Ponsel Utama (jendela 60 detik), atau masukkan PIN Darurat Tombol Start di mobil (jendela 3 menit). Untuk mengubah Hotspot, buka Jaringan → Atur Ulang Koneksi (Mode Normal & mesin mati) agar \"Car_Setup_XXXX\" aktif kembali."
             ),
             GuideTopic(
                 title = "Garasi Multi-Kendaraan",
@@ -205,7 +209,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 6 Tema Kabin",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 6 tema kabin lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
             )
         )
     ),
@@ -235,6 +239,10 @@ internal val carGuideCategories = listOf(
             GuideTopic(
                 title = "Kunci Aplikasi & Pengingat Kendaraan",
                 detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan Ponsel di Setelan → Keamanan untuk mengunci aplikasi. Pengingat Kendaraan selalu aktif dan memberi notifikasi saat Anda menjauh dan kontak masih ON."
+            ),
+            GuideTopic(
+                title = "Kunci Ponsel (Anti-Kloning)",
+                detail = "Perangkat mengunci otomatis ke Ponsel Utama (maksimal 2 ponsel: Utama & Cadangan), sehingga Kode Perangkat saja ditolak oleh ponsel lain di Bluetooth maupun Wi-Fi. Untuk mengganti Ponsel Utama atau menambah Ponsel Cadangan, buka Setelan → Keamanan → Kunci Ponsel dari Ponsel Utama (jendela 60 detik). Jika Ponsel Utama hilang, masukkan PIN Darurat Tombol Start di mobil untuk membuka jendela ganti ponsel selama 3 menit, atau atur ulang perangkat via Mode Pengaturan Awal."
             )
         )
     ),

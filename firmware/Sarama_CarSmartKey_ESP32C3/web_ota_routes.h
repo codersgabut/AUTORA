@@ -136,6 +136,7 @@ void handleCarProvisionWifi() {
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
+    phoneClearAll();
     accessPassSave(); // Simpan ulang PIN Tamu dengan mask Kode Perangkat baru
   }
 
@@ -163,6 +164,7 @@ void handleCarResetWifi() {
   cfg.ssid[0] = '\0';
   cfg.pass[0] = '\0';
   cfg.wifiProvisioned = false;
+  phoneClearAll();
   saveConfig();
   flushConfigNow();
   sendHttpJson(200, "{\"ok\":true,\"message\":\"Pengaturan Hotspot dihapus. Perangkat mobil masuk Mode Pengaturan Awal...\",\"mode\":\"AP\"}");
@@ -392,14 +394,16 @@ static void layaniPerintahHttp(const String& subCmd) {
     sendHttpText(409, "Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu.");
     return;
   }
+  cmdCallerPhoneSlot = httpLastAuthedPhoneSlot;
   const CarCmdStatus hasil = eksekusiPerintah(subCmd, "http");
+  cmdCallerPhoneSlot = 0;
   if (hasil == CAR_CMD_OK) sendHttpJson(200, buildStatusJson());
   else sendHttpJson(hasil == CAR_CMD_UNKNOWN ? 404 : 409, buildCarCmdErrorJson(hasil));
 }
 
 void daftarkanRoutes() {
-  static const char* COLLECTED_HEADERS[] = { "X-Firmware-MD5", "X-Auth-Nonce", "X-Auth-Sig" };
-  server.collectHeaders(COLLECTED_HEADERS, static_cast<size_t>(3));
+  static const char* COLLECTED_HEADERS[] = { "X-Firmware-MD5", "X-Auth-Nonce", "X-Auth-Sig", "X-Auth-Phone" };
+  server.collectHeaders(COLLECTED_HEADERS, static_cast<size_t>(4));
 
   server.on("/", HTTP_GET, handleSetupPage);
   server.on("/setup/save", HTTP_POST, []() {

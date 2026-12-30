@@ -39,19 +39,50 @@ static inline bool verifyCarHmacChallenge(const char* secretKey, char nonceBuf[3
   return ok;
 }
 
+void disconnectCarPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exceptBle) {
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    if ((int8_t)i == exceptWsNum) continue;
+    if (wsClientAuthed[i] && wsClientPhoneSlot[i] == targetSlot) {
+      wsClientAuthed[i] = false;
+      wsClientPhoneSlot[i] = 0;
+      webSocket.sendTXT(i, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}");
+      webSocket.disconnect(i);
+    }
+  }
+  if (!exceptBle && bleClientConnected && bleClientAuthed && bleClientPhoneSlot == targetSlot) {
+    uint16_t h = bleConnHandle;
+    bleClientAuthed = false;
+    bleClientPhoneSlot = 0;
+    const char* err = "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}";
+    sendBleRawText(err, strlen(err));
+    if (carBleServer != nullptr && h != 0xFFFF) {
+      carBleServer->disconnect(h);
+    }
+  }
+}
+
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   if (type == WStype_CONNECTED) {
     wsClientAuthed[num] = !REQUIRE_SERIAL_LOCK;
+    wsClientPhoneSlot[num] = 0;
     unsigned long now = millis();
     wsClientConnectedMs[num] = (now == 0) ? 1UL : now;
     generateRandomNonceHex(wsClientNonce[num]);
-    char buf[140];
-    snprintf(buf, sizeof(buf), "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}", wsClientNonce[num]);
+    char buf[184];
+    snprintf(
+      buf,
+      sizeof(buf),
+      "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}",
+      wsClientNonce[num],
+      phoneLockActive() ? "true" : "false",
+      (unsigned int)phoneActivePairMode(now)
+    );
     webSocket.sendTXT(num, buf);
   } else if (type == WStype_DISCONNECTED) {
     bool wasAuthed = wsClientAuthed[num];
     wsClientAuthed[num] = false;
+    wsClientPhoneSlot[num] = 0;
     wsClientNonce[num][0] = '\0';
     wsClientConnectedMs[num] = 0;
     if (wasAuthed && startState == START_CRANKING && manualCrankActive) {
@@ -71,11 +102,78 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       return;
     }
 
+    if (startsWithIgnoreCase(msg, "auth2:")) {
+      String arg = msg.substring(6);
+      arg.trim();
+      uint8_t slot = 0;
+      const bool sah = phoneVerifyAuth2(cfg.deviceSerial, wsClientNonce[num], arg.c_str(), slot);
+      wsClientNonce[num][0] = '\0';
+      if (sah) {
+        resetAuthFailures(peerIp);
+        wsClientAuthed[num] = true;
+        wsClientPhoneSlot[num] = slot;
+        wifiSessionVerified = true;
+        String st = buildStatusJson();
+        webSocket.sendTXT(num, st);
+      } else {
+        recordAuthFailure(peerIp, now);
+        wsClientAuthed[num] = false;
+        wsClientPhoneSlot[num] = 0;
+        wsClientConnectedMs[num] = 0;
+        webSocket.sendTXT(num, phoneLockActive()
+          ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
+          : "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
+        webSocket.disconnect(num);
+      }
+      return;
+    }
+
+    if (startsWithIgnoreCase(msg, "bind:")) {
+      String arg = msg.substring(5);
+      arg.trim();
+      uint8_t slot = 0;
+      const uint8_t bindRes = phoneProcessBind(cfg.deviceSerial, wsClientNonce[num], arg.c_str(), now, slot);
+      wsClientNonce[num][0] = '\0';
+      if (bindRes == 0) {
+        resetAuthFailures(peerIp);
+        wsClientAuthed[num] = true;
+        wsClientPhoneSlot[num] = slot;
+        wifiSessionVerified = true;
+        if (slot == 1) disconnectCarPhoneSlotClients(1, (int8_t)num, false);
+        char boundBuf[48];
+        snprintf(boundBuf, sizeof(boundBuf), "{\"type\":\"phone_bound\",\"slot\":%u}", (unsigned int)slot);
+        webSocket.sendTXT(num, boundBuf);
+        String st = buildStatusJson();
+        webSocket.sendTXT(num, st);
+      } else {
+        recordAuthFailure(peerIp, now);
+        wsClientAuthed[num] = false;
+        wsClientPhoneSlot[num] = 0;
+        wsClientConnectedMs[num] = 0;
+        webSocket.sendTXT(num, (bindRes == 1)
+          ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
+          : "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Pendaftaran ponsel gagal. Periksa Kode Perangkat.\"}");
+        webSocket.disconnect(num);
+      }
+      return;
+    }
+
     if (startsWithIgnoreCase(msg, "auth:")) {
       String token = msg.substring(5);
       token.trim();
+      if (phoneLockActive()) {
+        wsClientNonce[num][0] = '\0';
+        recordAuthFailure(peerIp, now);
+        wsClientAuthed[num] = false;
+        wsClientPhoneSlot[num] = 0;
+        wsClientConnectedMs[num] = 0;
+        webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}");
+        webSocket.disconnect(num);
+        return;
+      }
       if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, peerIp, now)) {
         wsClientAuthed[num] = true;
+        wsClientPhoneSlot[num] = 0;
         wifiSessionVerified = true;
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
@@ -111,7 +209,9 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     wsActiveReplyClient = (int8_t)num;
     wsActiveReplyAckId  = (ackId.length() > 0) ? ackId.c_str() : nullptr;
     wsAckReplySent      = false;
+    cmdCallerPhoneSlot  = wsClientPhoneSlot[num];
     CarCmdStatus cmdRes = eksekusiPerintah(msg, "ws");
+    cmdCallerPhoneSlot  = 0;
     wsActiveReplyClient = -1;
     wsActiveReplyAckId  = nullptr;
     if (cmdRes != CAR_CMD_OK) {

@@ -68,12 +68,14 @@ uint8_t                      currentCpuMhz = 160;
 
 bool     bleClientConnected    = false;
 bool     bleClientAuthed       = false;
+uint8_t  bleClientPhoneSlot    = 0;
 uint16_t bleConnHandle         = 0xFFFF;
 int8_t   bleLastRssi           = -127;
 char     bleClientNonce[33]    = {0};
 
 // WebSocket & Auth Rate Limit
 bool     wsClientAuthed[WEBSOCKETS_SERVER_CLIENT_MAX]      = {false};
+uint8_t  wsClientPhoneSlot[WEBSOCKETS_SERVER_CLIENT_MAX]   = {0};
 char     wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]   = {{0}};
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX] = {0};
 

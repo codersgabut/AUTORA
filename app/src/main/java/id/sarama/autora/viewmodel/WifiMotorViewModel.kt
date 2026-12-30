@@ -190,6 +190,10 @@ class WifiMotorViewModel(
             rfAllowNoPhone = local.rfAllowNoPhone ?: settings.rfAllowNoPhone,
             emergencyPinSet = local.emergencyPinSet ?: settings.emergencyPinSet,
             lending = local.lending,
+            phoneAccess = if (local.isModuleConnected) local.phoneAccess else null,
+            localPhoneSlot = activeMotor?.serialNumber?.takeIf { it.isNotBlank() }?.let {
+                id.sarama.autora.data.PhoneKeyManager.getExisting(repository.appContext, it)?.slot ?: 0
+            } ?: 0,
             carExtras = if (local.isModuleConnected) local.carExtras else null,
             motorKeylessStart = if (local.isModuleConnected) local.motorKeylessStart else null,
             motorStandTest = if (local.isModuleConnected) local.motorStandTest else null,
@@ -847,7 +851,16 @@ class WifiMotorViewModel(
     fun sendLendingCommand(command: String, successMessage: String) {
         viewModelScope.launch {
             when (val res = repository.sendRawCommand(command)) {
-                is MotorCommandResult.Success -> emitCommandFeedback(successMessage, isError = false)
+                is MotorCommandResult.Success -> {
+                    if (command.equals("hp/lepas", ignoreCase = true)) {
+                        val serial = uiState.value.selectedMotor?.serialNumber.orEmpty()
+                            .ifBlank { uiState.value.settings.deviceSerial }
+                        if (serial.isNotBlank()) {
+                            id.sarama.autora.data.PhoneKeyManager.clearForSerial(repository.appContext, serial)
+                        }
+                    }
+                    emitCommandFeedback(successMessage, isError = false)
+                }
                 is MotorCommandResult.Failure -> emitCommandFeedback(
                     if (res.isUnknownCommand) { // Firmware lama
                         "Pilihan ini belum dikenali perangkat. Perbarui perangkat lunak dulu."

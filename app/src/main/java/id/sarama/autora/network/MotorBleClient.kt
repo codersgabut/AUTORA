@@ -217,6 +217,8 @@ class MotorBleClient(private val context: Context) {
     private var bleSupportsAckCorrelation: Boolean = false
     private var pendingCmdStartedMs: Long = 0L
     @Volatile private var lastAuthRejected: Boolean = false
+    @Volatile private var lastPhoneLocked: Boolean = false
+    @Volatile private var sessionUsedAuth2: Boolean = false
     @Volatile private var authTokenSent: Boolean = false
     private val scanStartedAtMs = ArrayDeque<Long>()
     private val rejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -367,6 +369,7 @@ class MotorBleClient(private val context: Context) {
             }
             // Modul memutus sambungan tepat setelah menolak, jadi pesan UNAUTHORIZED bisa hilang di udara. Bila token sudah
             // terkirim, coba modul berikutnya; tetapi hanya penolakan eksplisit yang diingat.
+            if (lastPhoneLocked) return@withLock false
             if (!lastAuthRejected && !authTokenSent) return@withLock false
             if (lastAuthRejected && !candidate.address.equals(knownAddress, ignoreCase = true)) {
                 rejectedUntilMs["$serialKey|${candidate.address}"] = SystemClock.elapsedRealtime() + REJECT_MEMORY_MS
@@ -381,6 +384,8 @@ class MotorBleClient(private val context: Context) {
         try {
             disconnect()
             lastAuthRejected = false
+            lastPhoneLocked = false
+            sessionUsedAuth2 = false
             authTokenSent = false
             val authDeferred = CompletableDeferred<Boolean>()
             synchronized(lock) {
@@ -564,8 +569,32 @@ class MotorBleClient(private val context: Context) {
             if (type == "challenge") {
                 val nonce = parsed["nonce"]?.toString().orEmpty()
                 if (nonce.isNotBlank() && activeSerial.isNotBlank()) {
-                    val hmacHex = computeHmacSha256HexUpperKey(activeSerial, nonce)
-                    if (writeRaw("auth:$hmacHex")) authTokenSent = true
+                    val hasPhoneLock = parsed.containsKey("phoneLock")
+                    val phoneLock = parsed["phoneLock"] as? Boolean ?: false
+                    val phonePairMode = (parsed["phonePairMode"] as? Number)?.toInt() ?: 0
+                    val existingKey = if (hasPhoneLock) {
+                        id.sarama.autora.data.PhoneKeyManager.getExisting(context, activeSerial)
+                    } else null
+                    val replyCmd = id.sarama.autora.data.PhoneKeyManager.selectChallengeReply(
+                        hasPhoneLockField = hasPhoneLock,
+                        phoneLock = phoneLock,
+                        phonePairMode = phonePairMode,
+                        serial = activeSerial,
+                        nonce = nonce,
+                        existingKey = existingKey,
+                        getOrCreateKey = {
+                            id.sarama.autora.data.PhoneKeyManager.getOrCreate(context, activeSerial)
+                        }
+                    )
+                    sessionUsedAuth2 = replyCmd.startsWith("auth2:")
+                    if (writeRaw(replyCmd)) authTokenSent = true
+                }
+                continue
+            }
+            if (type == "phone_bound") {
+                val slot = (parsed["slot"] as? Number)?.toInt() ?: 1
+                if (activeSerial.isNotBlank()) {
+                    id.sarama.autora.data.PhoneKeyManager.markEnrolled(context, activeSerial, slot)
                 }
                 continue
             }
@@ -575,7 +604,15 @@ class MotorBleClient(private val context: Context) {
                 ?: parsed["msg"]?.toString()?.takeIf { it.isNotBlank() }
                 ?: errCode.takeIf { it.isNotBlank() }
                 ?: "Perintah ditolak oleh perangkat via BLE."
+            if (errCode.equals("PHONE_LOCKED", ignoreCase = true) && activeSerial.isNotBlank()) {
+                if (sessionUsedAuth2) {
+                    id.sarama.autora.data.PhoneKeyManager.markUnenrolled(context, activeSerial)
+                }
+                lastPhoneLocked = true
+                _events.tryEmit(WsModuleEvent.Error("PHONE_LOCKED: $errMsg"))
+            }
             val statusCode = when {
+                errCode.contains("phone_locked", ignoreCase = true) -> 403
                 errCode.contains("auth", ignoreCase = true) ||
                     errCode.contains("unauth", ignoreCase = true) ||
                     errCode.contains("hmac", ignoreCase = true) -> 401
@@ -605,6 +642,9 @@ class MotorBleClient(private val context: Context) {
             continue
         }
             if (type == "status") {
+                if (sessionUsedAuth2 && activeSerial.isNotBlank()) {
+                    id.sarama.autora.data.PhoneKeyManager.ensureEnrolledIfMissing(context, activeSerial)
+                }
                 val newlyAuthed = !isAuthenticated
                 if (newlyAuthed) {
                     isAuthenticated = true

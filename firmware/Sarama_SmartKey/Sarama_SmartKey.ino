@@ -64,6 +64,9 @@
 #define RFB_READY true
 #define RFB_UTAMA {&cfg.rfAman, &cfg.rfNormal, &cfg.rfBeep, &cfg.rfStartStop}
 #include "remote_biasa.h"
+#define PHN_PREFS vaultPrefs
+#define PHN_READY true
+#include "phone_keys.h"
 #include "theft_guard.h"
 #include "motor_actions.h"
 #include "keyless_motor.h"
@@ -138,6 +141,7 @@ void setup() {
   loadConfig();
   accessPassLoad();
   rfBiasaLoad();
+  phoneKeysLoad();
   rollLoad();
   allRelaysOffSafe();
   const bool tripRestored = tripApplyState();

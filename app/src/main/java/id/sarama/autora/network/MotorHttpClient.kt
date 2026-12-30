@@ -248,7 +248,8 @@ sealed class ProvisionResult {
 }
 
 class MotorHttpClient(
-    private val baseClient: OkHttpClient = createDefaultSharedClient()
+    private val baseClient: OkHttpClient = createDefaultSharedClient(),
+    private val context: android.content.Context? = null
 ) {
     private val timeoutClients = ConcurrentHashMap<Int, OkHttpClient>()
 
@@ -264,6 +265,7 @@ class MotorHttpClient(
     }
 
     private val httpNonceCache = ConcurrentHashMap<String, String>()
+    private val httpPhoneLockCache = ConcurrentHashMap<String, Boolean>()
     private val httpNonceLocks = ConcurrentHashMap<String, Mutex>()
 
     private fun isUtilityLegacyPath(cleanCmd: String): Boolean {
@@ -292,14 +294,11 @@ class MotorHttpClient(
     private suspend fun isGenuineLegacyModule(ip: String, port: Int, timeoutMs: Int = 700): Boolean =
         fetchProvisioningInfo(ip = ip, port = port, timeoutMs = timeoutMs.coerceAtMost(700)).isSuccess
 
-    private fun computeHttpHmacHex(serial: String, nonce: String, cmdPath: String): String {
-        val normCmd = cmdPath.trim().removePrefix("/").lowercase(java.util.Locale.US)
-        val message = "${nonce.trim().lowercase(java.util.Locale.US)}:$normCmd"
-        return ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, message)
-    }
+    internal fun computeHttpHmacHex(serial: String, nonce: String, cmdPath: String): String =
+        Companion.computeHttpHmacHex(serial, nonce, cmdPath)
 
     private sealed interface NonceFetchResult {
-        data class Ok(val nonce: String) : NonceFetchResult
+        data class Ok(val nonce: String, val phoneLock: Boolean = false) : NonceFetchResult
         data object LegacyUnsupported : NonceFetchResult
         data class AuthOrServerFailure(val statusCode: Int, val latencyMs: Long) : NonceFetchResult
         data class NetworkFailure(val latencyMs: Long) : NonceFetchResult
@@ -338,13 +337,15 @@ class MotorHttpClient(
                     return NonceFetchResult.AuthOrServerFailure(resp.code, latency)
                 }
                 val headerNonce = resp.header("X-Next-Nonce")?.trim().orEmpty()
+                val bodyStr = runCatching { resp.peekBody(1024L).string().trim() }.getOrDefault("")
+                val bodyJson = runCatching { JSONObject(bodyStr) }.getOrNull()
+                val phoneLock = bodyJson?.optBoolean("phoneLock", false) ?: false
                 if (headerNonce.length == 32) {
-                    return NonceFetchResult.Ok(headerNonce)
+                    return NonceFetchResult.Ok(headerNonce, phoneLock = phoneLock)
                 }
-                val bodyStr = resp.peekBody(1024L).string().trim()
-                val jsonNonce = JSONObject(bodyStr).optString("nonce", "").trim()
+                val jsonNonce = bodyJson?.optString("nonce", "")?.trim().orEmpty()
                 if (jsonNonce.length == 32) {
-                    NonceFetchResult.Ok(jsonNonce)
+                    NonceFetchResult.Ok(jsonNonce, phoneLock = phoneLock)
                 } else {
                     NonceFetchResult.AuthOrServerFailure(resp.code, latency)
                 }
@@ -394,8 +395,13 @@ class MotorHttpClient(
 
         val hostMutex = httpNonceLocks.computeIfAbsent(hostKey) { Mutex() }
         hostMutex.withLock {
+            var phoneLock = httpPhoneLockCache[hostKey] ?: false
             var nonce = httpNonceCache.remove(hostKey) ?: when (val fetched = fetchHttpNonce(client, cleanIp, port)) {
-                is NonceFetchResult.Ok -> fetched.nonce
+                is NonceFetchResult.Ok -> {
+                    phoneLock = fetched.phoneLock
+                    httpPhoneLockCache[hostKey] = fetched.phoneLock
+                    fetched.nonce
+                }
                 NonceFetchResult.LegacyUnsupported -> return null
                 is NonceFetchResult.AuthOrServerFailure -> return MotorCommandResult.Failure(
                     message = "Perangkat menolak sesi keamanan.",
@@ -410,14 +416,28 @@ class MotorHttpClient(
                 )
             }
             repeat(2) { attempt ->
-                val sig = computeHttpHmacHex(cleanSerial, nonce, cleanCmd)
+                val boundKey = if (phoneLock && context != null) {
+                    id.sarama.autora.data.PhoneKeyManager.getExisting(context, cleanSerial)
+                } else null
+                val (hdrNonce, hdrSig, hdrPhoneId) = buildSignedHttpHeaders(
+                    cleanSerial = cleanSerial,
+                    nonce = nonce,
+                    cmdPath = cleanCmd,
+                    phoneLock = phoneLock,
+                    boundKey = boundKey
+                )
                 val request = Request.Builder()
                     .url(hmacUrl)
                     .apply { if (postBody != null) post(postBody) else get() }
                     .header("Connection", "close")
                     .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
-                    .header("X-Auth-Nonce", nonce)
-                    .header("X-Auth-Sig", sig)
+                    .header("X-Auth-Nonce", hdrNonce)
+                    .header("X-Auth-Sig", hdrSig)
+                    .apply {
+                        if (hdrPhoneId != null) {
+                            header("X-Auth-Phone", hdrPhoneId)
+                        }
+                    }
                     .build()
                 val startTime = System.currentTimeMillis()
                 try {
@@ -431,42 +451,70 @@ class MotorHttpClient(
                             return MotorCommandResult.Failure(
                                 message = "Perintah tidak didukung atau perangkat tidak cocok.",
                                 statusCode = 404,
-                            latencyMs = latency,
-                            url = hmacUrl.toString()
-                        )
-                    }
-                    if (response.code == 401 && attempt == 0) {
-                        // Nonce mungkin kedaluwarsa/reset -> ambil nonce segar dari header atau /auth/nonce lalu coba 1x lagi
-                        val retryNonce = httpNonceCache.remove(hostKey)
-                            ?: (fetchHttpNonce(client, cleanIp, port) as? NonceFetchResult.Ok)?.nonce
-                        if (retryNonce != null) {
-                            nonce = retryNonce
-                            return@repeat
+                                latencyMs = latency,
+                                url = hmacUrl.toString()
+                            )
                         }
-                    }
-                    val rawBody = response.peekBody(MAX_RESPONSE_BYTES).string().trim()
-                    val parsed = parseModuleResponse(rawBody)
-                    val handshake = if (parsed == null || rawBody.indexOf('{') >= 0) {
-                        EspHandshakeParser.detectAndParseJson(rawBody)
-                    } else {
-                        null
-                    }
-                    val summary = when {
-                        handshake != null -> "Perangkat dikenali (${handshake.features.size} fitur)"
-                        parsed != null -> "Terhubung"
-                        else -> rawBody.take(120).ifEmpty { "Berhasil" }
-                    }
-                    return if (response.isSuccessful) {
-                        MotorCommandResult.Success(
-                            statusCode = response.code,
-                            body = summary,
-                            parsedStatus = parsed,
-                            latencyMs = latency,
-                            url = hmacUrl.toString(),
-                            rawBody = rawBody,
-                            parsedHandshake = handshake
-                        )
-                    } else {
+                        if (response.code == 403 && context != null) {
+                            val errBody = runCatching { response.peekBody(512L).string() }.getOrDefault("")
+                            if (errBody.contains("PHONE_LOCKED", ignoreCase = true)) {
+                                httpPhoneLockCache[hostKey] = true
+                                phoneLock = true
+                                if (boundKey == null) {
+                                    // Request tadi memakai HMAC lama karena cache httpPhoneLockCache basi;
+                                    // ulangi dengan X-Auth-Phone + auth2 tanpa menghapus kunci milik Ponsel Utama!
+                                    if (attempt == 0 && id.sarama.autora.data.PhoneKeyManager.getExisting(context, cleanSerial) != null) {
+                                        val fetchedRetry = fetchHttpNonce(client, cleanIp, port) as? NonceFetchResult.Ok
+                                        val retryNonce = httpNonceCache.remove(hostKey) ?: fetchedRetry?.nonce
+                                        if (retryNonce != null) {
+                                            nonce = retryNonce
+                                            return@repeat
+                                        }
+                                    }
+                                } else {
+                                    id.sarama.autora.data.PhoneKeyManager.markUnenrolled(context, cleanSerial)
+                                }
+                            }
+                        }
+                        if (response.code == 401 && attempt == 0) {
+                            // Nonce mungkin kedaluwarsa/reset -> ambil nonce segar dari header atau /auth/nonce lalu coba 1x lagi
+                            val fetchedRetry = fetchHttpNonce(client, cleanIp, port) as? NonceFetchResult.Ok
+                            if (fetchedRetry != null) {
+                                phoneLock = fetchedRetry.phoneLock
+                                httpPhoneLockCache[hostKey] = fetchedRetry.phoneLock
+                            }
+                            val retryNonce = httpNonceCache.remove(hostKey) ?: fetchedRetry?.nonce
+                            if (retryNonce != null) {
+                                nonce = retryNonce
+                                return@repeat
+                            }
+                        }
+                        val rawBody = response.peekBody(MAX_RESPONSE_BYTES).string().trim()
+                        val parsed = parseModuleResponse(rawBody)
+                        val handshake = if (parsed == null || rawBody.indexOf('{') >= 0) {
+                            EspHandshakeParser.detectAndParseJson(rawBody)
+                        } else {
+                            null
+                        }
+                        val summary = when {
+                            handshake != null -> "Perangkat dikenali (${handshake.features.size} fitur)"
+                            parsed != null -> "Terhubung"
+                            else -> rawBody.take(120).ifEmpty { "Berhasil" }
+                        }
+                        return if (response.isSuccessful) {
+                            if (boundKey != null && !boundKey.enrolled && context != null) {
+                                id.sarama.autora.data.PhoneKeyManager.ensureEnrolledIfMissing(context, cleanSerial)
+                            }
+                            MotorCommandResult.Success(
+                                statusCode = response.code,
+                                body = summary,
+                                parsedStatus = parsed,
+                                latencyMs = latency,
+                                url = hmacUrl.toString(),
+                                rawBody = rawBody,
+                                parsedHandshake = handshake
+                            )
+                        } else {
                         val parsedErrMsg = runCatching {
                             JSONObject(rawBody).optString("message").trim().takeIf { it.isNotBlank() }
                         }.getOrNull()
@@ -812,12 +860,25 @@ class MotorHttpClient(
         if (!useSignedUpload && !isGenuineLegacyModule(cleanIp, port)) {
             return@withContext OtaUploadResult.Failure("Perangkat di jaringan tidak dikenali sebagai perangkat Autora.")
         }
+        val hostKey = "$cleanIp:$port"
         var otaNonce = ""
+        var otaPhoneLock = false
         if (useSignedUpload) {
-            otaNonce = httpNonceCache.remove("$cleanIp:$port")
-                ?: (fetchHttpNonce(probeClient, cleanIp, port) as? NonceFetchResult.Ok)?.nonce
-                ?: return@withContext OtaUploadResult.Failure("Sesi keamanan pembaruan gagal dibuat. Coba lagi.")
+            val cachedNonce = httpNonceCache.remove(hostKey)
+            if (cachedNonce != null) {
+                otaNonce = cachedNonce
+                otaPhoneLock = httpPhoneLockCache[hostKey] ?: false
+            } else {
+                val fetched = fetchHttpNonce(probeClient, cleanIp, port) as? NonceFetchResult.Ok
+                    ?: return@withContext OtaUploadResult.Failure("Sesi keamanan pembaruan gagal dibuat. Coba lagi.")
+                otaNonce = fetched.nonce
+                otaPhoneLock = fetched.phoneLock
+                httpPhoneLockCache[hostKey] = fetched.phoneLock
+            }
         }
+        val otaBoundKey = if (useSignedUpload && otaPhoneLock && context != null) {
+            id.sarama.autora.data.PhoneKeyManager.getExisting(context, cleanSerial)
+        } else null
         val url = try {
             HttpUrl.Builder()
                 .scheme("http")
@@ -884,8 +945,18 @@ class MotorHttpClient(
             .header("X-Firmware-MD5", firmwareMd5)
             .apply {
                 if (useSignedUpload) {
-                    header("X-Auth-Nonce", otaNonce)
-                    header("X-Auth-Sig", computeHttpHmacHex(cleanSerial, otaNonce, "ota/$firmwareMd5"))
+                    val (hdrNonce, hdrSig, hdrPhoneId) = buildSignedHttpHeaders(
+                        cleanSerial = cleanSerial,
+                        nonce = otaNonce,
+                        cmdPath = "ota/$firmwareMd5",
+                        phoneLock = otaPhoneLock,
+                        boundKey = otaBoundKey
+                    )
+                    header("X-Auth-Nonce", hdrNonce)
+                    header("X-Auth-Sig", hdrSig)
+                    if (hdrPhoneId != null) {
+                        header("X-Auth-Phone", hdrPhoneId)
+                    }
                 }
             }
             .header("User-Agent", "Sarama_SmartKey-Android/${BuildConfig.VERSION_NAME}")
@@ -1327,6 +1398,28 @@ class MotorHttpClient(
         private const val MAX_RESPONSE_BYTES = 64L * 1024L
 
         fun computeMd5Hex(bytes: ByteArray): String = OtaFirmwareValidator.computeMd5Hex(bytes)
+
+        internal fun computeHttpHmacHex(serial: String, nonce: String, cmdPath: String): String {
+            val normCmd = cmdPath.trim().removePrefix("/").lowercase(java.util.Locale.US)
+            val message = "${nonce.trim().lowercase(java.util.Locale.US)}:$normCmd"
+            return ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, message)
+        }
+
+        internal fun buildSignedHttpHeaders(
+            cleanSerial: String,
+            nonce: String,
+            cmdPath: String,
+            phoneLock: Boolean,
+            boundKey: id.sarama.autora.data.PhoneIdentityKey?
+        ): Triple<String, String, String?> = if (phoneLock && boundKey != null) {
+            Triple(
+                nonce,
+                id.sarama.autora.data.PhoneKeyManager.computeHttpAuth2Signature(boundKey, cleanSerial, nonce, cmdPath),
+                boundKey.phoneId
+            )
+        } else {
+            Triple(nonce, computeHttpHmacHex(cleanSerial, nonce, cmdPath), null)
+        }
 
         fun createDefaultSharedClient(): OkHttpClient = OkHttpClient.Builder()
             .socketFactory(LocalSubnetSocketFactory())

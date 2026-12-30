@@ -419,6 +419,7 @@ void handleSetupWifiSubmit() {
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), newSerial.c_str());
     emergencyPinDirty = true;
+    phoneClearAll();
     accessPassSave(); // Simpan ulang PIN Tamu dengan mask Kode Perangkat baru
     saveConfig();
     flushConfigNow();
@@ -500,14 +501,16 @@ static void layaniPerintahHttp(const String& subCmd) {
     sendHttpText(409, F("Perangkat dalam Mode Pengaturan Awal. Selesaikan pengaturan Hotspot HP terlebih dahulu."));
     return;
   }
+  cmdCallerPhoneSlot = httpLastAuthedPhoneSlot;
   const MotorCmdStatus hasil = jalankanPerintahMotor(subCmd, "http", -1);
+  cmdCallerPhoneSlot = 0;
   if (hasil == MOTOR_CMD_OK || hasil == MOTOR_CMD_STATUS) kirimStatusHttp();
   else sendHttpJson(hasil == MOTOR_CMD_UNKNOWN ? 404 : 409, motorCmdErrorJson(hasil));
 }
 
 void setupWebRoutes() {
-  static const char* COLLECTED_HEADERS[] = { "X-Firmware-MD5", "X-Auth-Nonce", "X-Auth-Sig" };
-  server.collectHeaders(COLLECTED_HEADERS, static_cast<size_t>(3));
+  static const char* COLLECTED_HEADERS[] = { "X-Firmware-MD5", "X-Auth-Nonce", "X-Auth-Sig", "X-Auth-Phone" };
+  server.collectHeaders(COLLECTED_HEADERS, static_cast<size_t>(4));
 
   server.on("/setup/info", HTTP_GET, handleSetupInfo); // Tidak membocorkan Kode Perangkat utuh
   server.on("/", HTTP_GET, handleSetupPortalPage);

@@ -191,6 +191,26 @@ private enum class ProtectedSettingsAction(
         featureName = "Bersihkan Riwayat Keamanan",
         promptSubtitle = "Konfirmasi pemilik sebelum menghapus seluruh riwayat keamanan",
         actionButtonLabel = "Verifikasi & Hapus"
+    ),
+    PHONE_REPLACE_PRIMARY(
+        featureName = "Ganti Ponsel Utama",
+        promptSubtitle = "Setelah ponsel baru terhubung dalam 60 detik, akses ponsel ini akan langsung dicabut",
+        actionButtonLabel = "Verifikasi & Izinkan"
+    ),
+    PHONE_ADD_BACKUP(
+        featureName = "Tambah Ponsel Cadangan",
+        promptSubtitle = "Membuka jendela 60 detik untuk mendaftarkan Ponsel Cadangan (maksimal 2 ponsel)",
+        actionButtonLabel = "Verifikasi & Izinkan"
+    ),
+    PHONE_REVOKE_BACKUP(
+        featureName = "Cabut Ponsel Cadangan",
+        promptSubtitle = "Akses Ponsel Cadangan akan langsung diputus permanen",
+        actionButtonLabel = "Verifikasi & Cabut"
+    ),
+    PHONE_RELEASE_LOCK(
+        featureName = "Lepas Kunci Ponsel",
+        promptSubtitle = "Hanya untuk jual atau serah terima kendaraan. Kunci anti-kloning akan dinonaktifkan",
+        actionButtonLabel = "Verifikasi & Lepas"
     )
 }
 
@@ -404,6 +424,30 @@ fun SettingsHubScreen(
             ProtectedSettingsAction.CLEAR_SECURITY_LOG -> {
                 onClearSecurityEventLog()
                 Toast.makeText(context, "Riwayat keamanan dibersihkan", Toast.LENGTH_SHORT).show()
+            }
+            ProtectedSettingsAction.PHONE_REPLACE_PRIMARY -> {
+                onSendLendingCommand(
+                    "hp/izinkan/ganti",
+                    "Jendela ganti Ponsel Utama terbuka 60 detik. Hubungkan ponsel baru sekarang."
+                )
+            }
+            ProtectedSettingsAction.PHONE_ADD_BACKUP -> {
+                onSendLendingCommand(
+                    "hp/izinkan/cadangan",
+                    "Jendela tambah Ponsel Cadangan terbuka 60 detik. Hubungkan ponsel cadangan sekarang."
+                )
+            }
+            ProtectedSettingsAction.PHONE_REVOKE_BACKUP -> {
+                onSendLendingCommand(
+                    "hp/hapus/2",
+                    "Akses Ponsel Cadangan dicabut."
+                )
+            }
+            ProtectedSettingsAction.PHONE_RELEASE_LOCK -> {
+                onSendLendingCommand(
+                    "hp/lepas",
+                    "Kunci Ponsel dilepas. Perangkat siap dipasangkan ulang."
+                )
             }
         }
     }
@@ -964,6 +1008,31 @@ fun SettingsHubScreen(
                                     },
                                     onDisablePin = {
                                         requestProtectedAccess(ProtectedSettingsAction.EMERGENCY_PIN_DISABLE)
+                                    }
+                                )
+                                PhoneAccessSettingsSection(
+                                    isCar = isCar,
+                                    isModuleConnected = uiState.isModuleConnected,
+                                    isModeAman = uiState.lockModeAman,
+                                    isKontakOrEngineOn = uiState.ignitionOn || uiState.engineStartedInCycle || uiState.isStarterPressed,
+                                    phoneAccess = uiState.phoneAccess,
+                                    localPhoneSlot = uiState.localPhoneSlot,
+                                    accentTint = securityTint,
+                                    warningTint = warningTint,
+                                    onReplacePrimary = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REPLACE_PRIMARY)
+                                    },
+                                    onAddBackup = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_ADD_BACKUP)
+                                    },
+                                    onCancelWindow = {
+                                        onSendLendingCommand("hp/batal", "Jendela ganti ponsel dibatalkan.")
+                                    },
+                                    onRevokeBackup = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_REVOKE_BACKUP)
+                                    },
+                                    onReleaseLock = {
+                                        requestProtectedAccess(ProtectedSettingsAction.PHONE_RELEASE_LOCK)
                                     }
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

@@ -38,7 +38,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":true,\"rfBiasaBebas\":%s,\"rollMask\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"standTest\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s%s,\"silent\":%s,\"sein\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":true,\"rfBiasaBebas\":%s,\"rollMask\":%u,\"phoneLock\":%s,\"phoneMask\":%u,\"phonePairMode\":%u,\"phonePairRemSec\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"standTest\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"battV\":%.2f,\"batOffsetMv\":%d,\"crankMinV\":%.2f,\"tempC\":%.1f,\"tempHigh\":%s,\"lastAlarm\":\"%s\",\"battLow\":%s,\"battHigh\":%s,\"starterCooldownSec\":%u,\"ble\":%s,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     DEVICE_NAME,
@@ -69,6 +69,10 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
     (unsigned int)rfSaveSeq,
     rfBiasaTanpaHp ? "true" : "false",
     (unsigned int)rollMask(),
+    phoneLockActive() ? "true" : "false",
+    (unsigned int)phoneMask(),
+    (unsigned int)phoneActivePairMode(nowMs),
+    (unsigned int)phonePairRemainingSec(nowMs),
     physicalKeyStable ? "true" : "false",
     bengkelModeActive ? "true" : "false",
     warmupActive ? "true" : "false",
@@ -206,15 +210,36 @@ void sendWsStatusTo(uint8_t num, const String& ackId) {
 void sendWsChallengeTo(uint8_t num) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   generateRandomNonceHex(wsClientNonce[num]);
-  char challengeBuf[140];
+  char challengeBuf[184];
   int len = snprintf_P(
     challengeBuf,
     sizeof(challengeBuf),
-    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}"),
-    wsClientNonce[num]
+    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}"),
+    wsClientNonce[num],
+    phoneLockActive() ? "true" : "false",
+    (unsigned int)phoneActivePairMode(millis())
   );
   if (len > 0 && len < (int)sizeof(challengeBuf)) {
     webSocket.sendTXT(num, (const char*)challengeBuf, (size_t)len);
+  }
+}
+
+void disconnectBlePhoneSlotClient(uint8_t targetSlot);
+
+void disconnectPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exceptBle) {
+  if (wsServerRunning) {
+    for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+      if ((int8_t)i == exceptWsNum) continue;
+      if (wsClientSessionAuthed[i] && wsClientPhoneSlot[i] == targetSlot) {
+        wsClientSessionAuthed[i] = false;
+        wsClientPhoneSlot[i] = 0;
+        webSocket.sendTXT(i, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}");
+        webSocket.disconnect(i);
+      }
+    }
+  }
+  if (!exceptBle) {
+    disconnectBlePhoneSlotClient(targetSlot);
   }
 }
 
@@ -240,9 +265,66 @@ static void prosesPesanWs(uint8_t num, String msg) {
   const char* serialActive = activeSerialPrefix();
   const bool wajibKode = REQUIRE_SERIAL_LOCK && strlen(serialActive) > 0;
 
+  if (startsWithIgnoreCase(msg, "auth2:")) {
+    String arg = msg.substring(6);
+    arg.trim();
+    uint8_t slot = 0;
+    const bool sah = !wajibKode ? true : phoneVerifyAuth2(serialActive, wsClientNonce[num], arg.c_str(), slot);
+    wsClientNonce[num][0] = '\0';
+    if (!sah) {
+      recordAuthFailure(peerIp, now);
+      tolakKlienWs(num, phoneLockActive()
+        ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
+        : "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
+      return;
+    }
+    resetAuthFailures(peerIp);
+    wsClientSessionAuthed[num] = true;
+    wsClientPhoneSlot[num] = slot;
+    wifiSessionVerified = true;
+    lastConnectedActivityMs = now;
+    sendWsStatusTo(num);
+    return;
+  }
+
+  if (startsWithIgnoreCase(msg, "bind:")) {
+    String arg = msg.substring(5);
+    arg.trim();
+    uint8_t slot = 0;
+    const uint8_t bindRes = phoneProcessBind(serialActive, wsClientNonce[num], arg.c_str(), now, slot);
+    wsClientNonce[num][0] = '\0';
+    if (bindRes == 1) {
+      recordAuthFailure(peerIp, now);
+      tolakKlienWs(num, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}");
+      return;
+    }
+    if (bindRes != 0) {
+      recordAuthFailure(peerIp, now);
+      tolakKlienWs(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Pendaftaran ponsel gagal. Periksa Kode Perangkat.\"}");
+      return;
+    }
+    resetAuthFailures(peerIp);
+    wsClientSessionAuthed[num] = true;
+    wsClientPhoneSlot[num] = slot;
+    wifiSessionVerified = true;
+    lastConnectedActivityMs = now;
+    if (slot == 1) disconnectPhoneSlotClients(1, (int8_t)num, false);
+    char boundBuf[48];
+    snprintf(boundBuf, sizeof(boundBuf), "{\"type\":\"phone_bound\",\"slot\":%u}", (unsigned int)slot);
+    webSocket.sendTXT(num, boundBuf);
+    sendWsStatusTo(num);
+    return;
+  }
+
   if (startsWithIgnoreCase(msg, "auth:")) {
     String token = msg.substring(5);
     token.trim();
+    if (wajibKode && phoneLockActive()) {
+      wsClientNonce[num][0] = '\0';
+      recordAuthFailure(peerIp, now);
+      tolakKlienWs(num, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}");
+      return;
+    }
     bool sah = !wajibKode;
     if (wajibKode && wsClientNonce[num][0] != '\0' && token.length() == 64) {
       char expectedHex[65];
@@ -257,6 +339,7 @@ static void prosesPesanWs(uint8_t num, String msg) {
     }
     resetAuthFailures(peerIp);
     wsClientSessionAuthed[num] = true;
+    wsClientPhoneSlot[num] = 0;
     wifiSessionVerified = true;
     lastConnectedActivityMs = now;
     sendWsStatusTo(num);
@@ -281,7 +364,9 @@ static void prosesPesanWs(uint8_t num, String msg) {
     webSocket.sendTXT(num, hs);
     return;
   }
+  cmdCallerPhoneSlot = wsClientPhoneSlot[num];
   const MotorCmdStatus hasil = jalankanPerintahMotor(msg, "ws", (int8_t)num);
+  cmdCallerPhoneSlot = 0;
   if (hasil == MOTOR_CMD_STATUS || (hasil == MOTOR_CMD_OK && ackId.length() > 0)) {
     sendWsStatusTo(num, ackId);
   } else if (hasil != MOTOR_CMD_OK) {
@@ -296,6 +381,7 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
       if (num < WEBSOCKETS_SERVER_CLIENT_MAX) {
         // Wajib terverifikasi Serial / HMAC terlebih dahulu sebelum menerima status/kontrol WebSocket
         wsClientSessionAuthed[num] = !REQUIRE_SERIAL_LOCK;
+        wsClientPhoneSlot[num] = 0;
         wsClientNonce[num][0] = '\0';
         wsClientConnectedMs[num] = millis();
       }
@@ -308,6 +394,7 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
     case WStype_DISCONNECTED:
       if (num < WEBSOCKETS_SERVER_CLIENT_MAX) {
         wsClientSessionAuthed[num] = false;
+        wsClientPhoneSlot[num] = 0;
         wsClientNonce[num][0] = '\0';
         wsClientConnectedMs[num] = 0;
       }

@@ -62,6 +62,7 @@ sealed interface WsModuleEvent {
         val rfAllowNoPhone: Boolean? = null,
         val emergencyPinSet: Boolean? = null,
         val lending: LendingStatus? = null,
+        val phoneAccess: PhoneAccessStatus? = null,
         val carExtras: CarExtras? = null,
         val keylessStart: Boolean? = null,
         val standTest: StandTest? = null,
@@ -93,7 +94,8 @@ class MotorWebSocketClient(
     private val jitterProvider: () -> Double = {
         ThreadLocalRandom.current().nextDouble(-0.15, 0.15)
     },
-    private val socketOpener: ((Request, WebSocketListener) -> WebSocket)? = null
+    private val socketOpener: ((Request, WebSocketListener) -> WebSocket)? = null,
+    private val context: android.content.Context? = null
 ) {
 
     private val client = sharedClient.newBuilder()
@@ -136,6 +138,7 @@ class MotorWebSocketClient(
     private var lastSerial: String = ""
     private var pendingReply: CompletableDeferred<WsReplyOutcome?>? = null
     private var pendingReplyReqId: String? = null
+    private var sessionUsedAuth2: Boolean = false
 
     private sealed interface WsReplyOutcome {
         data class Status(
@@ -215,6 +218,7 @@ class MotorWebSocketClient(
             isOpen = false
             isAuthenticated = false
             sessionUsesChallengeAuth = false
+            sessionUsedAuth2 = false
             isConnecting = true
             if (targetChanged) {
                 supportsAckCorrelation = false
@@ -266,6 +270,7 @@ class MotorWebSocketClient(
             isOpen = false
             isAuthenticated = false
             sessionUsesChallengeAuth = false
+            sessionUsedAuth2 = false
             isConnecting = true
             myConnSeq = ++connectionSeq
             fallbackToCancel?.cancel()
@@ -754,6 +759,7 @@ class MotorWebSocketClient(
                 isOpen = false
                 isAuthenticated = false
                 sessionUsesChallengeAuth = false
+                sessionUsedAuth2 = false
                 isConnecting = false
                 connectionSeq++
                 authJobToCancel = authTimeoutJob
@@ -805,8 +811,37 @@ class MotorWebSocketClient(
                         _events.tryEmit(WsModuleEvent.Error("UNAUTHORIZED: Kode Perangkat belum diatur"))
                         return
                     }
-                    val hmacHex = computeHmacSha256Hex(serialForHmac, nonce)
-                    socketToReply?.send("auth:$hmacHex")
+                    val hasPhoneLock = jsonObj.containsKey("phoneLock")
+                    val phoneLock = jsonObj["phoneLock"] as? Boolean ?: false
+                    val phonePairMode = (jsonObj["phonePairMode"] as? Number)?.toInt() ?: 0
+                    val ctx = context
+                    val existingKey = if (hasPhoneLock && ctx != null) {
+                        id.sarama.autora.data.PhoneKeyManager.getExisting(ctx, serialForHmac)
+                    } else null
+                    val replyCmd = id.sarama.autora.data.PhoneKeyManager.selectChallengeReply(
+                        hasPhoneLockField = hasPhoneLock && ctx != null,
+                        phoneLock = phoneLock,
+                        phonePairMode = phonePairMode,
+                        serial = serialForHmac,
+                        nonce = nonce,
+                        existingKey = existingKey,
+                        getOrCreateKey = {
+                            if (ctx != null) id.sarama.autora.data.PhoneKeyManager.getOrCreate(ctx, serialForHmac) else null
+                        }
+                    )
+                    synchronized(lock) {
+                        sessionUsedAuth2 = replyCmd.startsWith("auth2:")
+                    }
+                    socketToReply?.send(replyCmd)
+                }
+                return
+            }
+
+            if (type == "phone_bound") {
+                val slot = (jsonObj["slot"] as? Number)?.toInt() ?: 1
+                val serialForBind = synchronized(lock) { lastSerial }
+                if (context != null && serialForBind.isNotBlank()) {
+                    id.sarama.autora.data.PhoneKeyManager.markEnrolled(context, serialForBind, slot)
                 }
                 return
             }
@@ -817,8 +852,15 @@ class MotorWebSocketClient(
                 val isTransientTimeout = code.equals("AUTH_TIMEOUT", ignoreCase = true) ||
                     message.contains("Timeout verifikasi", ignoreCase = true) ||
                     message.contains("Waktu verifikasi", ignoreCase = true)
+                if (code.equals("PHONE_LOCKED", ignoreCase = true)) {
+                    val (serialLocked, usedAuth2) = synchronized(lock) { lastSerial to sessionUsedAuth2 }
+                    if (usedAuth2 && context != null && serialLocked.isNotBlank()) {
+                        id.sarama.autora.data.PhoneKeyManager.markUnenrolled(context, serialLocked)
+                    }
+                }
                 if (code.equals("UNAUTHORIZED", ignoreCase = true) ||
                     code.equals("AUTH_REQUIRED", ignoreCase = true) ||
+                    code.equals("PHONE_LOCKED", ignoreCase = true) ||
                     code.equals("RATE_LIMITED", ignoreCase = true)
                 ) {
                     synchronized(lock) {
@@ -834,6 +876,10 @@ class MotorWebSocketClient(
             }
 
             if (type == "status" || type == "pong" || jsonObj.containsKey("code")) {
+                val (serialAuthed, usedAuth2) = synchronized(lock) { lastSerial to sessionUsedAuth2 }
+                if (usedAuth2 && context != null && serialAuthed.isNotBlank()) {
+                    id.sarama.autora.data.PhoneKeyManager.ensureEnrolledIfMissing(context, serialAuthed)
+                }
                 markAuthenticatedAndNotify(ip, wsPort)
                 val ackId = (jsonObj["ackId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
                 if (ackId != null || jsonObj["wsAck"] == true) {

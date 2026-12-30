@@ -197,7 +197,7 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} HP hilang -> kunci saat kontak OFF" "firmware/${FW_DIR}/inputs_rf_serial.h" "onOwnerLost(now);"
 done
 check_contains "Mobil start jarak jauh wajib rem tangan" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (tolakStartJarakJauh()) return;"
-for H in rolling_remote.h access_pass.h remote_biasa.h shared_utils.h auth_lockout.h http_auth.h; do
+for H in rolling_remote.h access_pass.h remote_biasa.h shared_utils.h auth_lockout.h http_auth.h phone_keys.h; do
   for FW_DIR in Sarama_SmartKey Sarama_CarSmartKey_ESP32C3; do
     if cmp -s "firmware/Sarama_SmartKey_ESP32C3/${H}" "firmware/${FW_DIR}/${H}"; then
       echo "OK: ${H} di ${FW_DIR} identik dengan Motor C3"
@@ -302,6 +302,23 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3
 done
 check_contains "Kode Perangkat minimal 8 karakter (shared_utils.h bersama)" "firmware/Sarama_SmartKey_ESP32C3/shared_utils.h" "len < 8 || len > 20"
 check_contains "Motor C3 serial change marks emergencyPinDirty" "firmware/Sarama_SmartKey_ESP32C3/web_ota_routes.h" "emergencyPinDirty = true;"
+
+# 9. Kunci Ponsel Anti-Kloning (Ganti HP / HP Cadangan)
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
+  check_contains "${FW_DIR} menolak ponsel tidak terdaftar (PHONE_LOCKED)" "firmware/${FW_DIR}/ws_protocol.h" "PHONE_LOCKED"
+  check_contains "${FW_DIR} PIN Darurat membuka jendela ganti HP" "firmware/${FW_DIR}/inputs_rf_serial.h" "phoneOpenRecoveryWindow(now)"
+  check_contains "${FW_DIR} reset menghapus kunci ponsel lama" "firmware/${FW_DIR}/web_ota_routes.h" "phoneClearAll();"
+done
+for F in Sarama_SmartKey/motor_commands.h Sarama_SmartKey_ESP32C3/motor_commands.h Sarama_CarSmartKey_ESP32C3/car_actions.h; do
+  check_contains "${F%%/*} perintah hp/izinkan/ganti" "firmware/$F" "hp/izinkan/ganti"
+  check_contains "${F%%/*} perintah hp/izinkan/cadangan" "firmware/$F" "hp/izinkan/cadangan"
+  check_contains "${F%%/*} perintah hp/hapus/2" "firmware/$F" "hp/hapus/2"
+done
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
+  check_contains "${FW_DIR} failsafe Wi-Fi wajib sesi terverifikasi" "firmware/${FW_DIR}/wifi_manager.h" "wifiOwnerAuthed"
+  check_contains "${FW_DIR} serial set memperbarui mask PIN tamu" "firmware/${FW_DIR}/serial_cli.h" "accessPassSave();"
+  check_contains "${FW_DIR} serial set menghapus kunci ponsel lama" "firmware/${FW_DIR}/serial_cli.h" "phoneClearAll();"
+done
 
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"

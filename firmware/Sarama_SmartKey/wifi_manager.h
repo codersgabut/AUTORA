@@ -109,6 +109,7 @@ void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
     cfg.wifiProvisioned = false;
     cfg.wifiSsid[0] = '\0';
     cfg.wifiPass[0] = '\0';
+    phoneClearAll();
     saveConfig();
     flushConfigNow();
   }
@@ -306,19 +307,6 @@ void updateWifiStation(unsigned long now) {
     }
     psProbeCyclesSinceFull     = 0;
     psCycleMs                  = now;
-    lastConnectedActivityMs    = now;
-    disconnectStartedMs        = 0;
-    failSafeTriggered          = false;
-    sleepAgainWhenIdle         = false;
-    wifiDisconnectBeepDone     = false;
-    if (hotspotCountdownWarnActive) {
-      hotspotCountdownWarnActive = false;
-      hotspotWarnPulse           = false;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
-        setRelay(PIN_RELAY_BEEP, false);
-      }
-    }
-
     const uint8_t* curBssid = WiFi.BSSID();
     if (curBssid != nullptr) {
       if (wifiSessionBssidValid && memcmp(wifiSessionBssid, curBssid, 6) != 0) {
@@ -333,9 +321,27 @@ void updateWifiStation(unsigned long now) {
       wifiSessionBssidValid = true;
     }
 
+    const bool wifiOwnerAuthed = hasAuthenticatedWsClient() || wifiSessionVerified;
+    if (wifiOwnerAuthed) {
+      lastConnectedActivityMs    = now;
+      hotspotEverConnected       = true;
+      disconnectStartedMs        = 0;
+      failSafeTriggered          = false;
+      sleepAgainWhenIdle         = false;
+      wifiDisconnectBeepDone     = false;
+      if (hotspotCountdownWarnActive) {
+        hotspotCountdownWarnActive = false;
+        hotspotWarnPulse           = false;
+        if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
+          setRelay(PIN_RELAY_BEEP, false);
+        }
+      }
+    } else if (hotspotEverConnected && !failSafeTriggered && disconnectStartedMs == 0) {
+      disconnectStartedMs = (now == 0) ? 1UL : now;
+    }
+
     if (!wifiWasConnected) {
       wifiWasConnected        = true;
-      hotspotEverConnected    = true;
       fastReconnectTried      = false;
       wifiReconnectFailStreak = 0;
       const uint8_t* bssidPtr = WiFi.BSSID();
@@ -358,10 +364,8 @@ void updateWifiStation(unsigned long now) {
       }
       broadcastWsStatus();
     }
-    return;
-  }
-
-  if (wifiWasConnected) {
+    if (wifiOwnerAuthed) return;
+  } else if (wifiWasConnected) {
     wifiWasConnected     = false;
     wifiSessionVerified  = false;
     wifiSessionBssidValid = false;
@@ -446,6 +450,8 @@ void updateWifiStation(unsigned long now) {
       kunciOtomatis(wasEngineOrKontakActive || !cfg.autoStartOn || terbukaOlehJarak);
     }
   }
+
+  if (connected) return;
 
   const unsigned long idleTanpaHpMs = elapsedSince(now, lastConnectedActivityMs);
 

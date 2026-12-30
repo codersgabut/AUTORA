@@ -405,6 +405,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     rfAllowNoPhone = event.rfAllowNoPhone ?: current.rfAllowNoPhone,
                     emergencyPinSet = event.emergencyPinSet ?: current.emergencyPinSet,
                     lending = event.lending ?: current.lending,
+                    phoneAccess = event.phoneAccess ?: current.phoneAccess,
                     carExtras = event.carExtras ?: current.carExtras,
                     motorKeylessStart = event.keylessStart ?: current.motorKeylessStart,
                     motorStandTest = event.standTest ?: current.motorStandTest,
@@ -673,16 +674,19 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             val isAuthRejection = isAuthTimeout ||
                 event.message.startsWith("UNAUTHORIZED", ignoreCase = true) ||
                 event.message.startsWith("AUTH_REQUIRED", ignoreCase = true) ||
+                event.message.startsWith("PHONE_LOCKED", ignoreCase = true) ||
                 event.message.startsWith("RATE_LIMITED", ignoreCase = true)
             if (isAuthRejection) {
                 if (isAuthTimeout) {
                     transientState.update { it.copy(isWebSocketConnected = false) }
                 } else {
                     stopAutoReconnectLoop()
-                    val msg = if (event.message.startsWith("RATE_LIMITED", ignoreCase = true)) {
-                        "Terlalu banyak percobaan Kode salah — tunggu 20 detik."
-                    } else {
-                        buildSerialMismatchMessage()
+                    val msg = when {
+                        event.message.startsWith("RATE_LIMITED", ignoreCase = true) ->
+                            "Terlalu banyak percobaan Kode salah — tunggu 20 detik."
+                        event.message.startsWith("PHONE_LOCKED", ignoreCase = true) ->
+                            "Kunci Ponsel aktif: perangkat terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama (60 dtk) atau buka pakai PIN Darurat (3 mnt)."
+                        else -> buildSerialMismatchMessage()
                     }
                     transientState.update {
                         it.copy(

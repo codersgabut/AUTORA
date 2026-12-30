@@ -33,6 +33,8 @@ static MotorCmdStatus hasilIsian(bool diterima) {
   return diterima ? MOTOR_CMD_OK : MOTOR_CMD_INVALID;
 }
 
+void disconnectPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exceptBle);
+
 
 // source: "ws", "ble", atau "http". starterOwner: nomor klien WebSocket yang menahan tombol starter, -1 bila bukan WebSocket.
 MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8_t starterOwner) {
@@ -194,6 +196,44 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   if (cmd.equalsIgnoreCase("rolling/hapus") || startsWithIgnoreCase(cmd, "rolling/hapus/")) { // /1 = Utama, /2 = Cadangan
     if (!rollErase(cmd.length() > 13 ? cmd.c_str() + 14 : nullptr)) return MOTOR_CMD_INVALID;
     queueBeep(1);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
+
+  // --- Kunci Ponsel Anti-Kloning (Ganti HP / HP Cadangan) ---
+  if (cmd.equalsIgnoreCase("hp/izinkan/ganti")) {
+    if (!phoneCallerIsPrimary() || cfg.modeAman || kontakOn || starterOn) return MOTOR_CMD_INVALID;
+    phoneOpenPairWindow(1, now);
+    queueBeep(2);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
+  if (cmd.equalsIgnoreCase("hp/izinkan/cadangan")) {
+    if (!phoneCallerIsPrimary() || !phoneLockActive() || cfg.modeAman || kontakOn || starterOn) return MOTOR_CMD_INVALID;
+    phoneOpenPairWindow(2, now);
+    queueBeep(2);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
+  if (cmd.equalsIgnoreCase("hp/batal")) {
+    if (!phoneCallerIsPrimary()) return MOTOR_CMD_INVALID;
+    phoneCancelPairWindow();
+    queueBeep(1);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
+  if (cmd.equalsIgnoreCase("hp/hapus/2")) {
+    if (!phoneCallerIsPrimary()) return MOTOR_CMD_INVALID;
+    phoneRevokeBackup();
+    disconnectPhoneSlotClients(2, -1, false);
+    forceLongBeepCount(1);
+    broadcastWsStatus();
+    return MOTOR_CMD_OK;
+  }
+  if (cmd.equalsIgnoreCase("hp/lepas")) {
+    if (!phoneCallerIsPrimary() || cfg.modeAman || kontakOn || starterOn) return MOTOR_CMD_INVALID;
+    phoneClearAll();
+    forceLongBeepCount(1);
     broadcastWsStatus();
     return MOTOR_CMD_OK;
   }

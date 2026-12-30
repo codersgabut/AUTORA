@@ -192,6 +192,7 @@ void setup() {
   loadConfig();
   accessPassLoad();
   rfBiasaLoad();
+  phoneKeysLoad();
   rollLoad();
   tripApplyState(tripFlags);
   guardApplyAtBoot((tripFlags & TRIP_KONTAK) != 0);
@@ -616,6 +617,7 @@ void loop() {
   hitungJamMesin(now);
 
   updateKeylessMobil(millis());
+  if (phoneKeysLoop(now)) broadcastStatusAll();
   prosesRemoteRF(now);
   prosesInputFisikMobil(now);
 

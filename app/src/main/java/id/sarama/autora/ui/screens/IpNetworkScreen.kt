@@ -156,6 +156,45 @@ fun IpNetworkScreen(
                 )
             }
 
+            val offlineMessage = (uiState.connectionState as? id.sarama.autora.viewmodel.ConnectionBannerState.Offline)
+                ?.message
+                .orEmpty()
+            val isPhoneLockedBanner = !uiState.isModuleConnected && (
+                offlineMessage.contains("Kunci Ponsel", ignoreCase = true) ||
+                    offlineMessage.contains("ponsel terdaftar", ignoreCase = true)
+                )
+            if (isPhoneLockedBanner) {
+                item(key = "phone_locked_help_card") {
+                    SaramaSurfaceCard(
+                        highlighted = true,
+                        highlightAccent = dangerTint,
+                        contentPadding = 14.dp,
+                        contentSpacing = 8.dp
+                    ) {
+                        Text(
+                            text = "Perangkat Terkunci ke Ponsel Terdaftar",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = dangerTint
+                        )
+                        Text(
+                            text = "1. Ponsel Utama masih ada: buka Setelan → Keamanan → Kunci Ponsel di Ponsel Utama, pilih Ganti Ponsel Utama atau Tambah Ponsel Cadangan (60 detik), lalu ketuk Hubungkan Ulang di bawah.\n" +
+                                "2. Ponsel Utama hilang: masukkan PIN Darurat di $vehicleLower untuk membuka jendela ganti ponsel 3 menit, lalu ketuk Hubungkan Ulang.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onQuickReconnect,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_phone_locked_reconnect")
+                        ) {
+                            Text("Hubungkan Ulang")
+                        }
+                    }
+                }
+            }
+
             // Kontrol WiFi On-Demand khusus profil Bikora Pro (Bluetooth harian + Hotspot HP saat butuh pembaruan)
             val isBikoraProDetected = !isCar && (
                 uiState.isBleActive ||

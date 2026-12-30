@@ -164,6 +164,7 @@ String        setupApSsid             = "";
 
 // --- Autentikasi WebSocket (Challenge-Response HMAC-SHA256) & Rate Limit ---
 bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
+uint8_t       wsClientPhoneSlot[WEBSOCKETS_SERVER_CLIENT_MAX]     = { 0 };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
 

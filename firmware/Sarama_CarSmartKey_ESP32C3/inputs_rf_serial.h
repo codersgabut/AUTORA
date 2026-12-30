@@ -97,6 +97,7 @@ void prosesInputFisikMobil(unsigned long now) {
       cfg.ssid[0] = '\0';
       cfg.pass[0] = '\0';
       cfg.wifiProvisioned = false;
+      phoneClearAll();
       saveConfig();
       flushConfigNow();
       bip(3, 180, 120, true);
@@ -397,6 +398,7 @@ void prosesInputFisikMobil(unsigned long now) {
               setRobberyLock(false);
               if (guestTrip) setStateSource("guest_pin");
               clearPinFailures();
+              if (pinOwner == 1) phoneOpenRecoveryWindow(now);
               emergencyPinTripActive = true;
               terakhirTanpaHp = true;
               setModeAman(false);

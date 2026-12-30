@@ -17,8 +17,8 @@ class WifiMotorApp : Application() {
         val database = WifiMotorDatabase.getInstance(this)
         val settingsStore = SettingsDataStore(this)
         val sharedOkHttp = MotorHttpClient.createDefaultSharedClient()
-        val httpClient = MotorHttpClient(sharedOkHttp)
-        val webSocketClient = MotorWebSocketClient(sharedOkHttp)
+        val httpClient = MotorHttpClient(sharedOkHttp, context = this)
+        val webSocketClient = MotorWebSocketClient(sharedOkHttp, context = this)
         val ipScanner = LocalIpScanner(this)
         repository = WifiMotorRepository(
             context = this,

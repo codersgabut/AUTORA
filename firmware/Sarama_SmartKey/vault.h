@@ -217,10 +217,12 @@ class VaultPrefs {
     if (strcmp(key, "rfb") == 0)  return 576;
     if (strcmp(key, "rf2") == 0)  return 592;
     if (strcmp(key, "roll") == 0) return 640;
+    if (strcmp(key, "phn") == 0)  return 848;
     return -1;
   }
   static size_t room(const char* key) {
     if (strcmp(key, "roll") == 0) return 200U;
+    if (strcmp(key, "phn") == 0)  return 64U;
     return (strcmp(key, "rf2") == 0) ? 16U : 14U;
   }
 };

@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,6 +81,7 @@ fun PremiumAutomotiveCockpit(
     onToggleFloating: () -> Unit = {},
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
+    parkingDock: @Composable () -> Unit = {},
     viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
 ) {
@@ -116,252 +116,249 @@ fun PremiumAutomotiveCockpit(
             186.dp
         }
     }
-    val shellGap = 2.dp
-
-    val shellShape = RoundedCornerShape(24.dp)
     val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
-    val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= 500.dp
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = shellShape,
-        color = Color.Transparent,
-        shadowElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
-                        when (tokens.carTheme) {
-                            id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
-                            id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
-                                drawTopographicContours(accent = palette.themeAccent, isDark = true)
-                            }
-                            else -> Unit
+    val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= COCKPIT_THREE_ZONE_PIN_MIN_HEIGHT
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
+                    when (tokens.carTheme) {
+                        id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
+                        id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
+                            drawTopographicContours(accent = palette.themeAccent, isDark = true)
                         }
+                        else -> Unit
                     }
                 }
-                .padding(start = 2.dp, end = 2.dp, top = 1.dp, bottom = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(shellGap)
-        ) {
-            CockpitHeroStageCard(
-                uiState = uiState,
-                palette = palette,
-                showRadarRing = false,
-                motorTheme = activeMotorTheme,
-                onSelectVehicleMode = onSelectVehicleMode,
-                onCycleThemeStyle = onCycleThemeStyle,
-                onOpenVehiclePicker = onOpenVehiclePicker,
-                onRefreshConnection = onRefreshConnection,
-                onToggleGloveMode = onToggleGloveMode,
-                onToggleFloating = onToggleFloating,
-                heroHeight = heroStageHeight
+            }
+            .padding(start = 2.dp, end = 2.dp)
+    ) {
+        // Banner Hardware Mismatch & Profil Garasi Kosong kini melayang di CockpitFloatingOverlayStack
+        // agar tinggi header/hero atas & posisi tombol bawah selalu tetap di semua tema.
+        val isHardwareMismatch = uiState.isVehicleModeHardwareMismatch
+        val isVehicleDisconnected = !(uiState.isModuleConnected || uiState.isWebSocketConnected)
+        val cockpitAlpha by animateFloatAsState(
+            targetValue = when {
+                isHardwareMismatch -> 0.42f
+                isVehicleDisconnected -> 0.72f
+                else -> 1f
+            },
+            animationSpec = tween(220),
+            label = "cockpit_connection_alpha"
+        )
+
+        // Stabilkan callback agar update telemetri cepat (aki, RSSI, detik timer) tidak merekomposisi seluruh tombol.
+        val latestOnExecuteAction by rememberUpdatedState(onExecuteAction)
+        val latestOnToggleIgnition by rememberUpdatedState(onToggleIgnition)
+        val latestOnOpenWarmUpSheet by rememberUpdatedState(onOpenWarmUpSheet)
+        val latestOnToggleVibrationSensor by rememberUpdatedState(onToggleVibrationSensor)
+        val latestOnToggleSilence by rememberUpdatedState(onToggleSilence)
+        val latestOnToggleAutoStart by rememberUpdatedState(onToggleAutoStart)
+        val latestOnRequestSleepMode by rememberUpdatedState(onRequestSleepMode)
+        val latestOnToggleValetMode by rememberUpdatedState(onToggleValetMode)
+        val latestOnStarterPressDown by rememberUpdatedState(onStarterPressDown)
+        val latestOnStarterRelease by rememberUpdatedState(onStarterRelease)
+        val latestCarAcOn by rememberUpdatedState(uiState.carAcOn)
+        val latestIgnitionOn by rememberUpdatedState(uiState.ignitionOn)
+
+        val motorCallbacks = remember {
+            id.sarama.autora.feature.motor.MotorCockpitCallbacks(
+                onModeAman = { latestOnExecuteAction(MotorAction.MODE_AMAN) },
+                onModeNormal = { latestOnExecuteAction(MotorAction.MODE_NORMAL) },
+                onToggleIgnition = { latestOnToggleIgnition() },
+                onIgnitionOff = { latestOnExecuteAction(MotorAction.IGNITION_OFF) },
+                onFindMotor = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
+                onOpenWarmUp = { latestOnOpenWarmUpSheet() },
+                onToggleVibration = { latestOnToggleVibrationSensor() },
+                onToggleSilence = { latestOnToggleSilence() },
+                onToggleKeyless = { latestOnToggleAutoStart() },
+                onRequestPowerSave = { latestOnRequestSleepMode() },
+                onToggleValetMode = { latestOnToggleValetMode() },
+                onStarterPressDown = { latestOnStarterPressDown() },
+                onStarterRelease = { latestOnStarterRelease() }
             )
-
-            // Banner Hardware Mismatch & Profil Garasi Kosong kini melayang di CockpitFloatingOverlayStack
-            // agar tinggi header/hero atas & dock parkir bawah selalu tetap di semua tema.
-            val isHardwareMismatch = uiState.isVehicleModeHardwareMismatch
-            val isVehicleDisconnected = !(uiState.isModuleConnected || uiState.isWebSocketConnected)
-            val cockpitAlpha by animateFloatAsState(
-                targetValue = when {
-                    isHardwareMismatch -> 0.42f
-                    isVehicleDisconnected -> 0.72f
-                    else -> 1f
-                },
-                animationSpec = tween(220),
-                label = "cockpit_connection_alpha"
-            )
-
-            // Stabilkan callback agar update telemetri cepat (aki, RSSI, detik timer) tidak merekomposisi seluruh tombol.
-            val latestOnExecuteAction by rememberUpdatedState(onExecuteAction)
-            val latestOnToggleIgnition by rememberUpdatedState(onToggleIgnition)
-            val latestOnOpenWarmUpSheet by rememberUpdatedState(onOpenWarmUpSheet)
-            val latestOnToggleVibrationSensor by rememberUpdatedState(onToggleVibrationSensor)
-            val latestOnToggleSilence by rememberUpdatedState(onToggleSilence)
-            val latestOnToggleAutoStart by rememberUpdatedState(onToggleAutoStart)
-            val latestOnRequestSleepMode by rememberUpdatedState(onRequestSleepMode)
-            val latestOnToggleValetMode by rememberUpdatedState(onToggleValetMode)
-            val latestOnStarterPressDown by rememberUpdatedState(onStarterPressDown)
-            val latestOnStarterRelease by rememberUpdatedState(onStarterRelease)
-            val latestCarAcOn by rememberUpdatedState(uiState.carAcOn)
-            val latestIgnitionOn by rememberUpdatedState(uiState.ignitionOn)
-
-            val motorCallbacks = remember {
-                id.sarama.autora.feature.motor.MotorCockpitCallbacks(
-                    onModeAman = { latestOnExecuteAction(MotorAction.MODE_AMAN) },
-                    onModeNormal = { latestOnExecuteAction(MotorAction.MODE_NORMAL) },
-                    onToggleIgnition = { latestOnToggleIgnition() },
-                    onIgnitionOff = { latestOnExecuteAction(MotorAction.IGNITION_OFF) },
-                    onFindMotor = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
-                    onOpenWarmUp = { latestOnOpenWarmUpSheet() },
-                    onToggleVibration = { latestOnToggleVibrationSensor() },
-                    onToggleSilence = { latestOnToggleSilence() },
-                    onToggleKeyless = { latestOnToggleAutoStart() },
-                    onRequestPowerSave = { latestOnRequestSleepMode() },
-                    onToggleValetMode = { latestOnToggleValetMode() },
-                    onStarterPressDown = { latestOnStarterPressDown() },
-                    onStarterRelease = { latestOnStarterRelease() }
-                )
-            }
-            val carCallbacks = remember {
-                id.sarama.autora.feature.car.CarCockpitCallbacks(
-                    onLockDoors = { latestOnExecuteAction(MotorAction.CAR_LOCK) },
-                    onUnlockDoors = { latestOnExecuteAction(MotorAction.CAR_UNLOCK) },
-                    onToggleAcc = {
-                        latestOnExecuteAction(if (latestCarAcOn) MotorAction.CAR_AC_OFF else MotorAction.CAR_AC_ON)
-                    },
-                    onToggleKontakOn = {
-                        latestOnExecuteAction(if (latestIgnitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
-                    },
-                    onStartEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_START) },
-                    onStopEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_STOP) },
-                    onFindCar = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
-                    onStopAlarm = { latestOnExecuteAction(MotorAction.CAR_ALARM_STOP) },
-                    onOpenWarmUp = { latestOnOpenWarmUpSheet() },
-                    onToggleSilence = { latestOnToggleSilence() },
-                    onToggleVibration = { latestOnToggleVibrationSensor() },
-                    onToggleValetMode = { latestOnToggleValetMode() },
-                    onStarterPressDown = { latestOnStarterPressDown() },
-                    onStarterRelease = { latestOnStarterRelease() }
-                )
-            }
-            val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
-
-            Box(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ProportionalMiddleControlSlot(
-                    fillAvailableHeight = fillAvailableHeight,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    AnimatedContent(
-                        targetState = Triple(
-                            if (uiState.isCarMode) tokens.carTheme else tokens.motorTheme,
-                            uiState.isCarMode,
-                            palette.isDark
-                        ),
-                        transitionSpec = {
-                            (fadeIn(tween(240, easing = emphasizedDecel)) +
-                                scaleIn(initialScale = 0.975f, animationSpec = tween(240, easing = emphasizedDecel))) togetherWith
-                                (fadeOut(tween(140, easing = FastOutLinearInEasing)) +
-                                    scaleOut(targetScale = 0.988f, animationSpec = tween(140, easing = FastOutLinearInEasing)))
-                        },
-                        modifier = Modifier.alpha(cockpitAlpha),
-                        label = "glowing_cockpit_layout"
-                    ) { (_, isCar, _) ->
-                        val baseDensity = androidx.compose.ui.platform.LocalDensity.current
-                        val cappedDensity = remember(baseDensity.density, baseDensity.fontScale) {
-                            androidx.compose.ui.unit.Density(
-                                density = baseDensity.density,
-                                fontScale = baseDensity.fontScale.coerceAtMost(1.12f)
-                            )
-                        }
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalDensity provides cappedDensity
-                        ) {
-                if (!isCar) {
-                        id.sarama.autora.feature.motor.MotorReferenceCockpitSection(
-                            motorTheme = tokens.motorTheme,
-                            state = id.sarama.autora.feature.motor.MotorCockpitState(
-                                ignitionOn = uiState.ignitionOn,
-                                engineStartedInCycle = uiState.engineStartedInCycle,
-                                lockModeAman = uiState.lockModeAman,
-                                keylessAutoStartOn = uiState.settings.autoStartEnabled,
-                                vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
-                                silenceModeOn = uiState.settings.silenceMode,
-                                warmUpRunning = uiState.warmUpTimer.isRunning,
-                                warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
-                                valetModeOn = uiState.settings.valetModeEnabled,
-                                remoteRfOn = uiState.remoteFisikOn,
-                                rollingBatteryLow = uiState.lending?.rollBattLow == true,
-                                isStarterPressed = uiState.isStarterPressed,
-                                batteryVolts = uiState.moduleBatteryVolts,
-                                tempC = uiState.moduleTempC,
-                                isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
-                                isBleActive = uiState.isBleActive
-                            ),
-                            palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
-                                isDark = palette.isDark,
-                                neonCyan = palette.neonCyan,
-                                neonAmber = palette.neonAmber,
-                                neonGreen = palette.neonGreen,
-                                neonRed = palette.neonRed,
-                                neonGold = palette.neonGold,
-                                isGlassMode = hasCustomBg
-                            ),
-                            callbacks = motorCallbacks
-                        )
-                } else {
-                    id.sarama.autora.feature.car.CarReferenceCockpitSection(
-                        carTheme = tokens.carTheme,
-                        state = id.sarama.autora.feature.car.CarCockpitState(
-                            isConnected = uiState.isModuleConnected,
-                            isWebSocketConnected = uiState.isWebSocketConnected,
-                            isBleActive = uiState.isBleActive,
-                            ignitionOn = uiState.ignitionOn,
-                            engineStartedInCycle = uiState.engineStartedInCycle,
-                            acOn = uiState.carAcOn,
-                            doorsLocked = uiState.carDoorsLocked,
-                            lockModeAman = uiState.lockModeAman,
-                            handbrakeOn = uiState.carHandbrakeOn,
-                            autoLockRemOn = uiState.carAutoLockRemOn,
-                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrakeRinging,
-                            antiBegalOn = uiState.carAntiBegalOn,
-                            hijackStage = uiState.carHijackStage,
-                            immoCutActive = uiState.carImmoCutActive,
-                            ignTamperActive = uiState.carIgnTamperActive,
-                            batteryVolts = uiState.moduleBatteryVolts,
-                            crankMinVolts = uiState.moduleCrankMinVolts,
-                            tempC = uiState.moduleTempC,
-                            battLow = uiState.lowBatteryAlertMessage != null ||
-                                (uiState.moduleBatteryVolts != null &&
-                                    uiState.moduleBatteryVolts < id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V),
-                            battHigh = uiState.moduleBatteryVolts != null &&
-                                uiState.moduleBatteryVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_OVERCHARGE_WARN_V,
-                            warmUpRunning = uiState.warmUpTimer.isRunning,
-                            warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
-                            silenceModeOn = uiState.settings.silenceMode,
-                            keylessAutoStartOn = uiState.settings.autoStartEnabled,
-                            remoteRfOn = uiState.remoteFisikOn,
-                            valetModeOn = uiState.settings.valetModeEnabled,
-                            vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
-                            rollingBatteryLow = uiState.lending?.rollBattLow == true,
-                            isStarterPressed = uiState.isStarterPressed
-                        ),
-                        palette = id.sarama.autora.feature.car.CarCockpitPalette(
-                            isDark = palette.isDark,
-                            neonCyan = palette.neonCyan,
-                            neonAmber = palette.neonAmber,
-                            neonGreen = palette.neonGreen,
-                            neonRed = palette.neonRed,
-                            neonGold = palette.neonGold,
-                            isGlassMode = hasCustomBg
-                        ),
-                        callbacks = carCallbacks
-                    )
-                }
-                        }
-                }
-                }
-
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = uiState.isCarMode && isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
-                    enter = fadeIn(tween(180)),
-                    exit = fadeOut(tween(140)),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 2.dp)
-                ) {
-                    VehicleDisconnectedPill(
-                        isCar = uiState.isCarMode,
-                        isDark = palette.isDark,
-                        accent = palette.neonAmber,
-                        onReconnect = onRefreshConnection
-                    )
-                }
-            }
         }
+        val carCallbacks = remember {
+            id.sarama.autora.feature.car.CarCockpitCallbacks(
+                onLockDoors = { latestOnExecuteAction(MotorAction.CAR_LOCK) },
+                onUnlockDoors = { latestOnExecuteAction(MotorAction.CAR_UNLOCK) },
+                onToggleAcc = {
+                    latestOnExecuteAction(if (latestCarAcOn) MotorAction.CAR_AC_OFF else MotorAction.CAR_AC_ON)
+                },
+                onToggleKontakOn = {
+                    latestOnExecuteAction(if (latestIgnitionOn) MotorAction.CAR_KONTAK_OFF else MotorAction.CAR_KONTAK_ON)
+                },
+                onStartEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_START) },
+                onStopEngine = { latestOnExecuteAction(MotorAction.CAR_ENGINE_STOP) },
+                onFindCar = { latestOnExecuteAction(MotorAction.FIND_VEHICLE) },
+                onStopAlarm = { latestOnExecuteAction(MotorAction.CAR_ALARM_STOP) },
+                onOpenWarmUp = { latestOnOpenWarmUpSheet() },
+                onToggleSilence = { latestOnToggleSilence() },
+                onToggleVibration = { latestOnToggleVibrationSensor() },
+                onToggleValetMode = { latestOnToggleValetMode() },
+                onStarterPressDown = { latestOnStarterPressDown() },
+                onStarterRelease = { latestOnStarterRelease() }
+            )
+        }
+        val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+
+        CockpitThreeZoneLayout(
+            viewportHeight = viewportHeight,
+            modifier = Modifier.fillMaxWidth(),
+            hero = {
+                CockpitHeroStageCard(
+                    uiState = uiState,
+                    palette = palette,
+                    showRadarRing = false,
+                    motorTheme = activeMotorTheme,
+                    onSelectVehicleMode = onSelectVehicleMode,
+                    onCycleThemeStyle = onCycleThemeStyle,
+                    onOpenVehiclePicker = onOpenVehiclePicker,
+                    onRefreshConnection = onRefreshConnection,
+                    onToggleGloveMode = onToggleGloveMode,
+                    onToggleFloating = onToggleFloating,
+                    heroHeight = heroStageHeight
+                )
+            },
+            middleDock = {
+                parkingDock()
+            },
+            bottomControls = {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    ProportionalBottomControlSlot(
+                        fillAvailableHeight = fillAvailableHeight,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        AnimatedContent(
+                            targetState = Triple(
+                                if (uiState.isCarMode) tokens.carTheme else tokens.motorTheme,
+                                uiState.isCarMode,
+                                palette.isDark
+                            ),
+                            transitionSpec = {
+                                (fadeIn(tween(240, easing = emphasizedDecel)) +
+                                    scaleIn(initialScale = 0.975f, animationSpec = tween(240, easing = emphasizedDecel))) togetherWith
+                                    (fadeOut(tween(140, easing = FastOutLinearInEasing)) +
+                                        scaleOut(targetScale = 0.988f, animationSpec = tween(140, easing = FastOutLinearInEasing)))
+                            },
+                            modifier = Modifier.alpha(cockpitAlpha),
+                            label = "glowing_cockpit_layout"
+                        ) { (_, isCar, _) ->
+                            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                            val cappedDensity = remember(baseDensity.density, baseDensity.fontScale) {
+                                androidx.compose.ui.unit.Density(
+                                    density = baseDensity.density,
+                                    fontScale = baseDensity.fontScale.coerceAtMost(1.12f)
+                                )
+                            }
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalDensity provides cappedDensity
+                            ) {
+                                if (!isCar) {
+                                    id.sarama.autora.feature.motor.MotorReferenceCockpitSection(
+                                        motorTheme = tokens.motorTheme,
+                                        state = id.sarama.autora.feature.motor.MotorCockpitState(
+                                            ignitionOn = uiState.ignitionOn,
+                                            engineStartedInCycle = uiState.engineStartedInCycle,
+                                            lockModeAman = uiState.lockModeAman,
+                                            keylessAutoStartOn = uiState.settings.autoStartEnabled,
+                                            vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
+                                            silenceModeOn = uiState.settings.silenceMode,
+                                            warmUpRunning = uiState.warmUpTimer.isRunning,
+                                            warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
+                                            valetModeOn = uiState.settings.valetModeEnabled,
+                                            remoteRfOn = uiState.remoteFisikOn,
+                                            rollingBatteryLow = uiState.lending?.rollBattLow == true,
+                                            isStarterPressed = uiState.isStarterPressed,
+                                            batteryVolts = uiState.moduleBatteryVolts,
+                                            tempC = uiState.moduleTempC,
+                                            isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
+                                            isBleActive = uiState.isBleActive
+                                        ),
+                                        palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
+                                            isDark = palette.isDark,
+                                            neonCyan = palette.neonCyan,
+                                            neonAmber = palette.neonAmber,
+                                            neonGreen = palette.neonGreen,
+                                            neonRed = palette.neonRed,
+                                            neonGold = palette.neonGold,
+                                            isGlassMode = hasCustomBg
+                                        ),
+                                        callbacks = motorCallbacks
+                                    )
+                                } else {
+                                    id.sarama.autora.feature.car.CarReferenceCockpitSection(
+                                        carTheme = tokens.carTheme,
+                                        state = id.sarama.autora.feature.car.CarCockpitState(
+                                            isConnected = uiState.isModuleConnected,
+                                            isWebSocketConnected = uiState.isWebSocketConnected,
+                                            isBleActive = uiState.isBleActive,
+                                            ignitionOn = uiState.ignitionOn,
+                                            engineStartedInCycle = uiState.engineStartedInCycle,
+                                            acOn = uiState.carAcOn,
+                                            doorsLocked = uiState.carDoorsLocked,
+                                            lockModeAman = uiState.lockModeAman,
+                                            handbrakeOn = uiState.carHandbrakeOn,
+                                            autoLockRemOn = uiState.carAutoLockRemOn,
+                                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrakeRinging,
+                                            antiBegalOn = uiState.carAntiBegalOn,
+                                            hijackStage = uiState.carHijackStage,
+                                            immoCutActive = uiState.carImmoCutActive,
+                                            ignTamperActive = uiState.carIgnTamperActive,
+                                            batteryVolts = uiState.moduleBatteryVolts,
+                                            crankMinVolts = uiState.moduleCrankMinVolts,
+                                            tempC = uiState.moduleTempC,
+                                            battLow = uiState.lowBatteryAlertMessage != null ||
+                                                (uiState.moduleBatteryVolts != null &&
+                                                    uiState.moduleBatteryVolts < id.sarama.autora.network.ModuleTelemetryParser.BATTERY_LOW_WARN_V),
+                                            battHigh = uiState.moduleBatteryVolts != null &&
+                                                uiState.moduleBatteryVolts >= id.sarama.autora.network.ModuleTelemetryParser.BATTERY_OVERCHARGE_WARN_V,
+                                            warmUpRunning = uiState.warmUpTimer.isRunning,
+                                            warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
+                                            silenceModeOn = uiState.settings.silenceMode,
+                                            keylessAutoStartOn = uiState.settings.autoStartEnabled,
+                                            remoteRfOn = uiState.remoteFisikOn,
+                                            valetModeOn = uiState.settings.valetModeEnabled,
+                                            vibrationSensorOn = uiState.settings.vibrationSensorEnabled,
+                                            rollingBatteryLow = uiState.lending?.rollBattLow == true,
+                                            isStarterPressed = uiState.isStarterPressed
+                                        ),
+                                        palette = id.sarama.autora.feature.car.CarCockpitPalette(
+                                            isDark = palette.isDark,
+                                            neonCyan = palette.neonCyan,
+                                            neonAmber = palette.neonAmber,
+                                            neonGreen = palette.neonGreen,
+                                            neonRed = palette.neonRed,
+                                            neonGold = palette.neonGold,
+                                            isGlassMode = hasCustomBg
+                                        ),
+                                        callbacks = carCallbacks
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = uiState.isCarMode && isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(140)),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 2.dp)
+                    ) {
+                        VehicleDisconnectedPill(
+                            isCar = uiState.isCarMode,
+                            isDark = palette.isDark,
+                            accent = palette.neonAmber,
+                            onReconnect = onRefreshConnection
+                        )
+                    }
+                }
+            }
+        )
     }
 }
 
@@ -433,13 +430,101 @@ private fun VehicleDisconnectedPill(
     }
 }
 
+private val COCKPIT_THREE_ZONE_PIN_MIN_HEIGHT = 500.dp
+
 /**
- * Mengisi sisa ruang vertikal di antara panggung Hero Motor (atas) dan dock Lokasi Parkir (bawah):
- * - Bila klaster tombol lebih tinggi dari sisa ruang, di-scale proporsional 1:1 (dial tetap bulat).
- * - Bila klaster tombol lebih pendek dari sisa ruang, diposisikan seimbang di tengah tanpa gepeng.
+ * Tata letak OEM satu tangan (3-zona tetap):
+ * 1. Atas: Header + Hero kendaraan menempel di puncak.
+ * 2. Tengah: Kartu Lokasi Parkir fleksibel mengisi seluruh celah yang tersisa.
+ * 3. Bawah: Seluruh tombol kokpit terkunci di zona jempol dengan bantalan aman di atas bar navigasi.
  */
 @Composable
-private fun ProportionalMiddleControlSlot(
+private fun CockpitThreeZoneLayout(
+    viewportHeight: Dp,
+    modifier: Modifier = Modifier,
+    hero: @Composable () -> Unit,
+    middleDock: @Composable () -> Unit,
+    bottomControls: @Composable () -> Unit
+) {
+    Layout(
+        content = {
+            hero()
+            middleDock()
+            bottomControls()
+        },
+        modifier = modifier
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val viewportPx = if (viewportHeight.isSpecified) viewportHeight.roundToPx().coerceAtLeast(0) else 0
+        val topPadPx = 2.dp.roundToPx()
+        val heroToDockGapPx = 6.dp.roundToPx()
+        val dockToControlsGapPx = 8.dp.roundToPx()
+        val bottomSafePadPx = 10.dp.roundToPx()
+        val minDockPx = (when {
+            viewportHeight.isSpecified && viewportHeight < 560.dp -> 92.dp
+            viewportHeight.isSpecified && viewportHeight < 620.dp -> 100.dp
+            else -> 112.dp
+        }).roundToPx()
+        val pinToViewport = viewportHeight.isSpecified &&
+            viewportHeight >= COCKPIT_THREE_ZONE_PIN_MIN_HEIGHT &&
+            viewportPx > minDockPx
+
+        if (pinToViewport) {
+            val heroPlaceable = measurables[0].measure(
+                constraints.copy(minHeight = 0, maxHeight = viewportPx)
+            )
+            val reservedWithoutControls =
+                topPadPx + heroPlaceable.height + heroToDockGapPx + minDockPx + dockToControlsGapPx + bottomSafePadPx
+            val maxControlsPx = (viewportPx - reservedWithoutControls).coerceAtLeast(1)
+            val controlsPlaceable = measurables[2].measure(
+                constraints.copy(minHeight = 0, maxHeight = maxControlsPx)
+            )
+            val dockPx = (
+                viewportPx - topPadPx - heroPlaceable.height - heroToDockGapPx -
+                    dockToControlsGapPx - controlsPlaceable.height - bottomSafePadPx
+                ).coerceAtLeast(minDockPx)
+            val dockPlaceable = measurables[1].measure(
+                constraints.copy(minHeight = dockPx, maxHeight = dockPx)
+            )
+            val heroY = topPadPx
+            val dockY = heroY + heroPlaceable.height + heroToDockGapPx
+            val controlsY = dockY + dockPlaceable.height + dockToControlsGapPx
+            val totalH = controlsY + controlsPlaceable.height + bottomSafePadPx
+            layout(maxW, maxOf(viewportPx, totalH)) {
+                heroPlaceable.placeRelative(0, heroY)
+                dockPlaceable.placeRelative(0, dockY)
+                controlsPlaceable.placeRelative(0, controlsY)
+            }
+        } else {
+            val heroPlaceable = measurables[0].measure(
+                constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            )
+            val dockPlaceable = measurables[1].measure(
+                constraints.copy(minHeight = minDockPx, maxHeight = minDockPx)
+            )
+            val controlsPlaceable = measurables[2].measure(
+                constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            )
+            val heroY = topPadPx
+            val dockY = heroY + heroPlaceable.height + heroToDockGapPx
+            val controlsY = dockY + dockPlaceable.height + dockToControlsGapPx
+            val totalH = controlsY + controlsPlaceable.height + bottomSafePadPx
+            layout(maxW, maxOf(viewportPx, totalH)) {
+                heroPlaceable.placeRelative(0, heroY)
+                dockPlaceable.placeRelative(0, dockY)
+                controlsPlaceable.placeRelative(0, controlsY)
+            }
+        }
+    }
+}
+
+/**
+ * Mengukur klaster tombol kokpit di zona jempol bawah:
+ * - Bila klaster tombol lebih tinggi dari batas layar pendek, di-scale proporsional 1:1 (dial tetap bulat).
+ * - Bila muat penuh, ditampilkan 1:1 tanpa distorsi dan terkunci stabil di bagian bawah.
+ */
+@Composable
+private fun ProportionalBottomControlSlot(
     fillAvailableHeight: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit

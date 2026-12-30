@@ -78,6 +78,7 @@ void enterWifiSetupApMode(bool clearCredentials, bool withBeep) {
     cfg.wifiProvisioned = false;
     cfg.wifiSsid[0] = '\0';
     cfg.wifiPass[0] = '\0';
+    phoneClearAll();
     saveConfig();
     flushConfigNow();
   }
@@ -280,7 +281,8 @@ void updateWifiStation(unsigned long now) {
   const bool bleAuthedActive = bleClientConnected && bleClientAuthed;
   const bool engineBusy = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE);
   const bool wifiConnectedNow = (WiFi.getMode() != WIFI_OFF) && (WiFi.status() == WL_CONNECTED);
-  if (engineBusy || bleAuthedActive || wifiConnectedNow) {
+  const bool wifiAuthedNow = wifiConnectedNow && (hasAuthenticatedWsClient() || wifiSessionVerified);
+  if (engineBusy || bleAuthedActive || wifiAuthedNow) {
     lastConnectedActivityMs = now;
   }
   if (engineBusy || wifiConnectedNow) {
@@ -312,18 +314,6 @@ void updateWifiStation(unsigned long now) {
   bool connected = (WiFi.status() == WL_CONNECTED);
 
   if (connected) {
-    lastConnectedActivityMs    = now;
-    disconnectStartedMs        = 0;
-    failSafeTriggered          = false;
-    wifiDisconnectBeepDone     = false;
-    if (hotspotCountdownWarnActive) {
-      hotspotCountdownWarnActive = false;
-      hotspotWarnPulse           = false;
-      if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
-        setRelay(PIN_RELAY_BEEP, false);
-      }
-    }
-
     const uint8_t* curBssid = WiFi.BSSID();
     if (curBssid != nullptr) {
       if (wifiSessionBssidValid && memcmp(wifiSessionBssid, curBssid, 6) != 0) {
@@ -338,9 +328,26 @@ void updateWifiStation(unsigned long now) {
       wifiSessionBssidValid = true;
     }
 
+    const bool wifiOwnerAuthed = hasAuthenticatedWsClient() || wifiSessionVerified;
+    if (wifiOwnerAuthed) {
+      lastConnectedActivityMs    = now;
+      hotspotEverConnected       = true;
+      disconnectStartedMs        = 0;
+      failSafeTriggered          = false;
+      wifiDisconnectBeepDone     = false;
+      if (hotspotCountdownWarnActive) {
+        hotspotCountdownWarnActive = false;
+        hotspotWarnPulse           = false;
+        if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive()) {
+          setRelay(PIN_RELAY_BEEP, false);
+        }
+      }
+    } else if (hotspotEverConnected && !failSafeTriggered && disconnectStartedMs == 0) {
+      disconnectStartedMs = (now == 0) ? 1UL : now;
+    }
+
     if (!wifiWasConnected) {
       wifiWasConnected     = true;
-      hotspotEverConnected = true;
       wifiConnectedSinceMs = now;
       if (wifiModemSleepActive) {
         WiFi.setSleep(false);
@@ -377,10 +384,8 @@ void updateWifiStation(unsigned long now) {
         wifiModemSleepActive = false;
       }
     }
-    return;
-  }
-
-  if (wifiWasConnected) {
+    if (wifiOwnerAuthed) return;
+  } else if (wifiWasConnected) {
     wifiWasConnected     = false;
     wifiSessionVerified  = false;
     wifiSessionBssidValid = false;
@@ -405,19 +410,24 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  unsigned long lostMs = (disconnectStartedMs > 0) ? elapsedSince(now, disconnectStartedMs) : 0UL;
+  const long lostSigned = (disconnectStartedMs > 0) ? (long)(now - disconnectStartedMs) : 0L;
+  const unsigned long lostMs = (lostSigned > 0) ? (unsigned long)lostSigned : 0UL;
+  // Selama kontak ON batasnya mengikuti setelan anti-begal pemilik (10/15/20 dtk), sama dengan jalur kunci fisik
+  unsigned long lossTimeoutMs = HOTSPOT_LOSS_TIMEOUT_MS;
+  if (kontakOn && (unsigned long)antiBegalKeySec * 1000UL > lossTimeoutMs) lossTimeoutMs = (unsigned long)antiBegalKeySec * 1000UL;
+  const unsigned long lossWarnStartMs = lossTimeoutMs - (HOTSPOT_LOSS_TIMEOUT_MS - HOTSPOT_LOSS_WARN_START_MS);
 
-  // Peringatan buzzer cepat pada 4 detik terakhir (detik 6..10) jika kontak masih ON dari kontrol WiFi App
+  // Peringatan buzzer cepat pada 4 detik terakhir jika kontak masih ON dari kontrol WiFi App
   // (Tidak mematikan motor bila dihidupkan lewat Kunci Kontak Fisik D2, Remote RF, BLE terautentikasi, atau Mode Bengkel)
-  bool wifiOwnedIgnition = kontakOn && !rfTripExempt() && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive &&
+  bool wifiOwnedIgnition = kontakOn && !rfTripExempt() && !emergencyPinTripActive && !physicalKeyOwnsKontak && !bleAuthedActive && !bengkelModeActive &&
                            (antiBegalJalan() || !motorMungkinDikendarai());
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       wifiOwnedIgnition &&
       !keylessSedangMemutus() &&
-      lostMs >= HOTSPOT_LOSS_WARN_START_MS &&
-      lostMs < HOTSPOT_LOSS_TIMEOUT_MS) {
+      lostMs >= lossWarnStartMs &&
+      lostMs < lossTimeoutMs) {
     if (!hotspotCountdownWarnActive) {
       hotspotCountdownWarnActive = true;
       hotspotWarnLastBlinkMs = now;
@@ -439,13 +449,13 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  // Failsafe 10 detik putus hotspot -> matikan motor & aktifkan Mode Aman
+  // Failsafe putus hotspot -> matikan motor & aktifkan Mode Aman
   if (hotspotEverConnected &&
       !failSafeTriggered &&
       disconnectStartedMs > 0 &&
       !keylessSedangMemutus() &&
-      lostMs >= HOTSPOT_LOSS_TIMEOUT_MS) {
-    if (rfTripExempt() || physicalKeyOwnsKontak || bleAuthedActive || bengkelModeActive ||
+      lostMs >= lossTimeoutMs) {
+    if (rfTripExempt() || (kontakOn && emergencyPinTripActive) || physicalKeyOwnsKontak || bleAuthedActive || bengkelModeActive ||
         (motorMungkinDikendarai() && !antiBegalJalan())) {
       failSafeTriggered = true;
     } else if (motorMungkinDikendarai()) {
@@ -464,6 +474,8 @@ void updateWifiStation(unsigned long now) {
       kunciOtomatis(wasEngineOrKontakActive || !cfg.autoStartOn || terbukaOlehJarak);
     }
   }
+
+  if (connected) return;
 
   unsigned long wifiIdleDisconnectedMs = elapsedSince(now, lastWifiActiveOrEngagedMs);
   bool inWakeWindow = false;

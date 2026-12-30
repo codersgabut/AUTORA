@@ -52,7 +52,7 @@ class WifiMotorRepository(
     private val settingsStore: SettingsDataStore,
     private val httpClient: MotorHttpClient,
     private val ipScanner: LocalIpScanner,
-    private val webSocketClient: MotorWebSocketClient = MotorWebSocketClient(),
+    private val webSocketClient: MotorWebSocketClient = MotorWebSocketClient(context = context),
     private val bleClient: MotorBleClient = MotorBleClient(context),
     private val mdnsDiscovery: MdnsDiscoveryHelper = MdnsDiscoveryHelper(context),
     private val mdnsDiscoverOverride: (suspend (Long) -> DiscoveredHost?)? = null,

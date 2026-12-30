@@ -41,8 +41,15 @@ void sendBleChallenge() {
   }
   portEXIT_CRITICAL(&bleMux);
   if (!connected) return;
-  char buf[140];
-  int len = snprintf(buf, sizeof(buf), "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\"}", nonceCopy);
+  char buf[184];
+  int len = snprintf(
+    buf,
+    sizeof(buf),
+    "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}",
+    nonceCopy,
+    phoneLockActive() ? "true" : "false",
+    (unsigned int)phoneActivePairMode(millis())
+  );
   if (len > 0 && len < (int)sizeof(buf)) sendBleRawText(buf, (size_t)len);
 }
 
@@ -73,6 +80,7 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     }
     bleClientConnected = true;
     bleClientAuthed = !REQUIRE_SERIAL_LOCK;
+    bleClientPhoneSlot = 0;
     bleConnHandle = connInfo.getConnHandle();
     bleClientNonce[0] = '\0';
     blePendingChallenge = true;
@@ -96,6 +104,7 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bool wasAuthed = bleClientAuthed;
     bleClientConnected = false;
     bleClientAuthed = false;
+    bleClientPhoneSlot = 0;
     bleConnHandle = 0xFFFF;
     bleLastRssi = -127;
     bleClientNonce[0] = '\0';
@@ -219,9 +228,101 @@ void updateBleService(unsigned long now) {
       sendBleRawText(err, strlen(err));
     } else if (cmd.equalsIgnoreCase("challenge") || cmd.equalsIgnoreCase("hello")) {
       sendBleChallenge();
+    } else if (startsWithIgnoreCase(cmd, "auth2:")) {
+      String arg = cmd.substring(6);
+      arg.trim();
+      char nonceSnap[33];
+      bool stillConnected = false;
+      portENTER_CRITICAL(&bleMux);
+      stillConnected = bleClientConnected;
+      memcpy(nonceSnap, bleClientNonce, sizeof(nonceSnap));
+      portEXIT_CRITICAL(&bleMux);
+
+      uint8_t slot = 0;
+      const bool sah = stillConnected && phoneVerifyAuth2(cfg.deviceSerial, nonceSnap, arg.c_str(), slot);
+      if (sah) {
+        resetAuthFailures(AUTH_PEER_BLE);
+        portENTER_CRITICAL(&bleMux);
+        if (bleClientConnected) {
+          bleClientAuthed = true;
+          bleClientPhoneSlot = slot;
+          bleClientNonce[0] = '\0';
+        }
+        portEXIT_CRITICAL(&bleMux);
+        needNotify = true;
+      } else {
+        recordAuthFailure(AUTH_PEER_BLE, now);
+        uint16_t failHandle = 0xFFFF;
+        portENTER_CRITICAL(&bleMux);
+        bleClientAuthed = false;
+        bleClientPhoneSlot = 0;
+        bleClientNonce[0] = '\0';
+        failHandle = bleConnHandle;
+        portEXIT_CRITICAL(&bleMux);
+        const char* err = phoneLockActive()
+          ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
+          : "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi BLE gagal.\"}";
+        sendBleRawText(err, strlen(err));
+        if (carBleServer != nullptr && failHandle != 0xFFFF) carBleServer->disconnect(failHandle);
+      }
+    } else if (startsWithIgnoreCase(cmd, "bind:")) {
+      String arg = cmd.substring(5);
+      arg.trim();
+      char nonceSnap[33];
+      bool stillConnected = false;
+      portENTER_CRITICAL(&bleMux);
+      stillConnected = bleClientConnected;
+      memcpy(nonceSnap, bleClientNonce, sizeof(nonceSnap));
+      portEXIT_CRITICAL(&bleMux);
+
+      uint8_t slot = 0;
+      const uint8_t bindRes = stillConnected ? phoneProcessBind(cfg.deviceSerial, nonceSnap, arg.c_str(), now, slot) : 2;
+      if (bindRes == 0) {
+        resetAuthFailures(AUTH_PEER_BLE);
+        portENTER_CRITICAL(&bleMux);
+        if (bleClientConnected) {
+          bleClientAuthed = true;
+          bleClientPhoneSlot = slot;
+          bleClientNonce[0] = '\0';
+        }
+        portEXIT_CRITICAL(&bleMux);
+        if (slot == 1) disconnectCarPhoneSlotClients(1, -1, true);
+        char boundBuf[48];
+        snprintf(boundBuf, sizeof(boundBuf), "{\"type\":\"phone_bound\",\"slot\":%u}", (unsigned int)slot);
+        sendBleRawText(boundBuf, strlen(boundBuf));
+        needNotify = true;
+      } else {
+        recordAuthFailure(AUTH_PEER_BLE, now);
+        uint16_t failHandle = 0xFFFF;
+        portENTER_CRITICAL(&bleMux);
+        bleClientAuthed = false;
+        bleClientPhoneSlot = 0;
+        bleClientNonce[0] = '\0';
+        failHandle = bleConnHandle;
+        portEXIT_CRITICAL(&bleMux);
+        const char* err = (bindRes == 1)
+          ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
+          : "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Pendaftaran ponsel gagal. Periksa Kode Perangkat.\"}";
+        sendBleRawText(err, strlen(err));
+        if (carBleServer != nullptr && failHandle != 0xFFFF) carBleServer->disconnect(failHandle);
+      }
     } else if (startsWithIgnoreCase(cmd, "auth:")) {
       String token = cmd.substring(5);
       token.trim();
+      if (phoneLockActive()) {
+        recordAuthFailure(AUTH_PEER_BLE, now);
+        uint16_t failHandle = 0xFFFF;
+        portENTER_CRITICAL(&bleMux);
+        bleClientAuthed = false;
+        bleClientPhoneSlot = 0;
+        bleClientNonce[0] = '\0';
+        failHandle = bleConnHandle;
+        portEXIT_CRITICAL(&bleMux);
+        const char* err = "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}";
+        sendBleRawText(err, strlen(err));
+        if (carBleServer != nullptr && failHandle != 0xFFFF) carBleServer->disconnect(failHandle);
+        continue;
+      }
       char nonceSnap[33];
       bool stillConnected = false;
       portENTER_CRITICAL(&bleMux);
@@ -271,7 +372,9 @@ void updateBleService(unsigned long now) {
           sendBleRawText(st.c_str(), st.length());
           needNotify = false;
         } else {
+          cmdCallerPhoneSlot = bleClientPhoneSlot;
           CarCmdStatus cmdRes = eksekusiPerintah(baseCmd, "ble");
+          cmdCallerPhoneSlot = 0;
           if (cmdRes != CAR_CMD_OK) {
             String err = buildCarCmdErrorJson(cmdRes);
             sendBleRawText(err.c_str(), err.length());

@@ -184,6 +184,9 @@ void handleSerialLine(String cmd) {
       return;
     }
     copySafeCString(cfg.deviceSerial, sizeof(cfg.deviceSerial), nextSn.c_str());
+    emergencyPinDirty = true;
+    phoneClearAll();
+    accessPassSave(); // Simpan ulang PIN Tamu dengan mask Kode Perangkat baru
     saveConfig();
     flushConfigNow();
     Serial.print(F("[SERIAL] Serial disimpan: "));

@@ -17,7 +17,12 @@
 #define RFB_READY carNvsReady
 #define RFB_UTAMA {&cfg.rfKunci, &cfg.rfBuka, &cfg.rfModeAman, &cfg.rfMesin}
 #include "remote_biasa.h"
+#define PHN_PREFS carPrefs
+#define PHN_READY carNvsReady
+#include "phone_keys.h"
 #include "theft_guard.h"
+
+void disconnectCarPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exceptBle);
 
 // ============================================================================
 // BUZZER (K6) & SEIN/HAZARD (K7) NON-BLOCKING ENGINE
@@ -244,6 +249,10 @@ String buildStatusJson(const char* ackId) {
   json += "\"rfMask\":"          + String((unsigned int)rfSlotMask()) + ",";
   json += "\"rfLearn\":"         + String((unsigned int)rfLearnSlot) + ",";
   json += "\"rfSaveSeq\":"       + String((unsigned int)rfSaveSeq) + ",";
+  json += "\"phoneLock\":"       + String(phoneLockActive() ? "true" : "false") + ",";
+  json += "\"phoneMask\":"       + String((unsigned int)phoneMask()) + ",";
+  json += "\"phonePairMode\":"   + String((unsigned int)phoneActivePairMode(millis())) + ",";
+  json += "\"phonePairRemSec\":" + String((unsigned int)phonePairRemainingSec(millis())) + ",";
   json += "\"alarm_pintu\":"     + String(alarmPintuAktif ? "true" : "false") + ",";
   json += "\"alarm_rem\":"       + String(alarmRemAktif ? "true" : "false") + ",";
   json += "\"alarm_rem_bunyi\":" + String(alarmRemBunyi ? "true" : "false") + ",";
@@ -1417,6 +1426,37 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   else if (cmd.equalsIgnoreCase("rolling/hapus") || startsWithIgnoreCase(cmd, "rolling/hapus/")) { // /1 = Utama, /2 = Cadangan
     if (!rollErase(cmd.length() > 13 ? cmd.c_str() + 14 : nullptr)) return CAR_CMD_INVALID;
     bip(1);
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("hp/izinkan/ganti")) {
+    if (!phoneCallerIsPrimary() || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) return CAR_CMD_INVALID;
+    phoneOpenPairWindow(1, now);
+    bip(2);
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("hp/izinkan/cadangan")) {
+    if (!phoneCallerIsPrimary() || !phoneLockActive() || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) return CAR_CMD_INVALID;
+    phoneOpenPairWindow(2, now);
+    bip(2);
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("hp/batal")) {
+    if (!phoneCallerIsPrimary()) return CAR_CMD_INVALID;
+    phoneCancelPairWindow();
+    bip(1);
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("hp/hapus/2")) {
+    if (!phoneCallerIsPrimary()) return CAR_CMD_INVALID;
+    phoneRevokeBackup();
+    disconnectCarPhoneSlotClients(2, -1, false);
+    bip(1, 350, 0, true);
+    broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("hp/lepas")) {
+    if (!phoneCallerIsPrimary() || cfg.modeAman || kontakHidup || mesinHidup || startState != START_IDLE) return CAR_CMD_INVALID;
+    phoneClearAll();
+    bip(1, 350, 0, true);
     broadcastStatusAll();
   }
   else if (startsWithIgnoreCase(cmd, "fitur/pin_darurat/set/")) {

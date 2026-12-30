@@ -589,6 +589,7 @@ void updateTimersAndSafety(unsigned long now) {
   }
 
   updateTheftGuard(now);
+  if (phoneKeysLoop(now)) broadcastWsStatus();
   const uint8_t passExpired = updateAccessPass(now, !kontakOn);
   if (passExpired != 0) {
     if (passExpired & 2U) {
@@ -913,6 +914,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             setRobberyLock(false);
             if (guestTrip) setStateSource("guest_pin");
             clearPinFailures();
+            if (pinOwner == 1) phoneOpenRecoveryWindow(now);
             emergencyPinTripActive = true;
             failSafeTriggered = true;
             actionModeNormal();

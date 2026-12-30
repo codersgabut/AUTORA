@@ -54,7 +54,20 @@ internal object ModuleTelemetryParser {
         val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
         val rollCount = (jsonObj["rollCount"] as? Number)?.toInt()
         val cutoffSec = (jsonObj["cutSec"] as? Number)?.toInt()
-        val lending = if (rollCount == null && cutoffSec == null) {
+        val phoneLock = jsonObj["phoneLock"] as? Boolean
+    val phoneMask = (jsonObj["phoneMask"] as? Number)?.toInt()
+    val phonePairMode = (jsonObj["phonePairMode"] as? Number)?.toInt()
+    val phonePairRemSec = (jsonObj["phonePairRemSec"] as? Number)?.toInt()
+    val phoneAccess = if (phoneLock != null) {
+        PhoneAccessStatus(
+            supportsPhoneLock = true,
+            phoneLock = phoneLock,
+            phoneMask = phoneMask ?: 0,
+            phonePairMode = phonePairMode ?: 0,
+            phonePairRemSec = (phonePairRemSec ?: 0).coerceIn(0, 180)
+        )
+    } else null
+    val lending = if (rollCount == null && cutoffSec == null) {
             null
         } else {
             LendingStatus(
@@ -139,6 +152,7 @@ internal object ModuleTelemetryParser {
                 rfAllowNoPhone = rfAllowNoPhone,
                 emergencyPinSet = emergencyPinSet,
                 lending = lending,
+                phoneAccess = phoneAccess,
                 carExtras = carExtras,
                 keylessStart = keylessStart,
                 standTest = standTest,
@@ -210,6 +224,18 @@ data class CarExtras(
     /** Firmware mobil yang mengenal kalibrasi tegangan aki. */
     val batteryCalibration: Boolean = true
 )
+
+data class PhoneAccessStatus(
+    val supportsPhoneLock: Boolean = false,
+    val phoneLock: Boolean = false,
+    val phoneMask: Int = 0,
+    val phonePairMode: Int = 0,
+    val phonePairRemSec: Int = 0
+) {
+    val hasPrimary: Boolean get() = (phoneMask and 1) != 0
+    val hasBackup: Boolean get() = (phoneMask and 2) != 0
+    val pairedCount: Int get() = (if (hasPrimary) 1 else 0) + (if (hasBackup) 1 else 0)
+}
 
 data class LendingStatus(
     val supportsPasses: Boolean = true,

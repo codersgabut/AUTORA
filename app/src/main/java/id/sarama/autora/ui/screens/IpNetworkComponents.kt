@@ -338,9 +338,9 @@ internal fun WifiProvisioningEntryCard(
                     )
                     Text(
                         text = if (isModuleConnected) {
-                            "Perangkat sudah terhubung. Untuk ganti ponsel atau Hotspot, Anda dapat mengatur ulang koneksi langsung dari menu ini atau lewat Remote Fisik."
+                            "Perangkat sudah terhubung. Untuk ganti ponsel atau Hotspot, izinkan ponsel baru lewat Setelan → Keamanan → Kunci Ponsel (atau gunakan Atur Ulang Koneksi di bawah)."
                         } else {
-                            "Untuk perangkat baru atau ganti ponsel: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot ponsel Anda."
+                            "Untuk perangkat baru atau ganti ponsel: hubungkan perangkat $vehicleLower ke nama dan sandi Hotspot ponsel Anda. Bila Kunci Ponsel aktif, izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

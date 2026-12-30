@@ -31,11 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
@@ -311,106 +309,92 @@ fun DashboardScreen(
     ) {
         val viewportHeight = maxHeight
         val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT
-        AutoFitCockpitLayout(
-            viewportHeight = viewportHeight,
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 680.dp)
-                .then(if (!pinToViewport) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-            topContent = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    // ZONE 1 & 2: Header + Hero menempel di atas, menu tombol terkunci tepat di bawahnya
-                    id.sarama.autora.ui.components.PremiumAutomotiveCockpit(
-                        uiState = uiState,
-                        onSelectVehicleMode = onUpdateVehicleMode,
-                        onCycleThemeStyle = onCycleThemeStyle,
-                        onExecuteAction = guardedExecuteAction,
-                        onToggleIgnition = guardedToggleIgnition,
-                        onStarterPressDown = guardedStarterPressDown,
-                        onStarterRelease = onStarterRelease,
-                        onToggleAutoStart = {
-                            if (uiState.isVehicleModeHardwareMismatch) {
-                                onToggleAutoStart()
-                            } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled && uiState.motorKeylessStart != false) {
-                                showManualAutoStartDialog = true
-                            } else {
-                                onToggleAutoStart()
-                            }
-                        },
-                        onToggleSilence = onToggleSilence,
-                        onToggleVibrationSensor = guardedToggleVibrationSensor,
-                        onToggleGloveMode = {
-                            if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
-                            onToggleGloveMode()
-                        },
-                        onToggleFloating = {
-                            if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                            onToggleFloating()
-                        },
-                        onRequestSleepMode = {
-                            if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
-                            val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
-                            if (!isConnectedLive) {
-                                onPromptOffline()
-                                return@PremiumAutomotiveCockpit
-                            }
-                            if (uiState.ignitionOn || uiState.engineStartedInCycle) {
-                                Toast.makeText(context, "Matikan kontak & mesin dulu sebelum Hemat Daya.", Toast.LENGTH_SHORT).show()
-                                return@PremiumAutomotiveCockpit
-                            }
-                            if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                            showSleepDialog = true
-                        },
-                        onToggleValetMode = {
-                            if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
-                            if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                            onToggleValetMode()
-                        },
-                        onOpenWarmUpSheet = {
-                            if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
-                            if (uiState.warmUpTimer.isRunning) {
-                                warmUpPopupHidden = false
-                                return@PremiumAutomotiveCockpit
-                            }
-                            if (!uiState.isCarMode && !isLiveConnected) {
-                                onPromptOffline()
-                                return@PremiumAutomotiveCockpit
-                            }
-                            runWithManualSafetyIfNeeded("Panaskan Mesin $vehicleWord") {
-                                showWarmUpSheet = true
-                            }
-                        },
-                        onOpenVehiclePicker = { showMotorPickerSheet = true },
-                        onRefreshConnection = {
-                            if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                            if (uiState.isModuleConnected) {
-                                onRefreshNetwork()
-                                onExecuteAction(MotorAction.STATUS)
-                            } else {
-                                onQuickReconnect()
-                            }
-                        },
-                        viewportHeight = viewportHeight,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
+        // Tata letak OEM satu tangan: Hero (atas) -> Lokasi Parkir (tengah) -> Semua Tombol Kokpit (bawah)
+        id.sarama.autora.ui.components.PremiumAutomotiveCockpit(
+            uiState = uiState,
+            onSelectVehicleMode = onUpdateVehicleMode,
+            onCycleThemeStyle = onCycleThemeStyle,
+            onExecuteAction = guardedExecuteAction,
+            onToggleIgnition = guardedToggleIgnition,
+            onStarterPressDown = guardedStarterPressDown,
+            onStarterRelease = onStarterRelease,
+            onToggleAutoStart = {
+                if (uiState.isVehicleModeHardwareMismatch) {
+                    onToggleAutoStart()
+                } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled && uiState.motorKeylessStart != false) {
+                    showManualAutoStartDialog = true
+                } else {
+                    onToggleAutoStart()
                 }
             },
-            bottomDock = {
-                // ZONE 2: Dock Lokasi Parkir & Navigasi Maps bertinggi seragam tetap di semua tema
+            onToggleSilence = onToggleSilence,
+            onToggleVibrationSensor = guardedToggleVibrationSensor,
+            onToggleGloveMode = {
+                if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
+                onToggleGloveMode()
+            },
+            onToggleFloating = {
+                if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
+                onToggleFloating()
+            },
+            onRequestSleepMode = {
+                if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
+                val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
+                if (!isConnectedLive) {
+                    onPromptOffline()
+                    return@PremiumAutomotiveCockpit
+                }
+                if (uiState.ignitionOn || uiState.engineStartedInCycle) {
+                    Toast.makeText(context, "Matikan kontak & mesin dulu sebelum Hemat Daya.", Toast.LENGTH_SHORT).show()
+                    return@PremiumAutomotiveCockpit
+                }
+                if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
+                showSleepDialog = true
+            },
+            onToggleValetMode = {
+                if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
+                if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
+                onToggleValetMode()
+            },
+            onOpenWarmUpSheet = {
+                if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
+                if (uiState.warmUpTimer.isRunning) {
+                    warmUpPopupHidden = false
+                    return@PremiumAutomotiveCockpit
+                }
+                if (!uiState.isCarMode && !isLiveConnected) {
+                    onPromptOffline()
+                    return@PremiumAutomotiveCockpit
+                }
+                runWithManualSafetyIfNeeded("Panaskan Mesin $vehicleWord") {
+                    showWarmUpSheet = true
+                }
+            },
+            onOpenVehiclePicker = { showMotorPickerSheet = true },
+            onRefreshConnection = {
+                if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
+                if (uiState.isModuleConnected) {
+                    onRefreshNetwork()
+                    onExecuteAction(MotorAction.STATUS)
+                } else {
+                    onQuickReconnect()
+                }
+            },
+            parkingDock = {
                 id.sarama.autora.ui.components.ThemedCockpitUtilityDock(
                     uiState = uiState,
                     onOpenParkingSheet = {
                         if (!acceptDockUiTap()) return@ThemedCockpitUtilityDock
                         showParkingSheet = true
-                    },
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)
+                    }
                 )
-            }
+            },
+            viewportHeight = viewportHeight,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 680.dp)
+                .then(if (pinToViewport) Modifier.fillMaxHeight() else Modifier.verticalScroll(rememberScrollState()))
+                .padding(horizontal = 8.dp)
         )
 
         CockpitFloatingOverlayStack(
@@ -781,63 +765,3 @@ fun DashboardScreen(
 
 
 private val COCKPIT_PIN_MIN_HEIGHT = 500.dp
-
-/**
- * Tata letak 3-zona tetap:
- * 1. Atas: Header + Hero menempel dari paling atas dengan tinggi identik di semua tema.
- * 2. Tengah: Menu tombol terkunci rapat di bawah Hero dengan tinggi seragam di semua tema.
- * 3. Bawah: Dock Lokasi Parkir otomatis membesar mengisi seluruh sisa ruang vertikal.
- * Pada layar sangat pendek / landscape (< 500.dp), konten tetap dapat digulir mulus.
- */
-@Composable
-private fun AutoFitCockpitLayout(
-    viewportHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-    topContent: @Composable () -> Unit,
-    bottomDock: @Composable () -> Unit
-) {
-    Layout(
-        content = {
-            topContent()
-            bottomDock()
-        },
-        modifier = modifier
-    ) { measurables, constraints ->
-        val maxW = constraints.maxWidth
-        val viewportPx = viewportHeight.roundToPx().coerceAtLeast(0)
-        val minDockPx = (when {
-            viewportHeight < 560.dp -> 92.dp
-            viewportHeight < 620.dp -> 100.dp
-            else -> 112.dp
-        }).roundToPx()
-        val pinToViewport = viewportHeight >= COCKPIT_PIN_MIN_HEIGHT && viewportPx > minDockPx
-
-        if (pinToViewport) {
-            val maxTopPx = (viewportPx - minDockPx).coerceAtLeast(1)
-            val topPlaceable = measurables[0].measure(
-                constraints.copy(minHeight = 0, maxHeight = maxTopPx)
-            )
-            val dockPx = (viewportPx - topPlaceable.height).coerceAtLeast(minDockPx)
-            val bottomPlaceable = measurables[1].measure(
-                constraints.copy(minHeight = dockPx, maxHeight = dockPx)
-            )
-            layout(maxW, topPlaceable.height + bottomPlaceable.height) {
-                topPlaceable.placeRelative(0, 0)
-                bottomPlaceable.placeRelative(0, topPlaceable.height)
-            }
-        } else {
-            val topPlaceable = measurables[0].measure(
-                constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-            )
-            val bottomPlaceable = measurables[1].measure(
-                constraints.copy(minHeight = minDockPx, maxHeight = minDockPx)
-            )
-            val totalH = topPlaceable.height + bottomPlaceable.height
-            val layoutH = maxOf(viewportPx, totalH)
-            layout(maxW, layoutH) {
-                topPlaceable.placeRelative(0, 0)
-                bottomPlaceable.placeRelative(0, topPlaceable.height)
-            }
-        }
-    }
-}
