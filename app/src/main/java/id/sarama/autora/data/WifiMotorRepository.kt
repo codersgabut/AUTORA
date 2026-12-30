@@ -3,6 +3,8 @@ package id.sarama.autora.data
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.SystemClock
 import id.sarama.autora.network.DiscoveredHost
@@ -1324,6 +1326,17 @@ class WifiMotorRepository(
 
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
+
+    fun hasValidatedInternetConnection(): Boolean {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return runCatching {
+            val network = cm.activeNetwork ?: return@runCatching false
+            val caps = cm.getNetworkCapabilities(network) ?: return@runCatching false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }.getOrDefault(false)
+    }
 
     companion object {
         const val DEFAULT_SETUP_AP_IP = "192.168.4.1"

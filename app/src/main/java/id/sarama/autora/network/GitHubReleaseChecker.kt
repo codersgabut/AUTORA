@@ -56,9 +56,14 @@ object GitHubReleaseChecker {
         "codersgabut/AUTORA"
     )
 
-    private fun isAllowedGitHubHost(host: String): Boolean {
+    internal fun isAllowedGitHubHost(host: String): Boolean {
         val h = host.trim().lowercase()
         return h == "github.com" || h.endsWith(".githubusercontent.com")
+    }
+
+    internal fun isAllowedGitHubApiHost(host: String): Boolean {
+        val h = host.trim().lowercase()
+        return h == "api.github.com" || h == "github.com" || h.endsWith(".githubusercontent.com")
     }
 
     private val client: OkHttpClient by lazy {
@@ -212,7 +217,14 @@ object GitHubReleaseChecker {
 
         return runCatching {
             noRedirectClient.newCall(request).execute().use { response ->
+                if (!isAllowedGitHubApiHost(response.request.url.host)) {
+                    return@use RedirectFetchOutcome.Unavailable
+                }
                 val location = response.header("Location").orEmpty()
+                val locationHost = runCatching { java.net.URI(location).host }.getOrNull()
+                if (!locationHost.isNullOrBlank() && !isAllowedGitHubApiHost(locationHost)) {
+                    return@use RedirectFetchOutcome.Unavailable
+                }
                 val tagName = extractTagFromReleaseRedirect(location)
                 if (tagName != null) {
                     val manifest = fetchFirmwareVersionsManifest(releasesBaseUrl, tagName, currentVersionName)
@@ -246,6 +258,9 @@ object GitHubReleaseChecker {
             .build()
         return runCatching {
             client.newCall(request).execute().use { response ->
+                if (!isAllowedGitHubApiHost(response.request.url.host)) {
+                    return@use FirmwareVersionsManifest()
+                }
                 if (!response.isSuccessful) return@use FirmwareVersionsManifest()
                 val json = response.body?.string().orEmpty()
                 parseFirmwareVersionsManifestFull(json)
@@ -263,6 +278,11 @@ object GitHubReleaseChecker {
 
         return runCatching {
             client.newCall(request).execute().use { response ->
+                if (!isAllowedGitHubApiHost(response.request.url.host)) {
+                    return@use ApiFetchOutcome.Failed(
+                        ReleaseCheckResult.Error("Sumber pembaruan ditolak (bukan layanan resmi GitHub).")
+                    )
+                }
                 if (response.code == 404) {
                     return@use ApiFetchOutcome.Failed(
                         ReleaseCheckResult.Error("Belum ada pembaruan yang tersedia saat ini.")

@@ -104,16 +104,16 @@ fun PremiumAutomotiveCockpit(
     } else {
         if (viewportHeight.isSpecified) {
             when {
-                viewportHeight < 560.dp -> 96.dp
-                viewportHeight < 600.dp -> 108.dp
-                viewportHeight < 650.dp -> 122.dp
-                viewportHeight < 710.dp -> 138.dp
-                viewportHeight < 770.dp -> 154.dp
-                viewportHeight < 830.dp -> 168.dp
-                else -> 182.dp
+                viewportHeight < 560.dp -> 118.dp
+                viewportHeight < 600.dp -> 132.dp
+                viewportHeight < 650.dp -> 148.dp
+                viewportHeight < 710.dp -> 166.dp
+                viewportHeight < 770.dp -> 184.dp
+                viewportHeight < 830.dp -> 200.dp
+                else -> 216.dp
             }
         } else {
-            154.dp
+            186.dp
         }
     }
     val shellGap = 2.dp

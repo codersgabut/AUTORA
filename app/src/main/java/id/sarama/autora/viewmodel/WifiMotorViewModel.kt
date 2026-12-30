@@ -1747,6 +1747,8 @@ class WifiMotorViewModel(
     @Volatile
     private var lastAppUpdateCheckAtMs: Long = 0L
 
+    private var appUpdateCheckJob: Job? = null
+
     fun dismissAppUpdate() {
         val tag = transientState.value.availableAppUpdate?.tagName.orEmpty()
         transientState.update { it.copy(appUpdateDismissed = true) }
@@ -1769,12 +1771,24 @@ class WifiMotorViewModel(
     }
 
     fun refreshAppUpdateSilently(force: Boolean = false) {
+        if (!repository.hasValidatedInternetConnection()) {
+            return
+        }
+        if (appUpdateCheckJob?.isActive == true) {
+            return
+        }
         val nowMs = System.currentTimeMillis()
-        if (!force && transientState.value.latestOnlineRelease != null && (nowMs - lastAppUpdateCheckAtMs) < 60_000L) {
+        val hasCachedRelease = transientState.value.latestOnlineRelease != null
+        val throttleMs = if (hasCachedRelease) {
+            APP_UPDATE_SUCCESS_THROTTLE_MS
+        } else {
+            APP_UPDATE_RETRY_THROTTLE_MS
+        }
+        if (!force && lastAppUpdateCheckAtMs > 0L && (nowMs - lastAppUpdateCheckAtMs) < throttleMs) {
             return
         }
         lastAppUpdateCheckAtMs = nowMs
-        viewModelScope.launch {
+        appUpdateCheckJob = viewModelScope.launch {
             val res = id.sarama.autora.network.GitHubReleaseChecker.checkLatestRelease(
                 id.sarama.autora.BuildConfig.VERSION_NAME
             )
@@ -1875,6 +1889,8 @@ class WifiMotorViewModel(
         const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
+        private const val APP_UPDATE_SUCCESS_THROTTLE_MS = 30L * 60_000L
+        private const val APP_UPDATE_RETRY_THROTTLE_MS = 120_000L
 
         fun estimateMetersFromRssi(dbm: Int): Float {
             val exp = (-52f - dbm.toFloat()) / 25f

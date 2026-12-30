@@ -173,6 +173,24 @@ internal fun WifiMotorAppRoot(
         }
     }
 
+    // Automatically check GitHub Releases once validated internet connectivity returns
+    DisposableEffect(context) {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val internetCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                viewModel.refreshAppUpdateSilently(force = false)
+            }
+        }
+        val internetRequest = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            .build()
+        runCatching { cm?.registerNetworkCallback(internetRequest, internetCallback) }
+        onDispose {
+            runCatching { cm?.unregisterNetworkCallback(internetCallback) }
+        }
+    }
+
     // Pause auto-reconnect in background (battery-friendly) and resume immediately on foreground
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

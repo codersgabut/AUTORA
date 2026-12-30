@@ -335,4 +335,19 @@ class GitHubReleaseCheckerTest {
         assertEquals(shaCar, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_CAR]?.sha256)
         assertEquals(1340080, parsedHardened.integrity[FirmwareHardwareVariant.ESP32C3_CAR]?.sizeBytes)
     }
+
+    @Test
+    fun isAllowedGitHubApiHost_acceptsOnlyGitHubDomainsAndRejectsCaptivePortals() {
+        assertTrue(GitHubReleaseChecker.isAllowedGitHubApiHost("api.github.com"))
+        assertTrue(GitHubReleaseChecker.isAllowedGitHubApiHost("github.com"))
+        assertTrue(GitHubReleaseChecker.isAllowedGitHubApiHost("objects.githubusercontent.com"))
+        assertTrue(GitHubReleaseChecker.isAllowedGitHubApiHost("release-assets.githubusercontent.com"))
+        assertTrue(GitHubReleaseChecker.isAllowedGitHubApiHost("GITHUB.COM"))
+
+        assertFalse(GitHubReleaseChecker.isAllowedGitHubApiHost("evil-github.com"))
+        assertFalse(GitHubReleaseChecker.isAllowedGitHubApiHost("github.com.evil.test"))
+        assertFalse(GitHubReleaseChecker.isAllowedGitHubApiHost("captive.apple.com"))
+        assertFalse(GitHubReleaseChecker.isAllowedGitHubApiHost("192.168.4.1"))
+        assertFalse(GitHubReleaseChecker.isAllowedGitHubApiHost(""))
+    }
 }

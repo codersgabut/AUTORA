@@ -39,8 +39,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,6 +82,7 @@ fun ParkingInteractiveMapView(
     mapHeight: Dp = 195.dp,
     radarAccentOverride: Color? = null,
     showFooterOverlay: Boolean = true,
+    showAccuracyBadge: Boolean = showFooterOverlay,
     onTapMap: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -98,12 +108,12 @@ fun ParkingInteractiveMapView(
 
     val openInMaps: () -> Unit = {
         val encodedLabel = Uri.encode(safeLabel)
-        val geoUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
+        val geoUri = "geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)".toUri()
         val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
         try {
             context.startActivity(mapIntent)
         } catch (_: Exception) {
-            val webUri = Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
+            val webUri = "https://maps.google.com/?q=$latitude,$longitude".toUri()
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
             } catch (_: Exception) {
@@ -122,14 +132,27 @@ fun ParkingInteractiveMapView(
     }
     val radarPhase = radarPulse.value
 
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
+    val crosshairDash = remember { PathEffect.dashPathEffect(floatArrayOf(4f, 6f), 0f) }
+    val roadSeed = remember(latitude, longitude) {
+        val h1 = abs((latitude * 10000.0).toInt() * 31 + (longitude * 10000.0).toInt())
+        val angleA = ((h1 % 36) - 18) * 0.9f
+        val offsetRatioA = 0.22f + ((h1 % 17) / 100f)
+        val offsetRatioB = 0.62f + (((h1 / 7) % 16) / 100f)
+        Triple(angleA, offsetRatioA, offsetRatioB)
+    }
+
     val containerShape = RoundedCornerShape(if (interactive) 20.dp else 14.dp)
     val accent = MaterialTheme.colorScheme.primary
     val bgTop = if (isDark) Color(0xFF0C1725) else Color(0xFFEAF3FB)
     val bgBottom = if (isDark) Color(0xFF070F18) else Color(0xFFF6FAFF)
-    val gridColor = radarAccentOverride?.copy(alpha = if (isDark) 0.11f else 0.12f)
-        ?: if (isDark) Color(0x1464B5F6) else Color(0x1A1E3A5F)
-    val glassBg = if (isDark) Color(0xCC0B1420) else Color(0xE6FFFFFF)
+    val gridColor = radarAccentOverride?.copy(alpha = if (isDark) 0.09f else 0.10f)
+        ?: if (isDark) Color(0x1264B5F6) else Color(0x181E3A5F)
+    val roadOuterColor = radarColor.copy(alpha = if (isDark) 0.13f else 0.14f)
+    val roadCoreColor = if (isDark) Color(0x20E2F1FF) else Color(0x2EFFFFFF)
+    val glassBg = if (isDark) Color(0xD80A1320) else Color(0xF0FFFFFF)
     val glassBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF1E3A5F).copy(alpha = 0.14f)
+    val pinCoreBg = if (isDark) Color(0xEB0A1420) else Color(0xF7FFFFFF)
 
     Box(
         modifier = modifier
@@ -143,7 +166,7 @@ fun ParkingInteractiveMapView(
             )
             .then(
                 if (seamlessContainer) {
-                    Modifier
+                    Modifier.clip(containerShape)
                 } else {
                     Modifier
                         .clip(containerShape)
@@ -157,87 +180,197 @@ fun ParkingInteractiveMapView(
             )
             .clickable(onClick = onTapMap ?: openInMaps)
     ) {
-        // Offline radar-grid backdrop + live expanding radar ripple around pin
+        // Offline tactical cartography backdrop + compass bezel + static sweep + one-shot ripple
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 24.dp.toPx()
+            val w = size.width
+            val h = size.height
+            val center = Offset(
+                w * 0.5f,
+                h * when {
+                    interactive -> 0.34f
+                    seamlessContainer -> 0.50f
+                    else -> 0.44f
+                }
+            )
+            val maxR = size.minDimension * if (seamlessContainer) 0.46f else 0.41f
+
+            // Subtle radial spotlight halo beneath the beacon
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        radarColor.copy(alpha = if (isDark) 0.22f else 0.13f),
+                        radarColor.copy(alpha = if (isDark) 0.06f else 0.03f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = maxR * 1.45f
+                ),
+                radius = maxR * 1.45f,
+                center = center
+            )
+
+            // Fine coordinate grid
+            val step = 22.dp.toPx()
             var x = step
-            while (x < size.width) {
-                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+            while (x < w) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 0.8f)
                 x += step
             }
             var y = step
-            while (y < size.height) {
-                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+            while (y < h) {
+                drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 0.8f)
                 y += step
             }
-            val center = Offset(
-                size.width * 0.5f,
-                size.height * when {
-                    interactive -> 0.34f
-                    seamlessContainer -> 0.50f
-                    else -> 0.42f
-                }
-            )
-            val maxR = size.minDimension * if (seamlessContainer) 0.48f else 0.42f
 
-            // Static concentric reference rings
+            // Stylized deterministic arterial road vectors (gives authentic map feel offline)
+            val (roadAngle, ratioA, ratioB) = roadSeed
+            rotate(degrees = roadAngle, pivot = center) {
+                val roadA = Path().apply {
+                    moveTo(-w * 0.25f, h * ratioA)
+                    quadraticTo(w * 0.48f, h * (ratioA + 0.12f), w * 1.25f, h * (ratioA - 0.06f))
+                }
+                val roadB = Path().apply {
+                    moveTo(w * ratioB, -h * 0.25f)
+                    quadraticTo(w * (ratioB - 0.10f), h * 0.52f, w * (ratioB + 0.08f), h * 1.25f)
+                }
+                val roadC = Path().apply {
+                    moveTo(-w * 0.15f, h * 0.78f)
+                    lineTo(w * 1.15f, h * 0.64f)
+                }
+                drawPath(roadA, roadOuterColor, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(roadA, roadCoreColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(roadB, roadOuterColor, style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(roadB, roadCoreColor, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(roadC, roadOuterColor.copy(alpha = roadOuterColor.alpha * 0.72f), style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round))
+
+                // Subtle intersection nodes
+                val nodeR = 2.2.dp.toPx()
+                val nodeColor = radarColor.copy(alpha = if (isDark) 0.42f else 0.34f)
+                drawCircle(nodeColor, radius = nodeR, center = Offset(w * ratioB, h * ratioA))
+                drawCircle(nodeColor.copy(alpha = nodeColor.alpha * 0.75f), radius = nodeR * 0.85f, center = Offset(w * (ratioB - 0.02f), h * 0.70f))
+            }
+
+            // Static ambient radar sweep wedge (0 FPS while idle, oriented NE)
             drawCircle(
-                color = radarColor.copy(alpha = if (isDark) 0.16f else 0.12f),
+                brush = Brush.sweepGradient(
+                    0.0f to Color.Transparent,
+                    0.68f to Color.Transparent,
+                    0.86f to radarColor.copy(alpha = if (isDark) 0.12f else 0.08f),
+                    0.96f to radarColor.copy(alpha = if (isDark) 0.24f else 0.15f),
+                    1.0f to Color.Transparent,
+                    center = center
+                ),
+                radius = maxR,
+                center = center
+            )
+
+            // Dashed outer compass bezel + inner precision rings
+            drawCircle(
+                color = radarColor.copy(alpha = if (isDark) 0.34f else 0.28f),
                 radius = maxR,
                 center = center,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(width = 1.2.dp.toPx(), pathEffect = dashEffect)
             )
             drawCircle(
-                color = radarColor.copy(alpha = if (isDark) 0.24f else 0.18f),
-                radius = maxR * 0.72f,
+                color = radarColor.copy(alpha = if (isDark) 0.26f else 0.20f),
+                radius = maxR * 0.70f,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
             )
             drawCircle(
-                color = radarColor.copy(alpha = if (isDark) 0.34f else 0.24f),
-                radius = maxR * 0.44f,
+                color = radarColor.copy(alpha = if (isDark) 0.38f else 0.28f),
+                radius = maxR * 0.42f,
                 center = center,
                 style = Stroke(width = 1.1.dp.toPx())
             )
 
+            // 12 precision compass ticks around outer bezel (N/E/S/W emphasized)
+            for (i in 0 until 12) {
+                val isCardinal = i % 3 == 0
+                val ang = (i * 30.0) * (PI / 180.0)
+                val innerR = maxR - if (isCardinal) 5.5.dp.toPx() else 3.2.dp.toPx()
+                val outerR = maxR + if (isCardinal) 1.5.dp.toPx() else 0.6.dp.toPx()
+                drawLine(
+                    color = radarColor.copy(alpha = if (isCardinal) (if (isDark) 0.78f else 0.66f) else (if (isDark) 0.34f else 0.28f)),
+                    start = Offset(center.x + (cos(ang) * innerR).toFloat(), center.y + (sin(ang) * innerR).toFloat()),
+                    end = Offset(center.x + (cos(ang) * outerR).toFloat(), center.y + (sin(ang) * outerR).toFloat()),
+                    strokeWidth = if (isCardinal) 1.6.dp.toPx() else 1.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // Subtle dashed crosshair with center clearance around beacon
+            val gapR = if (interactive) 26.dp.toPx() else 21.dp.toPx()
+            val crossColor = radarColor.copy(alpha = if (isDark) 0.24f else 0.20f)
+            if (maxR > gapR + 4f) {
+                drawLine(crossColor, Offset(center.x - maxR, center.y), Offset(center.x - gapR, center.y), strokeWidth = 1f, pathEffect = crosshairDash)
+                drawLine(crossColor, Offset(center.x + gapR, center.y), Offset(center.x + maxR, center.y), strokeWidth = 1f, pathEffect = crosshairDash)
+                drawLine(crossColor, Offset(center.x, center.y - maxR), Offset(center.x, center.y - gapR), strokeWidth = 1f, pathEffect = crosshairDash)
+                drawLine(crossColor, Offset(center.x, center.y + gapR), Offset(center.x, center.y + maxR), strokeWidth = 1f, pathEffect = crosshairDash)
+            }
+
+            // Viewfinder corner L-brackets in dock mode for crisp cockpit instrument framing
+            if (seamlessContainer) {
+                val bPad = 5.dp.toPx()
+                val bLen = 10.dp.toPx()
+                val bStroke = 1.4.dp.toPx()
+                val bColor = radarColor.copy(alpha = if (isDark) 0.58f else 0.48f)
+                // Top-left
+                drawLine(bColor, Offset(bPad, bPad), Offset(bPad + bLen, bPad), bStroke, StrokeCap.Round)
+                drawLine(bColor, Offset(bPad, bPad), Offset(bPad, bPad + bLen), bStroke, StrokeCap.Round)
+                // Top-right (disembunyikan bila badge akurasi tampil agar sudut tetap bersih)
+                if (!showAccuracyBadge) {
+                    drawLine(bColor, Offset(w - bPad, bPad), Offset(w - bPad - bLen, bPad), bStroke, StrokeCap.Round)
+                    drawLine(bColor, Offset(w - bPad, bPad), Offset(w - bPad, bPad + bLen), bStroke, StrokeCap.Round)
+                }
+                // Bottom-left
+                drawLine(bColor, Offset(bPad, h - bPad), Offset(bPad + bLen, h - bPad), bStroke, StrokeCap.Round)
+                drawLine(bColor, Offset(bPad, h - bPad), Offset(bPad, h - bPad - bLen), bStroke, StrokeCap.Round)
+                // Bottom-right
+                drawLine(bColor, Offset(w - bPad, h - bPad), Offset(w - bPad - bLen, h - bPad), bStroke, StrokeCap.Round)
+                drawLine(bColor, Offset(w - bPad, h - bPad), Offset(w - bPad, h - bPad - bLen), bStroke, StrokeCap.Round)
+            }
+
             // One-shot expanding radar pulse only when coordinates update (0 FPS while idle)
             if (radarPhase < 0.99f) {
                 val pulseR = maxR * (0.18f + radarPhase * 0.82f)
-                val pulseAlpha = ((1f - radarPhase) * 0.55f).coerceIn(0f, 0.55f)
+                val pulseAlpha = ((1f - radarPhase) * 0.62f).coerceIn(0f, 0.62f)
                 drawCircle(
                     color = radarColor.copy(alpha = pulseAlpha),
                     radius = pulseR,
                     center = center,
-                    style = Stroke(width = 1.6.dp.toPx())
+                    style = Stroke(width = 1.8.dp.toPx())
                 )
             }
         }
 
-        // Top-right dynamic accuracy pill (hidden when SmartParkingCard below already displays accuracy)
-        if (showFooterOverlay) {
+        // Top-right dynamic frosted accuracy pill
+        if (showAccuracyBadge) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(
-                        horizontal = if (interactive) 10.dp else 4.dp,
-                        vertical = if (interactive) 9.dp else 4.dp
+                        horizontal = if (interactive) 10.dp else 7.dp,
+                        vertical = if (interactive) 9.dp else 6.dp
                     )
                     .clip(RoundedCornerShape(999.dp))
                     .background(glassBg)
-                    .border(1.dp, accuracyColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = if (interactive) 8.dp else 7.dp, vertical = if (interactive) 3.5.dp else 2.5.dp),
+                    .border(1.dp, accuracyColor.copy(alpha = 0.68f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = if (interactive) 8.5.dp else 6.5.dp, vertical = if (interactive) 3.5.dp else 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(5.5.dp)
+                        .size(5.dp)
                         .clip(CircleShape)
                         .background(accuracyColor)
                 )
                 Text(
                     text = if (interactive) accuracyLabel else "±${accInt}m",
-                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = if (interactive) 10.sp else 8.8.sp,
+                    lineHeight = if (interactive) 12.sp else 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = accuracyColor,
                     maxLines = 1,
@@ -246,23 +379,44 @@ fun ParkingInteractiveMapView(
             }
         }
 
-        // Center GPS pin
+        // Layered automotive GPS beacon pin
+        val pinHaloSize = if (interactive) 56.dp else 46.dp
+        val pinSize = if (interactive) 40.dp else 33.dp
         Box(
             modifier = Modifier
                 .align(if (interactive && showFooterOverlay) Alignment.TopCenter else Alignment.Center)
-                .then(if (interactive && showFooterOverlay) Modifier.padding(top = 44.dp) else Modifier)
-                .size(if (interactive) 44.dp else 38.dp)
-                .clip(CircleShape)
-                .background(radarColor.copy(alpha = if (isDark) 0.24f else 0.16f))
-                .border(1.8.dp, radarColor, CircleShape),
+                .then(if (interactive && showFooterOverlay) Modifier.padding(top = 38.dp) else Modifier)
+                .size(pinHaloSize),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.LocationOn,
-                contentDescription = safeLabel,
-                tint = radarColor,
-                modifier = Modifier.size(if (interactive) 23.dp else 21.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                radarColor.copy(alpha = if (isDark) 0.36f else 0.24f),
+                                Color.Transparent
+                            )
+                        ),
+                        CircleShape
+                    )
             )
+            Box(
+                modifier = Modifier
+                    .size(pinSize)
+                    .clip(CircleShape)
+                    .background(pinCoreBg)
+                    .border(1.9.dp, radarColor, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = safeLabel,
+                    tint = radarColor,
+                    modifier = Modifier.size(if (interactive) 22.dp else 18.dp)
+                )
+            }
         }
 
         // Bottom floating glass info sheet (only shown when interactive && showFooterOverlay)

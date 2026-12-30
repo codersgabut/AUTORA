@@ -12,8 +12,8 @@ android {
     applicationId = "id.sarama.autora"
     minSdk = 26
     targetSdk = 36
-    versionCode = 197
-    versionName = "2.7.20"
+    versionCode = 198
+    versionName = "2.7.21"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
