@@ -71,12 +71,16 @@ void startCarStaWifiServices(bool restartServers = false) {
   setupApClosedByTimeout = false;
   setupApIdleSinceMs     = 0;
   wifiCutoffByLowBatt    = false;
+  wifiRadioParkedOff     = false;
+  wifiParkPending        = false;
   wifiModemSleepActive   = false;
   wifiTerhubungPrev      = false;
   wifiSessionVerified    = false;
   wifiSessionBssidValid  = false;
   wifiConnectedSinceMs   = 0;
   battLowSinceMs         = 0;
+  lastWifiActiveOrEngagedMs = millis();
+  wifiWakeWindowUntilMs  = lastWifiActiveOrEngagedMs + WIFI_ON_DEMAND_WINDOW_MS;
 
   WiFi.mode(WIFI_STA);
   WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & hemat arus puncak di dalam Box X3
@@ -90,6 +94,47 @@ void startCarStaWifiServices(bool restartServers = false) {
     webSocket.onEvent(webSocketEvent);
     webSocket.enableHeartbeat(25000, 6000, 3);
     udp.begin(UDP_DISCOVERY_PORT);
+  }
+}
+
+void parkCarWifiRadioForBlePowerSave() {
+  if (inSetupApMode) return;
+  if (carMdnsStarted) {
+    MDNS.end();
+    carMdnsStarted = false;
+  }
+  wifiTerhubungPrev     = false;
+  wifiSessionVerified   = false;
+  wifiSessionBssidValid = false;
+  wifiModemSleepActive  = false;
+  wifiConnectedSinceMs  = 0;
+  wifiRadioParkedOff    = true;
+  wifiWakeWindowUntilMs = 0;
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    wsClientAuthed[i]      = false;
+    wsClientNonce[i][0]    = '\0';
+    wsClientConnectedMs[i] = 0;
+  }
+  webSocket.close();
+  udp.stop();
+  WiFi.disconnect(false);
+  WiFi.mode(WIFI_OFF);
+  SARAMA_LOGLN(F("[POWER] Radio WiFi mobil diparkir (Hemat Aki) — BLE 5.0 & RF tetap aktif."));
+}
+
+void wakeCarWifiRadioOnDemand(unsigned long now) {
+  if (!cfg.wifiProvisioned || strlen(cfg.ssid) == 0) {
+    enterCarSetupApMode(true);
+    return;
+  }
+  wifiRadioParkedOff        = false;
+  wifiCutoffByLowBatt       = false;
+  wifiParkPending           = false;
+  lastWifiActiveOrEngagedMs = now;
+  wifiWakeWindowUntilMs     = now + WIFI_ON_DEMAND_WINDOW_MS;
+  if (WiFi.getMode() == WIFI_OFF) {
+    startCarStaWifiServices(true);
+    SARAMA_LOGLN(F("[POWER] Radio WiFi mobil dibangunkan on-demand (3 menit)."));
   }
 }
 
@@ -355,9 +400,34 @@ void loop() {
     }
   }
 
-  bool wifiTerhubung = (!wifiCutoffByLowBatt && WiFi.status() == WL_CONNECTED);
+  if (wifiParkPending && (long)(now - wifiParkPendingAtMs) >= 0) {
+    wifiParkPending = false;
+    parkCarWifiRadioForBlePowerSave();
+  }
+
+  bool wifiTerhubung = (!wifiCutoffByLowBatt && !wifiRadioParkedOff && WiFi.status() == WL_CONNECTED);
   static uint8_t carAnnounceBurstLeft = 0;
   static unsigned long carAnnounceLastMs = 0;
+  const bool carEngagedForWifi = kontakHidup || mesinHidup || (startState != START_IDLE) ||
+                                 wifiTerhubung || inSetupApMode || otaUpdateAuth || otaUploadSeen;
+  if (lastWifiActiveOrEngagedMs == 0 || carEngagedForWifi) {
+    lastWifiActiveOrEngagedMs = now;
+  }
+  bool inWifiWakeWindow = false;
+  if (wifiWakeWindowUntilMs != 0) {
+    if ((long)(wifiWakeWindowUntilMs - now) > 0) {
+      inWifiWakeWindow = true;
+    } else {
+      wifiWakeWindowUntilMs = 0;
+    }
+  }
+  if (!inSetupApMode && !setupApClosedByTimeout && !wifiCutoffByLowBatt && !wifiRadioParkedOff &&
+      !kontakHidup && !mesinHidup && startState == START_IDLE && !inWifiWakeWindow &&
+      cfg.wifiProvisioned && strlen(cfg.ssid) > 0 &&
+      elapsedSince(now, lastWifiActiveOrEngagedMs) >= WIFI_AUTO_OFF_IDLE_MS) {
+    parkCarWifiRadioForBlePowerSave();
+    wifiTerhubung = false;
+  }
   if (!inSetupApMode) {
     if (wifiTerhubung) {
       const uint8_t* curBssid = WiFi.BSSID();
@@ -408,7 +478,7 @@ void loop() {
   }
 
   // Manajemen daya WiFi STA adaptif (jaga WiFi.setSleep(false) saat handshake & 30 dtk pertama setelah tersambung agar UDP discovery/mDNS lancar)
-  if (!inSetupApMode && !wifiCutoffByLowBatt) {
+  if (!inSetupApMode && !wifiCutoffByLowBatt && !wifiRadioParkedOff) {
     bool graceElapsed = wifiTerhubung && (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= WIFI_MODEM_SLEEP_GRACE_MS);
     bool shouldModemSleep = graceElapsed &&
       !kontakHidup &&
@@ -430,9 +500,9 @@ void loop() {
   }
 
   // Bangunkan kembali WiFi STA otomatis jika kontak ON atau tegangan aki pulih >= 12.0V
-  if (wifiCutoffByLowBatt && !inSetupApMode && !setupApClosedByTimeout &&
+  if ((wifiCutoffByLowBatt || wifiRadioParkedOff) && !inSetupApMode && !setupApClosedByTimeout &&
       cfg.wifiProvisioned && strlen(cfg.ssid) > 0 &&
-      (kontakHidup || cachedBatteryVolts >= BATTERY_RECOVERY_V)) {
+      (kontakHidup || (wifiCutoffByLowBatt && cachedBatteryVolts >= BATTERY_RECOVERY_V))) {
     startCarStaWifiServices(true);
     SARAMA_LOGLN(F("[POWER] Aki pulih / kontak ON -> WiFi STA, WS & UDP diaktifkan kembali."));
   }
@@ -621,7 +691,7 @@ void loop() {
     }
   }
 
-  if (!wifiCutoffByLowBatt && !setupApClosedByTimeout) {
+  if (!wifiCutoffByLowBatt && !wifiRadioParkedOff && !setupApClosedByTimeout) {
     webSocket.loop();
     enforceWsUnauthTimeout(now);
     server.handleClient();
@@ -661,5 +731,10 @@ void loop() {
 
   if (eepromDirty && elapsedSince(now, eepromDirtySinceMs) >= EEPROM_DEBOUNCE_MS) {
     flushConfigNow();
+  }
+
+  if (!kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif && !alarmRemBunyi &&
+      !bleClientConnected && (wifiRadioParkedOff || wifiCutoffByLowBatt)) {
+    delay(10);
   }
 }

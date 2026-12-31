@@ -160,7 +160,12 @@ static const uint16_t      BLE_ADV_MAX_ACTIVE  = 320;      // 200 ms
 static const uint16_t      BLE_ADV_MIN_ECO     = 320;      // 200 ms saat parkir diam >= 15 mnt (cepat tersambung saat mendekat)
 static const uint16_t      BLE_ADV_MAX_ECO     = 480;      // 300 ms saat parkir diam >= 15 mnt
 static const unsigned long BLE_ADV_ECO_IDLE_MS = 900000UL; // 15 menit parkir diam
+static const uint16_t      BLE_ADV_MIN_SLEEP   = 640;      // 400 ms saat parkir panjang >= 2 jam
+static const uint16_t      BLE_ADV_MAX_SLEEP   = 960;      // 600 ms saat parkir panjang >= 2 jam
+static const unsigned long BLE_ADV_SLEEP_IDLE_MS = 7200000UL; // 2 jam parkir diam -> interval BLE ekstra hemat
 
+static const unsigned long WIFI_AUTO_OFF_IDLE_MS       = 600000UL; // 10 mnt tanpa Hotspot -> parkir radio WiFi (BLE tetap aktif)
+static const unsigned long WIFI_ON_DEMAND_WINDOW_MS    = 180000UL; // Jendela 3 mnt saat WiFi dibangunkan on-demand (wifi/on)
 static const unsigned long WIFI_MODEM_SLEEP_GRACE_MS   = 30000UL;
 static const unsigned long BATTERY_POLL_INTERVAL_MS    = 2000UL;
 static const unsigned long BATTERY_CUTOFF_HOLD_MS      = 30000UL;

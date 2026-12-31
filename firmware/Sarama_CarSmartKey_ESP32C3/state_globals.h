@@ -180,6 +180,13 @@ bool     wifiSessionVerified     = false;
 uint8_t  wifiSessionBssid[6]     = {0};
 bool     wifiSessionBssidValid   = false;
 bool     wifiCutoffByLowBatt     = false; // True saat WiFi STA dimatikan sementara akibat aki kritis (<11.4V)
+bool          wifiRadioParkedOff        = false;
+unsigned long wifiWakeWindowUntilMs     = 0;
+unsigned long lastWifiActiveOrEngagedMs = 0;
+bool          wifiParkPending           = false;
+unsigned long wifiParkPendingAtMs       = 0;
+void parkCarWifiRadioForBlePowerSave();
+void wakeCarWifiRadioOnDemand(unsigned long now);
 unsigned long battLowSinceMs     = 0;
 int8_t   wsActiveReplyClient     = -1;    // Klien WS yang sedang menunggu balasan ackId (hindari double-send)
 const char* wsActiveReplyAckId   = nullptr;

@@ -1693,6 +1693,14 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
       return CAR_CMD_OK;
     }
     return CAR_CMD_INVALID;
+  } else if (cmd.equalsIgnoreCase("wifi/on")) {
+    wifiParkPending = false;
+    wakeCarWifiRadioOnDemand(millis());
+    broadcastStatusAll();
+  } else if (cmd.equalsIgnoreCase("wifi/off")) {
+    wifiParkPending = true;
+    wifiParkPendingAtMs = millis() + 80UL;
+    broadcastStatusAll();
   } else {
     return CAR_CMD_UNKNOWN;
   }

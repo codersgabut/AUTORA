@@ -186,6 +186,8 @@ const uint16_t      BLE_ADV_MIN_ACTIVE               = 160;      // 100 ms (0.62
 const uint16_t      BLE_ADV_MAX_ACTIVE               = 320;      // 200 ms (0.625 ms * 320)
 const uint16_t      BLE_ADV_MIN_ECO                  = 320;      // 200 ms saat parkir diam >= 15 mnt (cepat tersambung saat mendekat)
 const uint16_t      BLE_ADV_MAX_ECO                  = 480;      // 300 ms saat parkir diam >= 15 mnt
+const uint16_t      BLE_ADV_MIN_SLEEP                = 640;      // 400 ms saat Mode Hemat Daya (tetap responsif <1 dtk)
+const uint16_t      BLE_ADV_MAX_SLEEP                = 960;      // 600 ms saat Mode Hemat Daya
 const unsigned long BLE_ADV_ECO_IDLE_MS              = 900000UL; // 15 menit parkir diam -> hemat aki
 
 // Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai relay)

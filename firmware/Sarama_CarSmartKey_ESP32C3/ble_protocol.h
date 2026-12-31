@@ -55,19 +55,21 @@ void sendBleChallenge() {
 
 static bool bleDisconnectStopStarter = false;
 static unsigned long bleConnectedAtMs = 0;
-static bool          bleAdvEcoMode     = false;
+static uint8_t       bleAdvPowerLevel  = 0; // 0=aktif 100-200ms, 1=eco 200-300ms (>=15 mnt), 2=sleep 400-600ms (>=2 jam)
 static unsigned long bleLastActivityMs = 0;
 
-static void applyCarBleAdvertisingInterval(bool eco) {
+static void applyCarBleAdvertisingInterval(uint8_t level) {
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   if (adv == nullptr) return;
   if (adv->isAdvertising()) {
     adv->stop();
   }
-  adv->setMinInterval(eco ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE);
-  adv->setMaxInterval(eco ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE);
+  uint16_t minInt = (level == 2) ? BLE_ADV_MIN_SLEEP : ((level == 1) ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE);
+  uint16_t maxInt = (level == 2) ? BLE_ADV_MAX_SLEEP : ((level == 1) ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE);
+  adv->setMinInterval(minInt);
+  adv->setMaxInterval(maxInt);
   adv->start();
-  bleAdvEcoMode = eco;
+  bleAdvPowerLevel = level;
 }
 
 class CarBleServerCallbacks : public NimBLEServerCallbacks {
@@ -435,14 +437,20 @@ void updateBleService(unsigned long now) {
                                 alarmPintuAktif || alarmRemBunyi || inSetupApMode || (rfLearnSlot != RF_LEARN_NONE);
   if (carVehicleActive) {
     bleLastActivityMs = now;
-    if (bleAdvEcoMode && !bleConnectedSnap) {
-      applyCarBleAdvertisingInterval(false);
+    if (bleAdvPowerLevel != 0 && !bleConnectedSnap) {
+      applyCarBleAdvertisingInterval(0);
     }
-  } else if (!bleConnectedSnap && !bleAdvEcoMode && elapsedSince(now, bleLastActivityMs) >= BLE_ADV_ECO_IDLE_MS) {
-    applyCarBleAdvertisingInterval(true);
+  } else if (!bleConnectedSnap) {
+    const unsigned long idleMs = elapsedSince(now, bleLastActivityMs);
+    const uint8_t targetLevel = (idleMs >= BLE_ADV_SLEEP_IDLE_MS) ? 2 : ((idleMs >= BLE_ADV_ECO_IDLE_MS) ? 1 : 0);
+    if (targetLevel != bleAdvPowerLevel) {
+      applyCarBleAdvertisingInterval(targetLevel);
+    }
   }
 
   static unsigned long lastBleRssiMs = 0;
+  static int8_t rssiBuf[3] = {-127, -127, -127};
+  static uint8_t rssiBufIdx = 0;
   bool rssiReady = false;
   uint16_t connHandleSnap = 0xFFFF;
   portENTER_CRITICAL(&bleMux);
@@ -452,6 +460,8 @@ void updateBleService(unsigned long now) {
   if (!rssiReady) {
     bleRssiSamples = 0;
     lastBleRssiMs = 0;
+    rssiBuf[0] = rssiBuf[1] = rssiBuf[2] = -127;
+    rssiBufIdx = 0;
     return;
   }
   if (lastBleRssiMs == 0 || elapsedSince(now, lastBleRssiMs) >= 250UL) {
@@ -459,12 +469,18 @@ void updateBleService(unsigned long now) {
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
+      rssiBuf[rssiBufIdx] = rssi;
+      rssiBufIdx = (uint8_t)((rssiBufIdx + 1U) % 3U);
       if (bleRssiSamples == 0) {
         bleRssiAvg = (float)rssi;
-      } else if (cfg.modeProximity && (float)rssi > bleRssiAvg) {
-        bleRssiAvg = (float)rssi;
+      } else if (bleRssiSamples == 1) {
+        bleRssiAvg = bleRssiAvg * 0.50f + (float)rssi * 0.50f;
       } else {
-        bleRssiAvg = bleRssiAvg * 0.45f + (float)rssi * 0.55f;
+        int8_t a = rssiBuf[0], b = rssiBuf[1], c = rssiBuf[2];
+        if (a > b) { int8_t t = a; a = b; b = t; }
+        if (b > c) { int8_t t = b; b = c; c = t; }
+        if (a > b) { int8_t t = a; a = b; b = t; }
+        bleRssiAvg = bleRssiAvg * 0.45f + (float)b * 0.55f;
       }
       if (bleRssiSamples < 255) bleRssiSamples++;
     }

@@ -408,7 +408,7 @@ void loop() {
     }
     processSerialCommand();
   } else {
-    delay(2);
+    delay((!kontakOn && !alarmTriggered && !bleClientConnected && !emergPinEntryActive) ? 12 : 2);
   }
 
   now = millis();
