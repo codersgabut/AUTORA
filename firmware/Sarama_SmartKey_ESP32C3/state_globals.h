@@ -35,7 +35,7 @@ struct PersistState {
   bool     silentMode;
   bool     remoteFisikOn;
   bool     autoStartOn;
-  int8_t   rssiThreshold; // Default -65 dBm (-47 s/d -77)
+  int8_t   rssiThreshold; // Default -72 dBm (-47 s/d -86)
   uint32_t rfNormal;
   uint32_t rfAman;
   uint32_t rfBeep;

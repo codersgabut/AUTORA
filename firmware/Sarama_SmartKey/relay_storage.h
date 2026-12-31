@@ -355,7 +355,7 @@ void loadConfig() {
       cfg.silentMode    = false;
       cfg.remoteFisikOn = true;
       cfg.autoStartOn   = false;
-      cfg.rssiThreshold = -65;
+      cfg.rssiThreshold = -72;
       cfg.rfAman        = RF_CODE_AMAN;
       cfg.rfNormal      = RF_CODE_NORMAL;
       cfg.rfBeep        = RF_CODE_BEEP;
@@ -396,7 +396,7 @@ void loadConfig() {
   }
 
   if (cfg.rssiThreshold > -40 || cfg.rssiThreshold < -95) {
-    cfg.rssiThreshold = -65;
+    cfg.rssiThreshold = -72;
     changed = true;
   } else if (cfg.rssiThreshold < AUTO_START_RSSI_MIN) {
     cfg.rssiThreshold = AUTO_START_RSSI_MIN;

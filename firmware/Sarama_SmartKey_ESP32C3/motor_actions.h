@@ -251,6 +251,7 @@ void applyModeAman(bool withBeep) {
   }
   cfg.modeAman = true;
   asalKunci = KUNCI_MANUAL; // Pengunci otomatis menggantinya lewat kunciOtomatis()
+  autoStartTampered = false;
   keylessLupakan();
   dsPhase = DS_IDLE;
   starterOn = false;
@@ -299,6 +300,7 @@ void actionModeNormal() {
     return;
   }
   cfg.modeAman = false;
+  autoStartTampered = false;
   smartKeyStarterActive = false;
   keylessLupakan();
   clearActiveAlarmIfAny();
@@ -740,6 +742,8 @@ void actionDisableEmergencyPin() {
 void actionKeylessStart(bool aktif) {
   const bool berubah = keylessStart != aktif;
   keylessStart = aktif;
+  autoRssiInit = false;
+  cancelAutoOffWarning();
   persistKeylessStart();
   if (berubah) {
     queueBeep(aktif ? 2 : 1);
@@ -749,9 +753,12 @@ void actionKeylessStart(bool aktif) {
 
 // Pemilik berdiri di titik tempat motor harus terbuka: sinyal HP saat itu menjadi batasnya.
 bool actionKalibrasiJarak() {
-  const int r = (bleClientConnected && bleClientAuthed && bleRssiSamples >= 3) ? (int)lroundf(bleRssiAvg) : (WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0);
+  const bool viaBle = bleClientConnected && bleClientAuthed && bleRssiSamples >= 1;
+  const int r = viaBle ? (int)lroundf(bleRssiAvg) : (WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0);
   if (r >= 0 || r <= -120) return false;
-  cfg.rssiThreshold = (int8_t)constrain(r - 2, (int)AUTO_START_RSSI_MIN, (int)AUTO_START_RSSI_MAX);
+  // Pada BLE, klBacaJarak memakai margin -2 dBm (bukaDbm = rssiThreshold - 2), jadi simpan r langsung; Wi-Fi pakai r - 2.
+  const int target = viaBle ? r : (r - 2);
+  cfg.rssiThreshold = (int8_t)constrain(target, (int)AUTO_START_RSSI_MIN, (int)AUTO_START_RSSI_MAX);
   saveConfig();
   queueBeep(2);
   broadcastWsStatus();

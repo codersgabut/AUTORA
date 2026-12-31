@@ -226,6 +226,7 @@ void applyModeAman(bool withBeep, bool deferFlush) {
   }
   cfg.modeAman = true;
   asalKunci = KUNCI_MANUAL; // Pengunci otomatis menggantinya lewat kunciOtomatis()
+  autoStartTampered = false;
   keylessLupakan();
   dsPhase = DS_IDLE;
   starterOn = false;
@@ -277,6 +278,7 @@ void actionModeNormal() {
     return;
   }
   cfg.modeAman = false;
+  autoStartTampered = false;
   smartKeyStarterActive = false;
   keylessLupakan();
   clearActiveAlarmIfAny();
@@ -650,6 +652,8 @@ void actionDisableEmergencyPin() {
 void actionKeylessStart(bool aktif) {
   const bool berubah = keylessStart != aktif;
   keylessStart = aktif;
+  autoRssiInit = false;
+  cancelAutoOffWarning();
   persistKeylessStart();
   if (berubah) {
     queueBeep(aktif ? 2 : 1);

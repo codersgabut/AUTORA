@@ -636,14 +636,15 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
     bleRssiSamples = 0;
+    lastBleRssiCheckMs = 0;
     return;
   }
-  if (elapsedSince(now, lastBleRssiCheckMs) >= 1000UL) {
+  if (lastBleRssiCheckMs == 0 || elapsedSince(now, lastBleRssiCheckMs) >= 250UL) {
     lastBleRssiCheckMs = now;
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
-      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
+      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.45f + (float)rssi * 0.55f);
       if (bleRssiSamples < 255) bleRssiSamples++;
     }
   }

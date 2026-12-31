@@ -207,16 +207,28 @@ class MotorDiscoveryService : Service() {
                 lostWithEngineOnAtMs = SystemClock.elapsedRealtime()
                 acquireBleWakeLock()
             }
+            val keylessActive = settings?.autoStartEnabled == true
             val urgent = lostWithEngineOnAtMs != 0L &&
                 SystemClock.elapsedRealtime() - lostWithEngineOnAtMs < BLE_URGENT_WINDOW_MS
-            val connected = runCatching { repository.connectBleAuto(serial, timeoutMs = 8500L, scanMs = if (urgent) BLE_URGENT_SCAN_MS else null) }.getOrDefault(false)
+            val scanTimeoutMs = when {
+                urgent -> BLE_URGENT_SCAN_MS
+                keylessActive -> BLE_KEYLESS_SCAN_MS
+                else -> null
+            }
+            val connected = runCatching {
+                repository.connectBleAuto(
+                    serial,
+                    timeoutMs = if (urgent || keylessActive) 10_000L else 8500L,
+                    scanMs = scanTimeoutMs
+                )
+            }.getOrDefault(false)
             if (connected) {
                 misses = 0
                 signalWake(forceFullScan = false)
                 continue
             }
             misses = (misses + 1).coerceAtMost(100)
-            waitBle(computeBleRetryDelayMs(misses, urgent))
+            waitBle(computeBleRetryDelayMs(misses, urgent, keylessActive))
         }
     }
 
@@ -1025,11 +1037,19 @@ class MotorDiscoveryService : Service() {
         private const val BLE_NOT_POSSIBLE_WAIT_MS = 60_000L
         private const val BLE_URGENT_WINDOW_MS = 180_000L
         private const val BLE_URGENT_SCAN_MS = 8_000L // Pindai panjang supaya batas 5 pindaian per 30 detik tidak membuat jeda
+        private const val BLE_KEYLESS_SCAN_MS = 6_000L
         private const val LINK_LOST_NOTICE_DELAY_MS = 4_000L
 
-        /** [urgent] = sambungan putus saat mesin hidup, modul mungkin sedang menghitung mundur. */
-        internal fun computeBleRetryDelayMs(consecutiveMisses: Int, urgent: Boolean): Long = when {
+        /** [urgent] = sambungan putus saat mesin hidup, [keylessActive] = Mode Keyless aktif supaya cepat nyambung di jarak ~3 m. */
+        internal fun computeBleRetryDelayMs(
+            consecutiveMisses: Int,
+            urgent: Boolean,
+            keylessActive: Boolean = false
+        ): Long = when {
             urgent -> 1_500L
+            keylessActive && consecutiveMisses <= 10 -> 2_000L
+            keylessActive && consecutiveMisses <= 60 -> 3_000L
+            keylessActive -> 5_000L
             consecutiveMisses <= 2 -> 5_000L
             consecutiveMisses <= 5 -> 15_000L
             consecutiveMisses <= 15 -> 30_000L

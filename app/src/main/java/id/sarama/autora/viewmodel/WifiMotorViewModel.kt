@@ -1897,7 +1897,7 @@ class WifiMotorViewModel(
 
     companion object {
         internal const val DISCONNECT_FAILURE_THRESHOLD = 1
-        const val DEFAULT_RSSI_THRESHOLD_DBM = -65
+        const val DEFAULT_RSSI_THRESHOLD_DBM = -72
         const val FIND_VEHICLE_COOLDOWN_MS = 1400L
         const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
@@ -1906,7 +1906,7 @@ class WifiMotorViewModel(
         private const val APP_UPDATE_RETRY_THROTTLE_MS = 120_000L
 
         fun estimateMetersFromRssi(dbm: Int): Float {
-            val exp = (-52f - dbm.toFloat()) / 25f
+            val exp = (-58f - dbm.toFloat()) / 29f
             return 10.0.pow(exp.toDouble()).toFloat().coerceIn(0.3f, 35.0f)
         }
 
@@ -1922,10 +1922,10 @@ class WifiMotorViewModel(
         fun describeRssiThreshold(dbm: Int): String {
             val est = formatMeterEstimate(estimateMetersFromRssi(dbm))
             return when {
-                dbm <= -74 -> "Sangat Jauh ($est)"
-                dbm <= -68 -> "Jauh ($est)"
-                dbm <= -59 -> "Ideal ($est)"
-                dbm <= -51 -> "Dekat ($est)"
+                dbm <= -80 -> "Sangat Jauh ($est)"
+                dbm <= -75 -> "Jauh ($est)"
+                dbm <= -67 -> "Ideal ($est)"
+                dbm <= -58 -> "Dekat ($est)"
                 else -> "Sangat Dekat ($est)"
             }
         }

@@ -27,7 +27,7 @@ static inline bool motorMungkinDikendarai() {
 
 // HP pemilik terverifikasi DAN dekat. Dipakai untuk membuka kunci / menyalakan motor lewat tombol starter dan remote RF.
 static inline bool ownerPhoneNear() {
-  if (bleClientConnected && bleClientAuthed && bleRssiSamples >= 2 && bleRssiAvg >= (float)SMARTKEY_STARTER_MIN_RSSI_DBM) return true;
+  if (bleClientConnected && bleClientAuthed && bleRssiSamples >= 1 && bleRssiAvg >= (float)SMARTKEY_STARTER_MIN_RSSI_DBM) return true;
   if (WiFi.status() != WL_CONNECTED || !hasAuthenticatedWsClient()) return false;
   const int rssi = WiFi.RSSI();
   return rssi < 0 && rssi >= SMARTKEY_STARTER_MIN_RSSI_DBM;
@@ -196,7 +196,7 @@ static void updateTheftGuard(unsigned long now) {
   // Motor ditinggal dalam Mode Normal tanpa HP pemilik di dekatnya -> kunci sendiri
   static unsigned long unattendedSinceMs = 0;
   const bool ownerClose = (WiFi.status() == WL_CONNECTED && (hasAuthenticatedWsClient() || wifiSessionVerified)) ||
-                          (bleClientConnected && bleClientAuthed && (bleRssiSamples < 2 || bleRssiAvg >= -88.0f));
+                          (bleClientConnected && bleClientAuthed && (bleRssiSamples == 0 || bleRssiAvg >= -88.0f));
   if (ownerPaired && antiBegalKeySec > 0 && !ownerClose && !kontakOn && !cfg.modeAman && !bengkelModeActive &&
       !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE && !inSetupApMode && !sleepModeActive &&
       rfLearnTarget == RF_LEARN_NONE && !otaUpdateAuthorized) {

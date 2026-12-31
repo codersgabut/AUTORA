@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.46"
+#define FIRMWARE_VERSION         "3.0.47"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -171,10 +171,10 @@ const unsigned long WS_TELEMETRY_MIN_GAP_MS          = 1500UL;
 const unsigned long WS_AUTH_TIMEOUT_MS               = 4000UL;
 const uint8_t       AUTH_MAX_FAILS                   = 6;
 const unsigned long AUTH_LOCKOUT_MS                  = 20000UL;
-const int8_t        AUTO_START_RSSI_MIN              = -77;
+const int8_t        AUTO_START_RSSI_MIN              = -86;
 const int8_t        AUTO_START_RSSI_MAX              = -47;
-const int8_t        AUTO_START_HYSTERESIS_DBM        = 7;
-const unsigned long AUTO_OFF_WARN_MS                 = 5000UL;  // Buzzer 5 dtk saat HP menjauh selagi kontak ON (lihat keyless_motor.h)
+const int8_t        AUTO_START_HYSTERESIS_DBM        = 6;
+const unsigned long AUTO_OFF_WARN_MS                 = 5000UL;  // Buzzer 5 dtk saat HP menjauh selagi kontak ON (mode Buka Kunci Saja)
 const unsigned long AUTO_OFF_WARN_BLINK_MS           = 160UL;
 const unsigned long BLE_ANTIBEGAL_WARN_START_MS      = 10000UL; // Detik 10..15 putus BLE saat kontak ON -> buzzer peringatan cepat
 const unsigned long BLE_ANTIBEGAL_TIMEOUT_MS         = 15000UL; // Detik 15 putus BLE saat kontak ON -> matikan mesin & kunci Mode Aman
@@ -182,8 +182,8 @@ const unsigned long BLE_ANTIBEGAL_WARN_BLINK_MS      = 180UL;
 const unsigned long WIFI_MODEM_SLEEP_GRACE_MS        = 30000UL; // Jaga WiFi.setSleep(false) 30 dtk pertama setelah tersambung
 const uint16_t      BLE_ADV_MIN_ACTIVE               = 160;      // 100 ms (0.625 ms * 160)
 const uint16_t      BLE_ADV_MAX_ACTIVE               = 320;      // 200 ms (0.625 ms * 320)
-const uint16_t      BLE_ADV_MIN_ECO                  = 640;      // 400 ms saat parkir diam >= 15 mnt
-const uint16_t      BLE_ADV_MAX_ECO                  = 960;      // 600 ms saat parkir diam >= 15 mnt
+const uint16_t      BLE_ADV_MIN_ECO                  = 320;      // 200 ms saat parkir diam >= 15 mnt (cepat tersambung saat mendekat)
+const uint16_t      BLE_ADV_MAX_ECO                  = 480;      // 300 ms saat parkir diam >= 15 mnt
 const unsigned long BLE_ADV_ECO_IDLE_MS              = 900000UL; // 15 menit parkir diam -> hemat aki
 
 // Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai relay)

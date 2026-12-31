@@ -201,7 +201,7 @@ internal fun motorKeylessOptions(supportsOpenOnly: Boolean): List<SettingsOption
     SettingsOption(
         KEYLESS_FULL,
         "Buka & Hidupkan Mesin",
-        if (supportsOpenOnly) "Mendekat membuka kunci lalu langsung menghidupkan mesin. Bila dikunci manual, hanya membuka kunci."
+        if (supportsOpenOnly) "Mendekat (~3 m) langsung membuka kunci dan menghidupkan mesin di semua kondisi. Menjauh langsung mati saat standar samping turun."
         else "Mendekat langsung menghidupkan mesin.",
         "motor_keyless_full"
     )
@@ -276,7 +276,8 @@ internal fun MotorKeylessSettingsCard(
             title = { Text("Aktifkan Buka & Hidupkan Mesin?") },
             text = {
                 Text(
-                    "Mesin otomatis menyala saat Anda kembali ke motor. Bila motor Anda kunci sendiri, mendekat hanya membuka kunci dan mesin tidak ikut menyala.\n\n" +
+                    "Begitu Anda mendekat (~3 m), kunci langsung terbuka dan mesin langsung menyala di semua kondisi (termasuk setelah dikunci manual), dengan jeda pompa bensin tetap mengikuti setelan.\n\n" +
+                        "Saat Anda menjauh, mesin langsung mati dan motor terkunci selama standar samping ke bawah (saat standar naik/melaju mesin tetap aman hidup).\n\n" +
                         "Pakai hanya untuk motor matic, atau motor manual yang switch netralnya terpasang. Jangan dipakai di garasi tertutup karena gas buangnya beracun."
                 )
             },

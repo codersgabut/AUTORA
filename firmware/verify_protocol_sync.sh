@@ -284,8 +284,8 @@ check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} keyless diputuskan di satu tempat" "firmware/${FW_DIR}/${FW_DIR}.ino" "updateKeyless(now);"
-  check_contains "${FW_DIR} kunci manual tidak menyalakan mesin" "firmware/${FW_DIR}/keyless_motor.h" "asal == KUNCI_OTOMATIS && keylessStart && !autoStartTampered"
-  check_contains "${FW_DIR} mesin ditinggal hanya melepas bypass yang sudah teruji" "firmware/${FW_DIR}/keyless_motor.h" "} else if (standarTeruji && bypassStandarOn) {"
+  check_contains "${FW_DIR} keyless penuh menyalakan mesin langsung saat dekat kecuali pasca tamper" "firmware/${FW_DIR}/keyless_motor.h" "const bool nyalakan = keylessStart && !autoStartTampered;"
+  check_contains "${FW_DIR} keyless penuh langsung melepas bypass standar saat menjauh" "firmware/${FW_DIR}/keyless_motor.h" "klUjiMulai(UJI_PERGI, now);"
   check_contains "${FW_DIR} keyless bawaan hanya membuka kunci" "firmware/${FW_DIR}/state_globals.h" "keylessStart *= false;"
   check_contains "${FW_DIR} status mengirim hasil uji standar" "firmware/${FW_DIR}/ws_protocol.h" "standTest"
 done
