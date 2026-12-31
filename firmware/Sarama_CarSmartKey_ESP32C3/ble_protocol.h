@@ -223,7 +223,7 @@ void updateBleService(unsigned long now) {
 
     String cmd(incoming);
     cmd.trim();
-    if (isAuthLocked(AUTH_PEER_BLE, now)) {
+    if (isAuthLocked(AUTH_PEER_BLE, now) && !startsWithIgnoreCase(cmd, "auth2:")) {
       const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
       sendBleRawText(err, strlen(err));
     } else if (cmd.equalsIgnoreCase("challenge") || cmd.equalsIgnoreCase("hello")) {

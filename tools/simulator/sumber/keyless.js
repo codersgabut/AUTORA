@@ -50,8 +50,11 @@ module.exports = (baru, cek) => {
     k.jagang = 0; k.maju(4000); pulang(k); cek(`Mode penuh menjauh, standar samping turun, ${nama}: buzzer 4 dtk, mesin & kontak mati, terkunci, dekat nyala lagi`, peringatan && matiKunci && !aman(k) && k.mesin, J([peringatan, matiKunci, aman(k), k.mesin]));
   }
   for (const [nama, jauh] of [['sinyal melemah', 18], ['sinyal putus', 45]]) {
-    const k = siap('penuh'); nyala(k); k.jagang = 0; k.jarak = jauh; k.maju(3000); const peringatan = k.mesin && k.bunyiX >= 3; k.maju(5000); const matiKunci = !k.mesin && !kontak(k) && aman(k) && !k.baca().alarm;
-    pulang(k); cek(`Mode penuh menjauh, standar samping NAIK, ${nama}: buzzer 4 dtk, mesin & kontak mati, terkunci, dekat nyala lagi`, peringatan && matiKunci && !aman(k) && k.mesin, J([peringatan, matiKunci, aman(k), k.mesin]));
+    const k = siap('penuh'); nyala(k); k.jagang = 0; k.jarak = jauh; k.maju(3000); const peringatan = k.mesin && k.bunyiX >= 3; k.maju(5000);
+    const tetapHidup = k.mesin && kontak(k) && !aman(k) && !bypass(k) && (jauh >= 30 || kejadian(k) === 'engine_left');
+    k.jagang = 1; k.maju(15000); const matiSaatParkir = !k.mesin && !kontak(k) && aman(k);
+    k.jagang = 0; k.maju(2000); pulang(k);
+    cek(`Mode penuh menjauh, standar samping NAIK, ${nama}: tetap hidup di jalan, terkunci saat standar turun, dekat nyala lagi`, peringatan && tetapHidup && matiSaatParkir && !aman(k) && k.mesin, J([peringatan, tetapHidup, matiSaatParkir, aman(k), k.mesin]));
   }
   { const k = siap('penuh'); nyala(k); k.jarak = 18; k.maju(3000); const sempat = k.mesin && k.bunyiX >= 3; pulang(k, 4000);
     cek('Mode penuh: kembali saat buzzer 4 dtk, mesin tetap hidup & kontak ON, buzzer berhenti', sempat && k.mesin && kontak(k) && !aman(k) && !k.sirine, J([sempat, k.mesin, kontak(k), aman(k), k.sirine])); }

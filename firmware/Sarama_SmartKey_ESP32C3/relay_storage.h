@@ -70,13 +70,44 @@ inline void stopFinderSequenceCompletely() {
   }
 }
 
-void allRelaysOffSafe() {
+// Pemutus starter mandiri: timer ini tetap berjalan walau loop utama tertahan jaringan/NVS.
+Ticker                 starterGuardTicker;
+volatile unsigned long loopBeatMs        = 0;
+volatile unsigned long starterDeadlineMs = 0;
+volatile bool          starterCutByGuard = false;
+
+void onStarterGuardTimer() {
+  const unsigned long t = millis();
+  if ((long)(t - starterDeadlineMs) >= 0 || (unsigned long)(t - loopBeatMs) > STARTER_STALL_LIMIT_MS) {
+    digitalWrite(PIN_RELAY_STARTER, LOW);
+    starterCutByGuard = true;
+  }
+}
+
+inline void engageStarterGuard(unsigned long maxMs) {
+  loopBeatMs        = millis();
+  starterDeadlineMs = loopBeatMs + maxMs;
+  starterCutByGuard = false;
+  starterGuardTicker.attach_ms(50, onStarterGuardTimer);
+}
+
+inline void releaseStarterGuard() {
+  starterGuardTicker.detach();
+  starterCutByGuard = false;
+}
+
+void allRelaysOffSafe(bool preserveRestoredKontak = false, bool preserveRestoredStandar = false) {
   disarmBeepHardwareCutoff();
-  setRelay(PIN_RELAY_KONTAK,  false);
+  releaseStarterGuard();
+  if (!preserveRestoredKontak) {
+    setRelay(PIN_RELAY_KONTAK,  false);
+    setRelay(PIN_RELAY_STANDAR, false);
+  } else if (!preserveRestoredStandar) {
+    setRelay(PIN_RELAY_STANDAR, false);
+  }
   setRelay(PIN_RELAY_STARTER, false);
   setRelay(PIN_RELAY_SEIN,    false);
   setRelay(PIN_RELAY_BEEP,    false);
-  setRelay(PIN_RELAY_STANDAR, false);
   kontakOn                   = false;
   engineStartedInCycle       = false;
   engineRunningDetectedByVolt = false;

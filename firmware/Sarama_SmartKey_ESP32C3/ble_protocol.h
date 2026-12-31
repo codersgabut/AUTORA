@@ -254,13 +254,13 @@ void startBleService() {
 }
 
 void processBleCommand(String cmd, unsigned long now) {
-  if (isAuthLocked(AUTH_PEER_BLE, now)) {
+  cmd.trim();
+  const bool isAuth2Attempt = startsWithIgnoreCase(cmd, "auth2:");
+  if (isAuthLocked(AUTH_PEER_BLE, now) && !isAuth2Attempt) {
     const char* err = "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}";
     sendBleRawText(err, strlen(err));
     return;
   }
-
-  cmd.trim();
   if (startsWithIgnoreCase(cmd, "challenge") || startsWithIgnoreCase(cmd, "hello")) {
     sendBleChallenge();
     return;

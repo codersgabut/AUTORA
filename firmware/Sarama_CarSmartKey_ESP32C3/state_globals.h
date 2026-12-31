@@ -212,6 +212,10 @@ bool          buzSedangNyala         = false;
 unsigned long buzTimer               = 0;
 Ticker        buzCutoffTicker;
 volatile bool buzHardwareCutoffFired = false;
+Ticker        carStarterGuardTicker;
+volatile unsigned long carLoopBeatMs        = 0;
+volatile unsigned long carStarterDeadlineMs = 0;
+volatile bool          carStarterCutByGuard = false;
 
 int           seinSisaKedip   = 0;
 bool          seinSedangNyala = false;

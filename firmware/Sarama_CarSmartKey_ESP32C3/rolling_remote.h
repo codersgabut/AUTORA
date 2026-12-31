@@ -12,6 +12,8 @@ static const uint8_t       ROLL_SLOTS            = 2;
 static const unsigned long ROLL_HOLD_GAP_MS      = 450UL;   // Paket sama yang berulang = tombol masih ditahan
 static const unsigned long ROLL_LEARN_TIMEOUT_MS = 45000UL;
 static const uint16_t      ROLL_WINDOW           = 16;      // Selisih hitungan yang langsung diterima
+static const unsigned long ROLL_RESYNC_TIMEOUT_MS = 10000UL; // 2 tekan resync wajib berurutan dalam 10 dtk
+static const uint16_t      ROLL_RESYNC_MAX_JUMP   = 512U;    // Batasi lompatan counter anti-RollJam
 static const uint32_t      ROLL_CODE_BASE        = 0xF0A1C300UL; // Kode semu untuk logika tombol; dari udara selalu ditolak
 
 struct RollSlot {
@@ -236,6 +238,7 @@ static RollResult rollLearnFrame(uint32_t hop, uint32_t fix, unsigned long now) 
 static RollResult rollPoll(unsigned long now) {
   static uint8_t       lastSlot = 255, resyncSlot = 255;
   static uint16_t      resyncCounter = 0;
+  static unsigned long resyncMs = 0;
   static unsigned long lastOkMs = 0;
   if (rollLearnStep != 0 && (unsigned long)(now - rollLearnMs) >= ROLL_LEARN_TIMEOUT_MS) {
     rollLearnStep = 0;
@@ -259,14 +262,17 @@ static RollResult rollPoll(unsigned long now) {
       if (lastSlot != s || (unsigned long)(now - lastOkMs) > ROLL_HOLD_GAP_MS) return ROLL_REPLAY;
     } else {
       if (diff > ROLL_WINDOW) {
-        if (diff >= 0x8000U) return ROLL_REPLAY;
-        // Remote sering ditekan di luar jangkauan: butuh dua tekan berurutan untuk menyamakan hitungan
-        const bool confirmed = (resyncSlot == s && counter == (uint16_t)(resyncCounter + 1U));
+        if (diff >= 0x8000U || diff > ROLL_RESYNC_MAX_JUMP) return ROLL_REPLAY;
+        // Remote sering ditekan di luar jangkauan: butuh dua tekan berurutan dalam 10 dtk untuk menyamakan hitungan
+        const bool withinTime = (resyncMs != 0 && (unsigned long)(now - resyncMs) <= ROLL_RESYNC_TIMEOUT_MS);
+        const bool confirmed = withinTime && (resyncSlot == s && counter == (uint16_t)(resyncCounter + 1U));
         resyncSlot = s;
         resyncCounter = counter;
+        resyncMs = (now == 0) ? 1UL : now;
         if (!confirmed) return ROLL_NONE;
       }
       resyncSlot = 255;
+      resyncMs = 0;
       slot.counter = counter;
       rollSave(); // Disimpan SEBELUM aksi dijalankan, agar cabut aki tidak membuat kode lama berlaku lagi
     }

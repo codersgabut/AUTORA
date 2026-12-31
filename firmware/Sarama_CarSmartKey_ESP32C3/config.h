@@ -95,6 +95,7 @@ static const float OTA_MIN_BATTERY_V           = BATTERY_LOW_WARN_V; // Blokir O
 static const float BATTERY_OVERCHARGE_V        = 14.80f;
 
 static const unsigned long DURASI_STARTER_MAX  = 2500UL;
+static const unsigned long STARTER_STALL_LIMIT_MS = 1200UL; // Program tertahan saat starter berputar -> timer mandiri memutus starter
 static const unsigned long SMART_CRANK_MIN_MS  = 400UL;
 static const uint8_t       SMART_CRANK_CONFIRM_TICKS = 2;    // Minimal 2 pembacaan berturut-turut untuk cutoff dV
 static const unsigned long SMART_CRANK_HOLD_MS       = 120UL;// Tahan kenaikan dV minimal 120ms agar bebas lonjakan sesaat

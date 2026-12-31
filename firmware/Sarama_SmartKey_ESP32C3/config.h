@@ -100,6 +100,7 @@ const unsigned long HOTSPOT_LOSS_WARN_BLINK_MS = 140UL;
 const unsigned long HOTSPOT_LOSS_TIMEOUT_MS    = 10000UL;
 const unsigned long IDLE_SLEEP_TIMEOUT_MS      = 43200000UL;
 const unsigned long MAX_STARTER_MS             = 8000UL;
+const unsigned long STARTER_STALL_LIMIT_MS     = 1200UL;      // Program tertahan saat starter berputar -> timer mandiri memutus starter
 const unsigned long BYPASS_PRE_STARTER_MS      = 180UL;
 const unsigned long FUEL_PUMP_DELAY_MS         = 2500UL;
 const unsigned long FUEL_PUMP_MIN_MS           = 0UL;

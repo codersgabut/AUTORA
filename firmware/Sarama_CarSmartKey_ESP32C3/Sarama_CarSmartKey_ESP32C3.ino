@@ -291,6 +291,7 @@ static void hitungJamMesin(unsigned long now) {
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
+  carLoopBeatMs = now;
   tripSaveLoop(now);
 
   static bool otaRollbackChecked = false;
@@ -308,6 +309,7 @@ void loop() {
 
   if (otaRebootPending && (long)(now - otaRebootAtMs) >= 0) {
     disarmCarBuzCutoff();
+    releaseCarStarterGuard();
     portENTER_CRITICAL(&srMux);
     relayShiftState = 0x00;
     portEXIT_CRITICAL(&srMux);

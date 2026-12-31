@@ -44,6 +44,27 @@ inline void armCarBuzCutoff(int durasiOn) {
   buzCutoffTicker.once_ms(safeMs, onCarBuzCutoffTimer);
 }
 
+// Pemutus starter mandiri: tetap berjalan walau loop utama tertahan jaringan/NVS.
+void onCarStarterGuardTimer() {
+  const unsigned long t = millis();
+  if ((long)(t - carStarterDeadlineMs) >= 0 || (unsigned long)(t - carLoopBeatMs) > STARTER_STALL_LIMIT_MS) {
+    setRelayPin(PIN_STARTER, false);
+    carStarterCutByGuard = true;
+  }
+}
+
+inline void engageCarStarterGuard(unsigned long maxMs) {
+  carLoopBeatMs        = millis();
+  carStarterDeadlineMs = carLoopBeatMs + maxMs;
+  carStarterCutByGuard = false;
+  carStarterGuardTicker.attach_ms(50, onCarStarterGuardTimer);
+}
+
+inline void releaseCarStarterGuard() {
+  carStarterGuardTicker.detach();
+  carStarterCutByGuard = false;
+}
+
 // Bunyi lain (kunci, buka, starter, alarm) selalu menghentikan Cari Mobil
 void bip(int jumlah, int durasiOn = 120, int durasiOff = 180, bool force = false) {
   cariSisaSet = 0;
@@ -856,6 +877,7 @@ void aksiStartMesin(bool dariLuar, unsigned long batasMs, bool disarmModeAman) {
     smartCrankRiseTicks = 0;
     smartCrankRiseSinceMs = 0;
     setRelayPin(PIN_STARTER, true);
+    engageCarStarterGuard(cfg.durasiCrankMs + 400UL);
     startState = START_CRANKING;
   } else {
     carAutoRetryCount = 0;
@@ -871,6 +893,7 @@ void aksiLepasStarter() {
   manualCrankActive = false;
   carAutoRetryCount = 0;
   setRelayPin(PIN_STARTER, false);
+  releaseCarStarterGuard();
   if (startState == START_CRANKING) {
     lastCrankEndMs = millis();
     float liveV = readBatteryVoltageV();
@@ -933,6 +956,26 @@ void updateStartMesin() {
 
   if (startState == START_IDLE) return;
 
+  if (carStarterCutByGuard && startState == START_CRANKING) {
+    manualCrankActive = false;
+    crankBaselineVolts = 0.0f;
+    carRetryBaselineVolts = 0.0f;
+    carRetryMinVolts = 0.0f;
+    smartCrankRiseTicks = 0;
+    smartCrankRiseSinceMs = 0;
+    setRelayPin(PIN_STARTER, false);
+    releaseCarStarterGuard();
+    startState = START_IDLE;
+    if (kontakHidup && !cfg.modeAman) {
+      setRelayPin(PIN_AC, true);
+      setRelayPin(PIN_IG2, true);
+      acHidup = true;
+    }
+    SARAMA_LOGLN(F("[STARTER] Guard timer mandiri memutus dinamo starter!"));
+    broadcastStatusAll();
+    return;
+  }
+
 #if REQUIRE_HANDBRAKE_REMOTE_START
   if ((startState == START_WAIT_ECU || startState == START_RETRY_WAIT) && remoteStartActive && !handbrakeStable) {
     SARAMA_LOGLN(F("[REMOTE_START] Rem tangan dilepas sebelum starter berputar -> dibatalkan."));
@@ -952,6 +995,7 @@ void updateStartMesin() {
     smartCrankRiseTicks = 0;
     smartCrankRiseSinceMs = 0;
     setRelayPin(PIN_STARTER, true);
+    engageCarStarterGuard(cfg.durasiCrankMs + 400UL);
     startState = START_CRANKING;
     startTimer = now;
     broadcastStatusAll();
@@ -1005,6 +1049,7 @@ void updateStartMesin() {
       smartCrankRiseTicks = 0;
       smartCrankRiseSinceMs = 0;
       setRelayPin(PIN_STARTER, false);
+      releaseCarStarterGuard();
       const bool baselineValid = (savedBaselineV >= 9.0f && savedBaselineV <= 14.5f);
       const bool sagConfirmed  = baselineValid &&
                                  (savedMinV >= 5.0f) &&
@@ -1103,6 +1148,7 @@ void updateStartMesin() {
         smartCrankRiseTicks = 0;
         smartCrankRiseSinceMs = 0;
         setRelayPin(PIN_STARTER, true);
+        engageCarStarterGuard(cfg.durasiCrankMs + 400UL);
         startState = START_CRANKING;
         startTimer = now;
         SARAMA_LOGLN(F("[STARTER] Cold-crank auto-retry (2/2)..."));
@@ -1142,6 +1188,7 @@ void aksiCrankSaja() {
   smartCrankRiseTicks = 0;
   smartCrankRiseSinceMs = 0;
   setRelayPin(PIN_STARTER, true);
+  engageCarStarterGuard(DURASI_STARTER_MAX + 400UL);
   syncHiddenImmoCutoff();
   startState = START_CRANKING;
   startTimer = now;
@@ -1206,6 +1253,7 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   setRelayPin(PIN_AC, tahanAcc);
   setRelayPin(PIN_IG2, false);
   setRelayPin(PIN_STARTER, false);
+  releaseCarStarterGuard();
   syncHiddenImmoCutoff();
 
   bool wasEmergencyPinTrip = emergencyPinTripActive;

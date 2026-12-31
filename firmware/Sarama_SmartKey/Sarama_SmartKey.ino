@@ -143,7 +143,7 @@ void setup() {
   rfBiasaLoad();
   phoneKeysLoad();
   rollLoad();
-  allRelaysOffSafe();
+  allRelaysOffSafe((tripFlagsAtBoot & TRIP_KONTAK) != 0, (tripFlagsAtBoot & (TRIP_KEY | TRIP_BYPASS)) == TRIP_BYPASS);
   const bool tripRestored = tripApplyState();
   guardApplyAtBoot(tripRestored);
 

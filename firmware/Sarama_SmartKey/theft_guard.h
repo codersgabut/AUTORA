@@ -171,7 +171,7 @@ static void updateTheftGuard(unsigned long now) {
       setTheftPending(false);
       clearActiveAlarmIfAny();
       broadcastWsStatus();
-    } else if (!kontakOn) {
+    } else if (!kontakOn || !motorMungkinDikendarai()) {
       setRobberyLock(true);
       applyModeAman(false); // Sekaligus menghapus theftLockPending
       flushConfigNow();

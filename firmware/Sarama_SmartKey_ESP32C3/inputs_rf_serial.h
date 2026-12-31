@@ -404,17 +404,42 @@ void updateRf433Receiver(unsigned long now) {
 }
 
 void updateTimersAndSafety(unsigned long now) {
+  if (starterCutByGuard && (starterOn || dsPhase == DS_CRANKING)) {
+    stopStarterOutputKeepKontak();
+    if (dsPhase == DS_CRANKING) dsPhase = DS_IDLE;
+    SARAMA_LOGLN(F("[STARTER] Guard timer mandiri memutus dinamo starter!"));
+    broadcastWsStatus();
+  }
+
   if (starterPreDelayActive && (elapsedSince(now, starterPreDelayMs) >= BYPASS_PRE_STARTER_MS)) {
     starterPreDelayActive = false;
     if (kontakOn && isAppWifiControlAllowed()) {
       recordStarterCrankAttempt(now);
+      crankBaselineVolts = readBatteryVoltageV();
+      lastCrankMinVolts = 0.0f;
+      smartCrankRiseTicks = 0;
+      smartCrankRiseSinceMs = 0;
       starterOn = true;
       starterStartMs = now;
       crankAttemptedInCycle = true;
       setRelay(PIN_RELAY_STARTER, true);
+      engageStarterGuard(MAX_STARTER_MS + 400UL);
       broadcastWsStatus();
     } else {
       stopStarterOutputKeepKontak();
+    }
+  }
+
+  if (starterOn && dsPhase == DS_IDLE && !physicalStarterOwnsCrank &&
+      elapsedSince(now, starterStartMs) >= SMART_CRANK_MIN_MS) {
+    float liveV = readBatteryVoltageV();
+    if (liveV >= BATTERY_ENGINE_RUNNING_V) {
+      stopStarterOutputKeepKontak();
+      cachedBatteryVolts = liveV;
+      engineRunningDetectedByVolt = true;
+      engineStartedInCycle = true;
+      SARAMA_LOGLN(F("[STARTER] Mesin terdeteksi hidup (>=13.4V) -> hentikan starter manual otomatis!"));
+      broadcastWsStatus();
     }
   }
 
@@ -441,6 +466,7 @@ void updateTimersAndSafety(unsigned long now) {
       starterStartMs = now;
       crankAttemptedInCycle = true;
       setRelay(PIN_RELAY_STARTER, true);
+      engageStarterGuard(constrain((unsigned long)cfg.starterCrankMs, STARTER_CRANK_MIN_MS, STARTER_CRANK_MAX_MS) + 400UL);
       dsPhase = DS_CRANKING;
       dsTimerMs = now;
       broadcastWsStatus();
@@ -569,6 +595,7 @@ void updateTimersAndSafety(unsigned long now) {
         starterStartMs = now;
         crankAttemptedInCycle = true;
         setRelay(PIN_RELAY_STARTER, true);
+        engageStarterGuard(constrain((unsigned long)cfg.starterCrankMs, STARTER_CRANK_MIN_MS, STARTER_CRANK_MAX_MS) + 400UL);
         dsPhase = DS_CRANKING;
         dsTimerMs = now;
         SARAMA_LOGLN(F("[STARTER] Auto-retry crank otomatis (1x)."));
@@ -903,6 +930,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
             starterStartMs = now;
             crankAttemptedInCycle = true;
             setRelay(PIN_RELAY_STARTER, true);
+            engageStarterGuard(MAX_STARTER_MS + 400UL);
             if (!sleepModeActive) {
               broadcastWsStatus();
             }
@@ -1117,6 +1145,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           setRelay(PIN_RELAY_STANDAR, true); // Bypass standar samping
           crankAttemptedInCycle = true;
           setRelay(PIN_RELAY_STARTER, true);
+          engageStarterGuard(MAX_STARTER_MS + 400UL);
           if (!sleepModeActive) {
             broadcastWsStatus();
           }

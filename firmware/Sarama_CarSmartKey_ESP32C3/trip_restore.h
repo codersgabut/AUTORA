@@ -80,7 +80,8 @@ static uint32_t tripReadAtBoot() {
   TripSnapshot s;
   tripRtcRead(s);
   uint32_t flags = 0;
-  if (s.magic == TRIP_SNAPSHOT_MAGIC && s.check == tripChecksum(s) &&
+  if (esp_reset_reason() != ESP_RST_POWERON &&
+      s.magic == TRIP_SNAPSHOT_MAGIC && s.check == tripChecksum(s) &&
       (s.flags & TRIP_KONTAK) != 0 && s.restores < TRIP_MAX_RESTORES) {
     flags = s.flags;
     tripRestores = s.restores + 1;

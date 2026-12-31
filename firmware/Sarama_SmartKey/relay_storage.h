@@ -87,13 +87,17 @@ inline void stopFinderSequenceCompletely() {
   }
 }
 
-void allRelaysOffSafe() {
+void allRelaysOffSafe(bool preserveRestoredKontak = false, bool preserveRestoredStandar = false) {
   disarmBeepHardwareCutoff();
-  setRelay(PIN_RELAY_KONTAK,  false);
+  if (!preserveRestoredKontak) {
+    setRelay(PIN_RELAY_KONTAK,  false);
+    setRelay(PIN_RELAY_STANDAR, false);
+  } else if (!preserveRestoredStandar) {
+    setRelay(PIN_RELAY_STANDAR, false);
+  }
   releaseStarter();
   setRelay(PIN_RELAY_AUX_UNUSED, false);
   setRelay(PIN_RELAY_BEEP,    false);
-  setRelay(PIN_RELAY_STANDAR, false);
   kontakOn                   = false;
   engineStartedInCycle       = false;
   starterOn                  = false;

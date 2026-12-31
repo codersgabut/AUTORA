@@ -11,10 +11,11 @@
 //                     Jeda pompa bensin tetap mengikuti setelan (cfg.fuelPumpDelayMs).
 //   Standar samping : selama mesin dinyalakan otomatis oleh Mode Keyless, relay bypass standar samping (PIN_RELAY_STANDAR)
 //                     ditahan terus ON sehingga standar samping naik atau turun tidak mematikan mesin.
-//   Menjauh         : bila kontak ON tanpa mesin hidup -> langsung matikan kontak & kunci; bila mesin hidup (baik standar
-//                     samping ke bawah maupun ke atas, identik di ESP8266 & ESP32-C3) -> buzzer peringatan cepat 4 dtk
-//                     (KEYLESS_PENUH_WARN_MS), lalu matikan kontak, mesin, bypass standar & kunci Mode Aman
-//                     (kembali saat buzzer = batal).
+//   Menjauh         : bila kontak ON tanpa mesin hidup -> langsung matikan kontak & kunci; bila mesin hidup -> buzzer
+//                     peringatan cepat 4 dtk (KEYLESS_PENUH_WARN_MS), lalu lepas relay bypass standar samping.
+//                     Jika standar turun (parkir), mesin mati aman -> kontak OFF & terkunci. Jika standar naik (melaju),
+//                     mesin TETAP HIDUP demi keselamatan (engine_left), dan otomatis terkunci begitu berhenti & standar
+//                     diturunkan (kembali saat buzzer = batal).
 //
 // Mode "Buka Kunci Saja" (keylessStart = false):
 //   Mendekat : membuka kunci tanpa menyalakan mesin.
@@ -201,7 +202,8 @@ static void klUjiSelesai(bool mesinMati, unsigned long now) {
   } else if (mesinMati) {
     klKejadian("auto_off");
     klKunciKarenaPergi(now);
-  } else { // Mode Buka Saja: mesin masih hidup (standar samping naik / sedang melaju) -> kontak dibiarkan ON
+  } else { // Mesin masih hidup (standar samping naik / sedang melaju) -> kontak dibiarkan ON
+    klPeringatan = KEYLESS_PERINGATAN_MAKS;
     klKejadian("engine_left");
     broadcastWsStatus();
   }
@@ -310,8 +312,8 @@ bool keylessSedangMemutus() { return autoOffWarnActive || (klUji == UJI_PERGI &&
 // ---------- Peringatan 5 detik (khusus mode "Buka Kunci Saja" & warmup) ----------
 static bool klBolehMematikan() {
   if (keylessStart) {
-    // Mode "Buka & Hidupkan Mesin": jauh langsung matikan (saat standar turun) di semua kondisi kecuali
-    // kunci fisik, bengkel, pinjam, tamu, PIN darurat, perjalanan RF bebas-HP, pemanasan aktif, atau starter aktif.
+    // Mode "Buka & Hidupkan Mesin": jauh hanya melepas bypass standar samping (mesin tetap hidup bila sedang melaju)
+    // di semua kondisi kecuali kunci fisik, bengkel, pinjam, tamu, PIN darurat, perjalanan RF bebas-HP, pemanasan aktif, atau starter aktif.
     return cfg.autoStartOn && kontakOn && !cfg.modeAman && !alarmTriggered && !theftLockPending &&
            !physicalKeyOwnsKontak && !rfTripExempt() && !bengkelModeActive && !loanActive() && !warmupActive &&
            !guestTrip && !emergencyPinTripActive && klUji == UJI_TIDAK && !klSedangMenyala();
@@ -429,18 +431,12 @@ static void klPeringatanLoop(unsigned long now) {
     return;
   }
   cancelAutoOffWarning();
-  if (keylessStart) {
-    // Mode Penuh: setelah buzzer peringatan 4 dtk, matikan kontak, mesin, bypass standar & kunci Mode Aman bebas standar naik/turun
-    klKejadian("auto_off");
-    klKunciKarenaPergi(now);
-    return;
-  }
   klPeringatan = KEYLESS_PERINGATAN_MAKS;
-  const bool bergetar = klGetarMs != 0 && elapsedSince(now, klGetarMs) < AUTO_OFF_WARN_MS;
+  const bool bergetar = klGetarMs != 0 && elapsedSince(now, klGetarMs) < warnDurMs;
   if (!motorMungkinDikendarai() && !bergetar) {
     klKejadian("auto_off");
     klKunciKarenaPergi(now);
-  } else if (standarTeruji && bypassStandarOn) {
+  } else if ((keylessStart || standarTeruji) && bypassStandarOn) {
     klUjiMulai(UJI_PERGI, now);
   } else { // Belum lulus uji pemasangan, atau bypass sudah lepas sejak tadi: standar samping bekerja sendiri
     klKejadian("engine_left");
@@ -502,11 +498,12 @@ void updateKeyless(unsigned long now) {
 
   if (kontakOn) {
     if (keylessStart) {
+      if (klDekatTik >= KEYLESS_TENANG_TIK) klPeringatan = 0;
       if (menjauh && klPernahTerlihat && !autoOffWarnActive && klBolehMematikan()) {
         if (!motorMungkinDikendarai()) {
           klKejadian("auto_off");
           klKunciKarenaPergi(now);
-        } else {
+        } else if (klPeringatan < KEYLESS_PERINGATAN_MAKS) {
           klMulaiPeringatan(now);
         }
       }

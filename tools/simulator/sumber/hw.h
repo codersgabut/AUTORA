@@ -70,8 +70,8 @@ struct SerialT{void begin(int){}int available(){return 0;}int read(){return -1;}
  void println(){logPut("\n");}template<class T>void println(T v){print(v);logPut("\n");}template<class T>void println(T v,int d){print(v,d);logPut("\n");}
  template<class...A>void printf(const char*f,A...a){p(f,a...);}
  template<class...A>void p(const char*f,A...a){char b[256];snprintf(b,256,f,a...);logPut(b);}}; extern SerialT Serial;
-struct Ticker{unsigned long at=0;void(*fn)()=nullptr;Ticker*nx;static Ticker*&head(){static Ticker*h=nullptr;return h;}Ticker(){nx=head();head()=this;}
- void detach(){fn=nullptr;}void once_ms(uint32_t ms,void(*f)()){fn=f;at=gNow+ms;}static void poll(){for(Ticker*t=head();t;t=t->nx)if(t->fn&&(long)(gNow-t->at)>=0){auto f=t->fn;t->fn=nullptr;f();}}};
+struct Ticker{unsigned long at=0,per=0;void(*fn)()=nullptr;Ticker*nx;static Ticker*&head(){static Ticker*h=nullptr;return h;}Ticker(){nx=head();head()=this;}
+ void detach(){fn=nullptr;per=0;}void once_ms(uint32_t ms,void(*f)()){fn=f;per=0;at=gNow+ms;}void attach_ms(uint32_t ms,void(*f)()){fn=f;per=ms;at=gNow+ms;}static void poll(){for(Ticker*t=head();t;t=t->nx)if(t->fn&&(long)(gNow-t->at)>=0){auto f=t->fn;if(t->per)t->at=gNow+t->per;else t->fn=nullptr;f();}}};
 struct IPAddress{int v=0;IPAddress(){}IPAddress(int){}IPAddress(int,int,int,int){}bool operator==(const IPAddress&o)const{return v==o.v;}operator uint32_t()const{return (uint32_t)v;}String toString()const{return String("0.0.0.0");}};
 inline void SerialT::print(const IPAddress&){logPut("192.168.43.10");}
 enum wl_status_t{WL_IDLE_STATUS=0,WL_NO_SSID_AVAIL=1,WL_CONNECTED=3,WL_CONNECT_FAILED=4,WL_CONNECTION_LOST=5,WL_DISCONNECTED=6};

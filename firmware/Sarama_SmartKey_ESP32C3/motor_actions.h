@@ -441,6 +441,7 @@ void stopStarterOutputKeepKontak() {
   smartCrankRiseTicks = 0;
   smartCrankRiseSinceMs = 0;
   setRelay(PIN_RELAY_STARTER, false);
+  releaseStarterGuard();
   // Kunci fisik: D7 OFF sejak awal. Aplikasi/RF: D7 dilepas oleh keyless_motor.h (3 menit setelah menyala atau saat pemilik menjauh)
   if (physicalKeyOwnsKontak || !kontakOn) {
     setRelay(PIN_RELAY_STANDAR, false);
