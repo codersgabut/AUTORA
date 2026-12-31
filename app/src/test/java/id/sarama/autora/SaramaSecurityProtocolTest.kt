@@ -171,12 +171,13 @@ class SaramaSecurityProtocolTest {
     }
 
     @Test
-    fun `navigation shows the same five tabs and names the garage tab after the vehicle`() {
+    fun `navigation shows the same five tabs and switches garage icon by vehicle`() {
         val motor = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = false)
         val car = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = true)
-        assertEquals(listOf("Kokpit", "Motor", "Jaringan", "Setelan", "Panduan"), motor.map { it.label })
-        assertEquals(listOf("Kokpit", "Mobil", "Jaringan", "Setelan", "Panduan"), car.map { it.label })
+        assertEquals(listOf("Kokpit", "Garasi", "Jaringan", "Setelan", "Panduan"), motor.map { it.label })
+        assertEquals(listOf("Kokpit", "Garasi", "Jaringan", "Setelan", "Panduan"), car.map { it.label })
         assertEquals(motor.map { it.route }, car.map { it.route })
+        assertTrue(motor[1].selectedIcon != car[1].selectedIcon)
     }
 
     @Test

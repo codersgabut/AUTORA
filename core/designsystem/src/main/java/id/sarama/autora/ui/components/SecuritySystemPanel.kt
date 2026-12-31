@@ -290,7 +290,7 @@ fun SecurityToggleRow(
     onClick: (() -> Unit)?
 ) {
     val haptic = LocalHapticFeedback.current
-    val rowShape = RoundedCornerShape(16.dp)
+    val rowShape = RoundedCornerShape(14.dp)
     val mutedInk = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
     val effectiveActive = isActive && enabled
     val bg = when {

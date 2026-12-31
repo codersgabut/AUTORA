@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -145,7 +146,7 @@ fun IpNetworkScreen(
 
             item(key = "network_page_header") {
                 SaramaPageHeader(
-                    title = "Jaringan & Koneksi",
+                    title = "Jaringan",
                     subtitle = if (isCar) {
                         "Hotspot ponsel, Bluetooth dekat, dan pemasangan perangkat Autora - Mobil."
                     } else {
@@ -221,14 +222,18 @@ fun IpNetworkScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        val wifiControlAvailable = uiState.isModuleConnected || uiState.isBleActive
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
                                 onClick = { onExecuteAction(id.sarama.autora.data.MotorAction.WIFI_ON) },
+                                enabled = wifiControlAvailable,
+                                shape = id.sarama.autora.ui.components.SaramaDesignTokens.ControlShape,
                                 modifier = Modifier
                                     .weight(1.25f)
+                                    .then(if (wifiControlAvailable) Modifier else Modifier.alpha(0.56f))
                                     .testTag("btn_bikora_pro_wifi_on")
                             ) {
                                 Icon(
@@ -243,8 +248,11 @@ fun IpNetworkScreen(
                             }
                             OutlinedButton(
                                 onClick = { onExecuteAction(id.sarama.autora.data.MotorAction.WIFI_OFF) },
+                                enabled = wifiControlAvailable,
+                                shape = id.sarama.autora.ui.components.SaramaDesignTokens.ControlShape,
                                 modifier = Modifier
                                     .weight(0.75f)
+                                    .then(if (wifiControlAvailable) Modifier else Modifier.alpha(0.56f))
                                     .testTag("btn_bikora_pro_wifi_off")
                             ) {
                                 Text("Matikan Wi-Fi", maxLines = 1, overflow = TextOverflow.Ellipsis)

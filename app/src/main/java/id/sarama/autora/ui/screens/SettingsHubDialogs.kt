@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.sarama.autora.network.HapticHelper
+import id.sarama.autora.ui.components.SaramaDesignTokens
+import id.sarama.autora.ui.components.SaramaSectionLabel
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 
 @Composable
@@ -42,12 +44,9 @@ internal fun SettingsSectionHeader(
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Text(
+    SaramaSectionLabel(
         text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = 4.dp)
+        modifier = modifier
     )
 }
 
@@ -90,7 +89,7 @@ internal fun GroupedSettingsPanel(content: @Composable () -> Unit) {
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
     }
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SaramaDesignTokens.CardShape,
         color = containerColor,
         tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
         shadowElevation = 0.dp,

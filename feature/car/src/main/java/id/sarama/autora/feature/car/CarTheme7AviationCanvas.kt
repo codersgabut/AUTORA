@@ -148,7 +148,7 @@ internal fun CarAviationHudCockpit(
                 )
                 if (state.sirenActive) {
                     AviationCompactSwitch(
-                        label = "STOP SIRENE",
+                        label = "HENTIKAN",
                         ledColor = crimson,
                         isActive = true,
                         isDark = isDark,

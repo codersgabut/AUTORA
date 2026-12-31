@@ -168,7 +168,7 @@ internal fun CarUrbanEvCockpit(
             )
             val carEngineOn = state.ignitionOn && state.engineStartedInCycle
             CarRefTile(
-                title = if (carEngineOn) "KONTAK · TAHAN" else "KONTAK",
+                title = "KONTAK",
                 iconRes = R.drawable.ic_dial_contact,
                 accent = iceBlue,
                 isActive = state.ignitionOn,

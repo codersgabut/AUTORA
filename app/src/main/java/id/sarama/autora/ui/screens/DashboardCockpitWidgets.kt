@@ -212,7 +212,7 @@ internal fun warmUpEndHint(isCar: Boolean, standTest: StandTest?): String = when
         "Periksa mesin saat waktu selesai, dan batalkan timer sebelum berkendara."
     else ->
         "Uji Standar Samping belum lulus, jadi mesin mungkin tetap menyala setelah waktu selesai. " +
-            "Lakukan ujinya di Setelan > Perangkat > Mesin Mati Otomatis."
+            "Lakukan ujinya di Setelan → Perangkat → Mesin Mati Otomatis."
 }
 
 internal fun warmUpCardHint(isCar: Boolean, standTest: StandTest?): String = when {

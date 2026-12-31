@@ -156,8 +156,12 @@ val SaramaCarOutlinedIcon: ImageVector by lazy {
  * used across every screen, tab, sheet, and dialog in Sarama SmartKey.
  */
 object SaramaDesignTokens {
-    val CardRadius = 24.dp
+    val CardRadius = 20.dp
     val CardShape: Shape = RoundedCornerShape(CardRadius)
+    val SubCardRadius = 14.dp
+    val SubCardShape: Shape = RoundedCornerShape(SubCardRadius)
+    val ControlRadius = 12.dp
+    val ControlShape: Shape = RoundedCornerShape(ControlRadius)
 
     fun isCarCategory(category: String): Boolean {
         val norm = category.trim().lowercase()

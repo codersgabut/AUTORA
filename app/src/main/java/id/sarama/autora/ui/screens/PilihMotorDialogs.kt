@@ -41,12 +41,20 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import id.sarama.autora.ui.components.SaramaDesignTokens
+import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -202,26 +210,68 @@ internal fun MotorEditorDialog(
             "Valid • Kode Perangkat baru siap disimpan untuk $vehicleWord ini"
     }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = handleDismiss,
-        title = {
-            Text(
-                text = if (initialMotor == null) "Tambah Profil Kendaraan" else "Ubah Profil Kendaraan",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        text = {
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (initialMotor == null) "Tambah Profil Kendaraan" else "Ubah Profil Kendaraan",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                val cleanPlatePreview = plate.trim().uppercase()
+                if (cleanPlatePreview.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (tokens.isDark) androidx.compose.ui.graphics.Color(0xFF090D14) else androidx.compose.ui.graphics.Color.White,
+                        border = BorderStroke(
+                            1.dp,
+                            if (tokens.isDark) androidx.compose.ui.graphics.Color(0xFF475569) else androidx.compose.ui.graphics.Color(0xFF0F172A)
+                        )
+                    ) {
+                        Text(
+                            text = cleanPlatePreview,
+                            fontFamily = JetBrainsMonoFamily,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                letterSpacing = 0.7.sp
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (tokens.isDark) androidx.compose.ui.graphics.Color(0xFFF8FAFC) else androidx.compose.ui.graphics.Color(0xFF0F172A),
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Zero-Permission Photo Picker Preview & Controls
                 Surface(
-                    shape = MaterialTheme.shapes.large,
+                    shape = SaramaDesignTokens.SubCardShape,
                     color = if (tokens.isDark) androidx.compose.ui.graphics.Color(0xFF0B0D12) else androidx.compose.ui.graphics.Color.White,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -473,7 +523,7 @@ internal fun MotorEditorDialog(
                 }
                 if (isManualTransmission) {
                     Text(
-                        text = "Pengaman aktif: konfirmasi gigi Netral sebelum Starter Jarak Jauh / Pemanas Mesin.",
+                        text = "Pengaman aktif: konfirmasi gigi Netral sebelum Start Jarak Jauh / Pemanasan Mesin.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -487,62 +537,73 @@ internal fun MotorEditorDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val cleanName = name.trim()
-                    val cleanIp = ipAddress.trim()
-                    val parsedPort = port.trim().toIntOrNull()
-                    val cleanSerial = serialNumber.trim()
-                    val err = when {
-                        cleanName.isEmpty() -> "Nama profil kendaraan wajib diisi."
-                        !NetworkValidator.isPrivateLanIp(cleanIp) ->
-                            "Alamat koneksi tidak valid (contoh: 192.168.43.100)."
-                        parsedPort == null || !NetworkValidator.isValidPort(parsedPort) ->
-                            "Nomor jalur harus antara 1 hingga 65535."
-                        cleanSerial.isNotEmpty() && cleanSerial.length < 6 ->
-                            "Kode Perangkat minimal 6 karakter (atau kosongkan untuk memakai kode utama)."
-                        else -> null
-                    }
-                    if (err != null) {
-                        validationError = err
-                        return@Button
-                    }
-                    validationError = null
-                    val saved = (initialMotor ?: MotorEntity(
-                        name = cleanName,
-                        brandModel = brandModel.trim(),
-                        plateNumber = plate.trim(),
-                        category = category
-                    )).copy(
-                        name = cleanName,
-                        brandModel = brandModel.trim().ifEmpty { category },
-                        plateNumber = plate.trim(),
-                        category = category,
-                        ipAddress = cleanIp,
-                        port = parsedPort ?: 80,
-                        serialNumber = if (cleanSerial.isEmpty() && hasLockedSerial) {
-                            initialMotor?.serialNumber?.takeIf { it.isNotBlank() } ?: savedSerialOriginal
-                        } else {
-                            cleanSerial
-                        },
-                        photoPath = photoPath,
-                        isManualTransmission = isManualTransmission,
-                        hasAlarmModule = false,
-                        hasAutoStartModule = true
-                    )
-                    onSave(saved)
-                },
-                modifier = Modifier.testTag("btn_save_motor_dialog")
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Simpan")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = handleDismiss) {
-                Text("Batal")
+                OutlinedButton(
+                    onClick = handleDismiss,
+                    shape = SaramaDesignTokens.ControlShape,
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("Batal")
+                }
+                Button(
+                    onClick = {
+                        val cleanName = name.trim()
+                        val cleanIp = ipAddress.trim()
+                        val parsedPort = port.trim().toIntOrNull()
+                        val cleanSerial = serialNumber.trim()
+                        val err = when {
+                            cleanName.isEmpty() -> "Nama profil kendaraan wajib diisi."
+                            !NetworkValidator.isPrivateLanIp(cleanIp) ->
+                                "Alamat koneksi tidak valid (contoh: 192.168.43.100)."
+                            parsedPort == null || !NetworkValidator.isValidPort(parsedPort) ->
+                                "Nomor jalur harus antara 1 hingga 65535."
+                            cleanSerial.isNotEmpty() && cleanSerial.length < 6 ->
+                                "Kode Perangkat minimal 6 karakter (atau kosongkan untuk memakai kode utama)."
+                            else -> null
+                        }
+                        if (err != null) {
+                            validationError = err
+                            return@Button
+                        }
+                        validationError = null
+                        val saved = (initialMotor ?: MotorEntity(
+                            name = cleanName,
+                            brandModel = brandModel.trim(),
+                            plateNumber = plate.trim(),
+                            category = category
+                        )).copy(
+                            name = cleanName,
+                            brandModel = brandModel.trim().ifEmpty { category },
+                            plateNumber = plate.trim(),
+                            category = category,
+                            ipAddress = cleanIp,
+                            port = parsedPort ?: 80,
+                            serialNumber = if (cleanSerial.isEmpty() && hasLockedSerial) {
+                                initialMotor?.serialNumber?.takeIf { it.isNotBlank() } ?: savedSerialOriginal
+                            } else {
+                                cleanSerial
+                            },
+                            photoPath = photoPath,
+                            isManualTransmission = isManualTransmission,
+                            hasAlarmModule = false,
+                            hasAutoStartModule = true
+                        )
+                        onSave(saved)
+                    },
+                    shape = SaramaDesignTokens.ControlShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("btn_save_motor_dialog")
+                ) {
+                    Text("Simpan")
+                }
             }
         }
-    )
+    }
 }

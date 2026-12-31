@@ -387,7 +387,7 @@ internal fun CockpitHeroStageCard(
                     isMotorCanvasStyle ->
                         "${tokens.activeThemeTitle} • Kokpit Motor"
                     else ->
-                        "${tokens.activeThemeTitle} • ${if (isCar) "Kabin Mobil" else "Kokpit Motor"}"
+                        "${tokens.activeThemeTitle} • ${if (isCar) "Kokpit Mobil" else "Kokpit Motor"}"
                 }
                 Text(
                     text = subtitleLine,

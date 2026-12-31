@@ -116,9 +116,9 @@ internal fun SuperbikeTftMotorCockpit(
         else -> 0
     }
     val rpmLabel = when {
-        actions.starterPressed -> "CRANK"
-        actions.engineStarted -> "IDLE"
-        actions.ignitionOn -> "IGN ON"
+        actions.starterPressed -> "STARTER"
+        actions.engineStarted -> "HIDUP"
+        actions.ignitionOn -> "KONTAK ON"
         actions.lockAman -> "AMAN"
         else -> "SIAP"
     }
@@ -362,7 +362,7 @@ internal fun SuperbikeTftMotorCockpit(
             val dialSub = when {
                 actions.starterPressed -> "MEMUTAR…"
                 actions.engineStarted -> "TAHAN: MATI"
-                actions.ignitionOn -> "TAHAN: START"
+                actions.ignitionOn -> "TAHAN: STARTER"
                 else -> "KETUK: ON"
             }
             Box(
@@ -497,7 +497,7 @@ internal fun SuperbikeTftMotorCockpit(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Keamanan & Sistem",
+                    text = "KEAMANAN & SISTEM",
                     fontFamily = ChakraPetchFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,

@@ -101,7 +101,7 @@ import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import id.sarama.autora.viewmodel.WifiMotorUiState
 import java.util.Locale
 
-private val PaddockTileShape = RoundedCornerShape(18.dp)
+private val PaddockTileShape = RoundedCornerShape(14.dp)
 private val PaddockBarShape = RoundedCornerShape(20.dp)
 private val PaddockPlateShape = RoundedCornerShape(6.dp)
 
@@ -208,9 +208,9 @@ fun PilihMotorScreen(
                     else -> "Garasi Motor"
                 }
                 val headerSubtitle = if (uiState.motors.isEmpty()) {
-                    "Belum ada unit terdaftar di paddock."
+                    "Belum ada kendaraan terdaftar di garasi."
                 } else {
-                    "Paddock armada · ${uiState.motors.size} unit terdaftar"
+                    "Armada kendaraan · ${uiState.motors.size} unit terdaftar"
                 }
                 SaramaPageHeader(
                     title = headerTitle,
@@ -259,7 +259,7 @@ fun PilihMotorScreen(
 
             item(key = "section_fleet_label") {
                 SaramaSectionLabel(
-                    text = "Slot Paddock Armada",
+                    text = "Slot Garasi Armada",
                     countBadge = "${filteredMotors.size} unit",
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -1052,7 +1052,7 @@ private fun PaddockAddSlotTile(
         modifier = modifier
             .clip(PaddockTileShape)
             .background(bgColor)
-            .dashedRoundedBorder(color = dashColor, cornerRadius = 18.dp, strokeWidth = 1.4.dp)
+            .dashedRoundedBorder(color = dashColor, cornerRadius = 14.dp, strokeWidth = 1.4.dp)
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -1087,7 +1087,7 @@ private fun PaddockAddSlotTile(
                 maxLines = 1
             )
             Text(
-                text = "Slot Paddock #$nextSlotNumber",
+                text = "Slot Garasi #$nextSlotNumber",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1118,7 +1118,7 @@ private fun PaddockAddSlotBanner(
         modifier = modifier
             .clip(PaddockTileShape)
             .background(bgColor)
-            .dashedRoundedBorder(color = dashColor, cornerRadius = 18.dp, strokeWidth = 1.4.dp)
+            .dashedRoundedBorder(color = dashColor, cornerRadius = 14.dp, strokeWidth = 1.4.dp)
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -1235,13 +1235,13 @@ private fun PaddockEmptyBayCard(
                 }
             }
             Text(
-                text = "Slot Paddock Masih Kosong",
+                text = "Garasi Masih Kosong",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Garasi masih kosong (0 unit). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(isCarMode)} Anda untuk menyimpan pelat nomor, foto, dan Kode Perangkat yang terikat dengan Ponsel ini.",
+                text = "Garasi masih kosong (0 unit). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(isCarMode)} Anda untuk menyimpan pelat nomor, foto, dan Kode Perangkat yang terikat dengan ponsel ini.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

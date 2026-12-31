@@ -64,8 +64,8 @@ internal fun EmergencyPinDialog(
                 text = when {
                     isCar && isAlreadySet -> "Ubah PIN Darurat Tombol Start"
                     isCar -> "Atur PIN Darurat Tombol Start"
-                    isAlreadySet -> "Ubah PIN Darurat Starter"
-                    else -> "Atur PIN Darurat Starter"
+                    isAlreadySet -> "Ubah PIN Darurat Tombol Starter"
+                    else -> "Atur PIN Darurat Tombol Starter"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold

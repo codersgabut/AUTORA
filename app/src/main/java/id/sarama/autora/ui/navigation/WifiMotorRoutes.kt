@@ -42,7 +42,7 @@ val topLevelDestinations = listOf(
     ),
     TopLevelDestination(
         route = WifiMotorRoutes.ROUTE_MOTORS,
-        label = "Motor",
+        label = "Garasi",
         selectedIcon = Icons.Filled.TwoWheeler,
         unselectedIcon = Icons.Outlined.TwoWheeler,
         testTag = "nav_motors"
@@ -76,7 +76,7 @@ fun destinationsFor(isCarMode: Boolean): List<TopLevelDestination> {
     return topLevelDestinations.map { dest ->
         if (dest.route == WifiMotorRoutes.ROUTE_MOTORS) {
             dest.copy(
-                label = "Mobil",
+                label = "Garasi",
                 selectedIcon = SaramaCarFilledIcon,
                 unselectedIcon = SaramaCarOutlinedIcon
             )

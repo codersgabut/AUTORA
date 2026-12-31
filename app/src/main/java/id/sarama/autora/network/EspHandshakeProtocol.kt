@@ -522,7 +522,7 @@ object EspHandshakeParser {
             "headlamp", "lampu", "lampu depan" -> "Lampu Depan"
             "led" -> "Lampu LED"
             "pwm", "dimmer" -> "Dimmer LED"
-            "aman", "mode aman", "lock" -> "Mode Aman (Anti Begal)"
+            "aman", "mode aman", "lock" -> "Mode Aman (Anti-Begal)"
             "normal", "mode normal", "unlock" -> "Mode Normal"
             "sleep" -> "Mode Hemat Daya"
             "senyap", "silence", "soundoff" -> "Mode Senyap"

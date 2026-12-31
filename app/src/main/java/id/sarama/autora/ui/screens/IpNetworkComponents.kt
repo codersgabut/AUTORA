@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -611,11 +612,13 @@ internal fun WifiProvisioningDialog(
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                         ),
                         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                            contentColor = errTint
+                            contentColor = errTint,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .alpha(if (canResetWifiFromApp && !busy) 1f else 0.56f)
                             .minimumInteractiveComponentSize()
                             .testTag("btn_reset_wifi_to_setup_ap")
                     ) {

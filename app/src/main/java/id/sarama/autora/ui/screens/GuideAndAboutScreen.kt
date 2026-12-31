@@ -22,8 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,7 +80,7 @@ import id.sarama.autora.viewmodel.WifiMotorUiState
 import kotlinx.coroutines.launch
 
 
-private val GuideHeroShape = RoundedCornerShape(24.dp)
+private val GuideHeroShape = id.sarama.autora.ui.components.SaramaDesignTokens.CardShape
 
 private data class ReleaseCheckDisplay(
     val boxBg: Color,
@@ -185,7 +187,17 @@ fun GuideAndAboutScreen(
                                 icon = {},
                                 modifier = Modifier.testTag("tab_guide_about_$index")
                             ) {
-                                Text(label, textAlign = TextAlign.Center)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (index == 0) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.Info,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(label, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }
@@ -243,7 +255,7 @@ fun GuideAndAboutScreen(
                                             shape = CircleShape
                                         ) {
                                             Text(
-                                                text = if (isCar) "WI-FI & BLUETOOTH" else "HOTSPOT PONSEL • BLUETOOTH",
+                                                text = "HOTSPOT PONSEL • BLUETOOTH",
                                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                                                 fontWeight = FontWeight.Bold,
                                                 color = hotspotBadgeTint,

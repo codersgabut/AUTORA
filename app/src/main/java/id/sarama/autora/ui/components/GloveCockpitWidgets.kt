@@ -295,12 +295,12 @@ internal fun SmartCockpitHudCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.LocalFireDepartment,
-                                contentDescription = "Pemanas mesin sedang aktif",
+                                contentDescription = "Pemanasan mesin sedang aktif",
                                 tint = accent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "PEMANAS MESIN AKTIF",
+                                text = "PEMANASAN MESIN AKTIF",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = accent

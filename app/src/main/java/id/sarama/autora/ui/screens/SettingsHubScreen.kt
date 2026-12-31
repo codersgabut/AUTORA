@@ -88,7 +88,7 @@ import id.sarama.autora.viewmodel.WifiMotorUiState
 private const val BASIC_PHONE_REQUIRED_COMMAND = "fitur/rf_biasa_tanpa_hp/off"
 private const val BASIC_PHONE_REQUIRED_MESSAGE = "Remote biasa sekarang wajib dengan ponsel."
 
-private val SettingsBtnShape = RoundedCornerShape(14.dp)
+private val SettingsBtnShape = id.sarama.autora.ui.components.SaramaDesignTokens.ControlShape
 private val SettingsPreviewBoxShape = RoundedCornerShape(12.dp)
 
 private enum class SettingsCategory(val label: String, val icon: ImageVector) {
@@ -514,26 +514,20 @@ fun SettingsHubScreen(
                         isCarMode = isCar,
                         isConnected = uiState.isModuleConnected
                     )
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (uiState.isModuleConnected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
-                        },
-                        modifier = Modifier.testTag("settings_module_variant_chip")
-                    ) {
-                        Text(
-                            text = "Perangkat: ${capabilities.badgeLabel}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (uiState.isModuleConnected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                    if (isVehicleLive) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            modifier = Modifier.testTag("settings_module_variant_chip")
+                        ) {
+                            Text(
+                                text = "Perangkat: ${capabilities.badgeLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }

@@ -101,7 +101,7 @@ internal fun CarNordicMistCockpit(
                     Spacer(modifier = Modifier.width(114.dp))
                     val carEngineOn = state.ignitionOn && state.engineStartedInCycle
                     CarRefTile(
-                        title = if (carEngineOn) "KONTAK · TAHAN" else "KONTAK",
+                        title = "KONTAK",
                         iconRes = R.drawable.ic_dial_contact,
                         accent = amber,
                         isActive = state.ignitionOn,
