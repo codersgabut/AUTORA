@@ -171,6 +171,101 @@ class SaramaSecurityProtocolTest {
     }
 
     @Test
+    fun `MotorWebSocketClient signs per-command frames with monotonic seq when cmdSig is advertised`() = runBlocking {
+        val sentFrames = mutableListOf<String>()
+        lateinit var capturedListener: WebSocketListener
+        val fakeSocket = object : WebSocket {
+            override fun request(): Request = Request.Builder().url("http://192.168.43.100:81/").build()
+            override fun queueSize(): Long = 0L
+            override fun send(text: String): Boolean {
+                sentFrames.add(text)
+                return true
+            }
+            override fun send(bytes: ByteString): Boolean = true
+            override fun close(code: Int, reason: String?): Boolean = true
+            override fun cancel() {}
+        }
+
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val wsClient = MotorWebSocketClient(
+                scope = testScope,
+                socketOpener = { _, listener ->
+                    capturedListener = listener
+                    fakeSocket
+                }
+            )
+            val connectedDeferred = kotlinx.coroutines.CompletableDeferred<WsModuleEvent.Connected>()
+            val collector = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                val ev = wsClient.events.first { it is WsModuleEvent.Connected } as WsModuleEvent.Connected
+                connectedDeferred.complete(ev)
+            }
+
+            val serial = "SRM7A9C4E12"
+            val nonce = "0123456789abcdef0123456789abcdef"
+            wsClient.connect(ip = "192.168.43.100", wsPort = 81, serialNumber = serial)
+            val dummyResponse = Response.Builder()
+                .request(fakeSocket.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(101)
+                .message("Switching Protocols")
+                .build()
+            capturedListener.onOpen(fakeSocket, dummyResponse)
+            capturedListener.onMessage(
+                fakeSocket,
+                """{"type":"challenge","alg":"hmac-sha256","nonce":"$nonce","cmdSig":true}"""
+            )
+            capturedListener.onMessage(
+                fakeSocket,
+                """{"type":"status","wsAck":true,"device":"Sarama_SmartKey","code":"00010","alert":false,"kontak":false,"engineOn":false,"modeAman":false,"remot":true,"autoStart":false,"silent":false,"rssi":-55,"rssiThreshold":-65}"""
+            )
+            withTimeout(2_000L) { connectedDeferred.await() }
+            collector.cancel()
+
+            val expectedSessionKey = id.sarama.autora.network.ProtocolAuthUtils.deriveSessionKey(serial, nonce)
+            assertEquals(30, expectedSessionKey.length)
+            val expectedFrame1 = id.sarama.autora.network.ProtocolAuthUtils.signSessionCommand(expectedSessionKey, 1L, "s1on|1")
+            val expectedFrame2 = id.sarama.autora.network.ProtocolAuthUtils.signSessionCommand(expectedSessionKey, 2L, "s1off|2")
+
+            val cmdJob1 = launch {
+                wsClient.sendCommandAndAwaitStatus(
+                    ip = "192.168.43.100",
+                    wsPort = 81,
+                    serialNumber = serial,
+                    encodedCommand = "s1on",
+                    timeoutMs = 1_500L
+                )
+            }
+            var waits = 0
+            while (sentFrames.size < 2 && waits++ < 50) kotlinx.coroutines.delay(10L)
+            assertEquals(expectedFrame1, sentFrames[1])
+            assertFalse(sentFrames[1].contains(serial))
+            capturedListener.onMessage(fakeSocket, """{"type":"status","wsAck":true,"device":"Sarama_SmartKey","code":"10010","ackId":"1"}""")
+            cmdJob1.join()
+
+            val cmdJob2 = launch {
+                wsClient.sendCommandAndAwaitStatus(
+                    ip = "192.168.43.100",
+                    wsPort = 81,
+                    serialNumber = serial,
+                    encodedCommand = "s1off",
+                    timeoutMs = 1_500L
+                )
+            }
+            waits = 0
+            while (sentFrames.size < 3 && waits++ < 50) kotlinx.coroutines.delay(10L)
+            assertEquals(expectedFrame2, sentFrames[2])
+            assertFalse(sentFrames[2].contains(serial))
+            capturedListener.onMessage(fakeSocket, """{"type":"status","wsAck":true,"device":"Sarama_SmartKey","code":"00010","ackId":"2"}""")
+            cmdJob2.join()
+
+            wsClient.disconnect()
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
     fun `navigation shows the same five tabs and switches garage icon by vehicle`() {
         val motor = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = false)
         val car = id.sarama.autora.ui.navigation.destinationsFor(isCarMode = true)

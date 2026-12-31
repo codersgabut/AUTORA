@@ -282,6 +282,19 @@ u = baru(); u.pintu = 1; u.maju(500); u.kirim('pintu/kunci', 2000); const tanpaS
   u.kirim('fitur/kalibrasi_aki/0'); cek('Kalibrasi aki dikembalikan ke 0', tel(u).batOffsetMv === 0);
 }
 
+// --- Keamanan per perintah: tolak polos, MAC palsu, dan replay urutan lama ---
+{
+  const kirimMentah = (k, s) => { const b = new Uint8Array(k.x.memory.buffer, k.x.inbuf(), 256); b.fill(0); b.set(new TextEncoder().encode(s)); k.x.cmdRaw(); };
+  u = baru();
+  kirimMentah(u, 'pintu/kunci'); u.maju(500); const polosDitolak = !u.baca().terkunci;
+  kirimMentah(u, 'sig:1:00000000000000000000000000000000:pintu/kunci'); u.maju(500); const palsuDitolak = !u.baca().terkunci;
+  u.kirim('pintu/kunci', 800); const sahKunci = !!u.baca().terkunci;
+  u.kirim('pintu/buka', 800); const sahBuka = !u.baca().terkunci;
+  kirimMentah(u, 'sig:1:00000000000000000000000000000000:pintu/kunci'); u.maju(500); const replayDitolak = !u.baca().terkunci;
+  u.kirim('pintu/kunci', 800); const lanjutSah = !!u.baca().terkunci;
+  cek('cmdSig mobil: tolak perintah polos, MAC palsu, dan replay seq lama', polosDitolak && palsuDitolak && sahKunci && sahBuka && replayDitolak && lanjutSah, JSON.stringify([polosDitolak, palsuDitolak, sahKunci, sahBuka, replayDitolak, lanjutSah]));
+}
+
 require('./remote.js')(baru, cek, 'mobil');
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

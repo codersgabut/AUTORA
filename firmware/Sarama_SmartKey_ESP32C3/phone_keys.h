@@ -322,3 +322,98 @@ static bool phoneVerifyHttpHmac(const char* serialActive, const char* nonceLower
   outSlot = (uint8_t)(idx + 1);
   return true;
 }
+
+// Menurunkan kunci sesi 120-bit (30 karakter hex huruf BESAR) untuk tanda tangan per perintah.
+// Rumus identik dengan ProtocolAuthUtils.deriveSessionKey() di aplikasi Android.
+static bool sessionDeriveKey(const char* serialActive, uint8_t phoneSlot, const char* nonce, char outSessionKey[31]) {
+  outSessionKey[0] = '\0';
+  if (nonce == nullptr || nonce[0] == '\0') return false;
+
+  char baseKey[32];
+  if (phoneSlot >= 1 && phoneSlot <= PHONE_SLOTS && phoneStore.slot[phoneSlot - 1].used == 1) {
+    phnFormatHexUpper(phoneStore.slot[phoneSlot - 1].key, PHONE_KEY_BYTES, baseKey);
+  } else if (serialActive != nullptr && serialActive[0] != '\0') {
+    phnFormatUpperSerial(serialActive, baseKey);
+  } else {
+    return false;
+  }
+
+  char msg[48];
+  msg[0] = 's';
+  msg[1] = 'k';
+  msg[2] = ':';
+  size_t i = 0;
+  while (nonce[i] != '\0' && i < 40) {
+    char c = nonce[i];
+    if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+    msg[3 + i] = c;
+    i++;
+  }
+  msg[3 + i] = '\0';
+
+  char fullHex[65];
+  computeHmacSha256HexUpperKey(baseKey, msg, fullHex);
+  for (size_t j = 0; j < 30; j++) {
+    char c = fullHex[j];
+    if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+    outSessionKey[j] = c;
+  }
+  outSessionKey[30] = '\0';
+
+  memset(baseKey, 0, sizeof(baseKey));
+  memset(fullHex, 0, sizeof(fullHex));
+  return true;
+}
+
+// Memverifikasi & membuka bungkus perintah "sig:<seq>:<macHex32>:<payload>".
+// Menolak perintah polos, urutan mundur/duplikat (anti-replay), dan MAC tidak cocok.
+static bool sessionVerifyAndUnwrapCmd(const char sessionKey[31], uint32_t& lastSeq, String& inOutCmd) {
+  if (sessionKey == nullptr || sessionKey[0] == '\0') return false;
+  if (!startsWithIgnoreCase(inOutCmd, "sig:")) return false;
+
+  const int c1 = inOutCmd.indexOf(':', 4);
+  if (c1 <= 4) return false;
+  const int c2 = inOutCmd.indexOf(':', c1 + 1);
+  if (c2 != c1 + 33) return false;
+  if (c2 + 1 >= (int)inOutCmd.length()) return false;
+
+  unsigned long long seqVal = 0;
+  char seqBuf[12];
+  const int seqLen = c1 - 4;
+  if (seqLen <= 0 || seqLen > 10) return false;
+  for (int i = 0; i < seqLen; i++) {
+    const char c = inOutCmd[4 + i];
+    if (c < '0' || c > '9') return false;
+    seqVal = (seqVal * 10ULL) + (unsigned long long)(c - '0');
+    if (seqVal > 0xFFFFFFFFULL) return false;
+    seqBuf[i] = c;
+  }
+  seqBuf[seqLen] = '\0';
+  if (seqVal == 0ULL || (uint32_t)seqVal <= lastSeq) return false;
+
+  char macBuf[33];
+  for (int i = 0; i < 32; i++) {
+    const char c = inOutCmd[c1 + 1 + i];
+    if (phnHexNibble(c) < 0) return false;
+    macBuf[i] = c;
+  }
+  macBuf[32] = '\0';
+
+  String payload = inOutCmd.substring(c2 + 1);
+  String macInput;
+  macInput.reserve(18 + payload.length());
+  macInput += "cmd:";
+  macInput += seqBuf;
+  macInput += ':';
+  macInput += payload;
+
+  char expectedFull[65];
+  computeHmacSha256HexUpperKey(sessionKey, macInput.c_str(), expectedFull);
+  expectedFull[32] = '\0';
+  if (!constantTimeEqualsIgnoreCaseHex(macBuf, expectedFull, 32)) return false;
+
+  lastSeq = (uint32_t)seqVal;
+  inOutCmd = payload;
+  return true;
+}
+

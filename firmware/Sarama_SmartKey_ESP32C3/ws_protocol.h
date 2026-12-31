@@ -210,11 +210,11 @@ void sendWsStatusTo(uint8_t num, const String& ackId) {
 void sendWsChallengeTo(uint8_t num) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   generateRandomNonceHex(wsClientNonce[num]);
-  char challengeBuf[184];
+  char challengeBuf[200];
   int len = snprintf_P(
     challengeBuf,
     sizeof(challengeBuf),
-    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}"),
+    PSTR("{\"type\":\"challenge\",\"vehicleType\":\"motor\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u,\"cmdSig\":true}"),
     wsClientNonce[num],
     phoneLockActive() ? "true" : "false",
     (unsigned int)phoneActivePairMode(millis())
@@ -233,6 +233,8 @@ void disconnectPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exc
       if (wsClientSessionAuthed[i] && wsClientPhoneSlot[i] == targetSlot) {
         wsClientSessionAuthed[i] = false;
         wsClientPhoneSlot[i] = 0;
+        wsClientSessionKey[i][0] = '\0';
+        wsClientCmdSeq[i] = 0;
         webSocket.sendTXT(i, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}");
         webSocket.disconnect(i);
       }
@@ -246,6 +248,9 @@ void disconnectPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool exc
 // Pesan WebSocket: verifikasi challenge-response HMAC-SHA256, lalu jalankan lewat jalankanPerintahMotor()
 static void tolakKlienWs(uint8_t num, const char* errJson) {
   wsClientSessionAuthed[num] = false;
+  wsClientPhoneSlot[num] = 0;
+  wsClientSessionKey[num][0] = '\0';
+  wsClientCmdSeq[num] = 0;
   webSocket.sendTXT(num, errJson);
   webSocket.disconnect(num);
 }
@@ -268,8 +273,10 @@ static void prosesPesanWs(uint8_t num, String msg) {
   if (startsWithIgnoreCase(msg, "auth2:")) {
     String arg = msg.substring(6);
     arg.trim();
+    char nonceSnap[33];
+    memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
     uint8_t slot = 0;
-    const bool sah = !wajibKode ? true : phoneVerifyAuth2(serialActive, wsClientNonce[num], arg.c_str(), slot);
+    const bool sah = !wajibKode ? true : phoneVerifyAuth2(serialActive, nonceSnap, arg.c_str(), slot);
     wsClientNonce[num][0] = '\0';
     if (!sah) {
       recordAuthFailure(peerIp, now);
@@ -281,6 +288,9 @@ static void prosesPesanWs(uint8_t num, String msg) {
     resetAuthFailures(peerIp);
     wsClientSessionAuthed[num] = true;
     wsClientPhoneSlot[num] = slot;
+    if (wajibKode) sessionDeriveKey(serialActive, slot, nonceSnap, wsClientSessionKey[num]);
+    else wsClientSessionKey[num][0] = '\0';
+    wsClientCmdSeq[num] = 0;
     wifiSessionVerified = true;
     lastConnectedActivityMs = now;
     sendWsStatusTo(num);
@@ -290,8 +300,10 @@ static void prosesPesanWs(uint8_t num, String msg) {
   if (startsWithIgnoreCase(msg, "bind:")) {
     String arg = msg.substring(5);
     arg.trim();
+    char nonceSnap[33];
+    memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
     uint8_t slot = 0;
-    const uint8_t bindRes = phoneProcessBind(serialActive, wsClientNonce[num], arg.c_str(), now, slot);
+    const uint8_t bindRes = phoneProcessBind(serialActive, nonceSnap, arg.c_str(), now, slot);
     wsClientNonce[num][0] = '\0';
     if (bindRes == 1) {
       recordAuthFailure(peerIp, now);
@@ -306,6 +318,9 @@ static void prosesPesanWs(uint8_t num, String msg) {
     resetAuthFailures(peerIp);
     wsClientSessionAuthed[num] = true;
     wsClientPhoneSlot[num] = slot;
+    if (wajibKode) sessionDeriveKey(serialActive, slot, nonceSnap, wsClientSessionKey[num]);
+    else wsClientSessionKey[num][0] = '\0';
+    wsClientCmdSeq[num] = 0;
     wifiSessionVerified = true;
     lastConnectedActivityMs = now;
     if (slot == 1) disconnectPhoneSlotClients(1, (int8_t)num, false);
@@ -325,10 +340,12 @@ static void prosesPesanWs(uint8_t num, String msg) {
       tolakKlienWs(num, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}");
       return;
     }
+    char nonceSnap[33];
+    memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
     bool sah = !wajibKode;
-    if (wajibKode && wsClientNonce[num][0] != '\0' && token.length() == 64) {
+    if (wajibKode && nonceSnap[0] != '\0' && token.length() == 64) {
       char expectedHex[65];
-      computeHmacSha256HexUpperKey(serialActive, wsClientNonce[num], expectedHex);
+      computeHmacSha256HexUpperKey(serialActive, nonceSnap, expectedHex);
       sah = constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64);
     }
     wsClientNonce[num][0] = '\0'; // Nonce sekali pakai (anti replay)
@@ -340,6 +357,9 @@ static void prosesPesanWs(uint8_t num, String msg) {
     resetAuthFailures(peerIp);
     wsClientSessionAuthed[num] = true;
     wsClientPhoneSlot[num] = 0;
+    if (wajibKode) sessionDeriveKey(serialActive, 0, nonceSnap, wsClientSessionKey[num]);
+    else wsClientSessionKey[num][0] = '\0';
+    wsClientCmdSeq[num] = 0;
     wifiSessionVerified = true;
     lastConnectedActivityMs = now;
     sendWsStatusTo(num);
@@ -351,6 +371,12 @@ static void prosesPesanWs(uint8_t num, String msg) {
     tolakKlienWs(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi HMAC diperlukan.\"}");
     return;
   }
+  if (wajibKode && !sessionVerifyAndUnwrapCmd(wsClientSessionKey[num], wsClientCmdSeq[num], msg)) {
+    recordAuthFailure(peerIp, now);
+    webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"CMD_SIG_INVALID\",\"message\":\"Tanda tangan perintah tidak valid.\"}");
+    return;
+  }
+  msg.trim();
   if (wajibKode && startsWithIgnoreCase(msg, serialActive)) { // Aplikasi lama masih menulis Kode Perangkat di depan perintah
     msg.remove(0, strlen(serialActive));
     while (msg.startsWith(":") || msg.startsWith("/")) msg.remove(0, 1);
@@ -383,6 +409,8 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
         wsClientSessionAuthed[num] = !REQUIRE_SERIAL_LOCK;
         wsClientPhoneSlot[num] = 0;
         wsClientNonce[num][0] = '\0';
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = millis();
       }
       if (!REQUIRE_SERIAL_LOCK) {
@@ -396,6 +424,8 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
         wsClientSessionAuthed[num] = false;
         wsClientPhoneSlot[num] = 0;
         wsClientNonce[num][0] = '\0';
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = 0;
       }
       if (starterOwnerWsClient == (int8_t)num) {

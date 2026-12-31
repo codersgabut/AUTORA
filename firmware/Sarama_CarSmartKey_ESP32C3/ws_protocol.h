@@ -45,6 +45,8 @@ void disconnectCarPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool 
     if (wsClientAuthed[i] && wsClientPhoneSlot[i] == targetSlot) {
       wsClientAuthed[i] = false;
       wsClientPhoneSlot[i] = 0;
+      wsClientSessionKey[i][0] = '\0';
+      wsClientCmdSeq[i] = 0;
       webSocket.sendTXT(i, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}");
       webSocket.disconnect(i);
     }
@@ -53,6 +55,8 @@ void disconnectCarPhoneSlotClients(uint8_t targetSlot, int8_t exceptWsNum, bool 
     uint16_t h = bleConnHandle;
     bleClientAuthed = false;
     bleClientPhoneSlot = 0;
+    bleClientSessionKey[0] = '\0';
+    bleClientCmdSeq = 0;
     const char* err = "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Akses ponsel ini telah dicabut atau diganti.\"}";
     sendBleRawText(err, strlen(err));
     if (carBleServer != nullptr && h != 0xFFFF) {
@@ -66,14 +70,16 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
   if (type == WStype_CONNECTED) {
     wsClientAuthed[num] = !REQUIRE_SERIAL_LOCK;
     wsClientPhoneSlot[num] = 0;
+    wsClientSessionKey[num][0] = '\0';
+    wsClientCmdSeq[num] = 0;
     unsigned long now = millis();
     wsClientConnectedMs[num] = (now == 0) ? 1UL : now;
     generateRandomNonceHex(wsClientNonce[num]);
-    char buf[184];
+    char buf[200];
     snprintf(
       buf,
       sizeof(buf),
-      "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}",
+      "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u,\"cmdSig\":true}",
       wsClientNonce[num],
       phoneLockActive() ? "true" : "false",
       (unsigned int)phoneActivePairMode(now)
@@ -84,6 +90,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     wsClientAuthed[num] = false;
     wsClientPhoneSlot[num] = 0;
     wsClientNonce[num][0] = '\0';
+    wsClientSessionKey[num][0] = '\0';
+    wsClientCmdSeq[num] = 0;
     wsClientConnectedMs[num] = 0;
     if (wasAuthed && startState == START_CRANKING && manualCrankActive) {
       SARAMA_LOGLN(F("[WS] Koneksi putus saat starter aktif -> hentikan starter segera."));
@@ -97,6 +105,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (!wsClientAuthed[num] && isAuthLocked(peerIp, now)) {
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"RATE_LIMITED\",\"message\":\"Tunggu 20 detik.\"}");
       wsClientAuthed[num] = false;
+      wsClientSessionKey[num][0] = '\0';
+      wsClientCmdSeq[num] = 0;
       wsClientConnectedMs[num] = 0;
       webSocket.disconnect(num);
       return;
@@ -105,13 +115,17 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (startsWithIgnoreCase(msg, "auth2:")) {
       String arg = msg.substring(6);
       arg.trim();
+      char nonceSnap[33];
+      memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
       uint8_t slot = 0;
-      const bool sah = phoneVerifyAuth2(cfg.deviceSerial, wsClientNonce[num], arg.c_str(), slot);
+      const bool sah = phoneVerifyAuth2(cfg.deviceSerial, nonceSnap, arg.c_str(), slot);
       wsClientNonce[num][0] = '\0';
       if (sah) {
         resetAuthFailures(peerIp);
         wsClientAuthed[num] = true;
         wsClientPhoneSlot[num] = slot;
+        sessionDeriveKey(cfg.deviceSerial, slot, nonceSnap, wsClientSessionKey[num]);
+        wsClientCmdSeq[num] = 0;
         wifiSessionVerified = true;
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
@@ -119,6 +133,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
         recordAuthFailure(peerIp, now);
         wsClientAuthed[num] = false;
         wsClientPhoneSlot[num] = 0;
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = 0;
         webSocket.sendTXT(num, phoneLockActive()
           ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
@@ -131,13 +147,17 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     if (startsWithIgnoreCase(msg, "bind:")) {
       String arg = msg.substring(5);
       arg.trim();
+      char nonceSnap[33];
+      memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
       uint8_t slot = 0;
-      const uint8_t bindRes = phoneProcessBind(cfg.deviceSerial, wsClientNonce[num], arg.c_str(), now, slot);
+      const uint8_t bindRes = phoneProcessBind(cfg.deviceSerial, nonceSnap, arg.c_str(), now, slot);
       wsClientNonce[num][0] = '\0';
       if (bindRes == 0) {
         resetAuthFailures(peerIp);
         wsClientAuthed[num] = true;
         wsClientPhoneSlot[num] = slot;
+        sessionDeriveKey(cfg.deviceSerial, slot, nonceSnap, wsClientSessionKey[num]);
+        wsClientCmdSeq[num] = 0;
         wifiSessionVerified = true;
         if (slot == 1) disconnectCarPhoneSlotClients(1, (int8_t)num, false);
         char boundBuf[48];
@@ -149,6 +169,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
         recordAuthFailure(peerIp, now);
         wsClientAuthed[num] = false;
         wsClientPhoneSlot[num] = 0;
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = 0;
         webSocket.sendTXT(num, (bindRes == 1)
           ? "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}"
@@ -166,19 +188,27 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
         recordAuthFailure(peerIp, now);
         wsClientAuthed[num] = false;
         wsClientPhoneSlot[num] = 0;
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = 0;
         webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}");
         webSocket.disconnect(num);
         return;
       }
+      char nonceSnap[33];
+      memcpy(nonceSnap, wsClientNonce[num], sizeof(nonceSnap));
       if (verifyCarHmacChallenge(cfg.deviceSerial, wsClientNonce[num], token, peerIp, now)) {
         wsClientAuthed[num] = true;
         wsClientPhoneSlot[num] = 0;
+        sessionDeriveKey(cfg.deviceSerial, 0, nonceSnap, wsClientSessionKey[num]);
+        wsClientCmdSeq[num] = 0;
         wifiSessionVerified = true;
         String st = buildStatusJson();
         webSocket.sendTXT(num, st);
       } else {
         wsClientAuthed[num] = false;
+        wsClientSessionKey[num][0] = '\0';
+        wsClientCmdSeq[num] = 0;
         wsClientConnectedMs[num] = 0;
         webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi keamanan koneksi gagal.\"}");
         webSocket.disconnect(num);
@@ -191,6 +221,13 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"AUTH_REQUIRED\",\"message\":\"Autentikasi diperlukan.\"}");
       return;
     }
+
+    if (REQUIRE_SERIAL_LOCK && !sessionVerifyAndUnwrapCmd(wsClientSessionKey[num], wsClientCmdSeq[num], msg)) {
+      recordAuthFailure(peerIp, now);
+      webSocket.sendTXT(num, "{\"type\":\"error\",\"code\":\"CMD_SIG_INVALID\",\"message\":\"Tanda tangan perintah tidak valid.\"}");
+      return;
+    }
+    msg.trim();
 
     const String ackId = pisahkanAckId(msg);
 

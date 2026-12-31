@@ -320,6 +320,19 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} serial set menghapus kunci ponsel lama" "firmware/${FW_DIR}/serial_cli.h" "phoneClearAll();"
 done
 
+# 10. Tanda tangan per perintah (cmdSig) & guard power-on ESP8266
+check_contains "ESP8266 trip_restore menolak power_on" "firmware/Sarama_SmartKey/trip_restore.h" 'strcmp(lastResetReasonCode, "power_on") != 0'
+check_contains "phone_keys.h memiliki sessionDeriveKey" "firmware/Sarama_SmartKey_ESP32C3/phone_keys.h" "sessionDeriveKey("
+check_contains "phone_keys.h memiliki sessionVerifyAndUnwrapCmd" "firmware/Sarama_SmartKey_ESP32C3/phone_keys.h" "sessionVerifyAndUnwrapCmd("
+for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
+  check_contains "${FW_DIR} WS challenge mengumumkan cmdSig" "firmware/${FW_DIR}/ws_protocol.h" 'cmdSig\\":true'
+  check_contains "${FW_DIR} WS memverifikasi tanda tangan perintah" "firmware/${FW_DIR}/ws_protocol.h" "sessionVerifyAndUnwrapCmd("
+done
+for FW_DIR in Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
+  check_contains "${FW_DIR} BLE challenge mengumumkan cmdSig" "firmware/${FW_DIR}/ble_protocol.h" 'cmdSig\\":true'
+  check_contains "${FW_DIR} BLE memverifikasi tanda tangan perintah" "firmware/${FW_DIR}/ble_protocol.h" "sessionVerifyAndUnwrapCmd("
+done
+
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"
   exit 1

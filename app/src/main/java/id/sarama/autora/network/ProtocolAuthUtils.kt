@@ -31,6 +31,26 @@ internal object ProtocolAuthUtils {
         return hex.toString()
     }
 
+    /**
+     * Derives a 120-bit (30 uppercase hex chars) per-session command signing key.
+     * Matches firmware `sessionDeriveKey()`.
+     */
+    fun deriveSessionKey(baseKey: String, nonce: String): String {
+        val nonceLower = nonce.trim().lowercase(Locale.US)
+        return computeHmacSha256HexUpperKey(baseKey, "sk:$nonceLower")
+            .take(30)
+            .uppercase(Locale.US)
+    }
+
+    /**
+     * Wraps a WebSocket/BLE command with monotonic sequence and truncated HMAC-SHA256 tag.
+     * Format: `sig:<seq>:<macHex32>:<payload>`, matching firmware `sessionVerifyAndUnwrapCmd()`.
+     */
+    fun signSessionCommand(sessionKey: String, seq: Long, payload: String): String {
+        val mac32 = computeHmacSha256HexUpperKey(sessionKey, "cmd:$seq:$payload").take(32)
+        return "sig:$seq:$mac32:$payload"
+    }
+
     fun sanitizePathToken(raw: String): String {
         return raw.trim()
             .replace("\r", "")

@@ -867,6 +867,8 @@ inline void resetWsClientSlot(uint8_t idx) {
   if (idx >= WEBSOCKETS_SERVER_CLIENT_MAX) return;
   wsClientSessionAuthed[idx] = false;
   wsClientNonce[idx][0] = '\0';
+  wsClientSessionKey[idx][0] = '\0';
+  wsClientCmdSeq[idx] = 0;
   wsClientConnectedMs[idx] = 0;
 }
 

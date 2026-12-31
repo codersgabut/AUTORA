@@ -111,9 +111,11 @@ void parkCarWifiRadioForBlePowerSave() {
   wifiRadioParkedOff    = true;
   wifiWakeWindowUntilMs = 0;
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-    wsClientAuthed[i]      = false;
-    wsClientNonce[i][0]    = '\0';
-    wsClientConnectedMs[i] = 0;
+    wsClientAuthed[i]        = false;
+    wsClientNonce[i][0]      = '\0';
+    wsClientSessionKey[i][0] = '\0';
+    wsClientCmdSeq[i]        = 0;
+    wsClientConnectedMs[i]   = 0;
   }
   webSocket.close();
   udp.stop();
@@ -148,9 +150,11 @@ void enterCarSetupApMode(bool fromRuntime) {
     wifiSessionVerified = false;
     wifiSessionBssidValid = false;
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
-      wsClientAuthed[i]      = false;
-      wsClientNonce[i][0]    = '\0';
-      wsClientConnectedMs[i] = 0;
+      wsClientAuthed[i]        = false;
+      wsClientNonce[i][0]      = '\0';
+      wsClientSessionKey[i][0] = '\0';
+      wsClientCmdSeq[i]        = 0;
+      wsClientConnectedMs[i]   = 0;
     }
     webSocket.close();
     udp.stop();
@@ -437,6 +441,8 @@ void loop() {
           for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
             wsClientAuthed[i] = false;
             wsClientNonce[i][0] = '\0';
+            wsClientSessionKey[i][0] = '\0';
+            wsClientCmdSeq[i] = 0;
           }
           SARAMA_LOGLN(F("[WiFi] BSSID hotspot berubah -> sesi verifikasi Wi-Fi direset."));
         }
@@ -453,6 +459,8 @@ void loop() {
         wsClientAuthed[i] = false;
         wsClientConnectedMs[i] = 0;
         wsClientNonce[i][0] = '\0';
+        wsClientSessionKey[i][0] = '\0';
+        wsClientCmdSeq[i] = 0;
       }
       SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi terputus (BLE & RF tetap aktif)."));
     } else if (wifiTerhubung && !wifiTerhubungPrev) {
@@ -566,6 +574,8 @@ void loop() {
           for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
             wsClientAuthed[i] = false;
             wsClientNonce[i][0] = '\0';
+            wsClientSessionKey[i][0] = '\0';
+            wsClientCmdSeq[i] = 0;
             wsClientConnectedMs[i] = 0;
           }
           webSocket.close();

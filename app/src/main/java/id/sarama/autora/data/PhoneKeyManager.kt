@@ -173,6 +173,65 @@ object PhoneKeyManager {
         missingKeys.add(cacheKey)
     }
 
+    internal data class ChallengeReplySelection(
+        val replyCommand: String,
+        val signingKey: String,
+        val usedAuth2: Boolean
+    )
+
+    internal fun selectChallengeReplyDetailed(
+        hasPhoneLockField: Boolean,
+        phoneLock: Boolean,
+        phonePairMode: Int,
+        serial: String,
+        nonce: String,
+        existingKey: PhoneIdentityKey?,
+        getOrCreateKey: () -> PhoneIdentityKey?
+    ): ChallengeReplySelection {
+        val legacyAuth = {
+            ChallengeReplySelection(
+                replyCommand = "auth:${ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, nonce)}",
+                signingKey = serial,
+                usedAuth2 = false
+            )
+        }
+        return when {
+            !hasPhoneLockField -> legacyAuth()
+            !phoneLock -> {
+                val key = getOrCreateKey()
+                if (key != null) {
+                    ChallengeReplySelection(
+                        replyCommand = buildBindCommand(1, key, serial, nonce),
+                        signingKey = key.phoneKeyHex,
+                        usedAuth2 = false
+                    )
+                } else {
+                    legacyAuth()
+                }
+            }
+            existingKey != null && (existingKey.enrolled || phonePairMode == 0) -> {
+                ChallengeReplySelection(
+                    replyCommand = computeAuth2Command(existingKey, serial, nonce),
+                    signingKey = existingKey.phoneKeyHex,
+                    usedAuth2 = true
+                )
+            }
+            phonePairMode == 1 || phonePairMode == 2 -> {
+                val fresh = getOrCreateKey()
+                if (fresh != null) {
+                    ChallengeReplySelection(
+                        replyCommand = buildBindCommand(phonePairMode, fresh, serial, nonce),
+                        signingKey = fresh.phoneKeyHex,
+                        usedAuth2 = false
+                    )
+                } else {
+                    legacyAuth()
+                }
+            }
+            else -> legacyAuth()
+        }
+    }
+
     internal fun selectChallengeReply(
         hasPhoneLockField: Boolean,
         phoneLock: Boolean,
@@ -181,24 +240,15 @@ object PhoneKeyManager {
         nonce: String,
         existingKey: PhoneIdentityKey?,
         getOrCreateKey: () -> PhoneIdentityKey?
-    ): String {
-        val legacyAuth = { "auth:${ProtocolAuthUtils.computeHmacSha256HexUpperKey(serial, nonce)}" }
-        return when {
-            !hasPhoneLockField -> legacyAuth()
-            !phoneLock -> {
-                val key = getOrCreateKey()
-                if (key != null) buildBindCommand(1, key, serial, nonce) else legacyAuth()
-            }
-            existingKey != null && (existingKey.enrolled || phonePairMode == 0) -> {
-                computeAuth2Command(existingKey, serial, nonce)
-            }
-            phonePairMode == 1 || phonePairMode == 2 -> {
-                val fresh = getOrCreateKey()
-                if (fresh != null) buildBindCommand(phonePairMode, fresh, serial, nonce) else legacyAuth()
-            }
-            else -> legacyAuth()
-        }
-    }
+    ): String = selectChallengeReplyDetailed(
+        hasPhoneLockField = hasPhoneLockField,
+        phoneLock = phoneLock,
+        phonePairMode = phonePairMode,
+        serial = serial,
+        nonce = nonce,
+        existingKey = existingKey,
+        getOrCreateKey = getOrCreateKey
+    ).replyCommand
 
     internal fun generateRandomIdentity(): PhoneIdentityKey {
         val idBytes = ByteArray(PHONE_ID_BYTES)

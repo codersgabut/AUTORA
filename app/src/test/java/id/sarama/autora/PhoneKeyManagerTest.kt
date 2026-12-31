@@ -244,4 +244,63 @@ class PhoneKeyManagerTest {
         )
         assertNotEquals(lockedSig, unlockedSig)
     }
+
+    @Test
+    fun selectChallengeReplyDetailed_returnsExpectedSigningKeyAndCommandSignature() {
+        val serial = "BIKORA1234ABCD"
+        val nonce = "0123456789ABCDEF0123456789ABCDEF"
+        val boundKey = PhoneIdentityKey("A1B2C3D4", "0102030405060708090A0B0C0D0E0F", enrolled = true, slot = 1)
+        val freshKey = PhoneIdentityKey("55667788", "F0E0D0C0B0A0908070605040302010", enrolled = false, slot = 0)
+
+        val bindSel = PhoneKeyManager.selectChallengeReplyDetailed(
+            hasPhoneLockField = true,
+            phoneLock = false,
+            phonePairMode = 0,
+            serial = serial,
+            nonce = nonce,
+            existingKey = null,
+            getOrCreateKey = { freshKey }
+        )
+        assertTrue(bindSel.replyCommand.startsWith("bind:1:55667788:"))
+        assertEquals(freshKey.phoneKeyHex, bindSel.signingKey)
+        assertFalse(bindSel.usedAuth2)
+
+        val auth2Sel = PhoneKeyManager.selectChallengeReplyDetailed(
+            hasPhoneLockField = true,
+            phoneLock = true,
+            phonePairMode = 0,
+            serial = serial,
+            nonce = nonce,
+            existingKey = boundKey,
+            getOrCreateKey = { freshKey }
+        )
+        assertTrue(auth2Sel.replyCommand.startsWith("auth2:A1B2C3D4:"))
+        assertEquals(boundKey.phoneKeyHex, auth2Sel.signingKey)
+        assertTrue(auth2Sel.usedAuth2)
+
+        val legacySel = PhoneKeyManager.selectChallengeReplyDetailed(
+            hasPhoneLockField = false,
+            phoneLock = false,
+            phonePairMode = 0,
+            serial = serial,
+            nonce = nonce,
+            existingKey = boundKey,
+            getOrCreateKey = { freshKey }
+        )
+        assertTrue(legacySel.replyCommand.startsWith("auth:"))
+        assertEquals(serial, legacySel.signingKey)
+        assertFalse(legacySel.usedAuth2)
+
+        val skLower = id.sarama.autora.network.ProtocolAuthUtils.deriveSessionKey(boundKey.phoneKeyHex, nonce.lowercase())
+        val skUpper = id.sarama.autora.network.ProtocolAuthUtils.deriveSessionKey(boundKey.phoneKeyHex, nonce.uppercase())
+        assertEquals(30, skLower.length)
+        assertEquals(skLower, skUpper)
+        assertEquals(skLower.uppercase(), skLower)
+        val signed = id.sarama.autora.network.ProtocolAuthUtils.signSessionCommand(skLower, 1L, "kontak/on|b1")
+        assertTrue(signed.startsWith("sig:1:"))
+        assertTrue(signed.endsWith(":kontak/on|b1"))
+        val parts = signed.split(":", limit = 4)
+        assertEquals(4, parts.size)
+        assertEquals(32, parts[2].length)
+    }
 }

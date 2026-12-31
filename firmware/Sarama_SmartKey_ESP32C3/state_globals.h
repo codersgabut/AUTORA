@@ -152,6 +152,8 @@ uint8_t engineStallLowVoltTicks = 0;
 bool bleClientConnected         = false;
 bool bleClientAuthed            = false;
 char bleClientNonce[33]         = {0};
+char bleClientSessionKey[31]    = {0};
+uint32_t bleClientCmdSeq        = 0;
 uint8_t bleClientPhoneSlot      = 0;
 uint8_t wsClientPhoneSlot[WEBSOCKETS_SERVER_CLIENT_MAX] = { 0 };
 uint16_t bleConnHandle          = 0xFFFF;
@@ -243,6 +245,8 @@ static inline void bumpStateSeq(const char* src = nullptr) {
 // --- Autentikasi WebSocket (Challenge-Response HMAC-SHA256) & Rate Limit ---
 bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
+char          wsClientSessionKey[WEBSOCKETS_SERVER_CLIENT_MAX][31] = { { 0 } };
+uint32_t      wsClientCmdSeq[WEBSOCKETS_SERVER_CLIENT_MAX]         = { 0 };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
 const char*   bleActiveReplyAckId                                 = nullptr;
 bool          bleAckReplySent                                     = false;

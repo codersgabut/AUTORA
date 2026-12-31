@@ -135,6 +135,19 @@ cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, Str
   }
 }
 
+// --- Keamanan per perintah: tolak polos, MAC palsu, dan replay urutan lama ---
+{
+  const kirimMentah = (k, s) => { const b = new Uint8Array(k.x.memory.buffer, k.x.inbuf(), 256); b.fill(0); b.set(new TextEncoder().encode(s)); k.x.cmdRaw(); };
+  u = baru();
+  kirimMentah(u, 'kontak/on'); u.maju(500); const polosDitolak = !(u.out & R.KONTAK);
+  kirimMentah(u, 'sig:1:00000000000000000000000000000000:kontak/on'); u.maju(500); const palsuDitolak = !(u.out & R.KONTAK);
+  u.kirim('kontak/on', 600); const sahOn = !!(u.out & R.KONTAK);
+  u.kirim('kontak/off', 600); const sahOff = !(u.out & R.KONTAK);
+  kirimMentah(u, 'sig:1:00000000000000000000000000000000:kontak/on'); u.maju(500); const replayDitolak = !(u.out & R.KONTAK);
+  u.kirim('kontak/on', 600); const lanjutSah = !!(u.out & R.KONTAK);
+  cek('cmdSig motor: tolak perintah polos, MAC palsu, dan replay seq lama', polosDitolak && palsuDitolak && sahOn && sahOff && replayDitolak && lanjutSah, JSON.stringify([polosDitolak, palsuDitolak, sahOn, sahOff, replayDitolak, lanjutSah]));
+}
+
 require('./keyless.js')(baru, cek);
 require('./remote.js')(baru, cek, 'motor');
 

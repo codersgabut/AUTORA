@@ -58,7 +58,7 @@ const char*c_str()const{return s.c_str();}
 void trim(){while(!s.empty()&&isspace(s.back()))s.pop_back();while(!s.empty()&&isspace(s[0]))s.erase(0,1);}
 bool equalsIgnoreCase(const String&o)const{return !strcasecmp(s.c_str(),o.c_str());}
 char charAt(size_t i)const{return i<s.size()?s[i]:0;}String substring(int a)const{return s.substr(std::min((size_t)a,s.size()));}String substring(int a,int b)const{return s.substr(a,b-a);}
-int indexOf(char c)const{auto p=s.find(c);return p==std::string::npos?-1:(int)p;}long toInt()const{return atol(s.c_str());}};
+int indexOf(char c,size_t from=0)const{auto p=s.find(c,from);return p==std::string::npos?-1:(int)p;}long toInt()const{return atol(s.c_str());}};
 inline String operator+(const String&a,const String&b){return String(a.s+b.s);}
 
 inline String operator+(const char*a,const String&b){return String(std::string(a)+b.s);}

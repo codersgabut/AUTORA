@@ -83,7 +83,8 @@ static uint32_t tripReadAtBoot() {
   TripSnapshot s;
   tripRtcRead(s);
   uint32_t flags = 0;
-  if (s.magic == TRIP_SNAPSHOT_MAGIC && s.check == tripChecksum(s) &&
+  if (strcmp(lastResetReasonCode, "power_on") != 0 &&
+      s.magic == TRIP_SNAPSHOT_MAGIC && s.check == tripChecksum(s) &&
       (s.flags & TRIP_KONTAK) != 0 && s.restores < TRIP_MAX_RESTORES) {
     flags = s.flags;
     tripRestores = s.restores + 1;

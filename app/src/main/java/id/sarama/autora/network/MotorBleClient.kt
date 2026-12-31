@@ -219,6 +219,9 @@ class MotorBleClient(private val context: Context) {
     @Volatile private var lastAuthRejected: Boolean = false
     @Volatile private var lastPhoneLocked: Boolean = false
     @Volatile private var sessionUsedAuth2: Boolean = false
+    private var sessionUsesCmdSig: Boolean = false
+    private var sessionSigningKey: String = ""
+    private var sessionCmdSeq: Long = 0L
     @Volatile private var authTokenSent: Boolean = false
     @Volatile private var passiveWaitActive: Boolean = false
     private val scanStartedAtMs = ArrayDeque<Long>()
@@ -691,6 +694,9 @@ class MotorBleClient(private val context: Context) {
                     synchronized(lock) {
                         incomingFrameBuffer.clear()
                         bleSupportsAckCorrelation = false
+                        sessionUsesCmdSig = false
+                        sessionSigningKey = ""
+                        sessionCmdSeq = 0L
                     }
                     runCatching { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
                     onConnectionChanged(true, false)
@@ -707,6 +713,9 @@ class MotorBleClient(private val context: Context) {
                     synchronized(lock) {
                         incomingFrameBuffer.clear()
                         bleSupportsAckCorrelation = false
+                        sessionUsesCmdSig = false
+                        sessionSigningKey = ""
+                        sessionCmdSeq = 0L
                     }
                     failPendingDeferreds()
                     onConnectionChanged(false, false)
@@ -813,10 +822,11 @@ class MotorBleClient(private val context: Context) {
                     val hasPhoneLock = parsed.containsKey("phoneLock")
                     val phoneLock = parsed["phoneLock"] as? Boolean ?: false
                     val phonePairMode = (parsed["phonePairMode"] as? Number)?.toInt() ?: 0
+                    val cmdSig = (parsed["cmdSig"] as? Boolean) == true
                     val existingKey = if (hasPhoneLock) {
                         id.sarama.autora.data.PhoneKeyManager.getExisting(context, activeSerial)
                     } else null
-                    val replyCmd = id.sarama.autora.data.PhoneKeyManager.selectChallengeReply(
+                    val sel = id.sarama.autora.data.PhoneKeyManager.selectChallengeReplyDetailed(
                         hasPhoneLockField = hasPhoneLock,
                         phoneLock = phoneLock,
                         phonePairMode = phonePairMode,
@@ -827,8 +837,13 @@ class MotorBleClient(private val context: Context) {
                             id.sarama.autora.data.PhoneKeyManager.getOrCreate(context, activeSerial)
                         }
                     )
-                    sessionUsedAuth2 = replyCmd.startsWith("auth2:")
-                    if (writeRaw(replyCmd)) authTokenSent = true
+                    synchronized(lock) {
+                        sessionUsedAuth2 = sel.usedAuth2
+                        sessionUsesCmdSig = cmdSig
+                        sessionSigningKey = if (cmdSig) ProtocolAuthUtils.deriveSessionKey(sel.signingKey, nonce) else ""
+                        sessionCmdSeq = 0L
+                    }
+                    if (writeRaw(sel.replyCommand)) authTokenSent = true
                 }
                 continue
             }
@@ -853,6 +868,7 @@ class MotorBleClient(private val context: Context) {
                 _events.tryEmit(WsModuleEvent.Error("PHONE_LOCKED: $errMsg"))
             }
             val statusCode = when {
+                errCode.equals("CMD_SIG_INVALID", ignoreCase = true) -> 401
                 errCode.contains("phone_locked", ignoreCase = true) -> 403
                 errCode.contains("auth", ignoreCase = true) ||
                     errCode.contains("unauth", ignoreCase = true) ||
@@ -863,7 +879,7 @@ class MotorBleClient(private val context: Context) {
                 else -> 400
             }
             val cmdDeferredToFail = synchronized(lock) {
-                if (statusCode == 401 || statusCode == 403) {
+                if ((statusCode == 401 || statusCode == 403) && !errCode.equals("CMD_SIG_INVALID", ignoreCase = true)) {
                     if (errCode.equals("UNAUTHORIZED", ignoreCase = true)) lastAuthRejected = true
                     isAuthenticated = false
                 }
@@ -991,14 +1007,21 @@ class MotorBleClient(private val context: Context) {
         if (decoded.isBlank()) return@withLock null
         val attachAck = !decoded.equals("sistem/info", ignoreCase = true)
         val ackId = if (attachAck) "b${bleAckCounter.getAndIncrement()}" else null
-        val wirePayload = if (ackId != null) "$decoded|$ackId" else decoded
+        val rawWirePayload = if (ackId != null) "$decoded|$ackId" else decoded
 
         val deferred = CompletableDeferred<MotorCommandResult?>()
+        val wirePayload: String
         synchronized(lock) {
             pendingCmdDeferred?.complete(null)
             pendingCmdDeferred = deferred
             pendingCmdAckId = ackId
             pendingCmdStartedMs = SystemClock.elapsedRealtime()
+            wirePayload = if (sessionUsesCmdSig && sessionSigningKey.isNotEmpty()) {
+                val seq = ++sessionCmdSeq
+                ProtocolAuthUtils.signSessionCommand(sessionSigningKey, seq, rawWirePayload)
+            } else {
+                rawWirePayload
+            }
         }
 
         if (!writeRaw(wirePayload)) {
@@ -1066,6 +1089,9 @@ class MotorBleClient(private val context: Context) {
         synchronized(lock) {
             incomingFrameBuffer.clear()
             bleSupportsAckCorrelation = false
+            sessionUsesCmdSig = false
+            sessionSigningKey = ""
+            sessionCmdSeq = 0L
         }
         failPendingDeferreds()
         val activeGatt = gatt

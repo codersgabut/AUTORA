@@ -166,6 +166,8 @@ String        setupApSsid             = "";
 bool          wsClientSessionAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = { false };
 uint8_t       wsClientPhoneSlot[WEBSOCKETS_SERVER_CLIENT_MAX]     = { 0 };
 char          wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]     = { { 0 } };
+char          wsClientSessionKey[WEBSOCKETS_SERVER_CLIENT_MAX][31] = { { 0 } };
+uint32_t      wsClientCmdSeq[WEBSOCKETS_SERVER_CLIENT_MAX]         = { 0 };
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX]   = { 0 };
 
 bool warmupWarnActive           = false;

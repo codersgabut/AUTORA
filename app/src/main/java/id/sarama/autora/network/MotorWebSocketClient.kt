@@ -139,6 +139,9 @@ class MotorWebSocketClient(
     private var pendingReply: CompletableDeferred<WsReplyOutcome?>? = null
     private var pendingReplyReqId: String? = null
     private var sessionUsedAuth2: Boolean = false
+    private var sessionUsesCmdSig: Boolean = false
+    private var sessionSigningKey: String = ""
+    private var sessionCmdSeq: Long = 0L
 
     private sealed interface WsReplyOutcome {
         data class Status(
@@ -591,21 +594,28 @@ class MotorWebSocketClient(
         return@withContext commandMutex.withLock {
             val deferred = CompletableDeferred<WsReplyOutcome?>()
             val socket: WebSocket?
+            val basePayload: String
             val wirePayload: String
             synchronized(lock) {
                 if (!isOpen || !isAuthenticated || activeSocket == null || activeIp != cleanIp || activePort != wsPort) {
                     return@withLock null
                 }
-                val basePayload = if (sessionUsesChallengeAuth) cleanCmd else "$cleanSerial$cleanCmd"
+                basePayload = if (sessionUsesChallengeAuth) cleanCmd else "$cleanSerial$cleanCmd"
                 socket = activeSocket
                 pendingReply = deferred
-                if (supportsAckCorrelation) {
+                val rawWirePayload = if (supportsAckCorrelation) {
                     val reqId = (++requestCounter).toString()
                     pendingReplyReqId = reqId
-                    wirePayload = "$basePayload|$reqId"
+                    "$basePayload|$reqId"
                 } else {
                     pendingReplyReqId = null
-                    wirePayload = basePayload
+                    basePayload
+                }
+                wirePayload = if (sessionUsesCmdSig && sessionSigningKey.isNotEmpty()) {
+                    val seq = ++sessionCmdSeq
+                    ProtocolAuthUtils.signSessionCommand(sessionSigningKey, seq, rawWirePayload)
+                } else {
+                    rawWirePayload
                 }
             }
 
@@ -653,7 +663,7 @@ class MotorWebSocketClient(
                 scheduleReconnectIfNeeded()
             }
             val latency = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
-            val wsUrl = "ws://$cleanIp:$wsPort/$wirePayload"
+            val wsUrl = "ws://$cleanIp:$wsPort/$basePayload"
 
             when (outcome) {
                 is WsReplyOutcome.Status -> MotorCommandResult.Success(
@@ -675,6 +685,8 @@ class MotorWebSocketClient(
                 )
                 is WsReplyOutcome.Rejected -> MotorCommandResult.Failure(
                     message = when {
+                        outcome.code.equals("CMD_SIG_INVALID", ignoreCase = true) ->
+                            "Tanda tangan perintah tidak valid"
                         outcome.code.equals("UNAUTHORIZED", ignoreCase = true) ||
                             outcome.code.equals("AUTH_REQUIRED", ignoreCase = true) ->
                             "Kode Perangkat tidak cocok"
@@ -683,7 +695,8 @@ class MotorWebSocketClient(
                         else -> "Perintah ditolak: ${outcome.message}"
                     },
                     statusCode = when {
-                        outcome.code.equals("UNAUTHORIZED", ignoreCase = true) ||
+                        outcome.code.equals("CMD_SIG_INVALID", ignoreCase = true) ||
+                            outcome.code.equals("UNAUTHORIZED", ignoreCase = true) ||
                             outcome.code.equals("AUTH_REQUIRED", ignoreCase = true) -> 401
                         outcome.code.equals("RATE_LIMITED", ignoreCase = true) -> 429
                         outcome.code.equals("STARTER_BUSY", ignoreCase = true) -> 409
@@ -760,6 +773,9 @@ class MotorWebSocketClient(
                 isAuthenticated = false
                 sessionUsesChallengeAuth = false
                 sessionUsedAuth2 = false
+                sessionUsesCmdSig = false
+                sessionSigningKey = ""
+                sessionCmdSeq = 0L
                 isConnecting = false
                 connectionSeq++
                 authJobToCancel = authTimeoutJob
@@ -814,11 +830,12 @@ class MotorWebSocketClient(
                     val hasPhoneLock = jsonObj.containsKey("phoneLock")
                     val phoneLock = jsonObj["phoneLock"] as? Boolean ?: false
                     val phonePairMode = (jsonObj["phonePairMode"] as? Number)?.toInt() ?: 0
+                    val cmdSig = (jsonObj["cmdSig"] as? Boolean) == true
                     val ctx = context
                     val existingKey = if (hasPhoneLock && ctx != null) {
                         id.sarama.autora.data.PhoneKeyManager.getExisting(ctx, serialForHmac)
                     } else null
-                    val replyCmd = id.sarama.autora.data.PhoneKeyManager.selectChallengeReply(
+                    val sel = id.sarama.autora.data.PhoneKeyManager.selectChallengeReplyDetailed(
                         hasPhoneLockField = hasPhoneLock && ctx != null,
                         phoneLock = phoneLock,
                         phonePairMode = phonePairMode,
@@ -830,9 +847,12 @@ class MotorWebSocketClient(
                         }
                     )
                     synchronized(lock) {
-                        sessionUsedAuth2 = replyCmd.startsWith("auth2:")
+                        sessionUsedAuth2 = sel.usedAuth2
+                        sessionUsesCmdSig = cmdSig
+                        sessionSigningKey = if (cmdSig) ProtocolAuthUtils.deriveSessionKey(sel.signingKey, nonce) else ""
+                        sessionCmdSeq = 0L
                     }
-                    socketToReply?.send(replyCmd)
+                    socketToReply?.send(sel.replyCommand)
                 }
                 return
             }

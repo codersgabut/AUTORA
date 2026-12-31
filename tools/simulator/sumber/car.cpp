@@ -17,10 +17,14 @@ EXP(pin) void pin(int p,int v){const bool beda=gPin[p]!=v;gPin[p]=v;if(beda&&p==
 EXP(fob) void fob(uint32_t hi,uint32_t lo,uint32_t serial,int cnt,int btn,int te,int low){fobSend((uint64_t)hi<<32|lo,serial,cnt,btn,te,low);}
 EXP(kl) uint32_t kl(uint32_t d,uint32_t hi,uint32_t lo,int dec){uint64_t k=(uint64_t)hi<<32|lo;return dec?keeloqDecrypt(d,k):keeloqEncrypt(d,k);}
 EXP(restart) int restart(){return gRestart;}
-EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!gLink&&gSrv.cb){gLink=true;gAuthReply.clear();gSrv.cb->onConnect(&gSrv,gCi);}else if(!on&&gLink)gSrv.disconnect(1);}
+static void simResetSession(){gSimSessionKey[0]=0;gSimCmdSeq=0;}
+static void simDeriveKey(const char*serial,const std::string&nonce){char msg[64]={0},hx[65]={0};snprintf(msg,sizeof msg,"sk:%s",nonce.c_str());for(size_t i=3;msg[i];i++)if(msg[i]>='A'&&msg[i]<='Z')msg[i]=(char)(msg[i]+32);HMACFN(serial,msg,hx);for(int i=0;i<30;i++){char c=hx[i];if(c>='a'&&c<='z')c=(char)(c-32);gSimSessionKey[i]=c;}gSimSessionKey[30]=0;gSimCmdSeq=0;}
+static void simSignAndSend(const char*raw){std::string s(raw?raw:"");if(s.rfind("auth:",0)==0||s.rfind("auth2:",0)==0||s.rfind("bind:",0)==0||s.rfind("sig:",0)==0||s=="challenge"||s=="hello"||gSimSessionKey[0]==0){phoneWrite(s);return;}uint32_t seq=++gSimCmdSeq;char seqBuf[16];snprintf(seqBuf,sizeof seqBuf,"%lu",(unsigned long)seq);std::string macIn=std::string("cmd:")+seqBuf+":"+s;char hx[65]={0};HMACFN(gSimSessionKey,macIn.c_str(),hx);hx[32]=0;phoneWrite(std::string("sig:")+seqBuf+":"+hx+":"+s);}
+EXP(phone) void phone(int on,int rssi,int key){gRssi=rssi;gKnowsKey=key;if(on&&!gLink&&gSrv.cb){gLink=true;gAuthReply.clear();simResetSession();gSrv.cb->onConnect(&gSrv,gCi);}else if(!on&&gLink){simResetSession();gSrv.disconnect(1);}}
 EXP(wifi) void wifi(int on,int rssi){gWifi=on;gWifiRssi=rssi;wsClientAuthed[0]=on!=0;} // Hotspot HP pemilik: tersambung dan terverifikasi
-EXP(cmd) void cmd(){phoneWrite(gIn);}
-EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){char hx[65];HMACFN(gKnowsKey?cfg.deviceSerial:"SALAHKODE123",gAuthReply.c_str(),hx);gAuthReply.clear();phoneWrite(std::string("auth:")+hx);}loop();}}
+EXP(cmd) void cmd(){simSignAndSend(gIn);}
+EXP(cmdRaw) void cmdRaw(){phoneWrite(gIn);}
+EXP(step) void step(int ms){for(int i=0;i<ms&&!gRestart;i+=10){gNow+=10;Ticker::poll();if(!gAuthReply.empty()){const char*k=gKnowsKey?cfg.deviceSerial:"SALAHKODE123";char hx[65];HMACFN(k,gAuthReply.c_str(),hx);std::string n=gAuthReply;gAuthReply.clear();phoneWrite(std::string("auth:")+hx);simDeriveKey(k,n);}loop();}}
 EXP(aki) float aki(){return cachedBatteryVolts;} EXP(telemetri) const char*telemetri(){return gTel.c_str();}
 EXP(hilang) void hilang(int n){gHilang=n;gHilangN=0;}
 EXP(state) char*state(){STATE return gOut;}

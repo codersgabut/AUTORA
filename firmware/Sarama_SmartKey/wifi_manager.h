@@ -341,6 +341,8 @@ void updateWifiStation(unsigned long now) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
           wsClientSessionAuthed[i] = false;
           wsClientNonce[i][0] = '\0';
+          wsClientSessionKey[i][0] = '\0';
+          wsClientCmdSeq[i] = 0;
         }
         Serial.println(F("[WiFi] BSSID hotspot berubah -> sesi verifikasi Wi-Fi direset."));
       }

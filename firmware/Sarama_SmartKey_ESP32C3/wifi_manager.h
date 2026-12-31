@@ -348,6 +348,8 @@ void updateWifiStation(unsigned long now) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
           wsClientSessionAuthed[i] = false;
           wsClientNonce[i][0] = '\0';
+          wsClientSessionKey[i][0] = '\0';
+          wsClientCmdSeq[i] = 0;
         }
         SARAMA_LOGLN(F("[WiFi] BSSID hotspot berubah -> sesi verifikasi Wi-Fi direset."));
       }
@@ -440,6 +442,8 @@ void updateWifiStation(unsigned long now) {
     for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
       wsClientSessionAuthed[i] = false;
       wsClientNonce[i][0] = '\0';
+      wsClientSessionKey[i][0] = '\0';
+      wsClientCmdSeq[i] = 0;
       wsClientConnectedMs[i] = 0;
     }
     // 1x beep panjang (450 ms) langsung saat hotspot/WiFi terputus (kontras dari Unlock 2x pendek)

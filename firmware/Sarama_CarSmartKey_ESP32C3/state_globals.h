@@ -55,7 +55,7 @@ static NimBLEServer*         carBleServer     = nullptr;
 static NimBLECharacteristic* carBleStatusChar = nullptr;
 static portMUX_TYPE          bleMux           = portMUX_INITIALIZER_UNLOCKED;
 static const uint8_t         CAR_BLE_CMD_QUEUE_SIZE = 8;
-static char                  bleCmdQueue[CAR_BLE_CMD_QUEUE_SIZE][168] = {{0}};
+static char                  bleCmdQueue[CAR_BLE_CMD_QUEUE_SIZE][224] = {{0}};
 static uint8_t               bleCmdHead = 0;
 static uint8_t               bleCmdTail = 0;
 static uint8_t               bleCmdCount = 0;
@@ -72,11 +72,15 @@ uint8_t  bleClientPhoneSlot    = 0;
 uint16_t bleConnHandle         = 0xFFFF;
 int8_t   bleLastRssi           = -127;
 char     bleClientNonce[33]    = {0};
+char     bleClientSessionKey[31] = {0};
+uint32_t bleClientCmdSeq       = 0;
 
 // WebSocket & Auth Rate Limit
 bool     wsClientAuthed[WEBSOCKETS_SERVER_CLIENT_MAX]      = {false};
 uint8_t  wsClientPhoneSlot[WEBSOCKETS_SERVER_CLIENT_MAX]   = {0};
 char     wsClientNonce[WEBSOCKETS_SERVER_CLIENT_MAX][33]   = {{0}};
+char     wsClientSessionKey[WEBSOCKETS_SERVER_CLIENT_MAX][31] = {{0}};
+uint32_t wsClientCmdSeq[WEBSOCKETS_SERVER_CLIENT_MAX]      = {0};
 unsigned long wsClientConnectedMs[WEBSOCKETS_SERVER_CLIENT_MAX] = {0};
 
 // Status Kendaraan Mobil

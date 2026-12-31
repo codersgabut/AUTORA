@@ -41,11 +41,11 @@ void sendBleChallenge() {
   }
   portEXIT_CRITICAL(&bleMux);
   if (!connected) return;
-  char buf[184];
+  char buf[200];
   int len = snprintf(
     buf,
     sizeof(buf),
-    "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u}",
+    "{\"type\":\"challenge\",\"vehicleType\":\"" VEHICLE_TYPE "\",\"alg\":\"hmac-sha256\",\"nonce\":\"%s\",\"phoneLock\":%s,\"phonePairMode\":%u,\"cmdSig\":true}",
     nonceCopy,
     phoneLockActive() ? "true" : "false",
     (unsigned int)phoneActivePairMode(millis())
@@ -85,6 +85,8 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleClientPhoneSlot = 0;
     bleConnHandle = connInfo.getConnHandle();
     bleClientNonce[0] = '\0';
+    bleClientSessionKey[0] = '\0';
+    bleClientCmdSeq = 0;
     blePendingChallenge = true;
     bleCmdHead = 0;
     bleCmdTail = 0;
@@ -110,6 +112,8 @@ class CarBleServerCallbacks : public NimBLEServerCallbacks {
     bleConnHandle = 0xFFFF;
     bleLastRssi = -127;
     bleClientNonce[0] = '\0';
+    bleClientSessionKey[0] = '\0';
+    bleClientCmdSeq = 0;
     blePendingChallenge = false;
     bleCmdHead = 0;
     bleCmdTail = 0;
@@ -211,7 +215,7 @@ void updateBleService(unsigned long now) {
   if (needChallenge) sendBleChallenge();
 
   for (uint8_t processed = 0; processed < CAR_BLE_CMD_QUEUE_SIZE; processed++) {
-    char incoming[168] = {0};
+    char incoming[224] = {0};
     portENTER_CRITICAL(&bleMux);
     if (bleCmdCount > 0) {
       strncpy(incoming, bleCmdQueue[bleCmdHead], sizeof(incoming) - 1);
@@ -244,13 +248,18 @@ void updateBleService(unsigned long now) {
       const bool sah = stillConnected && phoneVerifyAuth2(cfg.deviceSerial, nonceSnap, arg.c_str(), slot);
       if (sah) {
         resetAuthFailures(AUTH_PEER_BLE);
+        char skBuf[31] = {0};
+        if (REQUIRE_SERIAL_LOCK) sessionDeriveKey(cfg.deviceSerial, slot, nonceSnap, skBuf);
         portENTER_CRITICAL(&bleMux);
         if (bleClientConnected) {
           bleClientAuthed = true;
           bleClientPhoneSlot = slot;
           bleClientNonce[0] = '\0';
+          memcpy(bleClientSessionKey, skBuf, sizeof(bleClientSessionKey));
+          bleClientCmdSeq = 0;
         }
         portEXIT_CRITICAL(&bleMux);
+        memset(skBuf, 0, sizeof(skBuf));
         needNotify = true;
       } else {
         recordAuthFailure(AUTH_PEER_BLE, now);
@@ -259,6 +268,8 @@ void updateBleService(unsigned long now) {
         bleClientAuthed = false;
         bleClientPhoneSlot = 0;
         bleClientNonce[0] = '\0';
+        bleClientSessionKey[0] = '\0';
+        bleClientCmdSeq = 0;
         failHandle = bleConnHandle;
         portEXIT_CRITICAL(&bleMux);
         const char* err = phoneLockActive()
@@ -281,13 +292,18 @@ void updateBleService(unsigned long now) {
       const uint8_t bindRes = stillConnected ? phoneProcessBind(cfg.deviceSerial, nonceSnap, arg.c_str(), now, slot) : 2;
       if (bindRes == 0) {
         resetAuthFailures(AUTH_PEER_BLE);
+        char skBuf[31] = {0};
+        if (REQUIRE_SERIAL_LOCK) sessionDeriveKey(cfg.deviceSerial, slot, nonceSnap, skBuf);
         portENTER_CRITICAL(&bleMux);
         if (bleClientConnected) {
           bleClientAuthed = true;
           bleClientPhoneSlot = slot;
           bleClientNonce[0] = '\0';
+          memcpy(bleClientSessionKey, skBuf, sizeof(bleClientSessionKey));
+          bleClientCmdSeq = 0;
         }
         portEXIT_CRITICAL(&bleMux);
+        memset(skBuf, 0, sizeof(skBuf));
         if (slot == 1) disconnectCarPhoneSlotClients(1, -1, true);
         char boundBuf[48];
         snprintf(boundBuf, sizeof(boundBuf), "{\"type\":\"phone_bound\",\"slot\":%u}", (unsigned int)slot);
@@ -300,6 +316,8 @@ void updateBleService(unsigned long now) {
         bleClientAuthed = false;
         bleClientPhoneSlot = 0;
         bleClientNonce[0] = '\0';
+        bleClientSessionKey[0] = '\0';
+        bleClientCmdSeq = 0;
         failHandle = bleConnHandle;
         portEXIT_CRITICAL(&bleMux);
         const char* err = (bindRes == 1)
@@ -318,6 +336,8 @@ void updateBleService(unsigned long now) {
         bleClientAuthed = false;
         bleClientPhoneSlot = 0;
         bleClientNonce[0] = '\0';
+        bleClientSessionKey[0] = '\0';
+        bleClientCmdSeq = 0;
         failHandle = bleConnHandle;
         portEXIT_CRITICAL(&bleMux);
         const char* err = "{\"type\":\"error\",\"code\":\"PHONE_LOCKED\",\"message\":\"Kendaraan terkunci ke ponsel terdaftar. Izinkan ponsel baru dari Ponsel Utama atau buka pakai PIN Darurat.\"}";
@@ -336,12 +356,17 @@ void updateBleService(unsigned long now) {
       computeHmacSha256HexUpperKey(cfg.deviceSerial, nonceSnap, expectedHex);
       if (stillConnected && nonceSnap[0] != '\0' && token.length() == 64 && constantTimeEqualsIgnoreCaseHex(token.c_str(), expectedHex, 64)) {
         resetAuthFailures(AUTH_PEER_BLE);
+        char skBuf[31] = {0};
+        if (REQUIRE_SERIAL_LOCK) sessionDeriveKey(cfg.deviceSerial, 0, nonceSnap, skBuf);
         portENTER_CRITICAL(&bleMux);
         if (bleClientConnected) {
           bleClientAuthed = true;
           bleClientNonce[0] = '\0';
+          memcpy(bleClientSessionKey, skBuf, sizeof(bleClientSessionKey));
+          bleClientCmdSeq = 0;
         }
         portEXIT_CRITICAL(&bleMux);
+        memset(skBuf, 0, sizeof(skBuf));
         needNotify = true;
       } else {
         recordAuthFailure(AUTH_PEER_BLE, now);
@@ -349,6 +374,8 @@ void updateBleService(unsigned long now) {
         portENTER_CRITICAL(&bleMux);
         bleClientAuthed = false;
         bleClientNonce[0] = '\0';
+        bleClientSessionKey[0] = '\0';
+        bleClientCmdSeq = 0;
         failHandle = bleConnHandle;
         portEXIT_CRITICAL(&bleMux);
         const char* err = "{\"type\":\"error\",\"code\":\"UNAUTHORIZED\",\"message\":\"Verifikasi BLE gagal.\"}";
@@ -359,11 +386,33 @@ void updateBleService(unsigned long now) {
       }
     } else {
       bool isAuthedNow = false;
+      char skSnap[31] = {0};
+      uint32_t seqSnap = 0;
       portENTER_CRITICAL(&bleMux);
       isAuthedNow = bleClientConnected && bleClientAuthed;
+      if (isAuthedNow) {
+        memcpy(skSnap, bleClientSessionKey, sizeof(skSnap));
+        seqSnap = bleClientCmdSeq;
+      }
       portEXIT_CRITICAL(&bleMux);
       if (isAuthedNow) {
         String baseCmd = cmd;
+        if (REQUIRE_SERIAL_LOCK) {
+          const bool sigOk = sessionVerifyAndUnwrapCmd(skSnap, seqSnap, baseCmd);
+          memset(skSnap, 0, sizeof(skSnap));
+          if (!sigOk) {
+            recordAuthFailure(AUTH_PEER_BLE, now);
+            const char* err = "{\"type\":\"error\",\"code\":\"CMD_SIG_INVALID\",\"message\":\"Tanda tangan perintah tidak valid.\"}";
+            sendBleRawText(err, strlen(err));
+            continue;
+          }
+          portENTER_CRITICAL(&bleMux);
+          bleClientCmdSeq = seqSnap;
+          portEXIT_CRITICAL(&bleMux);
+          baseCmd.trim();
+        } else {
+          memset(skSnap, 0, sizeof(skSnap));
+        }
         const String ackId = pisahkanAckId(baseCmd);
         const char* bleAckBuf = ackId.length() > 0 ? ackId.c_str() : nullptr;
         if (baseCmd.equalsIgnoreCase("sistem/info")) {
