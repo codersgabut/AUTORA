@@ -107,6 +107,8 @@ internal fun CarVehicleFeaturesSettingsCard(
                     onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) },
                     onReset = { onExecuteCarAction(MotorAction.CAR_RANGE_RESET) }
                 )
+            }
+            if (settings.autoStartEnabled) {
                 KeylessOemReadinessRows(
                     uiState = uiState,
                     accentTint = securityTint
@@ -448,7 +450,7 @@ private fun KeylessOemReadinessRows(
     val lifecycleOwner = LocalLifecycleOwner.current
     val activeSerial = (uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
         ?: uiState.settings.deviceSerial).trim()
-    val knownBleMac = remember(context, activeSerial) {
+    val knownBleMac = remember(context, activeSerial, uiState.isModuleConnected, uiState.isWebSocketConnected) {
         if (activeSerial.length >= 6) {
             runCatching {
                 (context.applicationContext as? WifiMotorApp)?.repository?.getKnownBleAddress(activeSerial)

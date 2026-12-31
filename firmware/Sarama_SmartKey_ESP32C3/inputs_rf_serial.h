@@ -488,54 +488,92 @@ void updateTimersAndSafety(unsigned long now) {
       }
     }
     if (engineFiredEarly || crankElapsed >= crankDurMs) {
+      const float savedBaselineV = crankBaselineVolts;
+      const float savedMinV      = lastCrankMinVolts;
       stopStarterOutputKeepKontak();
-      const bool canAutoRetry = !engineFiredEarly &&
-                                dsAutoRetryCount == 0 &&
-                                kontakOn &&
-                                !cfg.modeAman &&
-                                !physicalKeyOwnsKontak &&
-                                !theftLockPending &&
-                                !isStarterInCooldown(now) &&
-                                crankBaselineVolts >= 9.0f &&
-                                crankBaselineVolts < 14.5f &&
-                                liveV > 9.0f &&
-                                liveV < BATTERY_ENGINE_RUNNING_V;
+      const bool baselineValid = (savedBaselineV >= 9.0f && savedBaselineV <= 14.5f);
+      const bool sagConfirmed  = baselineValid &&
+                                 (savedMinV >= 5.0f) &&
+                                 (savedMinV <= (savedBaselineV - BATTERY_CRANK_SAG_MIN_V));
+      const bool canAutoRetry  = !engineFiredEarly &&
+                                 !engineRunningDetectedByVolt &&
+                                 dsAutoRetryCount == 0 &&
+                                 kontakOn &&
+                                 !cfg.modeAman &&
+                                 !physicalKeyOwnsKontak &&
+                                 !theftLockPending &&
+                                 !isStarterInCooldown(now) &&
+                                 sagConfirmed &&
+                                 liveV >= 9.0f &&
+                                 liveV <= 14.5f &&
+                                 liveV < BATTERY_ENGINE_RUNNING_V &&
+                                 liveV < (savedBaselineV + BATTERY_ENGINE_DELTA_V);
       if (canAutoRetry) {
+        dsRetryBaselineVolts = savedBaselineV;
+        dsRetryMinVolts = savedMinV;
         dsPhase = DS_RETRY_WAIT;
         dsTimerMs = now;
         dsAutoRetryCount = 1;
-        SARAMA_LOGLN(F("[STARTER] Mesin belum terdeteksi hidup -> jeda 1,5 dtk lalu auto-retry crank 1x."));
+        SARAMA_LOGLN(F("[STARTER] Mesin belum terdeteksi hidup -> jeda 2,5 dtk lalu auto-retry crank 1x."));
       } else {
+        dsRetryBaselineVolts = 0.0f;
+        dsRetryMinVolts = 0.0f;
         dsPhase = DS_IDLE;
       }
       broadcastWsStatus();
     }
   } else if (dsPhase == DS_RETRY_WAIT) {
     float liveV = readBatteryVoltageV();
-    if (!kontakOn || cfg.modeAman || physicalKeyOwnsKontak || theftLockPending) {
+    const unsigned long retryWaitElapsed = elapsedSince(now, dsTimerMs);
+    const bool retryVibDetected = retryWaitElapsed > 350UL &&
+                                  klGetarMs != 0 &&
+                                  elapsedSince(now, klGetarMs) < (retryWaitElapsed - 350UL);
+    if (!kontakOn || cfg.modeAman || physicalKeyOwnsKontak || theftLockPending ||
+        liveV < 5.0f || dsRetryBaselineVolts < 9.0f || dsRetryBaselineVolts > 14.5f) {
+      dsRetryBaselineVolts = 0.0f;
+      dsRetryMinVolts = 0.0f;
       dsPhase = DS_IDLE;
-    } else if (liveV >= BATTERY_ENGINE_RUNNING_V ||
-               (crankBaselineVolts >= 9.0f && liveV >= BATTERY_SMART_RISE_MIN_V && liveV >= (crankBaselineVolts + BATTERY_SMART_DELTA_V))) {
+    } else if (engineRunningDetectedByVolt ||
+               liveV >= BATTERY_ENGINE_RUNNING_V ||
+               liveV >= (dsRetryBaselineVolts + BATTERY_ENGINE_DELTA_V)) {
       cachedBatteryVolts = liveV;
       engineRunningDetectedByVolt = true;
       engineStartedInCycle = true;
+      dsRetryBaselineVolts = 0.0f;
+      dsRetryMinVolts = 0.0f;
       dsPhase = DS_IDLE;
       SARAMA_LOGLN(F("[STARTER] Mesin menyala terlambat saat jeda -> batal auto-retry."));
       broadcastWsStatus();
-    } else if (elapsedSince(now, dsTimerMs) >= 1500UL) {
-      recordStarterCrankAttempt(now);
-      crankBaselineVolts = liveV;
-      lastCrankMinVolts = 0.0f;
-      smartCrankRiseTicks = 0;
-      smartCrankRiseSinceMs = 0;
-      starterOn = true;
-      starterStartMs = now;
-      crankAttemptedInCycle = true;
-      setRelay(PIN_RELAY_STARTER, true);
-      dsPhase = DS_CRANKING;
-      dsTimerMs = now;
-      SARAMA_LOGLN(F("[STARTER] Auto-retry crank otomatis (1x)."));
+    } else if (retryVibDetected) {
+      engineStartedInCycle = true;
+      dsRetryBaselineVolts = 0.0f;
+      dsRetryMinVolts = 0.0f;
+      dsPhase = DS_IDLE;
+      SARAMA_LOGLN(F("[STARTER] Getaran mesin terdeteksi saat jeda -> batal auto-retry."));
       broadcastWsStatus();
+    } else if (retryWaitElapsed >= 2500UL) {
+      if (liveV < 9.0f || liveV > 14.5f) {
+        dsRetryBaselineVolts = 0.0f;
+        dsRetryMinVolts = 0.0f;
+        dsPhase = DS_IDLE;
+        broadcastWsStatus();
+      } else {
+        dsRetryBaselineVolts = 0.0f;
+        dsRetryMinVolts = 0.0f;
+        recordStarterCrankAttempt(now);
+        crankBaselineVolts = liveV;
+        lastCrankMinVolts = 0.0f;
+        smartCrankRiseTicks = 0;
+        smartCrankRiseSinceMs = 0;
+        starterOn = true;
+        starterStartMs = now;
+        crankAttemptedInCycle = true;
+        setRelay(PIN_RELAY_STARTER, true);
+        dsPhase = DS_CRANKING;
+        dsTimerMs = now;
+        SARAMA_LOGLN(F("[STARTER] Auto-retry crank otomatis (1x)."));
+        broadcastWsStatus();
+      }
     }
   }
 
@@ -759,6 +797,9 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           starterOn = false;
           starterPreDelayActive = false;
           dsPhase = DS_IDLE;
+          dsAutoRetryCount = 0;
+          dsRetryBaselineVolts = 0.0f;
+          dsRetryMinVolts = 0.0f;
           setRelay(PIN_RELAY_KONTAK, false);
           setRelay(PIN_RELAY_STARTER, false);
           setRelay(PIN_RELAY_STANDAR, false);

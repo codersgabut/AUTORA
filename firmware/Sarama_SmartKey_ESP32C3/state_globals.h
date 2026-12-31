@@ -259,6 +259,8 @@ enum DirectStartPhase { DS_IDLE, DS_WAIT_PUMP, DS_CRANKING, DS_RETRY_WAIT };
 DirectStartPhase dsPhase          = DS_IDLE;
 unsigned long    dsTimerMs        = 0;
 uint8_t          dsAutoRetryCount = 0;
+float            dsRetryBaselineVolts = 0.0f;
+float            dsRetryMinVolts      = 0.0f;
 
 bool             bengkelModeActive    = false;
 unsigned long    bengkelModeStartedMs = 0;

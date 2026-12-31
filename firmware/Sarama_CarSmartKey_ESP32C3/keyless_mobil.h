@@ -4,7 +4,8 @@
 // KEYLESS MOBIL: kunci saat pemilik menjauh, buka saat pemilik kembali
 // ============================================================================
 // Bluetooth dan Wi-Fi hanya memasok sinyal; keputusannya di sini. Jarak tidak pernah menyentuh mesin, dan pintu tidak pernah
-// dikunci oleh jarak selagi kontak hidup. Hanya mobil yang terkunci otomatis yang boleh terbuka otomatis.
+// dikunci oleh jarak selagi kontak hidup. Kunci otomatis maupun manual boleh terbuka otomatis setelah pemilik pergi minimal
+// KEYLESS_PERGI_MIN_MS (anti ping-pong) lalu kembali mendekat.
 #include "config.h"
 #include "state_globals.h"
 #include "car_actions.h"
@@ -131,6 +132,7 @@ void updateKeylessMobil(unsigned long now) {
     hpPergi = false; // Belum pergi cukup lama: hitung ulang dari kepergian berikutnya
     return;
   }
+  if (lamaPergi < KEYLESS_PERGI_MIN_MS) return;
   setStateSource("auto");
   setModeAman(false);
   aksiBukaPintu();

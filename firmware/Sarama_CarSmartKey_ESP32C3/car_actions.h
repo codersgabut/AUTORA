@@ -446,7 +446,7 @@ void updatePulsaPintu() {
   }
 }
 
-// oleh_menjauh=true hanya dari auto-lock proximity: cuma penguncian jenis ini yang boleh dibuka otomatis saat HP mendekat
+// oleh_menjauh=true menandai kunci otomatis proximity; kunci otomatis maupun manual boleh dibuka otomatis saat HP pergi cukup lama lalu mendekat kembali
 void aksiKunciPintu(bool olehMenjauh) {
   bool doorOpen          = (digitalRead(PIN_SENSOR) == LOW);
   autoLockedByAway       = olehMenjauh;
@@ -997,29 +997,46 @@ void updateStartMesin() {
     unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : cfg.durasiCrankMs;
     if (engineFiredEarly || crankElapsed >= maxCrankMs) {
       const bool wasManualCrank = manualCrankActive;
+      const float savedBaselineV = crankBaselineVolts;
+      const float savedMinV      = lastCrankMinVolts;
       lastCrankEndMs = now;
       manualCrankActive = false;
       crankBaselineVolts = 0.0f;
       smartCrankRiseTicks = 0;
       smartCrankRiseSinceMs = 0;
       setRelayPin(PIN_STARTER, false);
+      const bool baselineValid = (savedBaselineV >= 9.0f && savedBaselineV <= 14.5f);
+      const bool sagConfirmed  = baselineValid &&
+                                 (savedMinV >= 5.0f) &&
+                                 (savedMinV <= (savedBaselineV - BATTERY_CRANK_SAG_MIN_V));
       if (engineFiredEarly || engineDetectedByVolt || liveV >= BATTERY_ENGINE_RUNNING_V) {
         if (liveV >= BATTERY_ENGINE_RUNNING_V) {
           cachedBatteryVolts = liveV;
           tandaiMesinHidup();
         }
         carAutoRetryCount = 0;
+        carRetryBaselineVolts = 0.0f;
+        carRetryMinVolts = 0.0f;
         mesinHidup = true;
         startState = START_WAIT_AC;
         startTimer = now;
-      } else if (!wasManualCrank && carAutoRetryCount == 0 && kontakHidup && !cfg.modeAman && (!remoteStartActive || handbrakeStable)) {
-        // Standar OEM: jika cold-crank pertama belum terdeteksi menyala, jeda 1,5 dtk lalu ulangi 1x otomatis
+      } else if (!wasManualCrank && carAutoRetryCount == 0 && kontakHidup && !cfg.modeAman &&
+                 (!remoteStartActive || handbrakeStable) &&
+                 sagConfirmed &&
+                 liveV >= 9.0f && liveV <= 14.5f &&
+                 liveV < BATTERY_ENGINE_RUNNING_V &&
+                 liveV < (savedBaselineV + BATTERY_ENGINE_DELTA_V)) {
+        // Standar OEM: jika cold-crank pertama belum terdeteksi menyala, jeda 2,5 dtk lalu ulangi 1x otomatis
+        carRetryBaselineVolts = savedBaselineV;
+        carRetryMinVolts = savedMinV;
         startState = START_RETRY_WAIT;
         startTimer = now;
-        SARAMA_LOGLN(F("[STARTER] Percobaan 1 belum menyala -> tunggu 1,5 dtk sebelum starter ulang otomatis."));
+        SARAMA_LOGLN(F("[STARTER] Percobaan 1 belum menyala -> tunggu 2,5 dtk sebelum starter ulang otomatis."));
       } else {
         // Crank selesai tanpa bukti voltase. Alternator sering baru mengisi beberapa detik kemudian, jadi mesin
         // MUNGKIN hidup: timer remote start wajib tetap berjalan supaya auto-cutoff tidak pernah hilang.
+        carRetryBaselineVolts = 0.0f;
+        carRetryMinVolts = 0.0f;
         mesinHidup = false;
         kontakOnSinceMs = now;
         startState = START_IDLE;
@@ -1034,8 +1051,23 @@ void updateStartMesin() {
     }
   } else if (startState == START_RETRY_WAIT) {
     float liveV = readBatteryVoltageV();
+    if (!kontakHidup || cfg.modeAman || (remoteStartActive && !handbrakeStable) ||
+        liveV < 5.0f || carRetryBaselineVolts < 9.0f || carRetryBaselineVolts > 14.5f) {
+      carRetryBaselineVolts = 0.0f;
+      carRetryMinVolts = 0.0f;
+      startState = START_IDLE;
+      if (kontakHidup && !cfg.modeAman) {
+        setRelayPin(PIN_AC, true);
+        setRelayPin(PIN_IG2, true);
+        acHidup = true;
+      }
+      broadcastStatusAll();
+      return;
+    }
     const bool lateStartDetected = engineDetectedByVolt ||
                                    liveV >= BATTERY_ENGINE_RUNNING_V ||
+                                   (carRetryBaselineVolts >= 9.0f &&
+                                    liveV >= (carRetryBaselineVolts + BATTERY_ENGINE_DELTA_V)) ||
                                    (preCrankRestVolts > 9.0f &&
                                     liveV >= BATTERY_SMART_RISE_MIN_V &&
                                     liveV >= (preCrankRestVolts + BATTERY_SMART_DELTA_V));
@@ -1043,16 +1075,27 @@ void updateStartMesin() {
       cachedBatteryVolts = liveV;
       tandaiMesinHidup();
       carAutoRetryCount = 0;
+      carRetryBaselineVolts = 0.0f;
+      carRetryMinVolts = 0.0f;
       mesinHidup = true;
       startState = START_WAIT_AC;
       startTimer = now;
       SARAMA_LOGLN(F("[STARTER] Mesin menyala saat jeda retry -> batalkan starter ulang otomatis!"));
       broadcastStatusAll();
-    } else if (elapsedSince(now, startTimer) >= 1500UL) {
-      if (!kontakHidup || cfg.modeAman || (remoteStartActive && !handbrakeStable)) {
+    } else if (elapsedSince(now, startTimer) >= 2500UL) {
+      if (liveV < 9.0f || liveV > 14.5f) {
+        carRetryBaselineVolts = 0.0f;
+        carRetryMinVolts = 0.0f;
         startState = START_IDLE;
+        if (kontakHidup && !cfg.modeAman) {
+          setRelayPin(PIN_AC, true);
+          setRelayPin(PIN_IG2, true);
+          acHidup = true;
+        }
         broadcastStatusAll();
       } else {
+        carRetryBaselineVolts = 0.0f;
+        carRetryMinVolts = 0.0f;
         carAutoRetryCount = 1;
         catatCrankDimulai();
         crankBaselineVolts = liveV;
@@ -1088,6 +1131,8 @@ void aksiCrankSaja() {
   kontakOnSinceMs = 0;
   manualCrankActive = true;
   carAutoRetryCount = 0;
+  carRetryBaselineVolts = 0.0f;
+  carRetryMinVolts = 0.0f;
   catatCrankDimulai();
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, false);
@@ -1123,6 +1168,8 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   driveAuthorized             = false;
   manualCrankActive     = false;
   carAutoRetryCount     = 0;
+  carRetryBaselineVolts = 0.0f;
+  carRetryMinVolts      = 0.0f;
   startState            = START_IDLE;
   kontakHidup           = false;
   acHidup               = tahanAcc;

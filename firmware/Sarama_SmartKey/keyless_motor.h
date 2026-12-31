@@ -311,10 +311,10 @@ bool keylessSedangMemutus() { return autoOffWarnActive || (klUji == UJI_PERGI &&
 static bool klBolehMematikan() {
   if (keylessStart) {
     // Mode "Buka & Hidupkan Mesin": jauh langsung matikan (saat standar turun) di semua kondisi kecuali
-    // kunci fisik, bengkel, pinjam, pemanasan aktif, atau starter aktif.
+    // kunci fisik, bengkel, pinjam, tamu, PIN darurat, perjalanan RF bebas-HP, pemanasan aktif, atau starter aktif.
     return cfg.autoStartOn && kontakOn && !cfg.modeAman && !alarmTriggered && !theftLockPending &&
-           !physicalKeyOwnsKontak && !bengkelModeActive && !loanActive() && !warmupActive &&
-           klUji == UJI_TIDAK && !klSedangMenyala();
+           !physicalKeyOwnsKontak && !rfTripExempt() && !bengkelModeActive && !loanActive() && !warmupActive &&
+           !guestTrip && !emergencyPinTripActive && klUji == UJI_TIDAK && !klSedangMenyala();
   }
   return cfg.autoStartOn && kontakOn && !cfg.modeAman && !alarmTriggered && !theftLockPending && !physicalKeyOwnsKontak &&
          !rfTripExempt() && !bengkelModeActive && !loanActive() && !warmupActive && !guestTrip && !emergencyPinTripActive &&

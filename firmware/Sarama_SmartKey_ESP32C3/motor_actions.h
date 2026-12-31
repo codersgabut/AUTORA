@@ -83,6 +83,8 @@ void actionKontakOff(bool skipBeep = false) {
   }
   dsPhase = DS_IDLE;
   dsAutoRetryCount = 0;
+  dsRetryBaselineVolts = 0.0f;
+  dsRetryMinVolts = 0.0f;
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
@@ -195,6 +197,8 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
   dsAutoRetryCount = 0;
+  dsRetryBaselineVolts = 0.0f;
+  dsRetryMinVolts = 0.0f;
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
@@ -257,6 +261,8 @@ void applyModeAman(bool withBeep) {
   keylessLupakan();
   dsPhase = DS_IDLE;
   dsAutoRetryCount = 0;
+  dsRetryBaselineVolts = 0.0f;
+  dsRetryMinVolts = 0.0f;
   starterOn = false;
   starterPreDelayActive = false;
   physicalKeyOwnsKontak = false;

@@ -966,6 +966,10 @@ class WifiMotorRepository(
     suspend fun connectBlePassive(serialNumber: String, timeoutMs: Long = 45_000L): Boolean =
         bleClient.connectPassive(serialNumber, timeoutMs)
 
+    fun cancelBlePassive() {
+        bleClient.cancelPassiveConnect()
+    }
+
     fun disconnectBle() {
         bleClient.disconnect()
     }

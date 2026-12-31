@@ -126,6 +126,9 @@ void allRelaysOffSafe() {
   seinPulseIsHigh            = false;
   seinPulseRemaining         = 0;
   dsPhase                    = DS_IDLE;
+  dsAutoRetryCount           = 0;
+  dsRetryBaselineVolts       = 0.0f;
+  dsRetryMinVolts            = 0.0f;
 }
 
 inline const char* activeWifiSsid() {

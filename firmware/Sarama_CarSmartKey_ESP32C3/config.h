@@ -86,6 +86,7 @@ static const float BATTERY_DIODE_DROP_V        = 0.37f; // Jatuh tegangan D2 SS3
 static const int16_t BATTERY_OFFSET_MV_MIN     = -500;  // Batas kalibrasi tegangan aki, sama dengan motor
 static const int16_t BATTERY_OFFSET_MV_MAX     = 500;
 static const float BATTERY_ENGINE_RUNNING_V    = 13.40f;
+static const float BATTERY_ENGINE_DELTA_V      = 0.25f;  // Kenaikan minimal di atas baseline pra-crank untuk membatalkan retry starter
 static const float BATTERY_SMART_RISE_MIN_V    = 12.85f; // Lantai minimal deteksi smart charging setelah crank sag
 static const float BATTERY_SMART_DELTA_V       = 0.35f;  // Kenaikan minimal di atas baseline pra-crank
 static const float BATTERY_CRANK_SAG_MIN_V     = 0.50f;  // Drop minimal saat crank agar sag beban starter terkonfirmasi

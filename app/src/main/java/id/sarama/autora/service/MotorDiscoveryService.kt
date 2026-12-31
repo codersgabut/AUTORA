@@ -416,6 +416,7 @@ class MotorDiscoveryService : Service() {
                     Intent.ACTION_USER_PRESENT,
                     Intent.ACTION_SCREEN_ON -> {
                         if (!repository.isBleConnectedAndAuthed() && !repository.isWebSocketConnectedNow()) {
+                            repository.cancelBlePassive()
                             bleWakeSignal.trySend(Unit)
                             signalWake(forceFullScan = false)
                         }

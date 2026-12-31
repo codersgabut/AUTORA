@@ -474,9 +474,14 @@ class MotorBleClient(private val context: Context) {
             try {
                 scanner.startScan(filters, settings, scanCallback)
                 withTimeoutOrNull(scanTimeout) {
-                    if (preferredKnownAddr != null) {
+                    if (preferredKnownAddr != null && cleanCandidates.size == 1) {
                         kotlinx.coroutines.selects.select<Unit> {
                             preferredSeen.onAwait { }
+                            anyMatchSeen.onAwait { delay(COLLECT_AFTER_FIRST_MS) }
+                        }
+                    } else if (preferredKnownAddr != null) {
+                        kotlinx.coroutines.selects.select<Unit> {
+                            preferredSeen.onAwait { delay(COLLECT_AFTER_FIRST_MS) }
                             anyMatchSeen.onAwait { delay(COLLECT_AFTER_FIRST_MS) }
                         }
                     } else {
@@ -508,16 +513,29 @@ class MotorBleClient(private val context: Context) {
                 }
             }
 
-            // 1. Utamakan kendaraan dengan MAC yang sudah dikenal: pilihan aktif lebih dulu, lalu RSSI terkuat.
-            val knownFound = found.values
+            // 1. Utamakan kendaraan dengan MAC yang sudah dikenal: RSSI terkuat lebih dulu;
+            //    preferredId diprioritaskan hanya bila selisih RSSI <= 6 dBm dari yang terkuat.
+            val knownByRssi = found.values
                 .mapNotNull { cand ->
                     val match = knownAddrToCandidate[cand.address.uppercase()] ?: return@mapNotNull null
                     cand to match
                 }
-                .sortedWith(
-                    compareByDescending<Pair<BleCandidate, Pair<Long, String>>> { it.second.first == preferredId }
-                        .thenByDescending { it.first.rssi }
-                )
+                .sortedByDescending { it.first.rssi }
+            val knownFound = if (preferredId != null && knownByRssi.size > 1) {
+                val strongestRssi = knownByRssi.first().first.rssi
+                val prefIndex = knownByRssi.indexOfFirst { it.second.first == preferredId }
+                if (prefIndex > 0 && (strongestRssi - knownByRssi[prefIndex].first.rssi) <= 6) {
+                    val prefItem = knownByRssi[prefIndex]
+                    buildList(knownByRssi.size) {
+                        add(prefItem)
+                        knownByRssi.forEachIndexed { idx, item -> if (idx != prefIndex) add(item) }
+                    }
+                } else {
+                    knownByRssi
+                }
+            } else {
+                knownByRssi
+            }
             for ((cand, owner) in knownFound) {
                 if (connectAndAuthenticate(cand.address, owner.second, authTimeout)) {
                     saveKnownAndObserve(owner.second, cand.address)
@@ -526,6 +544,8 @@ class MotorBleClient(private val context: Context) {
             }
 
             // 2. Fallback untuk perangkat Autora baru (belum ada MAC tersimpan): coba kandidat terkuat.
+            val unknownCandidates = orderedByPreferred.filter { (_, serial) -> getKnownAddress(serial) == null }
+            if (unknownCandidates.isEmpty()) return@withLock null
             val unknownFound = found.values
                 .filter { cand -> !knownAddrToCandidate.containsKey(cand.address.uppercase()) && cand.nameMatches }
                 .sortedByDescending { it.rssi }
@@ -533,7 +553,7 @@ class MotorBleClient(private val context: Context) {
             val nowMs = SystemClock.elapsedRealtime()
             rejectedUntilMs.entries.removeAll { it.value <= nowMs }
             for (cand in unknownFound) {
-                for ((vehicleId, serial) in orderedByPreferred) {
+                for ((vehicleId, serial) in unknownCandidates) {
                     val serialKey = knownKey(serial)
                     if (rejectedUntilMs.containsKey("$serialKey|${cand.address}")) continue
                     if (connectAndAuthenticate(cand.address, serial, authTimeout)) {

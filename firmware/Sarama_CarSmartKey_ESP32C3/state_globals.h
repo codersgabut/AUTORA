@@ -198,6 +198,8 @@ enum StartState { START_IDLE, START_WAIT_ECU, START_CRANKING, START_RETRY_WAIT, 
 StartState    startState = START_IDLE;
 unsigned long startTimer = 0;
 uint8_t       carAutoRetryCount = 0;
+float         carRetryBaselineVolts = 0.0f;
+float         carRetryMinVolts      = 0.0f;
 
 uint8_t       pinPulsaAktif = 255;
 unsigned long pulsaTimer    = 0;
