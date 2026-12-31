@@ -644,7 +644,13 @@ void updateBleService(unsigned long now) {
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
-      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.45f + (float)rssi * 0.55f);
+      if (bleRssiSamples == 0) {
+        bleRssiAvg = (float)rssi;
+      } else if (keylessStart && (float)rssi > bleRssiAvg) {
+        bleRssiAvg = (float)rssi;
+      } else {
+        bleRssiAvg = bleRssiAvg * 0.45f + (float)rssi * 0.55f;
+      }
       if (bleRssiSamples < 255) bleRssiSamples++;
     }
   }

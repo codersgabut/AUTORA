@@ -18,7 +18,7 @@
 //   Mendekat : membuka kunci tanpa menyalakan mesin.
 //   Menjauh  : mesin mati -> kunci otomatis. Kontak ON -> buzzer 5 dtk, lalu hanya melepas bypass yang sudah teruji.
 static const unsigned long KEYLESS_CEK_MS            = 250UL;     // Cek 4x/detik agar respons mendekat/menjauh instan
-static const uint8_t       KEYLESS_PENUH_DEKAT_TIK   = 2;         // Mode penuh: 0,5 dtk stabil <= ~3 m = langsung buka & nyala
+static const uint8_t       KEYLESS_PENUH_DEKAT_TIK   = 1;         // Mode penuh: langsung buka & nyala pada tik pertama <= ~3 m (0..250 ms)
 static const uint8_t       KEYLESS_PENUH_JAUH_TIK    = 4;         // Mode penuh: 1,0 dtk jauh/putus = langsung mati & kunci
 static const unsigned long KEYLESS_PENUH_PERGI_MIN_MS = 1500UL;   // Jeda anti ping-pong singkat 1,5 dtk (bukan 30 dtk / 5 mnt)
 static const unsigned long KEYLESS_PENUH_COOLDOWN_MS = 5000UL;    // Bila standar naik (mesin tetap hidup), cek ulang tiap 5 dtk
@@ -92,6 +92,9 @@ static JarakHp klBacaJarak() {
       if (!autoRssiInit) {
         autoRssiFiltered = (float)raw;
         autoRssiInit = true;
+      } else if (keylessStart && (float)raw > autoRssiFiltered) {
+        // Mode penuh mendekat: langsung ikuti sinyal yang menguat tanpa terseret nilai jauh
+        autoRssiFiltered = (float)raw;
       } else { // Rata-rata responsif: perubahan hingga +/- 18 dBm langsung diikuti 55% per cek (250 ms)
         const float beda = constrain((float)raw - autoRssiFiltered, -18.0f, 18.0f);
         autoRssiFiltered += beda * 0.55f;

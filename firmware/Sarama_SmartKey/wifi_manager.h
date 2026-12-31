@@ -551,9 +551,10 @@ void updateWifiStation(unsigned long now) {
       psProbeCyclesSinceFull = 0;
       psCycleMs = now;
     } else if (!forceReconnectNow) {
-      unsigned long sleepMs = idleLama ? WIFI_PS_DEEP_SLEEP_MS : (idleMs >= WIFI_PS_LONG_AFTER_MS)
-        ? 18000UL
-        : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL);
+      unsigned long sleepMs = idleLama ? WIFI_PS_DEEP_SLEEP_MS :
+        (cfg.autoStartOn && keylessStart)
+          ? ((idleMs >= WIFI_PS_LONG_AFTER_MS) ? 6000UL : 3500UL)
+          : ((idleMs >= WIFI_PS_LONG_AFTER_MS) ? 18000UL : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL));
       if (psRadioAsleep) {
         if (elapsedSince(now, psCycleMs) >= sleepMs) {
           WiFi.forceSleepWake();
@@ -632,14 +633,18 @@ void updateWifiStation(unsigned long now) {
   unsigned long idleDisconnectedMs = elapsedSince(now, lastConnectedActivityMs);
   unsigned long reconnectIntervalMs = WIFI_RECONNECT_MS;
   if (!kontakOn) {
-    if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
+    if (cfg.autoStartOn && keylessStart) {
+      if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
+        reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
+      }
+    } else if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_SLOW_MS;
     } else if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
     }
   }
 
-  bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
+  bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 2200UL;
   if (fastFallbackDue) {
     // Cache BSSID/channel tidak merespons dalam 4 dtk (Hotspot HP pindah channel / acak MAC):
     // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama tanpa mematikan autoReconnect.

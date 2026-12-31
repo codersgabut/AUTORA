@@ -684,8 +684,10 @@ class MotorDiscoveryService : Service() {
                 }
             }
 
-            // Only hold mDNS MulticastLock during initial Hotspot/WiFi search attempts (release during long idle away from bike)
-            if ((snapshot.isHotspotActive && offlineMissCount < 5) || offlineMissCount < 3 || forceFullScan) {
+            val keylessActive = settings?.autoStartEnabled == true
+            // Only hold mDNS MulticastLock during initial Hotspot/WiFi search attempts (release during long idle away from bike),
+            // except when Keyless is active so ESP8266 reconnects immediately on approach.
+            if (keylessActive || (snapshot.isHotspotActive && offlineMissCount < 5) || offlineMissCount < 3 || forceFullScan) {
                 startMdnsCollectorIfNeeded()
             } else {
                 stopMdnsCollector()
@@ -707,7 +709,7 @@ class MotorDiscoveryService : Service() {
                 offlineMissCount = (offlineMissCount + 1).coerceAtMost(10)
             }
 
-            val waitMs = if (found) ONLINE_HEALTH_INTERVAL_MS else computeOfflineBackoffMs(offlineMissCount)
+            val waitMs = if (found) ONLINE_HEALTH_INTERVAL_MS else computeOfflineBackoffMs(offlineMissCount, keylessActive)
             waitUntilNextCycle(waitMs)
         }
     }
@@ -735,7 +737,7 @@ class MotorDiscoveryService : Service() {
         )
         val udpCandidates = repository.discoverUdpModules(
             snapshot = snapshot,
-            timeoutMs = 550L,
+            timeoutMs = 350L,
             stopOnFirst = false
         )
         for (candidate in udpCandidates) {
@@ -1047,20 +1049,21 @@ class MotorDiscoveryService : Service() {
             keylessActive: Boolean = false
         ): Long = when {
             urgent -> 1_500L
-            keylessActive && consecutiveMisses <= 10 -> 2_000L
-            keylessActive && consecutiveMisses <= 60 -> 3_000L
-            keylessActive -> 5_000L
+            keylessActive -> 2_000L
             consecutiveMisses <= 2 -> 5_000L
             consecutiveMisses <= 5 -> 15_000L
             consecutiveMisses <= 15 -> 30_000L
             else -> 60_000L
         }
 
-        internal fun computeOfflineBackoffMs(consecutiveMisses: Int): Long = when {
-            consecutiveMisses <= 1 -> 6_000L
-            consecutiveMisses == 2 -> 15_000L
-            consecutiveMisses == 3 -> 30_000L
-            else -> 60_000L
+        internal fun computeOfflineBackoffMs(
+            consecutiveMisses: Int,
+            keylessActive: Boolean = false
+        ): Long = when {
+            keylessActive -> 1_500L
+            consecutiveMisses <= 2 -> 2_000L
+            consecutiveMisses <= 10 -> 3_000L
+            else -> 5_000L
         }
 
         private val isStartPendingOrRunning = AtomicBoolean(false)

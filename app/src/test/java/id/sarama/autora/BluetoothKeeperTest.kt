@@ -33,8 +33,8 @@ class BluetoothKeeperTest {
         assertEquals(5_000L, MotorDiscoveryService.computeBleRetryDelayMs(1, urgent = false))
         assertEquals(60_000L, MotorDiscoveryService.computeBleRetryDelayMs(40, urgent = false))
         assertEquals(2_000L, MotorDiscoveryService.computeBleRetryDelayMs(1, urgent = false, keylessActive = true))
-        assertEquals(3_000L, MotorDiscoveryService.computeBleRetryDelayMs(20, urgent = false, keylessActive = true))
-        assertEquals(5_000L, MotorDiscoveryService.computeBleRetryDelayMs(80, urgent = false, keylessActive = true))
+        assertEquals(2_000L, MotorDiscoveryService.computeBleRetryDelayMs(20, urgent = false, keylessActive = true))
+        assertEquals(2_000L, MotorDiscoveryService.computeBleRetryDelayMs(80, urgent = false, keylessActive = true))
     }
 
     private fun push(raw: String) = ModuleTelemetryParser.parseStatusPush(

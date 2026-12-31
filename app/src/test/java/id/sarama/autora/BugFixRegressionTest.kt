@@ -176,13 +176,18 @@ class BugFixRegressionTest {
     }
 
     @Test
-    fun `MotorDiscoveryService offline backoff escalates smoothly from 6s to 60s`() {
-        assertEquals(6_000L, MotorDiscoveryService.computeOfflineBackoffMs(0))
-        assertEquals(6_000L, MotorDiscoveryService.computeOfflineBackoffMs(1))
-        assertEquals(15_000L, MotorDiscoveryService.computeOfflineBackoffMs(2))
-        assertEquals(30_000L, MotorDiscoveryService.computeOfflineBackoffMs(3))
-        assertEquals(60_000L, MotorDiscoveryService.computeOfflineBackoffMs(4))
-        assertEquals(60_000L, MotorDiscoveryService.computeOfflineBackoffMs(12))
+    fun `MotorDiscoveryService offline backoff stays fast without 15-60s stalls`() {
+        assertEquals(2_000L, MotorDiscoveryService.computeOfflineBackoffMs(0))
+        assertEquals(2_000L, MotorDiscoveryService.computeOfflineBackoffMs(1))
+        assertEquals(2_000L, MotorDiscoveryService.computeOfflineBackoffMs(2))
+        assertEquals(3_000L, MotorDiscoveryService.computeOfflineBackoffMs(3))
+        assertEquals(3_000L, MotorDiscoveryService.computeOfflineBackoffMs(10))
+        assertEquals(5_000L, MotorDiscoveryService.computeOfflineBackoffMs(11))
+        assertEquals(5_000L, MotorDiscoveryService.computeOfflineBackoffMs(12))
+        assertEquals(1_500L, MotorDiscoveryService.computeOfflineBackoffMs(0, keylessActive = true))
+        assertEquals(1_500L, MotorDiscoveryService.computeOfflineBackoffMs(1, keylessActive = true))
+        assertEquals(1_500L, MotorDiscoveryService.computeOfflineBackoffMs(4, keylessActive = true))
+        assertEquals(1_500L, MotorDiscoveryService.computeOfflineBackoffMs(12, keylessActive = true))
     }
 
     @Test
