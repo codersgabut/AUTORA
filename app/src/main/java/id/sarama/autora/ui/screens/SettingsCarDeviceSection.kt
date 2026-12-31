@@ -152,7 +152,7 @@ private fun ServiceReminderRow(
 ) {
     SettingsSheetRow(
         title = "Pengingat Servis",
-        value = serviceReminderSummary(extras),
+        value = if (!enabled) "Belum terhubung" else serviceReminderSummary(extras),
         icon = SettingsIcons.serviceReminder,
         iconTint = if (extras.serviceDue) warningTint else iconTint,
         testTag = "row_car_service",
@@ -230,7 +230,7 @@ internal fun MotorKeylessSettingsCard(
             }
             SettingsOptionRow(
                 title = "Mode Keyless",
-                value = options.first { it.value == selected }.title,
+                value = if (!isLive) "Belum terhubung" else options.first { it.value == selected }.title,
                 icon = SettingsIcons.keyless,
                 iconTint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 testTag = "row_motor_keyless",
@@ -303,7 +303,7 @@ private fun StandTestRow(
     var showSteps by remember { mutableStateOf(false) }
     SettingsNavRow(
         title = "Mesin Mati Otomatis",
-        subtitle = standTestStatus(standTest),
+        subtitle = if (!isLive) "Belum terhubung" else standTestStatus(standTest),
         icon = SettingsIcons.engineAutoOff,
         iconTint = if (standTest == StandTest.PASSED) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
         testTag = "row_stand_test",
@@ -375,7 +375,7 @@ private fun KeylessRangeRow(
 ) {
     SettingsSheetRow(
         title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
-        value = if (isCar) "Atur jarak mobil terbuka saat ponsel mendekat" else "Atur jarak motor merespons saat ponsel mendekat",
+        value = if (!enabled) "Belum terhubung" else if (isCar) "Atur jarak mobil terbuka saat ponsel mendekat" else "Atur jarak motor merespons saat ponsel mendekat",
         icon = SettingsIcons.openRange,
         iconTint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
         testTag = "row_keyless_range",
@@ -523,7 +523,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                     }
                     SettingsNavRow(
                         title = "Setelan Starter & Pompa",
-                        subtitle = "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
+                        subtitle = if (!isLive) "Belum terhubung" else "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
                         icon = SettingsIcons.starterPump,
                         iconTint = connectionTint,
                         testTag = "tile_starter_calibration",
@@ -553,7 +553,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                     val canCalibrateBattery = !isCar || carExtrasForDisplay(uiState)?.batteryCalibration == true
                     if (capabilities.hasBatteryAdc && canCalibrateBattery) {
                         BatteryCalibrationSettingsSection(
-                            isModuleConnected = uiState.isModuleConnected,
+                            isModuleConnected = isLive,
                             batteryVolts = uiState.moduleBatteryVolts,
                             batOffsetMv = uiState.moduleBatOffsetMv,
                             expanded = batteryCalExpanded,

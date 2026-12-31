@@ -589,7 +589,11 @@ fun SettingsHubScreen(
                             .testTag("settings_offline_notice")
                     ) {
                         Text(
-                            text = "${if (isCar) "Mobil" else "Motor"} belum terhubung. Setelan $vehicleLower baru bisa diubah setelah terhubung.",
+                            text = if (selectedCategory == SettingsCategory.SECURITY) {
+                                "${if (isCar) "Mobil" else "Motor"} belum terhubung. Setelan kendaraan terkunci (abu-abu), sedangkan Setelan Ponsel tetap bisa diubah."
+                            } else {
+                                "${if (isCar) "Mobil" else "Motor"} belum terhubung. Setelan $vehicleLower baru bisa diubah setelah terhubung."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -631,18 +635,18 @@ fun SettingsHubScreen(
                             val basicAccess = basicRemoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
                             val rollingAccess = remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, lending)
                             val rolling = lending?.takeIf { it.supportsPasses }
-                                ?: if (!uiState.isModuleConnected) LendingStatus(supportsPasses = true) else null
+                                ?: if (!isVehicleLive) LendingStatus(supportsPasses = true) else null
                             fun toggle(type: RemoteType) {
                                 openRemoteType = type.takeIf { it != openRemoteType }
                             }
                             GroupedSettingsPanel {
                                 SettingsSwitchRow(
                                     title = "Remote Fisik",
-                                    subtitle = if (uiState.remoteFisikOn) "Diizinkan mengontrol $vehicleLower" else "Diblokir sementara",
+                                    subtitle = if (!isVehicleLive) "Belum terhubung" else if (uiState.remoteFisikOn) "Diizinkan mengontrol $vehicleLower" else "Diblokir sementara",
                                     icon = SettingsIcons.remoteSwitch,
-                                    iconTint = if (uiState.isModuleConnected && uiState.remoteFisikOn) securityTint else warningTint,
+                                    iconTint = if (isVehicleLive && uiState.remoteFisikOn) securityTint else warningTint,
                                     checked = uiState.remoteFisikOn,
-                                    hardwareLocked = !uiState.isModuleConnected,
+                                    hardwareLocked = !isVehicleLive,
                                     testTag = "switch_settings_remote_fisik",
                                     onCheckedChange = { onToggleRemoteFisik() }
                                 )
@@ -650,7 +654,7 @@ fun SettingsHubScreen(
                                 RemoteTypeSection(
                                     title = "Remote Biasa",
                                     summary = remoteSummary(
-                                        connected = uiState.isModuleConnected,
+                                        connected = isVehicleLive,
                                         main = lending?.basicMask?.let { basicButtonCount(it, REMOTE_MAIN) > 0 },
                                         spare = lending?.basicMask?.let { basicButtonCount(it, REMOTE_SPARE) > 0 } ?: false,
                                         access = basicAccess.takeIf { separateAccess }
@@ -660,12 +664,12 @@ fun SettingsHubScreen(
                                     icon = SettingsIcons.basicRemote,
                                     iconTint = connectionTint,
                                     expanded = openRemoteType == RemoteType.BASIC,
-                                    dimmed = !uiState.isModuleConnected,
+                                    dimmed = !isVehicleLive,
                                     testTag = "remote_type_basic",
                                     onToggle = { toggle(RemoteType.BASIC) }
                                 ) {
                                     BasicRemoteContent(
-                                        isModuleConnected = uiState.isModuleConnected,
+                                        isModuleConnected = isVehicleLive,
                                         emergencyPinSet = uiState.emergencyPinSet,
                                         lending = lending,
                                         access = basicAccess,
@@ -691,7 +695,7 @@ fun SettingsHubScreen(
                                 val accessSection: @Composable () -> Unit = {
                                     RemoteAccessSettingsSection(
                                         isCar = isCar,
-                                        isModuleConnected = uiState.isModuleConnected,
+                                        isModuleConnected = isVehicleLive,
                                         access = rollingAccess,
                                         remainingMinutes = rolling?.rfNoPhoneMin ?: 0,
                                         canLimitTime = rolling != null,
@@ -716,7 +720,7 @@ fun SettingsHubScreen(
                                     RemoteTypeSection(
                                         title = "Remote Terenkripsi",
                                         summary = remoteSummary(
-                                            connected = uiState.isModuleConnected,
+                                            connected = isVehicleLive,
                                             main = rolling.isRollingRegistered(REMOTE_MAIN),
                                             spare = rolling.isRollingRegistered(REMOTE_SPARE),
                                             access = rollingAccess.takeIf { separateAccess }
@@ -726,12 +730,12 @@ fun SettingsHubScreen(
                                         icon = SettingsIcons.encryptedRemote,
                                         iconTint = securityTint,
                                         expanded = openRemoteType == RemoteType.ROLLING,
-                                        dimmed = !uiState.isModuleConnected,
+                                        dimmed = !isVehicleLive,
                                         testTag = "remote_type_rolling",
                                         onToggle = { toggle(RemoteType.ROLLING) }
                                     ) {
                                         RollingRemoteContent(
-                                            isModuleConnected = uiState.isModuleConnected,
+                                            isModuleConnected = isVehicleLive,
                                             lending = rolling,
                                             onOpenRemote = { remote ->
                                                 selectedRemote = remote
@@ -783,7 +787,7 @@ fun SettingsHubScreen(
                         }.joinToString(" • ")
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("KUNCI APLIKASI")
+                            SettingsSectionHeader("KUNCI APLIKASI · SETELAN PONSEL")
                             GroupedSettingsPanel {
                                 SettingsSwitchRow(
                                     title = "Kunci Aplikasi",
@@ -951,7 +955,7 @@ fun SettingsHubScreen(
                                                 "Sensor sidik jari belum aktif di setelan keamanan ponsel Anda"
                                         },
                                         icon = SettingsIcons.fingerprintStart,
-                                        iconTint = securityTint,
+                                        iconTint = if (settings.fingerprintMotorControlEnabled) securityTint else connectionTint,
                                         checked = settings.fingerprintMotorControlEnabled,
                                         testTag = "switch_fingerprint_motor_control",
                                         onCheckedChange = { enable ->
@@ -1028,7 +1032,7 @@ fun SettingsHubScreen(
                                 } else {
                                     SettingsOptionRow(
                                         title = "Anti-Begal & Kunci Tertinggal",
-                                        value = ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif",
+                                        value = if (!isVehicleLive) "Belum terhubung" else (ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif"),
                                         icon = SettingsIcons.antiHijack,
                                         iconTint = if (isVehicleLive && uiState.antiBegalKeySec > 0) securityTint else warningTint,
                                         testTag = "anti_begal_toggle",
@@ -1096,7 +1100,7 @@ fun SettingsHubScreen(
                                 val vibLevelName = VIB_LEVEL_OPTIONS.firstOrNull { it.value == uiState.vibrationSensitivityLevel }?.title ?: "Normal"
                                 SettingsOptionRow(
                                     title = "Sensitivitas Sensor Getar",
-                                    value = if (settings.vibrationSensorEnabled) vibLevelName else "$vibLevelName. Sensor Getar sedang nonaktif.",
+                                    value = if (!isVehicleLive) "Belum terhubung" else if (settings.vibrationSensorEnabled) vibLevelName else "$vibLevelName. Sensor Getar sedang nonaktif.",
                                     icon = SettingsIcons.vibrationLevel,
                                     iconTint = if (isVehicleLive && settings.vibrationSensorEnabled) securityTint else connectionTint,
                                     testTag = "vib_sensitivity_toggle",
@@ -1206,7 +1210,7 @@ fun SettingsHubScreen(
                         val hasCustomBg = settings.customBackgroundPath.isNotBlank() && customBgBitmap != null
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("TEMA & LAYAR")
+                            SettingsSectionHeader("TEMA & LAYAR · SETELAN PONSEL")
                             GroupedSettingsPanel {
                                 // Latar Belakang Aplikasi (Galeri + Default Lokal)
                                 Column(
@@ -1398,7 +1402,7 @@ fun SettingsHubScreen(
 
                     item(key = "cat_appearance_interaction") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("INTERAKSI & PINTASAN")
+                            SettingsSectionHeader("INTERAKSI & PINTASAN · SETELAN PONSEL")
                             GroupedSettingsPanel {
                                 SettingsInteractionControlsSection(
                                     settings = settings,

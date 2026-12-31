@@ -41,7 +41,7 @@ internal fun SecurityEventLogSection(
     onRequestClearLog: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingsSectionHeader("RIWAYAT KEAMANAN")
+        SettingsSectionHeader("RIWAYAT KEAMANAN · TERSIMPAN DI PONSEL")
         GroupedSettingsPanel {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(

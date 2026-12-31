@@ -51,7 +51,7 @@ internal fun CutoffSettingsRow(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     SettingsOptionRow(
         title = "Matikan Mesin Saat Dirampas",
-        value = if (cutoffSec <= 0) "Nonaktif" else "${formatCutoffDuration(cutoffSec)} setelah sirene",
+        value = if (!isModuleConnected) "Belum terhubung" else if (cutoffSec <= 0) "Nonaktif" else "${formatCutoffDuration(cutoffSec)} setelah sirene",
         icon = SettingsIcons.engineCutoff,
         iconTint = iconTint,
         testTag = "cutoff_row",
@@ -105,10 +105,11 @@ private fun LoanSection(
         // Selama dipinjamkan, sisa waktu dan tombol mengakhirinya selalu terlihat
         SettingsNavRow(
             title = "Mode Peminjaman",
-            subtitle = "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir.",
+            subtitle = if (!isModuleConnected) "Belum terhubung" else "Aktif, selesai dalam ${formatRemainingMinutes(loanMin)}. Anti-begal tidak bekerja sampai Anda mengakhirinya. $vehicle tetap terkunci sendiri saat parkir.",
             icon = SettingsIcons.lending,
             iconTint = iconTint,
             testTag = "loan_row",
+            dimmed = !isModuleConnected,
             onClick = null
         )
         OutlinedButton(
@@ -121,7 +122,7 @@ private fun LoanSection(
     val needsKey = isModuleConnected && lending.guestPinMin <= 0 && lending.rollCount <= 0
     SettingsOptionRow(
         title = "Mode Peminjaman",
-        value = "Nonaktif",
+        value = if (!isModuleConnected) "Belum terhubung" else "Nonaktif",
         icon = SettingsIcons.lending,
         iconTint = iconTint,
         testTag = "loan_row",
@@ -157,7 +158,7 @@ internal fun LendingSettingsSection(
     val active = lending.guestPinMin > 0
     SettingsSheetRow(
         title = "PIN Tamu",
-        value = if (active) "Aktif, hangus dalam ${formatRemainingMinutes(lending.guestPinMin)}" else "Belum dibuat",
+        value = if (!isModuleConnected) "Belum terhubung" else if (active) "Aktif, hangus dalam ${formatRemainingMinutes(lending.guestPinMin)}" else "Belum dibuat",
         icon = SettingsIcons.guestPin,
         iconTint = iconTint,
         testTag = "guest_pin_row",

@@ -109,6 +109,7 @@ internal fun CarSecuritySystemSheet(
             subtitle = if (state.vibrationSensorOn) "Aktif memantau guncangan saat Mode Aman" else "Nonaktif sementara",
             isActive = state.vibrationSensorOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonRed,
             isDark = isDark,
             onClick = callbacks.onToggleVibration
@@ -123,6 +124,7 @@ internal fun CarSecuritySystemSheet(
             },
             isActive = state.silenceModeOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonCyan,
             isDark = isDark,
             onClick = callbacks.onToggleSilence
@@ -133,6 +135,7 @@ internal fun CarSecuritySystemSheet(
             subtitle = if (state.valetModeOn) "Aktif — alarm dinonaktifkan saat servis" else "Nonaktif",
             isActive = state.valetModeOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonGold,
             isDark = isDark,
             onClick = callbacks.onToggleValetMode

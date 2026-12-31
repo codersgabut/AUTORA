@@ -70,6 +70,7 @@ internal fun MotorSecuritySystemSheet(
             subtitle = if (actions.vibOn) "Aktif memantau guncangan saat Mode Aman" else "Nonaktif sementara",
             isActive = actions.vibOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonRed,
             isDark = isDark,
             onClick = actions.onToggleVibrationSensor
@@ -84,6 +85,7 @@ internal fun MotorSecuritySystemSheet(
             },
             isActive = actions.silentOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonCyan,
             isDark = isDark,
             onClick = actions.onToggleSilence
@@ -98,7 +100,7 @@ internal fun MotorSecuritySystemSheet(
             },
             isActive = false,
             enabled = powerSaveAllowed,
-            actionLabel = "Aktifkan",
+            actionLabel = if (!isOnline) "Offline" else "Aktifkan",
             accent = palette.neonAmber,
             isDark = isDark,
             onClick = {
@@ -112,6 +114,7 @@ internal fun MotorSecuritySystemSheet(
             subtitle = if (actions.valetOn) "Aktif — alarm dinonaktifkan saat servis" else "Nonaktif",
             isActive = actions.valetOn,
             enabled = isOnline,
+            pillLabel = if (!isOnline) "Offline" else null,
             accent = palette.neonGold,
             isDark = isDark,
             onClick = actions.onToggleValetMode

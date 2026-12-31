@@ -54,7 +54,7 @@ internal fun EmergencyPinSettingsSection(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     SettingsSheetRow(
         title = if (isCar) "PIN Darurat Tombol Start" else "PIN Darurat Tombol Starter",
-        value = if (emergencyPinSet) "Aktif" else "Belum diatur",
+        value = if (!isModuleConnected) "Belum terhubung" else if (emergencyPinSet) "Aktif" else "Belum diatur",
         icon = SettingsIcons.emergencyPin,
         iconTint = iconTint,
         testTag = "emerg_pin_row",
@@ -133,7 +133,7 @@ internal fun RemoteAccessSettingsSection(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     SettingsOptionRow(
         title = if (rollingOnly) "Boleh tanpa ponsel" else "Akses Remote",
-        value = when (access) {
+        value = if (!isModuleConnected) "Belum terhubung" else when (access) {
             RemoteAccess.ALWAYS -> "Tanpa ponsel, selalu"
             RemoteAccess.TEMPORARY -> "Tanpa ponsel, sisa ${formatRemainingMinutes(remainingMinutes)}"
             RemoteAccess.PHONE_REQUIRED -> "Wajib dengan ponsel"
@@ -314,7 +314,7 @@ internal fun BatteryCalibrationSettingsSection(
                     color = if (isModuleConnected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Terbaca $liveVoltLabel • Offset $offsetSummary",
+                    text = if (!isModuleConnected) "Belum terhubung" else "Terbaca $liveVoltLabel • Offset $offsetSummary",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
