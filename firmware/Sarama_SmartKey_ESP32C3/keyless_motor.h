@@ -391,6 +391,9 @@ void cancelAutoOffWarning() {
   autoOffWarnStartedMs   = 0;
   autoOffWarnLastBlinkMs = 0;
   if (klBuzzerBebas()) setRelay(PIN_RELAY_BEEP, false);
+#if defined(ESP32)
+  if (!hazardActive && seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, false);
+#endif
 }
 
 static void klMulaiPeringatan(unsigned long now) {
@@ -400,6 +403,9 @@ static void klMulaiPeringatan(unsigned long now) {
   autoOffWarnLastBlinkMs = now;
   autoOffWarnPulse       = true;
   if (klBuzzerBebas()) setRelay(PIN_RELAY_BEEP, true);
+#if defined(ESP32)
+  if (keylessStart && !hazardActive && seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, true);
+#endif
   klKejadian("leave_warn"); // Dikirim selagi HP masih tersambung
   broadcastWsStatus();
 }
@@ -416,6 +422,9 @@ static void klPeringatanLoop(unsigned long now) {
       autoOffWarnLastBlinkMs = now;
       autoOffWarnPulse = !autoOffWarnPulse;
       setRelay(PIN_RELAY_BEEP, autoOffWarnPulse);
+#if defined(ESP32)
+      if (keylessStart && !hazardActive && seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, autoOffWarnPulse);
+#endif
     }
     return;
   }

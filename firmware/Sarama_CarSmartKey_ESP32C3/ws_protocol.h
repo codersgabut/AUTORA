@@ -249,3 +249,24 @@ void prosesUdpDiscovery() {
     udp.endPacket();
   }
 }
+
+void kirimUdpAnnounce() {
+  if (inSetupApMode || WiFi.status() != WL_CONNECTED) return;
+  String resp = "{\"ok\":true,\"device\":\"" + String(DEVICE_NAME) +
+                "\",\"host\":\"" + String(DEVICE_HOSTNAME) +
+                "\",\"port\":" + String((unsigned int)HTTP_PORT) +
+                ",\"wsPort\":" + String((unsigned int)WS_PORT) +
+                ",\"setupMode\":false,\"vehicleType\":\"" VEHICLE_TYPE
+                "\",\"firmware\":\"" FIRMWARE_VERSION
+                "\",\"ip\":\"" + WiFi.localIP().toString() +
+                "\",\"mac\":\"" + WiFi.macAddress() + "\"}";
+  IPAddress gw = WiFi.gatewayIP();
+  if ((uint32_t)gw != 0) {
+    udp.beginPacket(gw, UDP_ANNOUNCE_PORT);
+    udp.write((const uint8_t*)resp.c_str(), resp.length());
+    udp.endPacket();
+  }
+  udp.beginPacket(IPAddress(255, 255, 255, 255), UDP_ANNOUNCE_PORT);
+  udp.write((const uint8_t*)resp.c_str(), resp.length());
+  udp.endPacket();
+}

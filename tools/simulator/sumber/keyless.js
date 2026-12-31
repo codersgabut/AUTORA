@@ -98,5 +98,6 @@ module.exports = (baru, cek) => {
 
   { const k = siap('buka'); pergi(k); k.jarak = 3; k.maju(5000); const buka3m = !aman(k);
     const k2 = siap('buka'); pergi(k2); k2.jarak = 6; k2.maju(5000); const tutup6m = aman(k2); k2.kirim('keamanan/normal'); k2.kirim('fitur/proximity/kalibrasi'); pergi(k2); k2.jarak = 6; k2.maju(5000);
-    cek('Jarak default 3 m langsung terbuka; Kalibrasi 6 m tidak membuka sebelum, membuka sesudah', buka3m && tutup6m && !aman(k2), J([buka3m, tutup6m, aman(k2)])); }
+    cek('Jarak default 3 m langsung terbuka; Kalibrasi 6 m tidak membuka sebelum, membuka sesudah', buka3m && tutup6m && !aman(k2), J([buka3m, tutup6m, aman(k2)]));
+    k2.kirim('fitur/proximity/reset'); cek('Reset jarak bawaan mengembalikan ambang motor ke default 3 m (-72 -> -75 di telemetri)', k2.baca().ambang === -75, String(k2.baca().ambang)); }
 };

@@ -206,14 +206,14 @@ void prosesInputFisikMobil(unsigned long now) {
         remDiinjakTerkunciMs = (now == 0) ? 1 : now;
       }
       // Pintu belum rapat saat mesin hidup: bunyi sekali, seperti peringatan pintu pabrikan
-      if (mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && digitalRead(PIN_SENSOR) == LOW &&
+      if (mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && startState != START_RETRY_WAIT && digitalRead(PIN_SENSOR) == LOW &&
           !peringatanPintuSudah && !bengkelModeActive && hijackStage == HIJACK_IDLE) {
         peringatanPintuSudah = true;
         bip(3, 60, 60, true);
       }
       // Kunci otomatis: mesin sudah distarter, semua pintu tertutup, pedal rem diinjak. Tidak saat anti-begal berjalan,
       // supaya orang di dalam tidak terkurung.
-      if (cfg.autoLockRem && mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING &&
+      if (cfg.autoLockRem && mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && startState != START_RETRY_WAIT &&
           !pintuTerkunci && digitalRead(PIN_SENSOR) != LOW && !tundaKunciOtomatis && !bengkelModeActive &&
           hijackStage == HIJACK_IDLE && !(bukaRemTanganAktif && handbrakeStable)) {
         remSejakPintu = true; // Ada kaki di pedal: pengemudi di dalam, jadi dibuka lagi saat mesin dimatikan

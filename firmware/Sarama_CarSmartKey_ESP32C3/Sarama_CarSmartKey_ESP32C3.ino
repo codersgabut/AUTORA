@@ -354,6 +354,8 @@ void loop() {
   }
 
   bool wifiTerhubung = (!wifiCutoffByLowBatt && WiFi.status() == WL_CONNECTED);
+  static uint8_t carAnnounceBurstLeft = 0;
+  static unsigned long carAnnounceLastMs = 0;
   if (!inSetupApMode) {
     if (wifiTerhubung) {
       const uint8_t* curBssid = WiFi.BSSID();
@@ -374,6 +376,7 @@ void loop() {
       wifiConnectedSinceMs = 0;
       wifiSessionVerified = false;
       wifiSessionBssidValid = false;
+      carAnnounceBurstLeft = 0;
       for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
         wsClientAuthed[i] = false;
         wsClientConnectedMs[i] = 0;
@@ -383,9 +386,23 @@ void loop() {
     } else if (wifiTerhubung && !wifiTerhubungPrev) {
       wifiConnectedSinceMs = now;
       startCarMdnsService();
+      kirimUdpAnnounce();
+      carAnnounceBurstLeft = 2;
+      carAnnounceLastMs = now;
       SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi tersambung kembali."));
+    } else if (!wifiTerhubung || hasAuthenticatedWsClient()) {
+      carAnnounceBurstLeft = 0;
+    } else if (carAnnounceBurstLeft > 0) {
+      unsigned long intervalMs = (carAnnounceBurstLeft == 2) ? 350UL : 600UL;
+      if (elapsedSince(now, carAnnounceLastMs) >= intervalMs) {
+        kirimUdpAnnounce();
+        carAnnounceLastMs = now;
+        carAnnounceBurstLeft--;
+      }
     }
     wifiTerhubungPrev = wifiTerhubung;
+  } else {
+    carAnnounceBurstLeft = 0;
   }
 
   // Manajemen daya WiFi STA adaptif (jaga WiFi.setSleep(false) saat handshake & 30 dtk pertama setelah tersambung agar UDP discovery/mDNS lancar)

@@ -9,10 +9,11 @@
 #include "state_globals.h"
 #include "car_actions.h"
 
-static const uint8_t       KEYLESS_JAUH_TIK      = 5;         // Semua sambungan lemah/putus 5 dtk = pemilik menjauh
-static const uint8_t       KEYLESS_DEKAT_TIK     = 3;         // Sinyal kuat stabil 3 dtk = pemilik kembali
-static const unsigned long KEYLESS_PERGI_MIN_MS  = 30000UL;
-static const unsigned long KEYLESS_PERGI_LAMA_MS = 300000UL;  // Tadi terbuka tetapi pintu tidak dibuka: harus pergi selama ini, atau benar-benar terputus
+static const unsigned long KEYLESS_CEK_MS        = 250UL;     // Cek 4x/detik agar respons mendekat/menjauh instan
+static const uint8_t       KEYLESS_JAUH_TIK      = 8;         // Semua sambungan lemah/putus 2,0 dtk = pemilik menjauh
+static const uint8_t       KEYLESS_DEKAT_TIK     = 2;         // Sinyal kuat stabil 0,5 dtk = pemilik kembali
+static const unsigned long KEYLESS_PERGI_MIN_MS  = 10000UL;   // Jeda pergi minimal 10 dtk (cepat namun aman anti ping-pong)
+static const unsigned long KEYLESS_PERGI_LAMA_MS = 120000UL;  // Tadi terbuka tetapi pintu tidak dibuka: 2 mnt atau benar-benar terputus
 
 // 0 = jauh, 1 = di antaranya, 2 = dekat
 static uint8_t klBacaJarak(bool& tersambung) {
@@ -21,10 +22,10 @@ static uint8_t klBacaJarak(bool& tersambung) {
   uint8_t hasil = 0;
   tersambung = false;
   if (bleClientConnected && bleClientAuthed) {
-    const int buka  = (cfg.rssiBuka < -30 && cfg.rssiBuka > -92) ? (int)cfg.rssiBuka - 3 : (int)BLE_PROXIMITY_UNLOCK_RSSI;
-    const int kunci = (cfg.rssiKunci < cfg.rssiBuka && cfg.rssiKunci > -100) ? (int)cfg.rssiKunci - 3 : (int)BLE_PROXIMITY_LOCK_RSSI;
+    const int buka  = (cfg.rssiBuka < -30 && cfg.rssiBuka > -92) ? constrain((int)cfg.rssiBuka - 2, -88, -48) : (int)BLE_PROXIMITY_UNLOCK_RSSI;
+    const int kunci = (cfg.rssiKunci < cfg.rssiBuka && cfg.rssiKunci > -100) ? constrain((int)cfg.rssiKunci - 2, -96, -54) : (int)BLE_PROXIMITY_LOCK_RSSI;
     tersambung = true;
-    if (bleRssiSamples < 2) hasil = 1;
+    if (bleRssiSamples == 0) hasil = 1;
     else if (bleRssiAvg >= (float)buka) hasil = 2;
     else if (bleRssiAvg > (float)kunci) hasil = 1;
   }
@@ -35,7 +36,11 @@ static uint8_t klBacaJarak(bool& tersambung) {
     if (raw >= 0 || raw <= -120) {
       w = 1;
     } else {
-      wifiAvg = wifiAwal ? (float)raw : wifiAvg * 0.6f + (float)raw * 0.4f;
+      if (wifiAwal || (float)raw > wifiAvg) {
+        wifiAvg = (float)raw;
+      } else {
+        wifiAvg = wifiAvg * 0.45f + (float)raw * 0.55f;
+      }
       wifiAwal = false;
       if (wifiAvg >= (float)cfg.rssiBuka) w = hasAuthenticatedWsClient() ? 2 : 1;
       else if (wifiAvg > (float)cfg.rssiKunci) w = 1;
@@ -66,7 +71,7 @@ void updateKeylessMobil(unsigned long now) {
     if (!cfg.modeProximity) hpPergi = false; // Selama starter berputar catatan kepergian tetap disimpan
     return;
   }
-  if (elapsedSince(now, cekMs) < 1000UL) return;
+  if (elapsedSince(now, cekMs) < KEYLESS_CEK_MS) return;
   cekMs = now;
 
   bool tersambung = false;
@@ -113,7 +118,7 @@ void updateKeylessMobil(unsigned long now) {
     return;
   }
 
-  if (!autoLockedByAway) return; // Dikunci pemilik: tidak pernah terbuka oleh jarak
+  // Kunci pintu otomatis & manual sama-sama boleh dibuka saat pemilik benar-benar pergi lalu mendekat kembali (hanya buka pintu, tidak menyentuh mesin)
   if (menjauh && !hpPergi) {
     hpPergi = true;
     pergiMs = jauhSejakMs;

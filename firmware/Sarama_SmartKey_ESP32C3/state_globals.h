@@ -255,9 +255,10 @@ static inline bool hasAuthenticatedWsClient() {
 }
 
 // --- Direct Start, Pemanasan Native, Mode Bengkel & OEM Auto-Relock ---
-enum DirectStartPhase { DS_IDLE, DS_WAIT_PUMP, DS_CRANKING };
-DirectStartPhase dsPhase   = DS_IDLE;
-unsigned long    dsTimerMs = 0;
+enum DirectStartPhase { DS_IDLE, DS_WAIT_PUMP, DS_CRANKING, DS_RETRY_WAIT };
+DirectStartPhase dsPhase          = DS_IDLE;
+unsigned long    dsTimerMs        = 0;
+uint8_t          dsAutoRetryCount = 0;
 
 bool             bengkelModeActive    = false;
 unsigned long    bengkelModeStartedMs = 0;

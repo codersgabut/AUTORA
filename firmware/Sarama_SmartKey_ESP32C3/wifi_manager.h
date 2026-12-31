@@ -251,6 +251,33 @@ void handleUdpDiscovery() {
   }
 }
 
+static uint8_t       udpAnnounceRemaining = 0;
+static unsigned long udpAnnounceNextMs    = 0;
+
+void sendUdpAnnounce() {
+  if (!udpDiscoveryRunning || inSetupApMode || WiFi.status() != WL_CONNECTED) return;
+  char msg[180];
+  int len = snprintf(
+    msg,
+    sizeof(msg),
+    "{\"ok\":true,\"announce\":true,\"device\":\"%s\",\"host\":\"%s\",\"port\":%u,\"wsPort\":%u,\"setupMode\":false}",
+    DEVICE_NAME,
+    DEVICE_HOSTNAME,
+    (unsigned int)HTTP_PORT,
+    (unsigned int)WS_PORT
+  );
+  if (len <= 0 || len >= (int)sizeof(msg)) return;
+  IPAddress gw = WiFi.gatewayIP();
+  if ((uint32_t)gw != 0) {
+    discoveryUdp.beginPacket(gw, UDP_ANNOUNCE_PORT);
+    discoveryUdp.write((const uint8_t*)msg, (size_t)len);
+    discoveryUdp.endPacket();
+  }
+  discoveryUdp.beginPacket(IPAddress(255, 255, 255, 255), UDP_ANNOUNCE_PORT);
+  discoveryUdp.write((const uint8_t*)msg, (size_t)len);
+  discoveryUdp.endPacket();
+}
+
 void updateWifiStation(unsigned long now) {
   if (inSetupApMode) {
     bool engineBusy = kontakOn || starterOn || starterPreDelayActive || dsPhase != DS_IDLE;
@@ -329,6 +356,9 @@ void updateWifiStation(unsigned long now) {
     }
 
     const bool wifiOwnerAuthed = hasAuthenticatedWsClient() || wifiSessionVerified;
+    if (hasAuthenticatedWsClient()) {
+      udpAnnounceRemaining = 0;
+    }
     if (wifiOwnerAuthed) {
       lastConnectedActivityMs    = now;
       hotspotEverConnected       = true;
@@ -357,6 +387,9 @@ void updateWifiStation(unsigned long now) {
       SARAMA_LOGLN(WiFi.localIP());
       startMdnsService();
       startUdpDiscoveryService();
+      sendUdpAnnounce();
+      udpAnnounceRemaining = 2;
+      udpAnnounceNextMs    = now + 350UL;
       autoRssiInit = false;
       if (!wifiConnectBeepDone) {
         wifiConnectBeepDone = true;
@@ -364,6 +397,11 @@ void updateWifiStation(unsigned long now) {
       }
       broadcastWsStatus();
     } else {
+      if (!hasAuthenticatedWsClient() && udpAnnounceRemaining > 0 && (long)(now - udpAnnounceNextMs) >= 0) {
+        sendUdpAnnounce();
+        udpAnnounceRemaining--;
+        udpAnnounceNextMs = now + 600UL;
+      }
       // Jaga WiFi.setSleep(false) selama 30 detik pertama setelah tersambung agar UDP discovery (4210) & mDNS tidak di-drop DTIM Hotspot Android
       bool graceElapsed = (wifiConnectedSinceMs != 0) && (elapsedSince(now, wifiConnectedSinceMs) >= WIFI_MODEM_SLEEP_GRACE_MS);
       bool shouldModemSleep = graceElapsed &&
@@ -390,6 +428,7 @@ void updateWifiStation(unsigned long now) {
     wifiSessionVerified  = false;
     wifiSessionBssidValid = false;
     wifiConnectedSinceMs = 0;
+    udpAnnounceRemaining = 0;
     disconnectStartedMs  = now;
     wifiConnectBeepDone = false;
     autoRssiInit        = false;

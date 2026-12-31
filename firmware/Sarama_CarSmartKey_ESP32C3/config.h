@@ -32,6 +32,7 @@ static const uint32_t DEFAULT_RF_MODE_AMAN = 0;
 static const uint16_t HTTP_PORT          = 80;
 static const uint16_t WS_PORT            = 81;
 static const uint16_t UDP_DISCOVERY_PORT = 4210;
+static const uint16_t UDP_ANNOUNCE_PORT  = 4211;
 static const char*    UDP_DISCOVERY_MAGIC = "SARAMA_CAR_DISCOVER_V1";
 
 // BLE 5.0 Nordic UART GATT UUIDs (sama dengan Motor agar 1 App Bikora bisa scan keduanya!)
@@ -76,10 +77,10 @@ static const float BATTERY_DIVIDER_RATIO       = (220.0f + 33.0f) / 33.0f; // 7.
 
 // ============================================================================
 // 3. PARAMETER TIMING, VOLTASE AKI & PROXIMITY
-static const int8_t JARAK_DEKAT_BUKA  = -60;  // Bawaan: pintu baru terbuka saat pemilik sudah dekat
-static const int8_t JARAK_DEKAT_KUNCI = -72;
-static const int8_t JARAK_JAUH_BUKA   = -65;
-static const int8_t JARAK_JAUH_KUNCI  = -78;
+static const int8_t JARAK_DEKAT_BUKA  = -68;  // Dekat: pintu terbuka ~2 m
+static const int8_t JARAK_DEKAT_KUNCI = -78;
+static const int8_t JARAK_JAUH_BUKA   = -75;  // Jauh: pintu terbuka ~3-4 m
+static const int8_t JARAK_JAUH_KUNCI  = -85;
 // ============================================================================
 static const float BATTERY_DIODE_DROP_V        = 0.37f; // Jatuh tegangan D2 SS310 pada arus papan 0,03-0,25 A (kurva pabrikan: 0,33-0,40 V @25C)
 static const int16_t BATTERY_OFFSET_MV_MIN     = -500;  // Batas kalibrasi tegangan aki, sama dengan motor
@@ -150,12 +151,12 @@ static const unsigned long EMERG_PIN_HOLD_ENTER_MS      = 3000UL;    // Hybrid P
 static const unsigned long EMERG_PIN_DIGIT_GAP_MS       = 1400UL;    // Jeda antar digit PIN 1..5 (kaki boleh lepas rem saat mengetuk digit)
 static const unsigned long EMERG_PIN_TIMEOUT_MS         = 25000UL;   // Batal otomatis jika diam 25 dtk saat input PIN
 
-static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -68;
+static const int8_t BLE_PROXIMITY_UNLOCK_RSSI  = -72;
 static const int8_t BLE_PROXIMITY_LOCK_RSSI    = -82;
 static const uint16_t      BLE_ADV_MIN_ACTIVE  = 160;      // 100 ms
 static const uint16_t      BLE_ADV_MAX_ACTIVE  = 320;      // 200 ms
-static const uint16_t      BLE_ADV_MIN_ECO     = 640;      // 400 ms saat parkir diam >= 15 mnt
-static const uint16_t      BLE_ADV_MAX_ECO     = 960;      // 600 ms saat parkir diam >= 15 mnt
+static const uint16_t      BLE_ADV_MIN_ECO     = 320;      // 200 ms saat parkir diam >= 15 mnt (cepat tersambung saat mendekat)
+static const uint16_t      BLE_ADV_MAX_ECO     = 480;      // 300 ms saat parkir diam >= 15 mnt
 static const unsigned long BLE_ADV_ECO_IDLE_MS = 900000UL; // 15 menit parkir diam
 
 static const unsigned long WIFI_MODEM_SLEEP_GRACE_MS   = 30000UL;

@@ -489,7 +489,52 @@ void updateTimersAndSafety(unsigned long now) {
     }
     if (engineFiredEarly || crankElapsed >= crankDurMs) {
       stopStarterOutputKeepKontak();
+      const bool canAutoRetry = !engineFiredEarly &&
+                                dsAutoRetryCount == 0 &&
+                                kontakOn &&
+                                !cfg.modeAman &&
+                                !physicalKeyOwnsKontak &&
+                                !theftLockPending &&
+                                !isStarterInCooldown(now) &&
+                                crankBaselineVolts >= 9.0f &&
+                                crankBaselineVolts < 14.5f &&
+                                liveV > 9.0f &&
+                                liveV < BATTERY_ENGINE_RUNNING_V;
+      if (canAutoRetry) {
+        dsPhase = DS_RETRY_WAIT;
+        dsTimerMs = now;
+        dsAutoRetryCount = 1;
+        SARAMA_LOGLN(F("[STARTER] Mesin belum terdeteksi hidup -> jeda 1,5 dtk lalu auto-retry crank 1x."));
+      } else {
+        dsPhase = DS_IDLE;
+      }
+      broadcastWsStatus();
+    }
+  } else if (dsPhase == DS_RETRY_WAIT) {
+    float liveV = readBatteryVoltageV();
+    if (!kontakOn || cfg.modeAman || physicalKeyOwnsKontak || theftLockPending) {
       dsPhase = DS_IDLE;
+    } else if (liveV >= BATTERY_ENGINE_RUNNING_V ||
+               (crankBaselineVolts >= 9.0f && liveV >= BATTERY_SMART_RISE_MIN_V && liveV >= (crankBaselineVolts + BATTERY_SMART_DELTA_V))) {
+      cachedBatteryVolts = liveV;
+      engineRunningDetectedByVolt = true;
+      engineStartedInCycle = true;
+      dsPhase = DS_IDLE;
+      SARAMA_LOGLN(F("[STARTER] Mesin menyala terlambat saat jeda -> batal auto-retry."));
+      broadcastWsStatus();
+    } else if (elapsedSince(now, dsTimerMs) >= 1500UL) {
+      recordStarterCrankAttempt(now);
+      crankBaselineVolts = liveV;
+      lastCrankMinVolts = 0.0f;
+      smartCrankRiseTicks = 0;
+      smartCrankRiseSinceMs = 0;
+      starterOn = true;
+      starterStartMs = now;
+      crankAttemptedInCycle = true;
+      setRelay(PIN_RELAY_STARTER, true);
+      dsPhase = DS_CRANKING;
+      dsTimerMs = now;
+      SARAMA_LOGLN(F("[STARTER] Auto-retry crank otomatis (1x)."));
       broadcastWsStatus();
     }
   }

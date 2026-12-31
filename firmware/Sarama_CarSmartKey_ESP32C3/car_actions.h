@@ -849,6 +849,7 @@ void aksiStartMesin(bool dariLuar, unsigned long batasMs, bool disarmModeAman) {
 
   if (wasKontakOn) {
     // Kontak/ECU sudah menyala sebelumnya -> langsung crank tanpa menunggu ulang jeda ECU
+    carAutoRetryCount = 0;
     catatCrankDimulai();
     crankBaselineVolts = readBatteryVoltageV();
     lastCrankMinVolts = 0.0f;
@@ -857,6 +858,7 @@ void aksiStartMesin(bool dariLuar, unsigned long batasMs, bool disarmModeAman) {
     setRelayPin(PIN_STARTER, true);
     startState = START_CRANKING;
   } else {
+    carAutoRetryCount = 0;
     startState = START_WAIT_ECU;
   }
   startTimer = now;
@@ -867,6 +869,7 @@ static bool manualCrankActive = false;
 
 void aksiLepasStarter() {
   manualCrankActive = false;
+  carAutoRetryCount = 0;
   setRelayPin(PIN_STARTER, false);
   if (startState == START_CRANKING) {
     lastCrankEndMs = millis();
@@ -931,7 +934,7 @@ void updateStartMesin() {
   if (startState == START_IDLE) return;
 
 #if REQUIRE_HANDBRAKE_REMOTE_START
-  if (startState == START_WAIT_ECU && remoteStartActive && !handbrakeStable) {
+  if ((startState == START_WAIT_ECU || startState == START_RETRY_WAIT) && remoteStartActive && !handbrakeStable) {
     SARAMA_LOGLN(F("[REMOTE_START] Rem tangan dilepas sebelum starter berputar -> dibatalkan."));
     aksiMatikanMesin(false);
     return;
@@ -993,6 +996,7 @@ void updateStartMesin() {
     }
     unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : cfg.durasiCrankMs;
     if (engineFiredEarly || crankElapsed >= maxCrankMs) {
+      const bool wasManualCrank = manualCrankActive;
       lastCrankEndMs = now;
       manualCrankActive = false;
       crankBaselineVolts = 0.0f;
@@ -1004,9 +1008,15 @@ void updateStartMesin() {
           cachedBatteryVolts = liveV;
           tandaiMesinHidup();
         }
+        carAutoRetryCount = 0;
         mesinHidup = true;
         startState = START_WAIT_AC;
         startTimer = now;
+      } else if (!wasManualCrank && carAutoRetryCount == 0 && kontakHidup && !cfg.modeAman && (!remoteStartActive || handbrakeStable)) {
+        // Standar OEM: jika cold-crank pertama belum terdeteksi menyala, jeda 1,5 dtk lalu ulangi 1x otomatis
+        startState = START_RETRY_WAIT;
+        startTimer = now;
+        SARAMA_LOGLN(F("[STARTER] Percobaan 1 belum menyala -> tunggu 1,5 dtk sebelum starter ulang otomatis."));
       } else {
         // Crank selesai tanpa bukti voltase. Alternator sering baru mengisi beberapa detik kemudian, jadi mesin
         // MUNGKIN hidup: timer remote start wajib tetap berjalan supaya auto-cutoff tidak pernah hilang.
@@ -1021,6 +1031,40 @@ void updateStartMesin() {
         SARAMA_LOGLN(F("[STARTER] Crank selesai, voltase belum membuktikan mesin hidup -> pantau pengisian aki."));
       }
       broadcastStatusAll();
+    }
+  } else if (startState == START_RETRY_WAIT) {
+    float liveV = readBatteryVoltageV();
+    const bool lateStartDetected = engineDetectedByVolt ||
+                                   liveV >= BATTERY_ENGINE_RUNNING_V ||
+                                   (preCrankRestVolts > 9.0f &&
+                                    liveV >= BATTERY_SMART_RISE_MIN_V &&
+                                    liveV >= (preCrankRestVolts + BATTERY_SMART_DELTA_V));
+    if (lateStartDetected) {
+      cachedBatteryVolts = liveV;
+      tandaiMesinHidup();
+      carAutoRetryCount = 0;
+      mesinHidup = true;
+      startState = START_WAIT_AC;
+      startTimer = now;
+      SARAMA_LOGLN(F("[STARTER] Mesin menyala saat jeda retry -> batalkan starter ulang otomatis!"));
+      broadcastStatusAll();
+    } else if (elapsedSince(now, startTimer) >= 1500UL) {
+      if (!kontakHidup || cfg.modeAman || (remoteStartActive && !handbrakeStable)) {
+        startState = START_IDLE;
+        broadcastStatusAll();
+      } else {
+        carAutoRetryCount = 1;
+        catatCrankDimulai();
+        crankBaselineVolts = liveV;
+        lastCrankMinVolts = 0.0f;
+        smartCrankRiseTicks = 0;
+        smartCrankRiseSinceMs = 0;
+        setRelayPin(PIN_STARTER, true);
+        startState = START_CRANKING;
+        startTimer = now;
+        SARAMA_LOGLN(F("[STARTER] Cold-crank auto-retry (2/2)..."));
+        broadcastStatusAll();
+      }
     }
   } else if (startState == START_WAIT_AC && elapsedSince(now, startTimer) >= DURASI_AC_JEDA_MS) {
     setRelayPin(PIN_AC, true);
@@ -1043,6 +1087,7 @@ void aksiCrankSaja() {
   acHidup         = false;
   kontakOnSinceMs = 0;
   manualCrankActive = true;
+  carAutoRetryCount = 0;
   catatCrankDimulai();
   setRelayPin(PIN_KONTAK, true);
   setRelayPin(PIN_AC, false);
@@ -1077,6 +1122,7 @@ void aksiMatikanMesin(bool autoUnlockPintu, bool skipBeep) {
   else if (driveAuthorized) grantCarStart(RESTART_GRANT_MS);
   driveAuthorized             = false;
   manualCrankActive     = false;
+  carAutoRetryCount     = 0;
   startState            = START_IDLE;
   kontakHidup           = false;
   acHidup               = tahanAcc;
@@ -1499,12 +1545,19 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   else if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))   { cfg.rssiBuka = JARAK_DEKAT_BUKA; cfg.rssiKunci = JARAK_DEKAT_KUNCI; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))    { cfg.rssiBuka = JARAK_JAUH_BUKA; cfg.rssiKunci = JARAK_JAUH_KUNCI; saveConfig(); bip(1); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/proximity/kalibrasi")) {
-    // Pemilik berdiri di titik tempat pintu harus terbuka. Sinyal HP saat ini menjadi batas buka, batas kunci 12 dBm di bawahnya.
-    const int r = (bleClientConnected && bleClientAuthed && bleRssiSamples >= 3) ? (int)lroundf(bleRssiAvg)
+    // Pemilik berdiri di titik tempat pintu harus terbuka. Sinyal HP saat ini menjadi batas buka, batas kunci 10 dBm di bawahnya.
+    const bool viaBle = bleClientConnected && bleClientAuthed && bleRssiSamples >= 1;
+    const int r = viaBle ? (int)lroundf(bleRssiAvg)
                   : (WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0);
     if (r >= 0 || r <= -120) return CAR_CMD_INVALID;
-    cfg.rssiBuka  = (int8_t)constrain(r - 2, -80, -48);
-    cfg.rssiKunci = (int8_t)(cfg.rssiBuka - 12);
+    const int target = viaBle ? r : (r - 2);
+    cfg.rssiBuka  = (int8_t)constrain(target, -86, -48);
+    cfg.rssiKunci = (int8_t)(cfg.rssiBuka - 10);
+    saveConfig(); bip(2); broadcastStatusAll();
+  }
+  else if (cmd.equalsIgnoreCase("fitur/proximity/reset")) {
+    cfg.rssiBuka  = BLE_PROXIMITY_UNLOCK_RSSI;
+    cfg.rssiKunci = BLE_PROXIMITY_LOCK_RSSI;
     saveConfig(); bip(2); broadcastStatusAll();
   }
   else if (startsWithIgnoreCase(cmd, "rflearn/")) {

@@ -290,7 +290,7 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} status mengirim hasil uji standar" "firmware/${FW_DIR}/ws_protocol.h" "standTest"
 done
 check_contains "Mobil keyless diputuskan di satu tempat" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "updateKeylessMobil(millis());"
-check_contains "Mobil yang dikunci pemilik tidak dibuka oleh jarak" "firmware/Sarama_CarSmartKey_ESP32C3/keyless_mobil.h" "if (!autoLockedByAway) return;"
+check_contains "Mobil keyless pintu tetap wajib hpPergi & blokir robberyLock" "firmware/Sarama_CarSmartKey_ESP32C3/keyless_mobil.h" "if (!hpPergi || dekatTik < KEYLESS_DEKAT_TIK || robberyLock) return;"
 if grep -q '"jok/buka"' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"; then
   echo "FAIL: perintah jok/buka masih ada di motor_commands.h"
   FAIL=1

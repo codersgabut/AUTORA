@@ -352,6 +352,17 @@ class WifiMotorRepository(
     }
 
     suspend fun selectMotor(motor: MotorEntity) {
+        selectMotorInternal(motor, disconnectBleLink = true)
+    }
+
+    /**
+     * Beralih ke profil kendaraan yang baru saja tersambung lewat BLE tanpa memutus sambungan BLE tersebut.
+     */
+    suspend fun selectMotorKeepBle(motor: MotorEntity) {
+        selectMotorInternal(motor, disconnectBleLink = false)
+    }
+
+    private suspend fun selectMotorInternal(motor: MotorEntity, disconnectBleLink: Boolean) {
         val cleanIp = motor.ipAddress.trim()
         val cleanSerial = motor.serialNumber.trim()
         val updatedMotor = motor.copy(isSelected = true, ipAddress = cleanIp, serialNumber = cleanSerial)
@@ -375,7 +386,9 @@ class WifiMotorRepository(
         }
         webSocketClient.updateSerial(cleanSerial)
         webSocketClient.disconnect("Motor switched", clearTarget = false)
-        bleClient.disconnect()
+        if (disconnectBleLink) {
+            bleClient.disconnect()
+        }
         _liveSnapshot.value = LiveMotorButtonSnapshot()
         refreshWidgets()
     }
@@ -926,6 +939,33 @@ class WifiMotorRepository(
         return bleClient.scanAndConnect(serialNumber = serialNumber, timeoutMs = timeoutMs, scanMs = scanMs)
     }
 
+    suspend fun connectBleAutoAny(
+        vehicles: List<MotorEntity>,
+        preferredId: Long?,
+        timeoutMs: Long = 8500L,
+        scanMs: Long? = null
+    ): MotorEntity? {
+        val bleVehicles = vehicles.filter {
+            it.serialNumber.trim().length >= 6 &&
+                it.lastHandshakeJson.contains("ESP8266", ignoreCase = true) != true
+        }
+        if (bleVehicles.isEmpty()) return null
+        val matchedId = bleClient.scanAndConnectAny(
+            candidates = bleVehicles.map { it.id to it.serialNumber.trim() },
+            preferredId = preferredId,
+            timeoutMs = timeoutMs,
+            scanMs = scanMs
+        ) ?: return null
+        return bleVehicles.firstOrNull { it.id == matchedId }
+    }
+
+    fun getKnownBleAddress(serialNumber: String): String? = bleClient.getKnownAddress(serialNumber)
+
+    fun hasKnownBleAddress(serialNumber: String): Boolean = bleClient.hasKnownAddress(serialNumber)
+
+    suspend fun connectBlePassive(serialNumber: String, timeoutMs: Long = 45_000L): Boolean =
+        bleClient.connectPassive(serialNumber, timeoutMs)
+
     fun disconnectBle() {
         bleClient.disconnect()
     }
@@ -1207,6 +1247,9 @@ class WifiMotorRepository(
             hasCachedSelectedMotor = true
         }
     }
+
+    suspend fun getAllMotorsOnce(): List<MotorEntity> =
+        dao.getAllMotorsOnce().map { it.withDecryptedSerial() }
 
     private fun MotorEntity.withEncryptedSerial(): MotorEntity {
         if (serialNumber.isBlank()) return this

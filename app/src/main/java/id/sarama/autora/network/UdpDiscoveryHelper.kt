@@ -299,10 +299,24 @@ class UdpDiscoveryHelper(private val context: Context) {
 
     companion object {
         const val DISCOVERY_PORT = 4210
+        const val ANNOUNCE_PORT = 4211
         const val DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1"
         const val DEFAULT_TIMEOUT_MS = 600L
         const val BURST_INTERVAL_MS = 120L
         const val MAX_BURSTS = 3
+
+        internal fun parseAnnouncePayload(
+            rawPayload: String,
+            senderIp: String,
+            ownIps: Set<String>,
+            lastConnectedIp: String
+        ): DiscoveredHost? = parseDiscoveryReply(
+            rawPayload = rawPayload,
+            senderIp = senderIp,
+            latencyMs = 1L,
+            ownIps = ownIps,
+            lastConnectedIp = lastConnectedIp
+        )
 
         private val CELLULAR_OR_TUNNEL_PREFIXES = listOf(
             "rmnet", "ccmni", "pdp", "seth_lte", "v4-rmnet",

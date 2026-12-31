@@ -194,9 +194,10 @@ static inline bool hasAuthenticatedWsClient() {
   return false;
 }
 
-enum StartState { START_IDLE, START_WAIT_ECU, START_CRANKING, START_WAIT_AC };
+enum StartState { START_IDLE, START_WAIT_ECU, START_CRANKING, START_RETRY_WAIT, START_WAIT_AC };
 StartState    startState = START_IDLE;
 unsigned long startTimer = 0;
+uint8_t       carAutoRetryCount = 0;
 
 uint8_t       pinPulsaAktif = 255;
 unsigned long pulsaTimer    = 0;

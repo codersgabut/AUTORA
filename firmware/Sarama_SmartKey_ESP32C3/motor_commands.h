@@ -97,6 +97,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   if (cmd.equalsIgnoreCase("fitur/proximity/kalibrasi")) return actionKalibrasiJarak() ? MOTOR_CMD_OK : MOTOR_CMD_INVALID;
   if (cmd.equalsIgnoreCase("fitur/proximity/jauh"))   { actionJarakPlus(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/dekat"))  { actionJarakMin(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/proximity/reset"))  { actionResetJarak(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/senyap/on"))        { actionModeSenyap(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/senyap/off"))       { actionModeBunyi(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/remote_rf/on"))     { actionRemotOn(); return MOTOR_CMD_OK; }

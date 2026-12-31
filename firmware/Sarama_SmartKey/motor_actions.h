@@ -672,6 +672,14 @@ bool actionKalibrasiJarak() {
   return true;
 }
 
+void actionResetJarak() {
+  cfg.rssiThreshold = -72;
+  autoRssiInit = false;
+  saveConfig();
+  queueBeep(2);
+  broadcastWsStatus();
+}
+
 void actionJarakPlus() {
   if (cfg.rssiThreshold <= AUTO_START_RSSI_MIN) {
     broadcastWsStatus();

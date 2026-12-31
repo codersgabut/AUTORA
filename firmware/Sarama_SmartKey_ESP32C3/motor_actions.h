@@ -82,6 +82,7 @@ void actionKontakOff(bool skipBeep = false) {
     return;
   }
   dsPhase = DS_IDLE;
+  dsAutoRetryCount = 0;
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
@@ -193,6 +194,7 @@ void actionLangsungHidup(bool skipDefaultBeep = false, bool fromRf = false) {
   cancelAutoOffWarning();
   autoRelockArmed = false;
   autoRelockStartedMs = 0;
+  dsAutoRetryCount = 0;
   starterOn = false;
   starterPreDelayActive = false;
   starterOwnerWsClient = -1;
@@ -254,6 +256,7 @@ void applyModeAman(bool withBeep) {
   autoStartTampered = false;
   keylessLupakan();
   dsPhase = DS_IDLE;
+  dsAutoRetryCount = 0;
   starterOn = false;
   starterPreDelayActive = false;
   physicalKeyOwnsKontak = false;
@@ -763,6 +766,14 @@ bool actionKalibrasiJarak() {
   queueBeep(2);
   broadcastWsStatus();
   return true;
+}
+
+void actionResetJarak() {
+  cfg.rssiThreshold = -72;
+  autoRssiInit = false;
+  saveConfig();
+  queueBeep(2);
+  broadcastWsStatus();
 }
 
 void actionJarakPlus() {

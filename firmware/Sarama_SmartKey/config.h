@@ -41,6 +41,7 @@ const unsigned long SETUP_AP_IDLE_TIMEOUT_MS = 600000UL; // 10 menit tanpa aktiv
 const uint16_t HTTP_PORT          = 80;
 const uint16_t WS_PORT            = 81;
 const uint16_t UDP_DISCOVERY_PORT = 4210;
+const uint16_t UDP_ANNOUNCE_PORT  = 4211;
 const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 
 // --- Pemetaan Pin Permanen PCB Sarama Controller (2025_V3.0) ---

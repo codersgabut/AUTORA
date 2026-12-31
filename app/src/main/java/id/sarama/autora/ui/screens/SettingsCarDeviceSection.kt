@@ -1,5 +1,9 @@
 package id.sarama.autora.ui.screens
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,13 +36,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import id.sarama.autora.WifiMotorApp
 import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.network.CarExtras
 import id.sarama.autora.network.StandTest
+import id.sarama.autora.service.CompanionPresenceManager
 import id.sarama.autora.viewmodel.CommandFeedbackToast
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import id.sarama.autora.viewmodel.WifiMotorUiState
@@ -93,7 +104,12 @@ internal fun CarVehicleFeaturesSettingsCard(
                     feedback = uiState.commandFeedback,
                     onNear = { onExecuteCarAction(MotorAction.CAR_RANGE_NEAR) },
                     onFar = { onExecuteCarAction(MotorAction.CAR_RANGE_FAR) },
-                    onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) }
+                    onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) },
+                    onReset = { onExecuteCarAction(MotorAction.CAR_RANGE_RESET) }
+                )
+                KeylessOemReadinessRows(
+                    uiState = uiState,
+                    accentTint = securityTint
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -255,7 +271,14 @@ internal fun MotorKeylessSettingsCard(
                     feedback = uiState.commandFeedback,
                     onNear = { onExecuteAction(MotorAction.MOTOR_RANGE_NEAR) },
                     onFar = { onExecuteAction(MotorAction.MOTOR_RANGE_FAR) },
-                    onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) }
+                    onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) },
+                    onReset = { onExecuteAction(MotorAction.MOTOR_RANGE_RESET) }
+                )
+            }
+            if (enabled) {
+                KeylessOemReadinessRows(
+                    uiState = uiState,
+                    accentTint = accentTint
                 )
             }
             uiState.motorStandTest?.let { standTest -> // Dipakai Keyless dan Panaskan, jadi tampil juga saat Keyless mati
@@ -373,7 +396,8 @@ private fun KeylessRangeRow(
     feedback: CommandFeedbackToast?,
     onNear: () -> Unit,
     onFar: () -> Unit,
-    onCalibrate: () -> Unit
+    onCalibrate: () -> Unit,
+    onReset: () -> Unit
 ) {
     SettingsSheetRow(
         title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
@@ -401,11 +425,151 @@ private fun KeylessRangeRow(
                 modifier = Modifier.weight(1f).testTag("range_far")
             ) { Text("Lebih Jauh", maxLines = 1) }
         }
+        TextButton(
+            enabled = enabled,
+            onClick = onReset,
+            modifier = Modifier.fillMaxWidth().testTag("range_reset")
+        ) { Text(if (isCar) "Reset Jarak Bawaan" else "Reset Bawaan (~3 m)") }
         if (feedback != null) {
             SheetText(
                 text = feedback.message,
                 color = if (feedback.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
+        }
+    }
+}
+
+@Composable
+private fun KeylessOemReadinessRows(
+    uiState: WifiMotorUiState,
+    accentTint: Color
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val activeSerial = (uiState.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
+        ?: uiState.settings.deviceSerial).trim()
+    val knownBleMac = remember(context, activeSerial) {
+        if (activeSerial.length >= 6) {
+            runCatching {
+                (context.applicationContext as? WifiMotorApp)?.repository?.getKnownBleAddress(activeSerial)
+            }.getOrNull()
+        } else null
+    }
+    var batteryExempt by remember(context) { mutableStateOf(BatteryExemption.isExempt(context)) }
+    val companionSupported = remember(context) { CompanionPresenceManager.isSupported(context) }
+    var companionAssociated by remember(context, knownBleMac) {
+        mutableStateOf(CompanionPresenceManager.isAssociated(context, knownBleMac))
+    }
+    var companionError by remember(knownBleMac) { mutableStateOf<String?>(null) }
+
+    val companionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            CompanionPresenceManager.ensureObservingPresence(context, knownBleMac)
+            companionAssociated = CompanionPresenceManager.isAssociated(context, knownBleMac)
+            companionError = null
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, context, knownBleMac) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                batteryExempt = BatteryExemption.isExempt(context)
+                companionAssociated = CompanionPresenceManager.isAssociated(context, knownBleMac)
+                if (companionAssociated) {
+                    CompanionPresenceManager.ensureObservingPresence(context, knownBleMac)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (!batteryExempt) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Penghemat Baterai HP Masih Aktif",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Agar Keyless langsung bangun saat layar mati, izinkan Autora tanpa pembatasan baterai.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FilledTonalButton(
+                onClick = { BatteryExemption.request(context) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("keyless_battery_exempt")
+            ) {
+                Text("Matikan Pembatasan")
+            }
+        }
+    }
+
+    if (companionSupported && !knownBleMac.isNullOrBlank() && !companionAssociated) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Bangun Otomatis Bluetooth OS",
+                style = MaterialTheme.typography.titleSmall,
+                color = accentTint,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Gunakan deteksi perangkat pendamping Android agar OS otomatis membangunkan Autora saat mendekati kendaraan.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            companionError?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    companionError = null
+                    CompanionPresenceManager.requestAssociation(
+                        context = context,
+                        macAddress = knownBleMac,
+                        onIntentSender = { sender ->
+                            runCatching {
+                                companionLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                            }.onFailure {
+                                companionError = "Tidak dapat membuka dialog pemasangan perangkat."
+                            }
+                        },
+                        onAlreadyAssociated = {
+                            companionAssociated = true
+                            companionError = null
+                        },
+                        onFailure = { msg ->
+                            companionError = msg
+                        }
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("keyless_companion_assoc")
+            ) {
+                Text("Aktifkan")
+            }
         }
     }
 }

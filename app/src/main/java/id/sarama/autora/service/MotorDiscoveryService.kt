@@ -85,6 +85,7 @@ class MotorDiscoveryService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var mdnsCollectorJob: Job? = null
+    private var udpAnnounceJob: Job? = null
     private var discoveryLoopJob: Job? = null
     private var wsSafetyMonitorJob: Job? = null
     private var bleKeeperJob: Job? = null
@@ -92,6 +93,7 @@ class MotorDiscoveryService : Service() {
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var hotspotStateReceiver: BroadcastReceiver? = null
+    private var wakeEventReceiver: BroadcastReceiver? = null
     private var batteryStateReceiver: BroadcastReceiver? = null
 
     @Volatile
@@ -107,6 +109,7 @@ class MotorDiscoveryService : Service() {
     private var lastKnownAlarmTriggered: Boolean = false
 
     private val mdnsCandidates = Channel<DiscoveredHost>(capacity = Channel.BUFFERED)
+    private val announceCandidates = Channel<DiscoveredHost>(capacity = Channel.BUFFERED)
     private val wakeSignal = Channel<Unit>(capacity = Channel.CONFLATED)
     private val pendingForceScan = AtomicBoolean(false)
 
@@ -186,12 +189,26 @@ class MotorDiscoveryService : Service() {
             bleWakeSignal.tryReceive()
             val settings = runCatching { repository.getSettingsOnce() }.getOrNull()
             val motor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
+            val allMotors = runCatching { repository.getAllMotorsOnce() }.getOrDefault(emptyList())
+            val bleVehicles = allMotors.filter {
+                it.serialNumber.trim().length >= 6 &&
+                    it.lastHandshakeJson.contains("ESP8266", ignoreCase = true) != true
+            }
             val serial = (motor?.serialNumber?.takeIf { it.isNotBlank() } ?: settings?.deviceSerial.orEmpty()).trim()
             val linked = repository.isBleConnectedAndAuthed() || repository.isWebSocketConnectedNow()
-            val possible = serial.length >= 6 &&
-                motor?.lastHandshakeJson?.contains("ESP8266", ignoreCase = true) != true &&
-                !repository.isOtaInProgress &&
-                repository.canAttemptBleConnect()
+            val urgent = lostWithEngineOnAtMs != 0L &&
+                SystemClock.elapsedRealtime() - lostWithEngineOnAtMs < BLE_URGENT_WINDOW_MS
+            val canAutoSwitch = shouldAllowVehicleAutoSwitch(
+                linked = linked,
+                ignitionOn = lastKnownIgnitionOn,
+                urgent = urgent,
+                bleVehicleCount = bleVehicles.size
+            )
+            val selectedSupportsBle = serial.length >= 6 &&
+                motor?.lastHandshakeJson?.contains("ESP8266", ignoreCase = true) != true
+            val possible = !repository.isOtaInProgress &&
+                repository.canAttemptBleConnect() &&
+                (selectedSupportsBle || canAutoSwitch)
 
             if (linked || !possible) {
                 if (linked) {
@@ -208,27 +225,66 @@ class MotorDiscoveryService : Service() {
                 acquireBleWakeLock()
             }
             val keylessActive = settings?.autoStartEnabled == true
-            val urgent = lostWithEngineOnAtMs != 0L &&
+            val urgentNow = lostWithEngineOnAtMs != 0L &&
                 SystemClock.elapsedRealtime() - lostWithEngineOnAtMs < BLE_URGENT_WINDOW_MS
+            val multiVehicle = shouldAllowVehicleAutoSwitch(
+                linked = linked,
+                ignitionOn = lastKnownIgnitionOn,
+                urgent = urgentNow,
+                bleVehicleCount = bleVehicles.size
+            )
+            val hasKnownBle = selectedSupportsBle && repository.hasKnownBleAddress(serial)
+            if (shouldUsePassiveBleReconnect(misses, urgentNow, keylessActive, hasKnownBle, multiVehicle = multiVehicle)) {
+                val passiveConnected = runCatching {
+                    repository.connectBlePassive(serial, timeoutMs = 30_000L)
+                }.getOrDefault(false)
+                if (passiveConnected) {
+                    misses = 0
+                    signalWake(forceFullScan = false)
+                    continue
+                }
+                misses = (misses + 1).coerceAtMost(100)
+                waitBle(1_000L)
+                continue
+            }
             val scanTimeoutMs = when {
-                urgent -> BLE_URGENT_SCAN_MS
+                urgentNow -> BLE_URGENT_SCAN_MS
                 keylessActive -> BLE_KEYLESS_SCAN_MS
                 else -> null
             }
-            val connected = runCatching {
-                repository.connectBleAuto(
-                    serial,
-                    timeoutMs = if (urgent || keylessActive) 10_000L else 8500L,
-                    scanMs = scanTimeoutMs
-                )
-            }.getOrDefault(false)
+            val connected = if (multiVehicle) {
+                val matched = runCatching {
+                    repository.connectBleAutoAny(
+                        vehicles = bleVehicles,
+                        preferredId = motor?.id,
+                        timeoutMs = if (keylessActive) 10_000L else 8500L,
+                        scanMs = scanTimeoutMs
+                    )
+                }.getOrNull()
+                if (matched != null) {
+                    if (matched.id != motor?.id) {
+                        runCatching { repository.selectMotorKeepBle(matched) }
+                    }
+                    true
+                } else {
+                    false
+                }
+            } else {
+                runCatching {
+                    repository.connectBleAuto(
+                        serial,
+                        timeoutMs = if (urgentNow || keylessActive) 10_000L else 8500L,
+                        scanMs = scanTimeoutMs
+                    )
+                }.getOrDefault(false)
+            }
             if (connected) {
                 misses = 0
                 signalWake(forceFullScan = false)
                 continue
             }
             misses = (misses + 1).coerceAtMost(100)
-            waitBle(computeBleRetryDelayMs(misses, urgent, keylessActive))
+            waitBle(computeBleRetryDelayMs(misses, urgentNow, keylessActive))
         }
     }
 
@@ -294,6 +350,95 @@ class MotorDiscoveryService : Service() {
         mdnsCollectorJob = null
     }
 
+    private fun startUdpAnnounceListenerIfNeeded() {
+        if (udpAnnounceJob?.isActive == true) return
+        udpAnnounceJob = serviceScope.launch {
+            while (isActive) {
+                var socket: java.net.DatagramSocket? = null
+                try {
+                    socket = java.net.DatagramSocket(null).apply {
+                        reuseAddress = true
+                        soTimeout = 3_000
+                        bind(java.net.InetSocketAddress(id.sarama.autora.network.UdpDiscoveryHelper.ANNOUNCE_PORT))
+                    }
+                    val buf = ByteArray(1024)
+                    while (isActive) {
+                        val packet = java.net.DatagramPacket(buf, buf.size)
+                        try {
+                            socket.receive(packet)
+                            val payload = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
+                            val senderIp = packet.address?.hostAddress.orEmpty()
+                            val snapshot = repository.inspectLocalNetwork()
+                            val lastIp = runCatching { repository.getSettingsOnce().lastConnectedIp }.getOrDefault("")
+                            val host = id.sarama.autora.network.UdpDiscoveryHelper.parseAnnouncePayload(
+                                rawPayload = payload,
+                                senderIp = senderIp,
+                                ownIps = snapshot.ownIps,
+                                lastConnectedIp = lastIp
+                            )
+                            if (host != null) {
+                                announceCandidates.trySend(host)
+                                signalWake(forceFullScan = false)
+                            }
+                        } catch (_: java.net.SocketTimeoutException) {
+                            // Normal idle poll timeout; check isActive and loop
+                        }
+                    }
+                } catch (_: Exception) {
+                    delay(2_000L)
+                } finally {
+                    runCatching { socket?.close() }
+                }
+            }
+        }
+    }
+
+    private fun stopUdpAnnounceListener() {
+        udpAnnounceJob?.cancel()
+        udpAnnounceJob = null
+    }
+
+    private fun registerWakeEventReceiverIfNeeded() {
+        if (wakeEventReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                        val state = intent.getIntExtra(
+                            android.bluetooth.BluetoothAdapter.EXTRA_STATE,
+                            android.bluetooth.BluetoothAdapter.ERROR
+                        )
+                        if (state == android.bluetooth.BluetoothAdapter.STATE_ON) {
+                            bleWakeSignal.trySend(Unit)
+                            signalWake(forceFullScan = false)
+                        }
+                    }
+                    Intent.ACTION_USER_PRESENT,
+                    Intent.ACTION_SCREEN_ON -> {
+                        if (!repository.isBleConnectedAndAuthed() && !repository.isWebSocketConnectedNow()) {
+                            bleWakeSignal.trySend(Unit)
+                            signalWake(forceFullScan = false)
+                        }
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            wakeEventReceiver = receiver
+        }
+    }
+
     private fun startEnginesIfNeeded() {
         if (!_state.value.isRunning) {
             updateState(
@@ -306,6 +451,7 @@ class MotorDiscoveryService : Service() {
         registerNetworkCallbackIfNeeded()
         registerHotspotReceiverIfNeeded()
         registerBatterySafeguardReceiverIfNeeded()
+        registerWakeEventReceiverIfNeeded()
 
         if (discoveryLoopJob?.isActive != true) {
             discoveryLoopJob = serviceScope.launch {
@@ -567,6 +713,7 @@ class MotorDiscoveryService : Service() {
                 ?: settings?.deviceSerial.orEmpty()
             if (activeSerial.trim().length < 6) {
                 stopMdnsCollector()
+                stopUdpAnnounceListener()
                 isModuleReachable = false
                 updateState(
                     isRunning = true,
@@ -580,6 +727,7 @@ class MotorDiscoveryService : Service() {
             val snapshot = repository.inspectLocalNetwork()
             if (!snapshot.isHotspotActive) {
                 stopMdnsCollector()
+                stopUdpAnnounceListener()
                 isModuleReachable = false
                 lastObservedPrefix = null
                 offlineMissCount = 0
@@ -596,6 +744,7 @@ class MotorDiscoveryService : Service() {
                 waitUntilNextCycle(OFFLINE_WAIT_MS)
                 continue
             }
+            startUdpAnnounceListenerIfNeeded()
 
             val currentPrefix = snapshot.subnetPrefix ?: snapshot.allLocalSubnets.firstOrNull()
             val prefixChanged = currentPrefix != null && currentPrefix != lastObservedPrefix
@@ -629,6 +778,7 @@ class MotorDiscoveryService : Service() {
                 repository.isWebSocketConnectedTo(activeIp)
             ) {
                 stopMdnsCollector()
+                stopUdpAnnounceListener()
                 offlineMissCount = 0
                 isModuleReachable = true
                 lastVerifiedIp = activeIp
@@ -705,6 +855,7 @@ class MotorDiscoveryService : Service() {
             if (found) {
                 offlineMissCount = 0
                 stopMdnsCollector()
+                stopUdpAnnounceListener()
             } else {
                 offlineMissCount = (offlineMissCount + 1).coerceAtMost(10)
             }
@@ -728,6 +879,18 @@ class MotorDiscoveryService : Service() {
         forceSubnetSweep: Boolean
     ): Boolean {
         _state.update { it.copy(scanCycleCount = it.scanCycleCount + 1) }
+
+        // Phase 0: Passive UDP Announce burst sent by module right after joining Hotspot
+        val announceQueue = mutableListOf<DiscoveredHost>()
+        while (true) {
+            val next = announceCandidates.tryReceive().getOrNull() ?: break
+            announceQueue.add(next)
+        }
+        for (candidate in announceQueue.distinctBy { it.ip }) {
+            if (verifyAndPersistCandidate(candidate.ip, candidate.port, "Otomatis", requireIdentityPrecheck = true)) {
+                return true
+            }
+        }
 
         // Phase 1: Active UDP Broadcast discovery (< 200ms across dynamic Android Hotspot subnets)
         updateState(
@@ -1001,9 +1164,13 @@ class MotorDiscoveryService : Service() {
         hotspotStateReceiver = null
         batteryStateReceiver?.let { r -> runCatching { unregisterReceiver(r) } }
         batteryStateReceiver = null
+        wakeEventReceiver?.let { r -> runCatching { unregisterReceiver(r) } }
+        wakeEventReceiver = null
         stopMdnsCollector()
+        stopUdpAnnounceListener()
         discoveryLoopJob?.cancel()
         mdnsCandidates.close()
+        announceCandidates.close()
         wakeSignal.close()
         bleKeeperJob?.cancel()
         bleWakeSignal.close()
@@ -1055,6 +1222,21 @@ class MotorDiscoveryService : Service() {
             consecutiveMisses <= 15 -> 30_000L
             else -> 60_000L
         }
+
+        internal fun shouldUsePassiveBleReconnect(
+            consecutiveMisses: Int,
+            urgent: Boolean,
+            keylessActive: Boolean,
+            hasKnownAddress: Boolean,
+            multiVehicle: Boolean = false
+        ): Boolean = keylessActive && !urgent && !multiVehicle && hasKnownAddress && consecutiveMisses >= 2
+
+        internal fun shouldAllowVehicleAutoSwitch(
+            linked: Boolean,
+            ignitionOn: Boolean,
+            urgent: Boolean,
+            bleVehicleCount: Int
+        ): Boolean = !linked && !ignitionOn && !urgent && bleVehicleCount >= 2
 
         internal fun computeOfflineBackoffMs(
             consecutiveMisses: Int,

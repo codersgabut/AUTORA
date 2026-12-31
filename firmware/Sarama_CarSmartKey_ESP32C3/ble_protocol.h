@@ -451,14 +451,21 @@ void updateBleService(unsigned long now) {
   portEXIT_CRITICAL(&bleMux);
   if (!rssiReady) {
     bleRssiSamples = 0;
+    lastBleRssiMs = 0;
     return;
   }
-  if (elapsedSince(now, lastBleRssiMs) >= 1000UL) {
+  if (lastBleRssiMs == 0 || elapsedSince(now, lastBleRssiMs) >= 250UL) {
     lastBleRssiMs = now;
     int8_t rssi = -127;
     if (ble_gap_conn_rssi(connHandleSnap, &rssi) == 0 && rssi < 0 && rssi > -120) {
       bleLastRssi = rssi;
-      bleRssiAvg = (bleRssiSamples == 0) ? (float)rssi : (bleRssiAvg * 0.6f + (float)rssi * 0.4f);
+      if (bleRssiSamples == 0) {
+        bleRssiAvg = (float)rssi;
+      } else if (cfg.modeProximity && (float)rssi > bleRssiAvg) {
+        bleRssiAvg = (float)rssi;
+      } else {
+        bleRssiAvg = bleRssiAvg * 0.45f + (float)rssi * 0.55f;
+      }
       if (bleRssiSamples < 255) bleRssiSamples++;
     }
   }

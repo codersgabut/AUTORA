@@ -37,6 +37,28 @@ class BluetoothKeeperTest {
         assertEquals(2_000L, MotorDiscoveryService.computeBleRetryDelayMs(80, urgent = false, keylessActive = true))
     }
 
+    @Test
+    fun `passive ble reconnect activates only for known keyless module when not urgent`() {
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(0, urgent = false, keylessActive = true, hasKnownAddress = true))
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(1, urgent = false, keylessActive = true, hasKnownAddress = true))
+        assertTrue(MotorDiscoveryService.shouldUsePassiveBleReconnect(2, urgent = false, keylessActive = true, hasKnownAddress = true))
+        assertTrue(MotorDiscoveryService.shouldUsePassiveBleReconnect(10, urgent = false, keylessActive = true, hasKnownAddress = true))
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(5, urgent = true, keylessActive = true, hasKnownAddress = true))
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(5, urgent = false, keylessActive = false, hasKnownAddress = true))
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(5, urgent = false, keylessActive = true, hasKnownAddress = false))
+        assertFalse(MotorDiscoveryService.shouldUsePassiveBleReconnect(5, urgent = false, keylessActive = true, hasKnownAddress = true, multiVehicle = true))
+    }
+
+    @Test
+    fun `vehicle auto switch only runs when disconnected parked not urgent with multiple ble vehicles`() {
+        assertTrue(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = false, ignitionOn = false, urgent = false, bleVehicleCount = 2))
+        assertTrue(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = false, ignitionOn = false, urgent = false, bleVehicleCount = 3))
+        assertFalse(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = false, ignitionOn = false, urgent = false, bleVehicleCount = 1))
+        assertFalse(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = true, ignitionOn = false, urgent = false, bleVehicleCount = 2))
+        assertFalse(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = false, ignitionOn = true, urgent = false, bleVehicleCount = 2))
+        assertFalse(MotorDiscoveryService.shouldAllowVehicleAutoSwitch(linked = false, ignitionOn = false, urgent = true, bleVehicleCount = 2))
+    }
+
     private fun push(raw: String) = ModuleTelemetryParser.parseStatusPush(
         jsonObj = SimpleJsonParser.parse(raw) as Map<*, *>, rawPayload = raw, ip = "BLE", wsPort = 0
     ).statusPush
