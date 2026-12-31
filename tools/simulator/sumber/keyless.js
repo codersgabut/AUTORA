@@ -46,30 +46,38 @@ module.exports = (baru, cek) => {
 
   // ---------- Pemilik menjauh ----------
   for (const [nama, jauh] of [['sinyal melemah', 18], ['sinyal putus', 45]]) {
-    const k = siap('penuh'); nyala(k); k.jagang = 1; k.jarak = jauh; k.maju(6000); const matiKunci = !k.mesin && !kontak(k) && aman(k) && !k.baca().alarm;
-    k.jagang = 0; k.maju(4000); pulang(k); cek(`Mode penuh menjauh, standar samping turun, ${nama}: langsung mati & terkunci tanpa uji/buzzer 5 dtk`, matiKunci && !aman(k) && k.mesin, J([matiKunci, aman(k), k.mesin]));
+    const k = siap('penuh'); nyala(k); k.jagang = 1; k.jarak = jauh; k.maju(3000); const peringatan = k.mesin && k.bunyiX >= 3; k.maju(5000); const matiKunci = !k.mesin && !kontak(k) && aman(k) && !k.baca().alarm;
+    k.jagang = 0; k.maju(4000); pulang(k); cek(`Mode penuh menjauh, standar samping turun, ${nama}: buzzer 4 dtk, mesin & kontak mati, terkunci, dekat nyala lagi`, peringatan && matiKunci && !aman(k) && k.mesin, J([peringatan, matiKunci, aman(k), k.mesin]));
   }
+  for (const [nama, jauh] of [['sinyal melemah', 18], ['sinyal putus', 45]]) {
+    const k = siap('penuh'); nyala(k); k.jagang = 0; k.jarak = jauh; k.maju(3000); const peringatan = k.mesin && k.bunyiX >= 3; k.maju(5000); const matiKunci = !k.mesin && !kontak(k) && aman(k) && !k.baca().alarm;
+    pulang(k); cek(`Mode penuh menjauh, standar samping NAIK, ${nama}: buzzer 4 dtk, mesin & kontak mati, terkunci, dekat nyala lagi`, peringatan && matiKunci && !aman(k) && k.mesin, J([peringatan, matiKunci, aman(k), k.mesin]));
+  }
+  { const k = siap('penuh'); nyala(k); k.jarak = 18; k.maju(3000); const sempat = k.mesin && k.bunyiX >= 3; pulang(k, 4000);
+    cek('Mode penuh: kembali saat buzzer 4 dtk, mesin tetap hidup & kontak ON, buzzer berhenti', sempat && k.mesin && kontak(k) && !aman(k) && !k.sirine, J([sempat, k.mesin, kontak(k), aman(k), k.sirine])); }
+  { const k = siap('penuh'); pergi(k); pulang(k); const hidupAwal = k.mesin && bypass(k); k.maju(5 * MENIT); k.jagang = 1; k.maju(5000); const tahanStandar = bypass(k) && k.mesin && kontak(k);
+    k.jarak = 18; k.maju(9000); cek('Dinyalakan otomatis Mode Keyless: lewat 5 menit standar samping turun tidak mematikan mesin, lalu menjauh tetap mati & terkunci', hidupAwal && tahanStandar && !k.mesin && !kontak(k) && aman(k), J([hidupAwal, tahanStandar, k.mesin, kontak(k), aman(k)])); }
   for (const [nama, jauh] of [['sinyal melemah', 18], ['sinyal putus', 45]]) {
     const k = siap('buka'); const lulus = lulusUji(k); nyala(k); k.jagang = 1; k.jarak = jauh; k.maju(5000); const peringatan = k.mesin && k.bunyiX >= 3; k.maju(16000); const matiKunci = !k.mesin && !kontak(k) && aman(k) && !k.baca().alarm;
     cek(`Mode buka saja menjauh, standar samping turun, ${nama}: buzzer, mesin mati, terkunci, tanpa sirine`, lulus && peringatan && matiKunci, J([lulus, peringatan, matiKunci, aman(k), k.mesin]));
   }
   { const k = siap('buka'); const lulus = lulusUji(k); nyala(k); k.jagang = 1; k.jarak = 18; k.maju(5500); const sempat = k.mesin && k.bunyiX >= 3; pulang(k, 6000); cek('Mode buka saja: kembali saat buzzer, mesin tetap hidup, buzzer berhenti', lulus && sempat && k.mesin && !aman(k) && !k.sirine); }
-  { const k = siap(); const lulus = lulusUji(k); nyala(k); k.jarak = 18; k.maju(60000); cek('Menjauh, standar tengah: mesin tetap hidup, HP diberi tahu', lulus && k.mesin && kontak(k) && !aman(k) && kejadian(k) === 'engine_left', J([k.mesin, aman(k), kejadian(k)])); }
+  { const k = siap('buka'); const lulus = lulusUji(k); nyala(k); k.jarak = 18; k.maju(60000); cek('Mode buka saja menjauh, standar tengah: mesin tetap hidup, HP diberi tahu', lulus && k.mesin && kontak(k) && !aman(k) && kejadian(k) === 'engine_left', J([k.mesin, aman(k), kejadian(k)])); }
   { const k = siap('buka'); nyala(k); k.jagang = 1; k.jarak = 18; k.maju(30000); cek('Mode buka saja, belum lulus uji: mesin tidak dimatikan jarak, HP diberi tahu', k.mesin && kontak(k) && kejadian(k) === 'engine_left', J([k.mesin, kejadian(k)])); }
-  { const k = siap('penuh'); nyala(k); k.jagang = 1; k.jarak = 18; k.maju(6000); cek('Mode penuh, belum lulus uji: menjauh standar turun langsung mati & terkunci', !k.mesin && !kontak(k) && aman(k), J([k.mesin, kontak(k), aman(k)])); }
+  { const k = siap('penuh'); nyala(k); k.jagang = 1; k.jarak = 18; k.maju(9000); cek('Mode penuh, belum lulus uji: menjauh standar turun mati & terkunci setelah buzzer 4 dtk', !k.mesin && !kontak(k) && aman(k), J([k.mesin, kontak(k), aman(k)])); }
   { const k = siap(); k.kirim('kontak/on'); k.jarak = 18; k.maju(16000); cek('Kontak ON tanpa mesin: menjauh mematikan kontak dan mengunci', !kontak(k) && aman(k) && kejadian(k) === 'auto_off', J([kontak(k), aman(k), kejadian(k)])); }
   { const k = siap(); k.kunci = 1; k.maju(800); k.starterBtn = 1; k.maju(1000); k.starterBtn = 0; k.maju(2500); k.jarak = 18; k.maju(30000); cek('Mesin dari kunci fisik tidak disentuh oleh jarak', k.mesin && !aman(k)); }
   { const k = siap(); lulusUji(k); k.kirim('mesin/pemanasan/60', 9000); k.jagang = 1; k.jarak = 18; k.maju(30000); cek('Panaskan mesin tidak dimatikan oleh jarak', k.mesin && !aman(k)); }
   { const k = siap(); lulusUji(k); k.jarak = 18; k.maju(2000); k.kirim('keamanan/normal'); nyala(k); k.jagang = 1; k.maju(40000); cek('Dinyalakan dari jauh lewat aplikasi: tidak langsung dimatikan jarak', k.mesin && kontak(k), J([k.mesin, kontak(k)])); }
 
   // ---------- Berkendara: kontak tidak boleh putus ----------
-  const kendarai = (atur, menit = 12, langkah = () => {}) => { const k = siap(); lulusUji(k); nyala(k); k.jalan = 1; atur(k); let putus = 0; for (let t = 0; t < menit * 60; t++) { langkah(k, t); k.maju(1000); if (!kontak(k) || !k.mesin) putus++; } return { k, putus }; };
+  const kendarai = (atur, menit = 12, langkah = () => {}) => { const k = siap('buka'); lulusUji(k); nyala(k); k.jalan = 1; atur(k); let putus = 0; for (let t = 0; t < menit * 60; t++) { langkah(k, t); k.maju(1000); if (!kontak(k) || !k.mesin) putus++; } return { k, putus }; };
   for (const [nama, atur, langkah] of [
     ['sinyal lemah terus', (k) => { k.jarak = 18; }],
     ['sinyal naik turun', () => {}, (k, t) => { k.jarak = [1, 18, 6, 25, 14, 45, 3][Math.floor(t / 9) % 7]; }],
     ['Bluetooth lemah, hotspot kuat', (k) => { k.hotspot = true; }, (k, t) => { k.bluetooth = t % 40 < 20; }],
-  ]) { const { k, putus } = kendarai(atur, 12, langkah); cek(`Melaju 12 menit, ${nama}: kontak dan mesin tidak pernah putus`, putus === 0 && !aman(k), `putus ${putus} dtk`); }
-  { const { k, putus } = kendarai((k) => { k.kirim('fitur/anti_begal_kunci/0'); k.hpHidup = false; }); cek('Melaju 12 menit, HP mati, anti-begal OFF: mesin tidak putus', putus === 0 && !aman(k), `putus ${putus} dtk`); }
+  ]) { const { k, putus } = kendarai(atur, 12, langkah); cek(`Mode buka saja melaju 12 menit, ${nama}: kontak dan mesin tidak pernah putus`, putus === 0 && !aman(k), `putus ${putus} dtk`); }
+  { const { k, putus } = kendarai((k) => { k.kirim('fitur/anti_begal_kunci/0'); k.hpHidup = false; }); cek('Mode buka saja melaju 12 menit, HP mati, anti-begal OFF: mesin tidak putus', putus === 0 && !aman(k), `putus ${putus} dtk`); }
   { const k = siap(); lulusUji(k); nyala(k); const awal = bypass(k); k.maju(3 * MENIT + 5000); const lepas = !bypass(k) && k.mesin; k.jagang = 1; k.maju(3000); cek('Bypass standar lepas 3 menit setelah menyala: standar samping kembali seperti pabrik', awal && lepas && !k.mesin, J([awal, lepas, k.mesin])); }
   { // Regresi Bug #1: lewat 3 menit bypass sudah lepas; standar samping mematikan mesin, lalu menjauh wajib mematikan kontak & mengunci
     const k = siap(); lulusUji(k); nyala(k); k.maju(3 * MENIT + 5000); k.jagang = 1; k.maju(8000); const mesinMati = !k.mesin; k.jarak = 18; k.maju(16000);
@@ -86,7 +94,7 @@ module.exports = (baru, cek) => {
   { const k = siap(); lulusUji(k); k.kirim('mesin/pemanasan/60', 9000); k.maju(70000); cek('Pemanasan habis di standar tengah: mesin tetap hidup, sirine diam', k.mesin && kontak(k) && !k.sirine, J([k.mesin, kontak(k), k.sirine])); }
   { const k = siap(); lulusUji(k); nyala(k); k.maju(3 * MENIT + 5000); k.restartModul(); k.maju(3000); cek('Modul restart di jalan: kontak pulih, bypass tetap lepas', kontak(k) && k.mesin && !bypass(k), J([kontak(k), k.mesin, bypass(k)])); }
   { // Begal: HP hilang selagi motor dibawa. Sirine tidak boleh tertahan oleh pemeriksaan mesin mati
-    const k = siap(); lulusUji(k); nyala(k); k.hpHidup = false; k.maju(22000); cek('Motor dibawa orang, HP hilang: sirine tetap berbunyi', !!k.baca().alarm && k.mesin, J([k.baca().alarm, k.mesin])); }
+    const k = siap('buka'); lulusUji(k); nyala(k); k.hpHidup = false; k.maju(22000); cek('Mode buka saja: motor dibawa orang, HP hilang, sirine tetap berbunyi', !!k.baca().alarm && k.mesin, J([k.baca().alarm, k.mesin])); }
 
   { const k = siap('buka'); pergi(k); k.jarak = 3; k.maju(5000); const buka3m = !aman(k);
     const k2 = siap('buka'); pergi(k2); k2.jarak = 6; k2.maju(5000); const tutup6m = aman(k2); k2.kirim('keamanan/normal'); k2.kirim('fitur/proximity/kalibrasi'); pergi(k2); k2.jarak = 6; k2.maju(5000);

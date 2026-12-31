@@ -9,26 +9,28 @@
 //   Mendekat (~3 m) : langsung membuka kunci dan menyalakan mesin di semua kondisi (baik terkunci otomatis maupun
 //                     dikunci manual), kecuali bila kunci kontak baru dipaksa orang saat terkunci (autoStartTampered).
 //                     Jeda pompa bensin tetap mengikuti setelan (cfg.fuelPumpDelayMs).
-//   Menjauh         : langsung mematikan kontak & mengunci bila mesin mati; bila mesin mungkin hidup, langsung
-//                     melepas bypass standar samping (tanpa tunggu buzzer 5 dtk dan tanpa syarat Uji Standar Samping).
-//                     Saat standar samping ke bawah, mesin langsung mati seketika lalu kontak dimatikan & dikunci
-//                     setelah konfirmasi tegangan singkat (ESP32-C3). Saat standar samping naik (melaju), mesin tetap aman hidup.
+//   Standar samping : selama mesin dinyalakan otomatis oleh Mode Keyless, relay bypass standar samping (PIN_RELAY_STANDAR)
+//                     ditahan terus ON sehingga standar samping naik atau turun tidak mematikan mesin.
+//   Menjauh         : bila kontak ON tanpa mesin hidup -> langsung matikan kontak & kunci; bila mesin hidup (baik standar
+//                     samping ke bawah maupun ke atas, identik di ESP8266 & ESP32-C3) -> buzzer peringatan cepat 4 dtk
+//                     (KEYLESS_PENUH_WARN_MS), lalu matikan kontak, mesin, bypass standar & kunci Mode Aman
+//                     (kembali saat buzzer = batal).
 //
 // Mode "Buka Kunci Saja" (keylessStart = false):
 //   Mendekat : membuka kunci tanpa menyalakan mesin.
 //   Menjauh  : mesin mati -> kunci otomatis. Kontak ON -> buzzer 5 dtk, lalu hanya melepas bypass yang sudah teruji.
 static const unsigned long KEYLESS_CEK_MS            = 250UL;     // Cek 4x/detik agar respons mendekat/menjauh instan
 static const uint8_t       KEYLESS_PENUH_DEKAT_TIK   = 1;         // Mode penuh: langsung buka & nyala pada tik pertama <= ~3 m (0..250 ms)
-static const uint8_t       KEYLESS_PENUH_JAUH_TIK    = 4;         // Mode penuh: 1,0 dtk jauh/putus = langsung mati & kunci
+static const uint8_t       KEYLESS_PENUH_JAUH_TIK    = 4;         // Mode penuh: 1,0 dtk jauh/putus -> mulai peringatan/mati & kunci
 static const unsigned long KEYLESS_PENUH_PERGI_MIN_MS = 1500UL;   // Jeda anti ping-pong singkat 1,5 dtk (bukan 30 dtk / 5 mnt)
-static const unsigned long KEYLESS_PENUH_COOLDOWN_MS = 5000UL;    // Bila standar naik (mesin tetap hidup), cek ulang tiap 5 dtk
+static const unsigned long KEYLESS_PENUH_WARN_MS     = 4000UL;    // Mode penuh: buzzer peringatan cepat 4 dtk sebelum matikan kontak & kunci
 static const uint8_t       KEYLESS_BUKA_DEKAT_TIK    = 4;         // Mode buka saja: 1,0 dtk stabil dekat
 static const uint8_t       KEYLESS_BUKA_JAUH_TIK     = 12;        // Mode buka saja: 3,0 dtk jauh/putus
 static const uint8_t       KEYLESS_TENANG_TIK        = 120;       // Dekat 30 dtk: peringatan menjauh mode buka saja boleh bunyi lagi
 static const uint8_t       KEYLESS_PERINGATAN_MAKS   = 3;         // Sinyal yang naik turun di jalan tidak membuat buzzer berulang terus
 static const unsigned long KEYLESS_BUKA_PERGI_MIN_MS = 10000UL;   // Mode buka saja: jeda pergi minimal 10 dtk
 static const unsigned long KEYLESS_PERGI_LAMA_MS     = 120000UL;  // Mode buka saja: tadi terbuka tetapi tidak dipakai (2 mnt)
-static const unsigned long BYPASS_STANDAR_MAKS_MS    = 180000UL;  // Setelah mesin menyala 3 menit, standar samping kembali seperti pabrik
+static const unsigned long BYPASS_STANDAR_MAKS_MS    = 180000UL;  // Setelah mesin menyala 3 menit (non-keyless), standar samping kembali seperti pabrik
 static const unsigned long UJI_TURUN_MAKS_MS         = 2500UL;    // Tegangan harus turun secepat ini setelah bypass dilepas
 static const unsigned long UJI_TAHAN_PASANG_MS       = 6000UL;    // Uji pemasangan manual: tahan 6 dtk
 static const unsigned long UJI_TAHAN_PERGI_MS        = 1200UL;    // Saat pemilik menjauh: konfirmasi cepat 1,2 dtk lalu matikan kontak & kunci
@@ -44,7 +46,7 @@ static bool          klDekatTerakhir        = false; // Jarak terakhir berada di
 static bool          klPernahTerlihat       = false; // HP pernah berada di dekat motor sejak keadaan kunci/kontak terakhir berubah
 static bool          klBaruDekat            = false; // State baru dibuka/dihidupkan oleh Keyless sendiri saat pemilik dekat
 static bool          klSempatPutus          = false;
-static bool          klEngineLeftSent       = false; // Kejadian engine_left sudah dikirim pada kepergian ini (cegah spam saat melaju)
+static bool          klDinyalakanKeyless    = false; // Siklus kontak/mesin ini dinyalakan otomatis oleh Mode Keyless Penuh
 static uint8_t       klJauhTik              = 0;
 static uint8_t       klDekatTik             = 0;
 static uint8_t       klPeringatan           = 0;
@@ -58,7 +60,6 @@ static unsigned long klUjiTurunMs           = 0;
 static float         klUjiVoltAwal          = 0.0f;
 #endif
 static bool          klUjiAwalHidup         = false;
-static unsigned long klPenuhCooldownUntilMs = 0;
 
 static inline unsigned long klBukanNol(unsigned long ms) { return ms == 0 ? 1UL : ms; }
 
@@ -118,10 +119,11 @@ void kunciOtomatis(bool withBeep) {
   const bool sudah = cfg.modeAman && !kontakOn;
   const AsalKunci asal = (sudah || terbukaOlehJarak) ? asalKunci : KUNCI_OTOMATIS;
   const bool tunggu = sudah ? tungguPergiLama : terbukaOlehJarak;
-  if (!sudah) autoStartTampered = false;
+  const bool tamper = sudah ? autoStartTampered : false;
   applyModeAman(withBeep);
   asalKunci = asal;
   tungguPergiLama = tunggu;
+  autoStartTampered = tamper;
 }
 
 static void klKunciKarenaPergi(unsigned long now) {
@@ -149,6 +151,7 @@ static void klBukaKarenaDekat() {
   if (nyalakan) { // Buka & Hidupkan Mesin: langsung menyalakan mesin di semua kondisi (kecuali pasca tamper kunci T); jeda pompa tetap sesuai cfg.fuelPumpDelayMs
     klKejadian("auto_on");
     actionLangsungHidup();
+    if (kontakOn) klDinyalakanKeyless = true;
   }
 }
 
@@ -160,7 +163,7 @@ static inline bool klSedangMenyala() { return starterOn || starterPreDelayActive
 static void klBypassLoop(unsigned long now) {
   static unsigned long sejakMs = 0;
   if (!bypassStandarOn || !kontakOn || physicalKeyOwnsKontak || warmupActive || bengkelModeActive || klUji != UJI_TIDAK ||
-      klSedangMenyala() || !motorMungkinDikendarai()) {
+      klSedangMenyala() || !motorMungkinDikendarai() || (keylessStart && cfg.autoStartOn && klDinyalakanKeyless)) {
     sejakMs = 0;
   } else if (sejakMs == 0) {
     sejakMs = klBukanNol(now);
@@ -196,19 +199,11 @@ static void klUjiSelesai(bool mesinMati, unsigned long now) {
       broadcastWsStatus();
     }
   } else if (mesinMati) {
-    klPenuhCooldownUntilMs = 0;
-    klEngineLeftSent = false;
     klKejadian("auto_off");
     klKunciKarenaPergi(now);
-  } else { // Mesin masih hidup (standar samping naik / sedang melaju): kontak dibiarkan ON, tidak spam engine_left berulang
-    if (keylessStart) {
-      klPenuhCooldownUntilMs = klBukanNol(now + KEYLESS_PENUH_COOLDOWN_MS);
-    }
-    if (!klEngineLeftSent) {
-      klEngineLeftSent = true;
-      klKejadian("engine_left");
-      broadcastWsStatus();
-    }
+  } else { // Mode Buka Saja: mesin masih hidup (standar samping naik / sedang melaju) -> kontak dibiarkan ON
+    klKejadian("engine_left");
+    broadcastWsStatus();
   }
 }
 
@@ -399,7 +394,7 @@ void cancelAutoOffWarning() {
 }
 
 static void klMulaiPeringatan(unsigned long now) {
-  klPeringatan++;
+  if (!keylessStart) klPeringatan++;
   autoOffWarnActive      = true;
   autoOffWarnStartedMs   = klBukanNol(now);
   autoOffWarnLastBlinkMs = now;
@@ -411,11 +406,12 @@ static void klMulaiPeringatan(unsigned long now) {
 
 static void klPeringatanLoop(unsigned long now) {
   if (!autoOffWarnActive) return;
-  if (!klBolehMematikan() || keylessStart) {
+  if (!klBolehMematikan()) {
     cancelAutoOffWarning();
     return;
   }
-  if (elapsedSince(now, autoOffWarnStartedMs) < AUTO_OFF_WARN_MS) {
+  const unsigned long warnDurMs = keylessStart ? KEYLESS_PENUH_WARN_MS : AUTO_OFF_WARN_MS;
+  if (elapsedSince(now, autoOffWarnStartedMs) < warnDurMs) {
     if (klBuzzerBebas() && elapsedSince(now, autoOffWarnLastBlinkMs) >= AUTO_OFF_WARN_BLINK_MS) {
       autoOffWarnLastBlinkMs = now;
       autoOffWarnPulse = !autoOffWarnPulse;
@@ -424,6 +420,12 @@ static void klPeringatanLoop(unsigned long now) {
     return;
   }
   cancelAutoOffWarning();
+  if (keylessStart) {
+    // Mode Penuh: setelah buzzer peringatan 4 dtk, matikan kontak, mesin, bypass standar & kunci Mode Aman bebas standar naik/turun
+    klKejadian("auto_off");
+    klKunciKarenaPergi(now);
+    return;
+  }
   klPeringatan = KEYLESS_PERINGATAN_MAKS;
   const bool bergetar = klGetarMs != 0 && elapsedSince(now, klGetarMs) < AUTO_OFF_WARN_MS;
   if (!motorMungkinDikendarai() && !bergetar) {
@@ -440,6 +442,7 @@ static void klPeringatanLoop(unsigned long now) {
 // ---------- Keputusan utama ----------
 void updateKeyless(unsigned long now) {
   if (ENABLE_VIBRATION_SENSOR_D0 && digitalRead(PIN_VIBRATION_SENSOR) == (VIBRATION_SENSOR_ACTIVE_LOW ? LOW : HIGH)) klGetarMs = klBukanNol(now);
+  if (!kontakOn || cfg.modeAman || physicalKeyOwnsKontak) klDinyalakanKeyless = false;
   klBypassLoop(now);
   klUjiLoop(now);
   klWarmupWarnLoop(now);
@@ -451,17 +454,13 @@ void updateKeyless(unsigned long now) {
     keadaanLama = keadaan;
     klPernahTerlihat = klBaruDekat || klDekatTerakhir;
     klBaruDekat = false;
-    klEngineLeftSent = false;
     klPeringatan = 0;
     klJauhTik = 0;
-    klPenuhCooldownUntilMs = 0;
   }
   if (!cfg.autoStartOn || bengkelModeActive || inSetupApMode) {
     cancelAutoOffWarning();
     klJauhTik = klDekatTik = 0;
     klJauhSejakMs = 0;
-    klPenuhCooldownUntilMs = 0;
-    klEngineLeftSent = false;
     hpPergi = false;
     return;
   }
@@ -479,8 +478,6 @@ void updateKeyless(unsigned long now) {
     klJauhSejakMs = 0;
     klJauhTik = 0;
     klPernahTerlihat = true;
-    klPenuhCooldownUntilMs = 0;
-    klEngineLeftSent = false;
     cancelAutoOffWarning();
     if (jarak == JARAK_ANTARA) {
       klDekatTik = 0;
@@ -496,31 +493,12 @@ void updateKeyless(unsigned long now) {
 
   if (kontakOn) {
     if (keylessStart) {
-      if (jarak == JARAK_DEKAT && klUji == UJI_PERGI) {
-        klUji = UJI_TIDAK;
-        klUjiTurunMs = 0;
-        klUjiAwalHidup = false;
-      }
-      const bool cooldownSelesai = (klPenuhCooldownUntilMs == 0) || ((long)(now - klPenuhCooldownUntilMs) >= 0);
-      if (menjauh && klPernahTerlihat && cooldownSelesai && klBolehMematikan()) {
-        cancelAutoOffWarning();
+      if (menjauh && klPernahTerlihat && !autoOffWarnActive && klBolehMematikan()) {
         if (!motorMungkinDikendarai()) {
           klKejadian("auto_off");
           klKunciKarenaPergi(now);
         } else {
-          // Bila engine_left sudah pernah dikirim (standar naik / sedang melaju), hanya masuk ulang bila
-          // bypass masih aktif atau tegangan sudah turun (pengendara sudah berhenti & menurunkan standar).
-          bool perluCekUlang = !klEngineLeftSent || bypassStandarOn;
-#if defined(ESP32)
-          if (!perluCekUlang) {
-            const float v = readBatteryVoltageV();
-            perluCekUlang = (v > 5.0f && v < UJI_MATI_V);
-          }
-#endif
-          if (perluCekUlang) {
-            // Langsung lepas bypass standar samping tanpa tunggu buzzer 5 dtk dan tanpa wajib Uji Standar Samping
-            klUjiMulai(UJI_PERGI, now);
-          }
+          klMulaiPeringatan(now);
         }
       }
       return;
@@ -530,7 +508,6 @@ void updateKeyless(unsigned long now) {
     return;
   }
 
-  klEngineLeftSent = false;
   if (!cfg.modeAman) {
     if (menjauh && klPernahTerlihat && !alarmTriggered && !klSedangMenyala()) {
       klKunciKarenaPergi(now);
