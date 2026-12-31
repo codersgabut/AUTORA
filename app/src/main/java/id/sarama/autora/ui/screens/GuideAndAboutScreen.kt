@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -52,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -713,17 +715,30 @@ fun GuideAndAboutScreen(
                                             }
                                         }
                                     }
+                                    val canUpdateVehicleFw = uiState?.isModuleConnected == true
                                     OutlinedButton(
                                         onClick = onOpenFirmwareUpdate,
+                                        enabled = canUpdateVehicleFw,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        ),
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .alpha(if (canUpdateVehicleFw) 1f else 0.56f)
                                             .minimumInteractiveComponentSize()
                                             .testTag("btn_update_firmware_unified")
                                     ) {
                                         Text(
                                             text = "Perbarui Perangkat Lunak Kendaraan",
                                             style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
+                                    if (!canUpdateVehicleFw) {
+                                        Text(
+                                            text = "Hubungkan ${if (isCar) "mobil" else "motor"} terlebih dahulu untuk memperbarui perangkat lunak.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

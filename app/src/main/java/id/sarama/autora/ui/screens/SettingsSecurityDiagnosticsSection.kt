@@ -169,7 +169,8 @@ internal fun SettingsSecurityDiagnosticsSection(
     moduleTempC: Float?,
     lastAlarmReason: String?,
     moduleResetReason: String? = null,
-    moduleBootCount: Int? = null
+    moduleBootCount: Int? = null,
+    isLive: Boolean = true
 ) {
     val showTempWarning = capabilities.hasTempSensor && moduleTempHigh
     val lastAlarmLabel = if (capabilities.hasLastAlarmReason) {
@@ -181,15 +182,21 @@ internal fun SettingsSecurityDiagnosticsSection(
     val isWarningReset = ModuleTelemetryParser.isWarningResetReason(moduleResetReason)
     if (!showTempWarning && lastAlarmLabel == null && resetLabel == null) return
 
+    val neutralCardBg = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+    val mutedFg = MaterialTheme.colorScheme.onSurfaceVariant
+
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = Modifier.alpha(if (isLive) 1f else 0.56f),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         if (showTempWarning) {
             val tempText = moduleTempC?.let {
                 String.format(Locale.US, " (%.0f°C)", it)
             }.orEmpty()
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+                color = if (isLive) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f) else neutralCardBg,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -200,14 +207,14 @@ internal fun SettingsSecurityDiagnosticsSection(
                     Icon(
                         imageVector = Icons.Filled.WarningAmber,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = if (isLive) MaterialTheme.colorScheme.error else mutedFg,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Peringatan Suhu Perangkat Tinggi$tempText — hanya peringatan, mesin & starter tetap normal.",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error
+                        color = if (isLive) MaterialTheme.colorScheme.error else mutedFg
                     )
                 }
             }
@@ -215,7 +222,7 @@ internal fun SettingsSecurityDiagnosticsSection(
         if (lastAlarmLabel != null) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                color = neutralCardBg,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -226,13 +233,13 @@ internal fun SettingsSecurityDiagnosticsSection(
                     Icon(
                         imageVector = Icons.Filled.Schedule,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = mutedFg,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "Kejadian terakhir: $lastAlarmLabel",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = mutedFg
                     )
                 }
             }
@@ -241,10 +248,10 @@ internal fun SettingsSecurityDiagnosticsSection(
             val bootSuffix = if (moduleBootCount != null && moduleBootCount > 0) " (Boot #$moduleBootCount)" else ""
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (isWarningReset) {
+                color = if (isLive && isWarningReset) {
                     MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+                    neutralCardBg
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -256,14 +263,14 @@ internal fun SettingsSecurityDiagnosticsSection(
                     Icon(
                         imageVector = if (isWarningReset) Icons.Filled.WarningAmber else Icons.Filled.Schedule,
                         contentDescription = null,
-                        tint = if (isWarningReset) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isLive && isWarningReset) MaterialTheme.colorScheme.error else mutedFg,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "Reset terakhir: $resetLabel$bootSuffix",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (isWarningReset) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isWarningReset) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isLive && isWarningReset) MaterialTheme.colorScheme.error else mutedFg
                     )
                 }
             }

@@ -222,7 +222,7 @@ internal fun SettingsSwitchRow(
             )
         }
         Switch(
-            checked = checked,
+            checked = if (hardwareLocked) false else checked,
             enabled = !hardwareLocked,
             onCheckedChange = handleToggle,
             modifier = Modifier

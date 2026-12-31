@@ -409,12 +409,13 @@ private fun KeylessRangeRow(
 }
 
 @Composable
-private fun CrankHistoryRow(history: List<Float>, warningTint: Color, okTint: Color) {
+private fun CrankHistoryRow(history: List<Float>, warningTint: Color, okTint: Color, isLive: Boolean = true) {
     val weak = ModuleHealth.isBatteryWeak(history)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (isLive) 1f else 0.56f)
             .padding(vertical = 4.dp)
             .testTag("row_crank_history"),
         verticalAlignment = Alignment.CenterVertically,
@@ -423,20 +424,20 @@ private fun CrankHistoryRow(history: List<Float>, warningTint: Color, okTint: Co
         SettingsIconBadge(
             icon = SettingsIcons.starterVoltage,
             contentDescription = "Tegangan Starter",
-            tint = if (weak) warningTint else okTint
+            tint = if (!isLive) MaterialTheme.colorScheme.onSurfaceVariant else if (weak) warningTint else okTint
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Tegangan Starter",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (isLive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = history.takeLast(5).joinToString("  ") { String.format(java.util.Locale.US, "%.1f V", it) } +
                     if (weak) ". Aki melemah." else ". Terbaru paling kanan.",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (weak) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isLive && weak) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -565,7 +566,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         CrankHistoryRow(
                             history = uiState.moduleCrankHistory,
                             warningTint = warningTint,
-                            okTint = connectionTint
+                            okTint = connectionTint,
+                            isLive = isLive
                         )
                     }
                     SettingsSecurityDiagnosticsSection(
@@ -574,7 +576,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         moduleTempC = uiState.moduleTempC,
                         lastAlarmReason = uiState.lastAlarmReason,
                         moduleResetReason = uiState.moduleResetReason,
-                        moduleBootCount = uiState.moduleBootCount
+                        moduleBootCount = uiState.moduleBootCount,
+                        isLive = isLive
                     )
                 }
             }
