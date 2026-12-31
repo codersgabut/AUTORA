@@ -41,3 +41,6 @@ release-assets/
 
 # Local untracked firmware/tool secrets
 **/secrets.h
+
+# Firebase Hosting local cache
+.firebase/

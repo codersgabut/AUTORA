@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SARAMA ECOSYSTEM — Katalog &amp; Etalase Produk Siap Pasang</title>
+  <meta name="description" content="Etalase resmi Toko Sarama / Coders Gabut (Garut): InfoDesaDigital, JWS Masjid, SmartIoT, dan Sarama SmartKey (Bikora, Bikora Pro, Autora Pro)." />
+  <meta property="og:title" content="SARAMA ECOSYSTEM — Toko Sarama / Coders Gabut" />
+  <meta property="og:description" content="Katalog produk siap pasang: InfoDesaDigital, JWS Masjid, SmartIoT, serta Sarama SmartKey (Bikora, Bikora Pro, Autora Pro)." />
+  <meta property="og:url" content="https://saramahub.web.app/" />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            obsidian: '#09090b',
+            surface: '#111114'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: clip;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 68% 40% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 62%),
+        radial-gradient(ellipse 50% 34% at 88% 8%, rgba(6, 182, 212, 0.10), transparent 60%),
+        radial-gradient(ellipse 46% 30% at 10% 16%, rgba(139, 92, 246, 0.08), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    .page-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .page-panel.is-active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .faq-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.22s ease;
+    }
+
+    .faq-item[data-open="true"] .faq-content {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .card-highlight {
+      box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.85), 0 0 36px rgba(139, 92, 246, 0.28);
+    }
+
+    #copyToast {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+  <!-- Sticky Glassmorphism Navbar -->
+  <header class="sticky top-0 z-50 bg-[#09090b]/80 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <button type="button" data-tab="beranda" class="flex items-center gap-2.5 text-left group shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/25 via-cyan-500/20 to-zinc-900 border border-white/15 flex items-center justify-center shadow-inner group-hover:border-emerald-400/50 transition">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L4 6v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V6l-8-4z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="flex flex-col leading-tight">
+          <span class="text-sm sm:text-[15px] font-extrabold tracking-tight text-white">SARAMA <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">ECOSYSTEM</span></span>
+          <span class="text-[10px] font-medium text-zinc-400 tracking-wide">Toko Sarama • Coders Gabut</span>
+        </span>
+      </button>
+
+      <!-- Desktop 5-Tab Navigation -->
+      <nav class="hidden lg:flex items-center gap-1 p-1 rounded-xl bg-zinc-900/80 border border-white/10" aria-label="Navigasi katalog">
+        <button type="button" data-tab="beranda" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-zinc-400 hover:text-white transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-zinc-300"></span>
+          <span>Beranda</span>
+        </button>
+        <button type="button" data-tab="infodesadigital" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-zinc-400 hover:text-white transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+          <span>InfoDesaDigital</span>
+        </button>
+        <button type="button" data-tab="jws" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-zinc-400 hover:text-white transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>JWS Masjid</span>
+        </button>
+        <button type="button" data-tab="smartiot" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-zinc-400 hover:text-white transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span>SmartIoT</span>
+        </button>
+        <button type="button" data-tab="smartkey" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-zinc-400 hover:text-white transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+          <span>Sarama SmartKey</span>
+        </button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20tanya%20katalog%20produk%20SARAMA%20ECOSYSTEM." target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-extrabold transition shadow-lg shadow-emerald-500/20 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          <span class="hidden sm:inline">Tanya WhatsApp</span>
+          <span class="sm:hidden">WhatsApp</span>
+        </a>
+        <button type="button" id="mobileMenuBtn" aria-label="Buka menu navigasi" aria-expanded="false" class="lg:hidden w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 flex items-center justify-center hover:border-white/25 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-white/10 bg-[#09090b]/95 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 gap-1.5">
+        <button type="button" data-tab="beranda" class="nav-tab-mobile flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-semibold text-zinc-300 hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-zinc-300"></span>Beranda</span>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+        <button type="button" data-tab="infodesadigital" class="nav-tab-mobile flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-semibold text-zinc-300 hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>InfoDesaDigital</span>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+        <button type="button" data-tab="jws" class="nav-tab-mobile flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-semibold text-zinc-300 hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>JWS Masjid</span>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+        <button type="button" data-tab="smartiot" class="nav-tab-mobile flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-semibold text-zinc-300 hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>SmartIoT</span>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+        <button type="button" data-tab="smartkey" class="nav-tab-mobile flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-semibold text-zinc-300 hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span>Sarama SmartKey</span>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main SPA Content -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
+
+    <!-- ================================================================
+         TAB 1: BERANDA
+         ================================================================ -->
+    <section id="page-beranda" data-page="beranda" class="page-panel is-active space-y-6">
+      <!-- Compact Hero -->
+      <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-[#111114]/90 backdrop-blur-md p-6 sm:p-8 lg:p-9">
+        <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-cyan-500/12 blur-3xl"></div>
+
+        <div class="relative max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Produk Siap Pasang • Toko Sarama Garut
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+            Solusi Teknologi Siap Pasang untuk
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-300 to-violet-400">Desa, Masjid, Rumah &amp; Kendaraan</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-zinc-300 max-w-2xl leading-relaxed">
+            Showroom resmi <strong class="text-white">Toko Sarama / Coders Gabut</strong>. Produk jadi berdesain rapi, mudah digunakan, dengan dukungan langsung dan pembaruan berkala tanpa ribet.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#bentoKatalog" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-bold transition">
+              Jelajahi Katalog
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </a>
+            <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20order%20atau%20konsultasi%20produk%20SARAMA%20ECOSYSTEM." target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-sm font-bold transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              Order via WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bento Grid Ringkasan 4 Lini Produk -->
+      <div id="bentoKatalog" class="space-y-3 scroll-mt-24">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Lini Produk Resmi</p>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Pilih Kategori Produk</h2>
+          </div>
+          <p class="text-xs text-zinc-400">Klik kartu untuk membuka detail etalase tiap lini produk</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Card 1: InfoDesaDigital (Cyan) -->
+          <button type="button" data-tab="infodesadigital" class="group text-left rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 hover:border-cyan-400/50 p-5 transition flex flex-col justify-between gap-4 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-cyan-500/15 blur-2xl opacity-0 group-hover:opacity-100 transition"></div>
+            <div class="space-y-3 relative">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6M8 21h8M12 18v3"/></svg>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">Portal Web Desa</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-white group-hover:text-cyan-300 transition">InfoDesaDigital</h3>
+                <p class="text-sm text-zinc-400 mt-1">Portal web layanan &amp; informasi desa terpusat, transparan, ramah HP maupun desktop.</p>
+              </div>
+            </div>
+            <div class="relative flex items-center justify-between pt-3 border-t border-white/10 text-xs font-bold text-cyan-300">
+              <span>Lihat Paket &amp; Fitur</span>
+              <span class="group-hover:translate-x-1 transition">→</span>
+            </div>
+          </button>
+
+          <!-- Card 2: JWS Masjid (Emerald) -->
+          <button type="button" data-tab="jws" class="group text-left rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 hover:border-emerald-400/50 p-5 transition flex flex-col justify-between gap-4 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-emerald-500/15 blur-2xl opacity-0 group-hover:opacity-100 transition"></div>
+            <div class="space-y-3 relative">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">Masjid &amp; Mushola</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-white group-hover:text-emerald-300 transition">JWS Masjid</h3>
+                <p class="text-sm text-zinc-400 mt-1">Display Jam Waktu Sholat digital akurat lengkap dengan hitung mundur iqomah, running text pengumuman, dan pengaturan praktis via HP.</p>
+              </div>
+            </div>
+            <div class="relative flex items-center justify-between pt-3 border-t border-white/10 text-xs font-bold text-emerald-300">
+              <span>Lihat Paket &amp; Fitur</span>
+              <span class="group-hover:translate-x-1 transition">→</span>
+            </div>
+          </button>
+
+          <!-- Card 3: SmartIoT (Amber) -->
+          <button type="button" data-tab="smartiot" class="group text-left rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 hover:border-amber-400/50 p-5 transition flex flex-col justify-between gap-4 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-amber-500/15 blur-2xl opacity-0 group-hover:opacity-100 transition"></div>
+            <div class="space-y-3 relative">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/25">Rumah • Toko • Kantor</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-white group-hover:text-amber-300 transition">SmartIoT</h3>
+                <p class="text-sm text-zinc-400 mt-1">Saklar pintar &amp; kontrol kelistrikan multi-channel dengan saklar fisik manual yang tetap berfungsi beriringan.</p>
+              </div>
+            </div>
+            <div class="relative flex items-center justify-between pt-3 border-t border-white/10 text-xs font-bold text-amber-300">
+              <span>Lihat Produk &amp; Fitur</span>
+              <span class="group-hover:translate-x-1 transition">→</span>
+            </div>
+          </button>
+
+          <!-- Card 4: Sarama SmartKey (Violet/Rose) -->
+          <button type="button" data-tab="smartkey" class="group text-left rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 hover:border-violet-400/50 p-5 transition flex flex-col justify-between gap-4 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-violet-500/15 blur-2xl opacity-0 group-hover:opacity-100 transition"></div>
+            <div class="space-y-3 relative">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-500/10 text-violet-300 border border-violet-500/25">3 Varian Resmi</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-white group-hover:text-violet-300 transition">Sarama SmartKey</h3>
+                <p class="text-sm text-zinc-400 mt-1">Sistem keamanan &amp; kendali pintar untuk motor dan mobil: <strong class="text-white">Bikora</strong>, <strong class="text-white">Bikora Pro</strong>, dan <strong class="text-white">Autora Pro</strong>.</p>
+              </div>
+            </div>
+            <div class="relative flex items-center justify-between pt-3 border-t border-white/10 text-xs font-bold text-violet-300">
+              <span>Bandingkan 3 Varian</span>
+              <span class="group-hover:translate-x-1 transition">→</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Keunggulan Singkat -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-zinc-900/70 border border-white/10 p-4 flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Siap Pasang</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Produk jadi teruji &amp; praktis.</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/70 border border-white/10 p-4 flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Desain Rapi</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Presisi &amp; nyaman dilihat.</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/70 border border-white/10 p-4 flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Dukungan Langsung</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Konsultasi cepat setiap hari.</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/70 border border-white/10 p-4 flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/25 text-violet-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Pembaruan Berkala</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Fitur terus disempurnakan.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 2: INFODESADIGITAL (Cyan Accent — Terpisah dari JWS)
+         ================================================================ -->
+    <section id="page-infodesadigital" data-page="infodesadigital" class="page-panel space-y-6">
+      <div class="relative overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#111114]/90 backdrop-blur-md p-6 sm:p-8">
+        <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-cyan-500/20 blur-3xl"></div>
+        <div class="relative max-w-3xl space-y-3">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            InfoDesaDigital • Portal Web Desa
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">Portal Web Layanan &amp; Informasi Desa Digital</h2>
+          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed">
+            Hadirkan wajah digital desa yang modern, terbuka, dan mudah diakses warga. Satu tempat rapi untuk berita desa, pengumuman resmi, serta panduan layanan publik.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Fitur Utama InfoDesaDigital -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-cyan-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Informasi Desa &amp; Berita Terpusat</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Kabar desa, agenda kegiatan, dan pengumuman resmi tertata dalam satu portal yang mudah dicari warga.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-cyan-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Transparansi Layanan Publik</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Tampilkan alur pelayanan, jam buka kantor, serta syarat berkas secara jelas dan terbuka bagi masyarakat.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-cyan-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Tampilan Ramah HP &amp; Desktop</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Nyaman dibaca melalui layar ponsel warga maupun komputer kantor desa dengan tata letak responsif.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-cyan-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Siap Online Cepat</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Proses penyiapan terarah sehingga portal desa dapat segera digunakan dan dipublikasikan ke warga.</p>
+        </article>
+      </div>
+
+      <!-- Kartu Paket InfoDesaDigital -->
+      <div class="rounded-2xl bg-[#111114] border border-cyan-500/30 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Paket Siap Pakai</span>
+            <span class="text-xs font-semibold text-zinc-400">Custom Nama &amp; Profil Desa</span>
+          </div>
+          <h3 class="text-xl font-extrabold text-white">Paket Portal InfoDesaDigital</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-zinc-300">
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Halaman profil, berita &amp; pengumuman desa</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Direktori layanan &amp; jam operasional</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Desain bersih siap tampil di HP &amp; PC</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Pendampingan penggunaan langsung</li>
+          </ul>
+        </div>
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:w-64">
+          <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20tertarik%20Order%20%2F%20Tanya%20produk%20InfoDesaDigital." target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-sm font-extrabold transition">
+            Order / Tanya via WhatsApp
+          </a>
+          <button type="button" data-copy-hash="#infodesadigital" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-sm font-semibold transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin Tautan Produk
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 3: JWS MASJID (Emerald Accent — Terpisah dari InfoDesaDigital)
+         ================================================================ -->
+    <section id="page-jws" data-page="jws" class="page-panel space-y-6">
+      <div class="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-[#111114]/90 backdrop-blur-md p-6 sm:p-8">
+        <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-emerald-500/20 blur-3xl"></div>
+        <div class="relative max-w-3xl space-y-3">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            JWS Masjid • Masjid &amp; Mushola
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">Display Jam Waktu Sholat Digital Modern</h2>
+          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed">
+            Solusi penunjuk waktu ibadah yang jelas dibaca dari saf belakang, dilengkapi hitung mundur iqomah, teks pengumuman berjalan, dan pengelolaan praktis langsung dari HP pengurus.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Fitur Utama JWS Masjid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-emerald-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Jadwal Sholat Otomatis Akurat</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Menampilkan jadwal harian tepat waktu sepanjang tahun sesuai titik lokasi masjid atau mushola Anda.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-emerald-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Hitung Mundur Iqomah</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Penghitung waktu jeda iqomah otomatis dengan durasi yang dapat disesuaikan untuk setiap waktu sholat.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-emerald-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Running Text Pengumuman</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Tampilkan informasi kajian, jadwal Jumat, laporan kas ringkas, hingga imbauan saf rapi secara bergantian.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-emerald-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Pengaturan Praktis via HP</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Pengurus dapat memperbarui pesan berjalan, nama masjid, dan koreksi waktu dengan mudah melalui HP.</p>
+        </article>
+      </div>
+
+      <!-- Kartu Paket JWS Masjid -->
+      <div class="rounded-2xl bg-[#111114] border border-emerald-500/30 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Siap Pasang</span>
+            <span class="text-xs font-semibold text-zinc-400">Untuk Masjid, Mushola &amp; Surau</span>
+          </div>
+          <h3 class="text-xl font-extrabold text-white">Paket Display JWS Masjid</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-zinc-300">
+            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Penyesuaian nama &amp; lokasi masjid</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Jadwal otomatis + timer iqomah</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Running text &amp; info kegiatan</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Panduan ringkas untuk pengurus</li>
+          </ul>
+        </div>
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:w-64">
+          <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20tertarik%20Order%20%2F%20Tanya%20produk%20JWS%20Masjid." target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-extrabold transition">
+            Order / Tanya via WhatsApp
+          </a>
+          <button type="button" data-copy-hash="#jws" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-sm font-semibold transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin Tautan Produk
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 4: SMARTIOT (Amber Accent — Rumah, Toko, Kantor)
+         ================================================================ -->
+    <section id="page-smartiot" data-page="smartiot" class="page-panel space-y-6">
+      <div class="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-[#111114]/90 backdrop-blur-md p-6 sm:p-8">
+        <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-amber-500/20 blur-3xl"></div>
+        <div class="relative max-w-3xl space-y-3">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            SmartIoT • Rumah, Toko &amp; Kantor
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">Saklar Pintar &amp; Kontrol Kelistrikan Multi-Channel</h2>
+          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed">
+            Kendalikan lampu dan perangkat listrik multi-channel dengan praktis dari HP, sementara saklar fisik manual tetap berfungsi normal beriringan untuk kenyamanan semua penghuni.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Fitur Utama SmartIoT -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-amber-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Kontrol Multi-Channel dari HP</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Nyalakan atau matikan beberapa jalur lampu dan perangkat sekaligus melalui tampilan ringkas di HP.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-amber-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Saklar Fisik Manual (Toggle) Tetap Berfungsi Beriringan</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Siapa pun tetap dapat menekan saklar dinding seperti biasa tanpa mengganggu kendali dari HP.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-amber-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Koneksi Stabil Lokal &amp; Jarak Jauh</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Respons cepat saat digunakan di sekitar lokasi maupun praktis dipantau dari jarak jauh sesuai kebutuhan.</p>
+        </article>
+        <article class="rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-amber-500/40 p-5 transition space-y-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          </span>
+          <h3 class="text-base font-bold text-white">Cocok untuk Rumah / Toko / Kantor</h3>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">Fleksibel untuk penerangan teras, etalase toko, ruang kerja, maupun fasilitas umum lainnya.</p>
+        </article>
+      </div>
+
+      <!-- Kartu Produk SmartIoT -->
+      <div class="rounded-2xl bg-[#111114] border border-amber-500/30 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Siap Pasang</span>
+            <span class="text-xs font-semibold text-zinc-400">Multi-Channel • Praktis &amp; Aman</span>
+          </div>
+          <h3 class="text-xl font-extrabold text-white">Paket Kontrol SmartIoT</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-zinc-300">
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Kontrol multi-channel rapi dari HP</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Kompatibel saklar fisik manual</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Koneksi lokal &amp; jarak jauh stabil</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Pilihan konfigurasi sesuai ruangan</li>
+          </ul>
+        </div>
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:w-64">
+          <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20tertarik%20Order%20%2F%20Tanya%20produk%20SmartIoT." target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-extrabold transition">
+            Order / Tanya via WhatsApp
+          </a>
+          <button type="button" data-copy-hash="#smartiot" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-sm font-semibold transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin Tautan Produk
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 5: SARAMA SMARTKEY (Violet/Rose — TEPAT 3 Varian Resmi)
+         ================================================================ -->
+    <section id="page-smartkey" data-page="smartkey" class="page-panel space-y-6">
+      <div class="relative overflow-hidden rounded-3xl border border-violet-500/30 bg-[#111114]/90 backdrop-blur-md p-6 sm:p-8">
+        <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-rose-500/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 left-12 w-64 h-64 rounded-full bg-violet-500/20 blur-3xl"></div>
+        <div class="relative max-w-3xl space-y-3">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 text-xs font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+            Sarama SmartKey • Motor &amp; Mobil
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">3 Varian Resmi SmartKey &amp; Keamanan Kendaraan</h2>
+          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed">
+            Pilih perlindungan terbaik untuk kendaraan harian Anda. Tersedia tepat tiga varian resmi siap pasang: <strong class="text-white">Bikora</strong>, <strong class="text-white">Bikora Pro</strong>, dan <strong class="text-white">Autora Pro</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Kartu Varian Resmi -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 1. Bikora (Motor - Standar) -->
+        <article id="smartkey-bikora" class="rounded-2xl bg-zinc-900/75 border border-white/10 hover:border-violet-400/45 p-5 sm:p-6 flex flex-col gap-5 transition">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">Motor • Varian Standar</span>
+              <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+            </div>
+            <div>
+              <h3 class="text-2xl font-extrabold text-white tracking-tight">Bikora</h3>
+              <p class="text-xs font-semibold text-zinc-400 mt-0.5">SmartKey &amp; Remote Motor (Wi-Fi)</p>
+            </div>
+            <p class="text-sm text-zinc-300 leading-relaxed">Kendali dan pengaman motor harian 100% offline via Hotspot Wi-Fi ponsel dengan fitur keamanan berlapis dan Mode Hemat Daya.</p>
+            <ul class="space-y-2 text-sm text-zinc-300 pt-1">
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Kontrol via aplikasi (Hotspot Wi-Fi) &amp; remote 4 tombol</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Mode aman, normal, starter &amp; panaskan mesin jarak jauh</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Mode tanpa kunci (proximity) &amp; starter fisik 3× klik</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Alarm getar, Anti-Begal, Kunci Ponsel &amp; PIN Darurat</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Mode Hemat Daya untuk parkir lama</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-400 font-bold mt-0.5">✓</span><span>Pembaruan otomatis (OTA, selama didukung)</span></li>
+            </ul>
+          </div>
+          <div class="mt-auto pt-4 border-t border-white/10 space-y-2.5">
+            <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20Order%20%2F%20Tanya%20Sarama%20SmartKey%20varian%20Bikora." target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition">
+              Order / Tanya via WhatsApp
+            </a>
+            <button type="button" data-copy-hash="#smartkey-bikora" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-zinc-950/70 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Salin Tautan Produk
+            </button>
+          </div>
+        </article>
+
+        <!-- 2. Bikora Pro (Motor - Pro Featured) -->
+        <article id="smartkey-bikora-pro" class="relative rounded-2xl bg-gradient-to-b from-violet-950/55 via-zinc-900/90 to-[#111114] border border-violet-400/60 p-5 sm:p-6 flex flex-col gap-5 shadow-xl shadow-violet-950/40 transition">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-violet-500/25 to-rose-500/25 text-white border border-violet-400/45">Motor • Varian Pro</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500 text-white">Favorit</span>
+            </div>
+            <div>
+              <h3 class="text-2xl font-extrabold text-white tracking-tight">Bikora Pro</h3>
+              <p class="text-xs font-semibold text-violet-300 mt-0.5">SmartKey &amp; Remote Motor (Bluetooth + Wi-Fi)</p>
+            </div>
+            <p class="text-sm text-zinc-200 leading-relaxed">Semua fitur Bikora ditambah koneksi harian Bluetooth hemat aki, pantauan aki &amp; suhu real-time, serta lampu sein &amp; hazard otomatis.</p>
+            <ul class="space-y-2 text-sm text-zinc-200 pt-1">
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Semua fitur Bikora (100% offline)</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Koneksi ganda Bluetooth 5.0 + Wi-Fi (bangun otomatis)</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Pantauan tegangan aki &amp; suhu real-time (+ kalibrasi)</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Lampu sein &amp; hazard otomatis saat buka/kunci/alarm</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Pemutus starter pintar &amp; uji standar samping otomatis</span></li>
+              <li class="flex items-start gap-2"><span class="text-violet-300 font-bold mt-0.5">✓</span><span>Pembaruan otomatis (OTA, selama didukung)</span></li>
+            </ul>
+          </div>
+          <div class="mt-auto pt-4 border-t border-white/10 space-y-2.5">
+            <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20Order%20%2F%20Tanya%20Sarama%20SmartKey%20varian%20Bikora%20Pro." target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-rose-500 hover:brightness-110 text-white text-sm font-extrabold transition shadow-lg shadow-violet-500/25">
+              Order / Tanya via WhatsApp
+            </a>
+            <button type="button" data-copy-hash="#smartkey-bikora-pro" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-zinc-950/70 hover:bg-zinc-800 border border-white/15 text-zinc-200 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Salin Tautan Produk
+            </button>
+          </div>
+        </article>
+
+        <!-- 3. Autora Pro (Mobil - Pro) -->
+        <article id="smartkey-autora-pro" class="rounded-2xl bg-gradient-to-b from-rose-950/40 via-zinc-900/80 to-[#111114] border border-rose-500/40 hover:border-rose-400/70 p-5 sm:p-6 flex flex-col gap-5 transition">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">Mobil • Varian Pro</span>
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            </div>
+            <div>
+              <h3 class="text-2xl font-extrabold text-white tracking-tight">Autora Pro</h3>
+              <p class="text-xs font-semibold text-rose-300 mt-0.5">SmartKey &amp; Remote Mobil (Bluetooth + Wi-Fi)</p>
+            </div>
+            <p class="text-sm text-zinc-300 leading-relaxed">Kenyamanan OEM dan proteksi menyeluruh untuk kendaraan roda empat dengan koneksi Bluetooth 5.0 + Wi-Fi 100% offline.</p>
+            <ul class="space-y-2 text-sm text-zinc-300 pt-1">
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>Central lock, Auto Buka / Kunci (proximity) &amp; Kunci Rem</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>True Immobilizer, Anti-Begal 3 tahap &amp; Alarm Getar/Pintu</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>Starter &amp; pemanasan mesin jarak jauh (aman rem tangan)</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>Pantauan aki, suhu real-time, ACC &amp; Pengingat Servis</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>Lampu sein &amp; hazard otomatis, Kunci Ponsel &amp; PIN Darurat</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold mt-0.5">✓</span><span>Pembaruan otomatis (OTA, selama didukung)</span></li>
+            </ul>
+          </div>
+          <div class="mt-auto pt-4 border-t border-white/10 space-y-2.5">
+            <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20Order%20%2F%20Tanya%20Sarama%20SmartKey%20varian%20Autora%20Pro." target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-extrabold transition">
+              Order / Tanya via WhatsApp
+            </a>
+            <button type="button" data-copy-hash="#smartkey-autora-pro" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-zinc-950/70 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Salin Tautan Produk
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tabel Perbandingan 3 Varian -->
+      <div class="space-y-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-violet-300">Ringkasan Cepat</p>
+          <h3 class="text-xl font-extrabold text-white tracking-tight">Perbandingan 3 Varian Sarama SmartKey</h3>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111114]">
+          <table class="w-full text-sm text-left min-w-[620px]">
+            <thead>
+              <tr class="border-b border-white/10 bg-zinc-900/90">
+                <th class="py-3.5 px-5 font-bold text-zinc-300">Fitur</th>
+                <th class="py-3.5 px-4 font-extrabold text-violet-300 text-center">Bikora</th>
+                <th class="py-3.5 px-4 font-extrabold text-white text-center bg-violet-500/10">Bikora Pro</th>
+                <th class="py-3.5 px-4 font-extrabold text-rose-300 text-center">Autora Pro</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10">
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Peruntukan Kendaraan</td>
+                <td class="py-3 px-4 text-center text-zinc-300">Sepeda Motor</td>
+                <td class="py-3 px-4 text-center text-white font-semibold bg-violet-500/[0.05]">Sepeda Motor</td>
+                <td class="py-3 px-4 text-center text-rose-200 font-semibold">Mobil / Roda Empat</td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Koneksi Harian (100% Offline)</td>
+                <td class="py-3 px-4 text-center text-zinc-300 text-xs font-semibold">Hotspot Wi-Fi</td>
+                <td class="py-3 px-4 text-center text-white text-xs font-semibold bg-violet-500/[0.05]">Bluetooth 5.0 + Wi-Fi</td>
+                <td class="py-3 px-4 text-center text-rose-200 text-xs font-semibold">Bluetooth 5.0 + Wi-Fi</td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Kontrol Aplikasi &amp; Remote 4 Tombol</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Starter &amp; Panaskan Jarak Jauh</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Alarm Getar &amp; Anti-Begal</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span><span class="block text-[10px] text-zinc-400 mt-1">3 Tahap</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Kunci Ponsel (Anti-Kloning) &amp; PIN Darurat</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Mode Tanpa Kunci (Proximity)</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span><span class="block text-[10px] text-zinc-400 mt-1">Auto Buka/Kunci</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Pantauan Aki &amp; Suhu Real-Time</td>
+                <td class="py-3 px-4 text-center text-zinc-500 font-bold">—</td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Lampu Sein &amp; Hazard Otomatis</td>
+                <td class="py-3 px-4 text-center text-zinc-500 font-bold">—</td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">True Immobilizer &amp; Central Lock</td>
+                <td class="py-3 px-4 text-center text-zinc-500 font-bold">—</td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05] text-zinc-500 font-bold">—</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span></td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-5 font-semibold text-zinc-200">Pembaruan Otomatis (OTA)</td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span><span class="block text-[10px] text-zinc-400 mt-1">Selama didukung</span></td>
+                <td class="py-3 px-4 text-center bg-violet-500/[0.05]"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span><span class="block text-[10px] text-zinc-400 mt-1">Selama didukung</span></td>
+                <td class="py-3 px-4 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">Ya</span><span class="block text-[10px] text-zinc-400 mt-1">Selama didukung</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SHARED: KANAL PENJUALAN & FAQ
+         ================================================================ -->
+    <div class="mt-10 space-y-8 pt-8 border-t border-white/10">
+      <!-- Marketplace Strip -->
+      <section class="space-y-3" aria-label="Kanal penjualan resmi">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Kanal Transaksi Resmi</p>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Belanja Aman di Toko Sarama / Coders Gabut</h2>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20tanya%20produk%20dan%20pemesanan%20via%20WhatsApp." target="_blank" rel="noopener" class="group rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-emerald-500/50 p-4 flex items-center gap-3.5 transition">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white group-hover:text-emerald-300 transition">WhatsApp Resmi</div>
+              <div class="text-xs text-zinc-400 truncate">+62 811-361-414 • Respon cepat</div>
+            </div>
+            <span class="text-zinc-500 group-hover:text-emerald-400 transition text-sm">→</span>
+          </a>
+
+          <a href="https://wa.me/62811361414?text=Halo%20Coders%20Gabut%2C%20mohon%20kirimkan%20tautan%20etalase%20Tokopedia%20resmi." target="_blank" rel="noopener" class="group rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-green-500/50 p-4 flex items-center gap-3.5 transition">
+            <span class="w-10 h-10 rounded-xl bg-green-500/15 border border-green-500/30 text-green-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white group-hover:text-green-300 transition">Tokopedia</div>
+              <div class="text-xs text-zinc-400 truncate">Coders Gabut • Minta link etalase</div>
+            </div>
+            <span class="text-zinc-500 group-hover:text-green-400 transition text-sm">→</span>
+          </a>
+
+          <a href="https://wa.me/62811361414?text=Halo%20Coders%20Gabut%2C%20mohon%20kirimkan%20tautan%20etalase%20TikTok%20Shop%20resmi." target="_blank" rel="noopener" class="group rounded-2xl bg-zinc-900/70 border border-white/10 hover:border-rose-500/50 p-4 flex items-center gap-3.5 transition">
+            <span class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white group-hover:text-rose-300 transition">TikTok Shop</div>
+              <div class="text-xs text-zinc-400 truncate">Coders Gabut • Minta link etalase</div>
+            </div>
+            <span class="text-zinc-500 group-hover:text-rose-400 transition text-sm">→</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- FAQ Accordion -->
+      <section class="space-y-3" aria-label="Pertanyaan umum">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Pertanyaan Umum</p>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">FAQ Pemesanan &amp; Pengiriman</h2>
+        </div>
+
+        <div class="space-y-2.5" id="faqAccordion">
+          <div class="faq-item rounded-2xl bg-zinc-900/70 border border-white/10 overflow-hidden" data-open="true">
+            <button type="button" class="faq-trigger w-full px-5 py-4 flex items-center justify-between gap-4 text-left" aria-expanded="true">
+              <span class="text-sm font-bold text-white">Bagaimana cara pemesanan dan cek ketersediaan stok?</span>
+              <svg class="faq-chevron w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 pt-3 text-xs sm:text-sm text-zinc-400 leading-relaxed border-t border-white/5">
+                  Klik tombol <strong class="text-zinc-200">Order / Tanya via WhatsApp</strong> pada produk yang Anda pilih. Pesan otomatis akan terisi nama produk agar admin kami bisa langsung menginformasikan stok, harga terbaru, dan estimasi pengiriman.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-zinc-900/70 border border-white/10 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 flex items-center justify-between gap-4 text-left" aria-expanded="false">
+              <span class="text-sm font-bold text-white">Apakah produk sudah siap pasang dan disertai panduan?</span>
+              <svg class="faq-chevron w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 pt-3 text-xs sm:text-sm text-zinc-400 leading-relaxed border-t border-white/5">
+                  Ya, seluruh produk dikirim dalam kondisi siap pasang dan sudah melalui pengujian. Panduan penggunaan disertakan, dan Anda bisa berkonsultasi langsung saat proses pemasangan.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-zinc-900/70 border border-white/10 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 flex items-center justify-between gap-4 text-left" aria-expanded="false">
+              <span class="text-sm font-bold text-white">Apakah melayani pengiriman ke luar Garut?</span>
+              <svg class="faq-chevron w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 pt-3 text-xs sm:text-sm text-zinc-400 leading-relaxed border-t border-white/5">
+                  Bisa. Pengiriman dikemas rapi dan aman dari Garut ke seluruh wilayah Indonesia menggunakan ekspedisi terpercaya. Untuk area sekitar Garut juga dapat dikonfirmasi langsung lewat WhatsApp.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-zinc-900/70 border border-white/10 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 flex items-center justify-between gap-4 text-left" aria-expanded="false">
+              <span class="text-sm font-bold text-white">Bisakah transaksi melalui Tokopedia atau TikTok Shop?</span>
+              <svg class="faq-chevron w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 pt-3 text-xs sm:text-sm text-zinc-400 leading-relaxed border-t border-white/5">
+                  Bisa. Silakan pilih kartu <strong class="text-zinc-200">Tokopedia</strong> atau <strong class="text-zinc-200">TikTok Shop (Coders Gabut)</strong> di atas untuk meminta tautan produk aktif agar checkout lebih aman dan nyaman.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-zinc-900/70 border border-white/10 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 flex items-center justify-between gap-4 text-left" aria-expanded="false">
+              <span class="text-sm font-bold text-white">Bagaimana jika butuh bantuan setelah pembelian?</span>
+              <svg class="faq-chevron w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 pt-3 text-xs sm:text-sm text-zinc-400 leading-relaxed border-t border-white/5">
+                  Tim Toko Sarama / Coders Gabut siap membantu setiap hari pukul 07.00 – 21.00 WIB melalui WhatsApp untuk panduan pemakaian, konsultasi lanjutan, maupun informasi pembaruan fitur.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="border-t border-white/10 bg-[#09090b]/90 mt-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-extrabold text-white tracking-tight">Toko Sarama / Coders Gabut</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-zinc-300 border border-white/10">SARAMA ECOSYSTEM</span>
+        </div>
+        <p class="text-xs text-zinc-400">Desa Sarimukti, Kec. Pasirwangi, Kab. Garut</p>
+        <p class="text-xs text-zinc-400">Jam Operasional: Setiap hari, <span class="text-zinc-200 font-semibold">07.00 – 21.00 WIB</span></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="https://wa.me/62811361414?text=Halo%20Toko%20Sarama%20%2F%20Coders%20Gabut%2C%20saya%20ingin%20tanya%20produk%20SARAMA%20ECOSYSTEM." target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-extrabold transition shadow-lg shadow-emerald-500/20">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Chat WhatsApp
+        </a>
+        <span class="text-[11px] text-zinc-500">&copy; 2026 Toko Sarama / Coders Gabut</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="copyToast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 px-4 py-2 rounded-full bg-emerald-500 text-zinc-950 text-xs font-extrabold shadow-xl shadow-emerald-500/30 flex items-center gap-1.5">
+    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+    <span>Tautan disalin!</span>
+  </div>
+
+  <!-- Pure Vanilla JS SPA Controller -->
+  <script>
+    (function () {
+      "use strict";
+
+      var VALID_TABS = ["beranda", "infodesadigital", "jws", "smartiot", "smartkey"];
+      var ACTIVE_CLASSES = {
+        beranda: ["bg-white/10", "text-white", "border-white/20"],
+        infodesadigital: ["bg-cyan-500/15", "text-cyan-200", "border-cyan-400/40"],
+        jws: ["bg-emerald-500/15", "text-emerald-200", "border-emerald-400/40"],
+        smartiot: ["bg-amber-500/15", "text-amber-200", "border-amber-400/40"],
+        smartkey: ["bg-violet-500/20", "text-violet-200", "border-violet-400/45"]
+      };
+      var ALL_ACTIVE_TOKENS = [];
+      Object.keys(ACTIVE_CLASSES).forEach(function (k) {
+        ACTIVE_CLASSES[k].forEach(function (cls) {
+          if (ALL_ACTIVE_TOKENS.indexOf(cls) === -1) ALL_ACTIVE_TOKENS.push(cls);
+        });
+      });
+
+      var toastTimer = null;
+      var mobileMenu = document.getElementById("mobileMenu");
+      var mobileMenuBtn = document.getElementById("mobileMenuBtn");
+
+      function showToast() {
+        var toast = document.getElementById("copyToast");
+        if (!toast) return;
+        toast.classList.remove("opacity-0", "translate-y-3");
+        toast.classList.add("opacity-100", "translate-y-0");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("opacity-100", "translate-y-0");
+          toast.classList.add("opacity-0", "translate-y-3");
+        }, 2200);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(showToast).catch(function () {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          // Abaikan jika browser membatasi clipboard
+        }
+        document.body.removeChild(area);
+        showToast();
+      }
+
+      function closeMobileMenu() {
+        if (!mobileMenu || !mobileMenuBtn) return;
+        mobileMenu.classList.add("hidden");
+        mobileMenuBtn.setAttribute("aria-expanded", "false");
+      }
+
+      function highlightCard(cardId) {
+        var card = document.getElementById(cardId);
+        if (!card) return;
+        setTimeout(function () {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.classList.add("card-highlight");
+          setTimeout(function () {
+            card.classList.remove("card-highlight");
+          }, 1800);
+        }, 80);
+      }
+
+      function switchTab(tabId, updateHash, focusCardId) {
+        if (VALID_TABS.indexOf(tabId) === -1) tabId = "beranda";
+
+        document.querySelectorAll(".page-panel").forEach(function (panel) {
+          var active = panel.getAttribute("data-page") === tabId;
+          panel.classList.toggle("is-active", active);
+        });
+
+        document.querySelectorAll(".nav-tab, .nav-tab-mobile").forEach(function (btn) {
+          var isCurrent = btn.getAttribute("data-tab") === tabId;
+          ALL_ACTIVE_TOKENS.forEach(function (cls) { btn.classList.remove(cls); });
+          if (isCurrent) {
+            ACTIVE_CLASSES[tabId].forEach(function (cls) { btn.classList.add(cls); });
+            btn.classList.remove("text-zinc-400", "text-zinc-300", "border-transparent");
+            btn.setAttribute("aria-current", "page");
+          } else {
+            btn.classList.add("border-transparent");
+            if (btn.classList.contains("nav-tab")) btn.classList.add("text-zinc-400");
+            else btn.classList.add("text-zinc-300");
+            btn.removeAttribute("aria-current");
+          }
+        });
+
+        closeMobileMenu();
+
+        if (updateHash) {
+          var nextHash = focusCardId ? "#" + focusCardId : "#" + tabId;
+          if (window.location.hash !== nextHash) {
+            try {
+              history.pushState(null, "", nextHash);
+            } catch (err) {
+              window.location.hash = nextHash;
+            }
+          }
+        }
+
+        if (focusCardId) {
+          highlightCard(focusCardId);
+        } else if (updateHash) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      function applyRouteFromHash() {
+        var raw = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+        if (!raw || raw === "beranda") {
+          switchTab("beranda", false, null);
+        } else if (raw === "infodesadigital") {
+          switchTab("infodesadigital", false, null);
+        } else if (raw === "jws") {
+          switchTab("jws", false, null);
+        } else if (raw === "smartiot") {
+          switchTab("smartiot", false, null);
+        } else if (raw === "smartkey") {
+          switchTab("smartkey", false, null);
+        } else if (raw === "smartkey-bikora" || raw === "smartkey-bikora-pro" || raw === "smartkey-autora-pro") {
+          switchTab("smartkey", false, raw);
+        } else {
+          switchTab("beranda", false, null);
+        }
+      }
+
+      document.querySelectorAll("[data-tab]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          switchTab(el.getAttribute("data-tab"), true, null);
+        });
+      });
+
+      document.querySelectorAll("[data-copy-hash]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var hash = btn.getAttribute("data-copy-hash") || "#beranda";
+          var origin = window.location.origin && window.location.origin !== "null"
+            ? window.location.origin
+            : "https://saramahub.web.app";
+          var url = origin + "/" + hash.replace(/^\/+/, "");
+          copyText(url);
+        });
+      });
+
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener("click", function () {
+          var isHidden = mobileMenu.classList.toggle("hidden");
+          mobileMenuBtn.setAttribute("aria-expanded", isHidden ? "false" : "true");
+        });
+      }
+
+      document.querySelectorAll(".faq-item").forEach(function (item) {
+        var trigger = item.querySelector(".faq-trigger");
+        if (!trigger) return;
+        trigger.addEventListener("click", function () {
+          var isOpen = item.getAttribute("data-open") === "true";
+          item.setAttribute("data-open", isOpen ? "false" : "true");
+          trigger.setAttribute("aria-expanded", isOpen ? "false" : "true");
+        });
+      });
+
+      window.addEventListener("hashchange", applyRouteFromHash);
+      applyRouteFromHash();
+    })();
+  </script>
+</body>
+</html>
