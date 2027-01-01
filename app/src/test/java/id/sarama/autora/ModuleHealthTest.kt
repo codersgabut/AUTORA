@@ -114,7 +114,7 @@ class ModuleHealthTest {
 
     @Test
     fun `formatOfflineSnapshot formats age lock state and optional battery voltage`() {
-        val now = 10_000_000L
+        val now = 1_700_000_000_000L
         assertEquals(null, ModuleHealth.formatOfflineSnapshot(null, now))
         assertEquals(null, ModuleHealth.formatOfflineSnapshot(ModuleHealth.LastVehicleSnapshot(true, 12.6f, 0L), now))
 
