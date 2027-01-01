@@ -636,55 +636,6 @@ fun DashboardScreen(
         )
     }
 
-    if (showManualAutoStartDialog) {
-        val warningTint = if (isCockpitDarkTheme()) StatusWarning else StatusWarningLight
-        AlertDialog(
-            onDismissRequest = { showManualAutoStartDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.WarningAmber,
-                    contentDescription = "Pengaman Keyless Transmisi Manual",
-                    tint = warningTint
-                )
-            },
-            title = {
-                Text(
-                    text = "Pengaman Transmisi Manual",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            text = {
-                Text(
-                    text = "Mesin akan menyala otomatis saat Anda mendekat ke $vehicleWord dengan ponsel.\n\nAktifkan hanya jika sensor gigi netral (N) sudah terpasang, agar $vehicleWord tidak bergerak saat gigi masih masuk.",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showManualAutoStartDialog = false
-                        onToggleAutoStart()
-                    },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("btn_confirm_manual_auto_start")
-                ) {
-                    Text("Tetap Aktifkan")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showManualAutoStartDialog = false },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Text("Batal")
-                }
-            }
-        )
-    }
-
     if (showSleepDialog) {
         AlertDialog(
             onDismissRequest = {
