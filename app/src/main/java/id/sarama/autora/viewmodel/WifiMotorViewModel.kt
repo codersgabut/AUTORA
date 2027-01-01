@@ -94,6 +94,8 @@ class WifiMotorViewModel(
     @Volatile private var hasShownKeystoreRecoveryNotice = false
     @Volatile internal var hasSyncedHandshakeThisSession = false
     @Volatile internal var forceHandshakeRefreshOnConnect = false
+    @Volatile internal var lastPersistedSnapshotKey: String = ""
+    @Volatile internal var lastPersistedSnapshot: id.sarama.autora.data.ModuleHealth.LastVehicleSnapshot? = null
 
     @Volatile private var suppressNextBackgroundLock = false
 
@@ -364,6 +366,23 @@ class WifiMotorViewModel(
                     }
                 }
             }
+        }
+        viewModelScope.launch {
+            repository.selectedMotorFlow
+                .map { it?.id?.takeIf { id -> id.isNotBlank() } ?: "default" }
+                .distinctUntilChanged()
+                .collect { vehicleKey ->
+                    val savedSnapshot = repository.readLastVehicleSnapshot(vehicleKey)
+                    if (savedSnapshot != null) {
+                        transientState.update { current ->
+                            if (current.lastVehicleSnapshot == null) {
+                                current.copy(lastVehicleSnapshot = savedSnapshot)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
         }
         viewModelScope.launch {
             id.sarama.autora.service.WarmUpTimerService.completionEvents.collect { event ->
@@ -1130,6 +1149,8 @@ class WifiMotorViewModel(
         inFlightAutoStartSeq = 0L
         inFlightSilenceSeq = 0L
         inFlightVibrationSensorSeq = 0L
+        lastPersistedSnapshotKey = ""
+        lastPersistedSnapshot = null
         if (transientState.value.isModuleConnected) {
             suppressNextDisconnectToast = true
         }
@@ -1146,6 +1167,7 @@ class WifiMotorViewModel(
                 carExtras = null,
                 motorStandTest = null,
                 moduleCrankHistory = emptyList(),
+                lastVehicleSnapshot = null,
                 moduleTempC = null,
                 lastCommandLatencyMs = null,
                 ignitionOn = false,

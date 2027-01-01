@@ -45,12 +45,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.theme.LocalCockpitDesignTokens
@@ -353,6 +355,7 @@ fun PremiumAutomotiveCockpit(
                             isCar = uiState.isCarMode,
                             isDark = palette.isDark,
                             accent = palette.neonAmber,
+                            lastVehicleSnapshot = uiState.lastVehicleSnapshot,
                             onReconnect = onRefreshConnection
                         )
                     }
@@ -367,6 +370,7 @@ private fun VehicleDisconnectedPill(
     isCar: Boolean,
     isDark: Boolean,
     accent: Color,
+    lastVehicleSnapshot: ModuleHealth.LastVehicleSnapshot?,
     onReconnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -377,6 +381,9 @@ private fun VehicleDisconnectedPill(
     val textColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
     val actionBg = accent.copy(alpha = if (isDark) 0.22f else 0.16f)
     val actionText = if (isDark) Color(0xFFFFD54F) else Color(0xFFB45309)
+    val offlineSummary = remember(lastVehicleSnapshot) {
+        ModuleHealth.formatOfflineSnapshot(lastVehicleSnapshot, System.currentTimeMillis())
+    }
 
     Row(
         modifier = modifier
@@ -398,13 +405,24 @@ private fun VehicleDisconnectedPill(
                 .clip(CircleShape)
                 .background(accent)
         )
-        Text(
-            text = if (isCar) "Mobil belum terhubung" else "Motor belum terhubung",
-            color = textColor,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                text = if (isCar) "Mobil belum terhubung" else "Motor belum terhubung",
+                color = textColor,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            if (offlineSummary != null) {
+                Text(
+                    text = offlineSummary,
+                    color = textColor.copy(alpha = 0.72f),
+                    fontSize = 9.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Row(
             modifier = Modifier
                 .clip(pillShape)

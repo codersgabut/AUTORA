@@ -804,6 +804,30 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    /** Baca status ringkas terakhir kendaraan untuk ditampilkan saat offline. */
+    suspend fun readLastVehicleSnapshot(vehicleKey: String): ModuleHealth.LastVehicleSnapshot? {
+        val key = stringPreferencesKey("last_snapshot_$vehicleKey")
+        val raw = context.wifiMotorDataStore.data.first()[key] ?: return null
+        val parts = raw.split('|')
+        val locked = when (parts.getOrNull(0)) {
+            "1" -> true
+            "0" -> false
+            else -> return null
+        }
+        val volts = parts.getOrNull(1)?.takeIf { it.isNotBlank() }?.toFloatOrNull()
+        val ts = parts.getOrNull(2)?.toLongOrNull() ?: return null
+        return ModuleHealth.LastVehicleSnapshot(locked = locked, batteryVolts = volts, timestampMs = ts)
+    }
+
+    /** Simpan status ringkas terakhir kendaraan untuk ditampilkan saat offline. */
+    suspend fun saveLastVehicleSnapshot(vehicleKey: String, snapshot: ModuleHealth.LastVehicleSnapshot) {
+        val key = stringPreferencesKey("last_snapshot_$vehicleKey")
+        context.wifiMotorDataStore.edit { prefs ->
+            val voltPart = snapshot.batteryVolts?.takeIf { it > 5.0f }?.toString().orEmpty()
+            prefs[key] = "${if (snapshot.locked) 1 else 0}|$voltPart|${snapshot.timestampMs}"
+        }
+    }
+
     suspend fun clearSecurityEventLog() {
         context.wifiMotorDataStore.edit { prefs ->
             prefs.remove(Keys.SECURITY_EVENT_LOG)

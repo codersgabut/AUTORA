@@ -1218,7 +1218,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   // 2d. Starter pernah berputar tetapi pengisian aki tidak terdeteksi: mesin mungkin hidup dan motor sedang dikendarai
   //     (kiprok lemah), jadi kontak TIDAK boleh diputus otomatis. Cukup ingatkan dengan beep berkala agar aki tidak tekor.
   static unsigned long crankUnprovenSinceMs = 0;
-  if (kontakOn && crankAttemptedInCycle && !engineRunningDetectedByVolt && !physicalKeyOwnsKontak &&
+  if (kontakOn && crankAttemptedInCycle && !engineRunningDetectedByVolt && !motorHadRunInCycle && !chargingWeakActive && !physicalKeyOwnsKontak &&
       !bengkelModeActive && !starterOn && !starterPreDelayActive && dsPhase == DS_IDLE &&
       cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ENGINE_STALL_V) {
     if (crankUnprovenSinceMs == 0) {

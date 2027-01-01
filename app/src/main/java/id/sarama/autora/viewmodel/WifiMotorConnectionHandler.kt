@@ -411,6 +411,34 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     emitCommandFeedback("Daya perangkat sempat terputus saat terkunci. Periksa aki dan kabel.", isError = true)
                 }
             }
+            val liveSnapshotToStore = if (parsed != null && !parsed.alarmHidesState) {
+                val currentVolt = (event.batteryVolts ?: prevSnapshot.moduleBatteryVolts)?.takeIf { it > 5.0f }
+                id.sarama.autora.data.ModuleHealth.LastVehicleSnapshot(
+                    locked = parsed.lockModeAman,
+                    batteryVolts = currentVolt,
+                    timestampMs = nowWallMs
+                )
+            } else {
+                null
+            }
+            if (liveSnapshotToStore != null) {
+                val prevPersisted = lastPersistedSnapshot
+                val voltChanged = when {
+                    prevPersisted?.batteryVolts == null && liveSnapshotToStore.batteryVolts == null -> false
+                    prevPersisted?.batteryVolts == null || liveSnapshotToStore.batteryVolts == null -> true
+                    else -> abs(prevPersisted.batteryVolts - liveSnapshotToStore.batteryVolts) >= 0.2f
+                }
+                val shouldPersist = lastPersistedSnapshotKey != vehicleKey ||
+                    prevPersisted == null ||
+                    prevPersisted.locked != liveSnapshotToStore.locked ||
+                    voltChanged ||
+                    (nowWallMs - prevPersisted.timestampMs) >= 60_000L
+                if (shouldPersist) {
+                    lastPersistedSnapshotKey = vehicleKey
+                    lastPersistedSnapshot = liveSnapshotToStore
+                    repository.saveLastVehicleSnapshot(vehicleKey, liveSnapshotToStore)
+                }
+            }
             val isCarChargingMsg = event.carExtras != null || parsed?.vehicleType == "car" || currentSettings.deviceSerial.startsWith("CAR", ignoreCase = true)
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
@@ -438,6 +466,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         else -> current.moduleParasiticDrainV
                     },
                     moduleLearnedCrankMs = event.learnedCrankMs ?: current.moduleLearnedCrankMs,
+                    lastVehicleSnapshot = liveSnapshotToStore ?: current.lastVehicleSnapshot,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
                     moduleTempHigh = event.moduleTempHigh ?: current.moduleTempHigh,
@@ -637,6 +666,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 parsedStatus = parsed
             )
 
+            var parkingSavedThisPush = false
             val seq = event.autoEventSeq
             val autoEv = event.autoEvent
             if (seq != null) {
@@ -672,6 +702,33 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                     pendingTtsAnnouncement = "$motorName dimatikan dan dikunci karena Anda menjauh."
                                 )
                             }
+                            if (repository.hasLocationPermission()) {
+                                captureParkingSpotNow(silent = true)
+                                parkingSavedThisPush = true
+                            }
+                        }
+                        "auto_lock" -> {
+                            repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_LOCK)
+                            emitCommandFeedback(
+                                message = "Keyless: $motorName dikunci otomatis karena Anda menjauh",
+                                isError = false
+                            )
+                            transientState.update {
+                                it.copy(
+                                    pendingTtsAnnouncement = "$motorName dikunci otomatis karena Anda menjauh."
+                                )
+                            }
+                            if (repository.hasLocationPermission()) {
+                                captureParkingSpotNow(silent = true)
+                                parkingSavedThisPush = true
+                            }
+                        }
+                        "auto_unlock" -> {
+                            repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_UNLOCK)
+                            emitCommandFeedback(
+                                message = "Keyless: $motorName dibuka otomatis karena Anda mendekat",
+                                isError = false
+                            )
                         }
                         "leave_warn" -> emitCommandFeedback(
                             message = "Anda menjauh dan kontak $motorName masih menyala.",
@@ -695,6 +752,17 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         )
                     }
                 }
+            }
+            if (parsed != null &&
+                !parsed.triggerAlertVibration &&
+                prevStateBeforePush.isModuleConnected &&
+                inFlightLockSeq == 0L &&
+                !prevStateBeforePush.lockModeAman &&
+                parsed.lockModeAman &&
+                !parkingSavedThisPush &&
+                repository.hasLocationPermission()
+            ) {
+                captureParkingSpotNow(silent = true)
             }
         }
         is WsModuleEvent.HandshakePush -> {

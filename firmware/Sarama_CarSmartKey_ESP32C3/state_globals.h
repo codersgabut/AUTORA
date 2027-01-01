@@ -172,6 +172,8 @@ bool          isiLemahAktif       = false;
 unsigned long batasStartLuarAtMs  = 0;     // Batas permanen 30 menit untuk mesin yang dihidupkan dari luar (0 = tidak aktif)
 bool          batasStartLuarDiingatkan = false;
 unsigned long bukaTertundaPadaMs = 0;     // Buka kunci otomatis yang sedang menunggu jeda (0 = tidak ada)
+char          lastAutoEvent[16]  = "none";
+uint32_t      autoEventSeq       = 0;
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
 unsigned long carAutoRelockStartedMs = 0;
 static const unsigned long CAR_AUTO_RELOCK_IDLE_MS = 45000UL;

@@ -554,7 +554,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
     onToggleBatteryCalExpanded: () -> Unit,
     onSaveBatteryOffsetMv: (Int) -> Unit,
     onOpenStarterCalibration: () -> Unit,
-    onExecuteCarAction: (MotorAction) -> Unit
+    onExecuteCarAction: (MotorAction) -> Unit,
+    onOpenScanNetwork: (() -> Unit)? = null
 ) {
     val settings = uiState.settings
     val isLive = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -720,7 +721,19 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         )
                     }
                     val diagContext = LocalContext.current
-                    val isBatteryExempt = remember(diagContext, isLive) { BatteryExemption.isExempt(diagContext) }
+                    val diagLifecycleOwner = LocalLifecycleOwner.current
+                    var isBatteryExempt by remember(diagContext, isLive) {
+                        mutableStateOf(BatteryExemption.isExempt(diagContext))
+                    }
+                    DisposableEffect(diagLifecycleOwner, diagContext) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME) {
+                                isBatteryExempt = BatteryExemption.isExempt(diagContext)
+                            }
+                        }
+                        diagLifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose { diagLifecycleOwner.lifecycle.removeObserver(observer) }
+                    }
                     val diagnosticItems = SmartDiagnosticEngine.diagnose(
                         DiagnosticInput(
                             isCar = isCar,
@@ -748,7 +761,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         moduleResetReason = uiState.moduleResetReason,
                         moduleBootCount = uiState.moduleBootCount,
                         isLive = isLive,
-                        diagnosticItems = diagnosticItems
+                        diagnosticItems = diagnosticItems,
+                        onOpenScanNetwork = onOpenScanNetwork
                     )
                 }
             }

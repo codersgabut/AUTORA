@@ -256,6 +256,7 @@ fun SettingsHubScreen(
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onExecuteCarAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
+    onOpenScanNetwork: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -729,7 +730,8 @@ fun SettingsHubScreen(
                                 onOpenStarterCalibration = {
                                     requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
                                 },
-                                onExecuteCarAction = onExecuteCarAction
+                                onExecuteCarAction = onExecuteCarAction,
+                                onOpenScanNetwork = onOpenScanNetwork
                         )
                     }
                 }

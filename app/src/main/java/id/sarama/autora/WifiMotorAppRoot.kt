@@ -1075,6 +1075,7 @@ internal fun WifiMotorAppRoot(
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onExecuteCarAction = viewModel::executeAction,
                                 onToggleRemoteFisik = viewModel::toggleRemoteFisik,
+                                onOpenScanNetwork = openNetworkRoute,
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {

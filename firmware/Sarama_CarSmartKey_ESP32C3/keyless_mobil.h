@@ -37,10 +37,13 @@ static uint8_t klBacaJarak(bool& tersambung) {
     if (raw >= 0 || raw <= -120) {
       w = 1;
     } else {
-      if (wifiAwal || (float)raw > wifiAvg) {
+      if (wifiAwal) {
         wifiAvg = (float)raw;
       } else {
-        wifiAvg = wifiAvg * 0.45f + (float)raw * 0.55f;
+        float beda = (float)raw - wifiAvg;
+        if (beda > 18.0f) beda = 18.0f;
+        if (beda < -18.0f) beda = -18.0f;
+        wifiAvg += beda * 0.55f;
       }
       wifiAwal = false;
       if (wifiAvg >= (float)cfg.rssiBuka) w = hasAuthenticatedWsClient() ? 2 : 1;
@@ -51,6 +54,12 @@ static uint8_t klBacaJarak(bool& tersambung) {
     wifiAwal = true;
   }
   return hasil;
+}
+
+static void klKejadianMobil(const char* nama) {
+  strncpy(lastAutoEvent, nama, sizeof(lastAutoEvent) - 1);
+  lastAutoEvent[sizeof(lastAutoEvent) - 1] = '\0';
+  autoEventSeq++;
 }
 
 void updateKeylessMobil(unsigned long now) {
@@ -110,6 +119,7 @@ void updateKeylessMobil(unsigned long now) {
     const bool tunggu = terbukaOlehJarak;
     const unsigned long sejak = jauhSejakMs;
     setStateSource("auto");
+    klKejadianMobil("auto_lock");
     setModeAman(true);
     aksiKunciPintu(true);
     tungguPergiLama = tunggu;
@@ -134,6 +144,7 @@ void updateKeylessMobil(unsigned long now) {
   }
   if (lamaPergi < KEYLESS_PERGI_MIN_MS) return;
   setStateSource("auto");
+  klKejadianMobil("auto_unlock");
   setModeAman(false);
   aksiBukaPintu();
   terbukaOlehJarak = true;

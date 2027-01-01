@@ -81,7 +81,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 3 Tema Kokpit",
-                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 3 tema, atau atur latar galeri di Setelan."
+                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat motor dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 3 tema, atau atur latar galeri di Setelan."
             )
         )
     ),
@@ -143,15 +143,15 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
-                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa."
+                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa. Pada motor ESP32-C3, Starter Adaptif belajar otomatis setelah 3× pemutusan starter berhasil agar putaran berikutnya lebih cepat dan aman; kalibrasi ulang akan mereset angka belajar ini."
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
-                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan peringatan otomatis. Pada motor ESP32-C3 dan mobil, offset tegangan (−0,50 V s.d. +0,50 V) dapat disetel lewat Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
+                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan ringkasan Kesehatan Aki (Sehat, Mulai Lemah, atau Perlu Cek Aki). Pada motor ESP32-C3, sistem ikut mendeteksi indikasi kebocoran arus saat parkir lama, peringatan pengisian lemah (kiprok/spul) saat mesin hidup, serta offset tegangan (−0,50 V s.d. +0,50 V) di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
             ),
             GuideTopic(
-                title = "Diagnostik & Riwayat Perangkat",
-                detail = "Cek kejadian alarm terakhir, penyebab reset terakhir, dan jumlah boot perangkat di Setelan → Perangkat → Opsi Teknisi & Diagnostik untuk memudahkan pemantauan harian maupun pengecekan teknisi."
+                title = "Diagnostik Pintar & Kalibrasi Jarak",
+                detail = "Buka Setelan → Perangkat → Opsi Teknisi & Diagnostik untuk melihat Diagnosis Pintar (rangkuman kondisi aki, pembatasan baterai ponsel, dan saran perbaikan), kejadian alarm terakhir, penyebab reset, dan jumlah boot. Saat Auto Buka / Kunci aktif, Anda dapat memakai Kalibrasi Jarak 3 Detik agar ambang buka/kunci sesuai lokasi ponsel Anda."
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel & Proteksi Aki",
@@ -209,7 +209,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 3 Tema Kokpit",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 3 tema kokpit lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat mobil dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 3 tema kokpit lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
             )
         )
     ),
@@ -258,12 +258,12 @@ internal val carGuideCategories = listOf(
                 detail = "Perangkat mobil menurunkan daya Wi-Fi dan Bluetooth sendiri saat mobil diparkir. Tidak ada tombol yang perlu ditekan."
             ),
             GuideTopic(
-                title = "Setelan Starter & Proteksi Alternator",
-                detail = "Sesuaikan durasi starter di Setelan → Perangkat → Opsi Teknisi & Diagnostik. Sistem memutus starter otomatis begitu mesin menyala dan memberi jeda pendinginan dinamo starter."
+                title = "Setelan Starter, Adaptif & Kalibrasi Jarak",
+                detail = "Sesuaikan durasi starter di Setelan → Perangkat → Opsi Teknisi & Diagnostik. Sistem memutus starter otomatis begitu mesin menyala, memberi jeda pendinginan dinamo starter, dan belajar otomatis lewat Starter Adaptif setelah 3× pemutusan sukses (kalibrasi ulang mereset angka belajar). Saat Auto Buka / Kunci aktif, gunakan Kalibrasi Jarak 3 Detik untuk menyetel ambang jarak."
             ),
             GuideTopic(
-                title = "Pantauan Aki, Suhu & Diagnostik",
-                detail = "Cek tegangan aki, drop tegangan saat crank, suhu perangkat, kejadian alarm terakhir, penyebab reset, dan jumlah boot langsung dari aplikasi."
+                title = "Pantauan Aki, Suhu & Diagnosis Pintar",
+                detail = "Cek tegangan aki, ringkasan Kesehatan Aki (Sehat / Mulai Lemah / Perlu Cek Aki), deteksi kebocoran arus saat parkir lama, peringatan pengisian lemah alternator, drop tegangan saat crank, suhu perangkat, serta Diagnosis Pintar lengkap dengan kejadian alarm terakhir, penyebab reset, dan jumlah boot langsung dari aplikasi."
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel & Proteksi Aki",

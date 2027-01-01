@@ -230,7 +230,7 @@ static uint16_t sisaPemanasanSec() {
 
 String buildStatusJson(const char* ackId) {
   String json;
-  json.reserve(1400);
+  json.reserve(1480);
   json += "{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":" + String((unsigned long)stateSeq) + ",\"src\":\"" + String(lastStateSource) + "\",\"wsAck\":true,";
   json += "\"vehicleType\":\"" VEHICLE_TYPE "\",";
   json += "\"device\":\"" + String(DEVICE_NAME) + "\",";
@@ -297,6 +297,8 @@ String buildStatusJson(const char* ackId) {
   json += "\"bootCount\":"       + String((unsigned long)deviceBootCount) + ",";
   json += "\"ble\":"             + String(bleClientConnected ? "true" : "false") + ",";
   json += "\"sta_terhubung\":"   + String(WiFi.status() == WL_CONNECTED ? "true" : "false") + ",";
+  json += "\"autoEvent\":\""     + String(lastAutoEvent) + "\",";
+  json += "\"autoEventSeq\":"    + String((unsigned long)autoEventSeq) + ",";
   json += "\"rssi\":"            + String(WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : bleLastRssi);
   if (ackId != nullptr && ackId[0] != '\0') {
     json += ",\"ackId\":\"" + String(ackId) + "\"";

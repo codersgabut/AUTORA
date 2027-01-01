@@ -24,6 +24,32 @@ object ModuleHealth {
         val timestampMs: Long
     )
 
+    data class LastVehicleSnapshot(
+        val locked: Boolean,
+        val batteryVolts: Float?,
+        val timestampMs: Long
+    )
+
+    fun formatOfflineSnapshot(snapshot: LastVehicleSnapshot?, nowMs: Long): String? {
+        if (snapshot == null || snapshot.timestampMs <= 0L) return null
+        val elapsedMs = (nowMs - snapshot.timestampMs).coerceAtLeast(0L)
+        val ageText = when {
+            elapsedMs < 60_000L -> "baru saja"
+            elapsedMs < 3_600_000L -> "${elapsedMs / 60_000L} mnt lalu"
+            elapsedMs < 86_400_000L -> "${elapsedMs / 3_600_000L} jam lalu"
+            else -> "${elapsedMs / 86_400_000L} hari lalu"
+        }
+        val lockText = if (snapshot.locked) "Terkunci" else "Terbuka"
+        val voltText = snapshot.batteryVolts
+            ?.takeIf { it > 5.0f }
+            ?.let { String.format(java.util.Locale.US, "%.1f V", it) }
+        return if (voltText != null) {
+            "Terakhir $ageText • $lockText • $voltText"
+        } else {
+            "Terakhir $ageText • $lockText"
+        }
+    }
+
     /** Modul mengulang angka starter terakhir di setiap status, jadi angka yang sama berurutan dicatat sekali. */
     fun addCrank(history: List<Float>, volts: Float): List<Float> =
         if (history.lastOrNull() == volts) history else (history + volts).takeLast(CRANK_HISTORY_MAX)

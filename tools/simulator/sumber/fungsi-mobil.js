@@ -301,6 +301,46 @@ u = baru(); u.pintu = 1; u.maju(500); u.kirim('pintu/kunci', 2000); const tanpaS
   cek('Mobil C3 starter adaptif belajar setelah 3x start & reset saat startercal', T1.learnedCrankMs > 0 && T2.learnedCrankMs === 0, JSON.stringify([T1.learnedCrankMs, T2.learnedCrankMs]));
 }
 
+// --- Pintar OEM A3: autoEvent auto_lock/auto_unlock mobil di state & telemetri BLE ---
+{
+  const tel = (k) => JSON.parse(k.teks(k.x.telemetri()) || '{}');
+  u = baru();
+  u.kirim('fitur/proximity/on');
+  u.pintu = 1; u.maju(500); u.pintu = 0; u.maju(500);
+  u.jarak = 45;
+  u.maju(20000);
+  const sLock = u.baca();
+  const kunciOk = !!sLock.terkunci && sLock.kej === 'auto_lock' && sLock.kejNo >= 1;
+  u.jarak = 1;
+  u.maju(8000);
+  const sUnlock = u.baca();
+  const tUnlock = tel(u);
+  const bukaOk = !sUnlock.terkunci &&
+    sUnlock.kej === 'auto_unlock' &&
+    sUnlock.kejNo > sLock.kejNo &&
+    tUnlock.autoEvent === 'auto_unlock' &&
+    Number(tUnlock.autoEventSeq) === sUnlock.kejNo;
+  cek('Mobil C3 autoEvent auto_lock/auto_unlock di state & telemetri BLE', kunciOk && bukaOk, JSON.stringify([kunciOk, sLock.kej, sLock.kejNo, bukaOk, sUnlock.kej, sUnlock.kejNo, tUnlock.autoEvent, tUnlock.autoEventSeq]));
+}
+
+// --- Pintar OEM A1: anti-spike 1 sampel Wi-Fi RSSI mobil ---
+{
+  u = baru();
+  u.kirim('fitur/proximity/on');
+  u.pintu = 1; u.maju(500); u.pintu = 0; u.maju(500);
+  u.hotspot = true; u.maju(2000);
+  u.bluetooth = false; u.maju(8000);
+  u.jarak = 45; u.maju(20000);
+  const kunciOk = !!u.baca().terkunci;
+  u.jarak = 18; u.maju(2000);
+  u.x.wifi(1, -45); u.x.step(450); u.x.wifi(1, -92);
+  u.maju(3000);
+  const antiSpikeOk = !!u.baca().terkunci;
+  u.jarak = 1; u.maju(8000);
+  const bukaOk = !u.baca().terkunci;
+  cek('Mobil C3 anti-spike 1 sampel Wi-Fi RSSI', kunciOk && antiSpikeOk && bukaOk, JSON.stringify([kunciOk, antiSpikeOk, bukaOk]));
+}
+
 require('./remote.js')(baru, cek, 'mobil');
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

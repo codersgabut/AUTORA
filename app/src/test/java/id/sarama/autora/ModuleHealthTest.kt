@@ -111,4 +111,23 @@ class ModuleHealthTest {
         )
         assertEquals(ModuleHealth.BatteryHealthLevel.CHECK_NOW, checkDrain.level)
     }
+
+    @Test
+    fun `formatOfflineSnapshot formats age lock state and optional battery voltage`() {
+        val now = 10_000_000L
+        assertEquals(null, ModuleHealth.formatOfflineSnapshot(null, now))
+        assertEquals(null, ModuleHealth.formatOfflineSnapshot(ModuleHealth.LastVehicleSnapshot(true, 12.6f, 0L), now))
+
+        val justNow = ModuleHealth.LastVehicleSnapshot(locked = true, batteryVolts = 12.6f, timestampMs = now - 30_000L)
+        assertEquals("Terakhir baru saja • Terkunci • 12.6 V", ModuleHealth.formatOfflineSnapshot(justNow, now))
+
+        val minsAgo = ModuleHealth.LastVehicleSnapshot(locked = false, batteryVolts = 12.4f, timestampMs = now - 15 * 60_000L)
+        assertEquals("Terakhir 15 mnt lalu • Terbuka • 12.4 V", ModuleHealth.formatOfflineSnapshot(minsAgo, now))
+
+        val hoursNoVolt = ModuleHealth.LastVehicleSnapshot(locked = true, batteryVolts = null, timestampMs = now - 3 * 3_600_000L)
+        assertEquals("Terakhir 3 jam lalu • Terkunci", ModuleHealth.formatOfflineSnapshot(hoursNoVolt, now))
+
+        val daysLowVolt = ModuleHealth.LastVehicleSnapshot(locked = true, batteryVolts = 0.0f, timestampMs = now - 2 * 86_400_000L)
+        assertEquals("Terakhir 2 hari lalu • Terkunci", ModuleHealth.formatOfflineSnapshot(daysLowVolt, now))
+    }
 }

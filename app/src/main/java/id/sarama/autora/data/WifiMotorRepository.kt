@@ -1377,6 +1377,12 @@ class WifiMotorRepository(
     suspend fun saveParkedRestVoltage(vehicleKey: String, parked: ModuleHealth.ParkedVoltage) =
         settingsStore.saveParkedRestVoltage(vehicleKey, parked)
 
+    suspend fun readLastVehicleSnapshot(vehicleKey: String) =
+        settingsStore.readLastVehicleSnapshot(vehicleKey)
+
+    suspend fun saveLastVehicleSnapshot(vehicleKey: String, snapshot: ModuleHealth.LastVehicleSnapshot) =
+        settingsStore.saveLastVehicleSnapshot(vehicleKey, snapshot)
+
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
 
