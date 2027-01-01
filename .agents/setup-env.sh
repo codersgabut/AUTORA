@@ -16,7 +16,8 @@ for line in \
   'export PATH="$HOME/.local/bin:$PATH"' \
   'export ANDROID_HOME=/opt/android-sdk' \
   'export ANDROID_SDK_ROOT=/opt/android-sdk' \
-  'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64'; do
+  'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' \
+  'export FREEROUTING_JAR="$HOME/.local/share/freerouting/freerouting.jar"'; do
   grep -qxF "$line" "$HOME/.bashrc" || echo "$line" >> "$HOME/.bashrc"
 done
 
@@ -24,6 +25,7 @@ export PATH="$HOME/.local/bin:$PATH"
 export ANDROID_HOME=/opt/android-sdk
 export ANDROID_SDK_ROOT=/opt/android-sdk
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export FREEROUTING_JAR="$HOME/.local/share/freerouting/freerouting.jar"
 
 # 2. Hardware PCB & PDF/SVG system packages (KiCad 7, rsvg-convert, poppler, pyserial)
 if ! dpkg -s kicad librsvg2-bin poppler-utils python3-serial >/dev/null 2>&1; then
@@ -31,6 +33,42 @@ if ! dpkg -s kicad librsvg2-bin poppler-utils python3-serial >/dev/null 2>&1; th
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     kicad librsvg2-bin poppler-utils python3-serial
 fi
+
+# Expose system KiCad pcbnew to pyenv python3 without shadowing pyenv packages
+SITE_DIR="$(python3 -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null || true)"
+if [ -n "$SITE_DIR" ] && [ -d "$SITE_DIR" ] && [ -w "$SITE_DIR" ] && [ -d "/usr/lib/python3/dist-packages" ]; then
+  PTH_FILE="$SITE_DIR/kicad-dist-packages.pth"
+  if [ ! -f "$PTH_FILE" ] || ! grep -qxF "/usr/lib/python3/dist-packages" "$PTH_FILE"; then
+    echo "/usr/lib/python3/dist-packages" > "$PTH_FILE"
+  fi
+fi
+
+# 2b. Freerouting 1.9.0 (PCB autorouter) + headless-safe wrapper
+FREEROUTING_DIR="$HOME/.local/share/freerouting"
+FREEROUTING_URL="https://github.com/freerouting/freerouting/releases/download/v1.9.0/freerouting-1.9.0.jar"
+mkdir -p "$FREEROUTING_DIR"
+if [ ! -s "$FREEROUTING_JAR" ]; then
+  TMP_JAR="$(mktemp "$FREEROUTING_DIR/freerouting.jar.XXXXXX")"
+  if curl -fsSL "$FREEROUTING_URL" -o "$TMP_JAR"; then
+    mv -f "$TMP_JAR" "$FREEROUTING_JAR"
+  else
+    rm -f "$TMP_JAR"
+    echo "ERROR: Failed to download Freerouting 1.9.0" >&2
+    exit 1
+  fi
+fi
+
+FREEROUTING_BIN="$HOME/.local/bin/freerouting"
+cat > "$FREEROUTING_BIN" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+JAR="${FREEROUTING_JAR:-$HOME/.local/share/freerouting/freerouting.jar}"
+if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+  exec xvfb-run -a java -jar "$JAR" "$@"
+fi
+exec java -jar "$JAR" "$@"
+EOF
+chmod +x "$FREEROUTING_BIN"
 
 # 3. Arduino CLI
 if ! command -v arduino-cli >/dev/null 2>&1; then
