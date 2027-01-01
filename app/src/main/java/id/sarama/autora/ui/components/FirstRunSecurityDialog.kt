@@ -459,7 +459,7 @@ fun FirstRunSecuritySetupDialog(
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
-                                                text = "Kode Perangkat terbaca otomatis saat unit dipasangkan ke Hotspot ponsel Anda.",
+                                                text = "Kode Perangkat tersimpan otomatis saat kendaraan dipasangkan lewat Bluetooth atau Hotspot ponsel.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

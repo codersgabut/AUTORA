@@ -517,18 +517,6 @@ void prosesInputFisikMobil(unsigned long now) {
     }
   }
 
-  const uint8_t passExpired = updateAccessPass(now, !kontakHidup);
-  if (passExpired != 0) {
-    if (passExpired & 2U) {
-      rfAllowNoPhone = false;
-      cabutIzinRemoteBiasa();
-      saveConfig();
-      flushConfigNow();
-    }
-    SARAMA_LOGLN(F("[AKSES] Izin sementara remote tanpa HP sudah habis."));
-    broadcastStatusAll();
-  }
-
   // Mobil ditinggal tanpa dikunci & HP pemilik tidak di dekatnya -> kunci sendiri.
   // Selama belum ada pintu dibuka sesudah mesin mati (atau terakhir dipakai dengan remote/PIN saja), pengemudi mungkin masih duduk di
   // dalam (mis. HP-nya mati), jadi ditunggu 10 menit. Bila dipakai tanpa HP, yang diaktifkan hanya alarm + pemutus mesin, pintu tidak dikunci.

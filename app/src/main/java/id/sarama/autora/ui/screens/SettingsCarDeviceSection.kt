@@ -154,7 +154,37 @@ internal fun CarVehicleFeaturesSettingsCard(
     }
 }
 
-/** Keyless motor OEM: mendekat membuka kunci (kontak tetap mati), menjauh mengunci kembali. */
+private const val KEYLESS_OFF = 0
+private const val KEYLESS_OPEN = 1
+private const val KEYLESS_FULL = 2
+
+/** [supportsOpenOnly] false pada perangkat lunak lama yang hanya mengenal Mati atau Buka dan Nyalakan. */
+internal fun motorKeylessOptions(supportsOpenOnly: Boolean): List<SettingsOption<Int>> = listOfNotNull(
+    SettingsOption(
+        KEYLESS_OFF,
+        "Mati",
+        "Keyless otomatis nonaktif. Kunci dan mesin hanya dikendalikan lewat aplikasi, remote, atau kunci fisik.",
+        "motor_keyless_off"
+    ),
+    SettingsOption(
+        KEYLESS_OPEN,
+        "Buka Mode Aman",
+        "Mendekat otomatis membuka Mode Aman saja (kontak & mesin tetap mati). Menjauh otomatis mengunci kembali ke Mode Aman.",
+        "motor_keyless_open"
+    ).takeIf { supportsOpenOnly },
+    SettingsOption(
+        KEYLESS_FULL,
+        "Buka dan Nyalakan",
+        if (supportsOpenOnly) {
+            "Mendekat (±3 m) otomatis membuka Mode Aman dan langsung menyalakan mesin. Menjauh membunyikan buzzer 4 detik lalu mematikan & mengunci jika standar samping turun (saat melaju tetap hidup demi keselamatan)."
+        } else {
+            "Mendekat langsung menghidupkan mesin."
+        },
+        "motor_keyless_full"
+    )
+)
+
+/** Keyless motor: Mati, Buka Mode Aman, atau Buka dan Nyalakan. */
 @Composable
 internal fun MotorKeylessSettingsCard(
     uiState: WifiMotorUiState,
@@ -163,26 +193,37 @@ internal fun MotorKeylessSettingsCard(
 ) {
     val isLive = uiState.isModuleConnected || uiState.isWebSocketConnected
     val enabled = uiState.settings.autoStartEnabled
+    val start = uiState.motorKeylessStart // null = firmware lama: hanya Mati atau Buka dan Nyalakan
+    val supportsOpenOnly = !isLive || start != null
+    var confirmFull by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("KEYLESS MOTOR")
         GroupedSettingsPanel {
-            SettingsSwitchRow(
-                title = "Auto Buka / Kunci",
-                subtitle = if (!isLive) {
-                    "Belum terhubung"
-                } else {
-                    "Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci kembali."
-                },
+            val options = motorKeylessOptions(supportsOpenOnly)
+            val selected = when {
+                !enabled -> KEYLESS_OFF
+                start == false -> KEYLESS_OPEN
+                else -> KEYLESS_FULL
+            }
+            SettingsOptionRow(
+                title = "Mode Keyless",
+                value = if (!isLive) "Belum terhubung" else options.first { it.value == selected }.title,
                 icon = SettingsIcons.keyless,
                 iconTint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                checked = enabled,
-                hardwareLocked = !isLive,
-                testTag = "switch_motor_keyless",
-                onCheckedChange = { on ->
-                    onExecuteAction(if (on) MotorAction.AUTO_START_ON else MotorAction.AUTO_START_OFF)
+                testTag = "row_motor_keyless",
+                options = options,
+                selected = selected,
+                note = if (supportsOpenOnly) null else "Perbarui perangkat lunak untuk pilihan Buka Mode Aman.",
+                lockedNote = vehicleLockedNote(isCar = false, connected = isLive),
+                onSelect = { choice ->
+                    when (choice) {
+                        KEYLESS_OFF -> onExecuteAction(MotorAction.AUTO_START_OFF)
+                        KEYLESS_OPEN -> onExecuteAction(MotorAction.MOTOR_KEYLESS_OPEN_ONLY)
+                        else -> confirmFull = true
+                    }
                 }
             )
-            if (enabled) {
+            if (enabled && supportsOpenOnly) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 KeylessRangeRow(
                     enabled = isLive,
@@ -196,6 +237,8 @@ internal fun MotorKeylessSettingsCard(
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) },
                     onReset = { onExecuteAction(MotorAction.MOTOR_RANGE_RESET) }
                 )
+            }
+            if (enabled) {
                 KeylessOemReadinessRows(
                     uiState = uiState,
                     accentTint = accentTint
@@ -212,6 +255,28 @@ internal fun MotorKeylessSettingsCard(
                 )
             }
         }
+    }
+    if (confirmFull) {
+        AlertDialog(
+            onDismissRequest = { confirmFull = false },
+            title = { Text("Aktifkan Buka dan Nyalakan?") },
+            text = {
+                Text(
+                    "Begitu Anda mendekat (±3 m), Mode Aman langsung dibuka dan mesin langsung menyala otomatis (kecuali jika kunci kontak baru dipaksa orang saat terkunci).\n\n" +
+                        "Saat Anda menjauh atau sinyal terputus selagi mesin hidup, buzzer peringatan berbunyi 4 detik lalu melepas bypass standar samping:\n" +
+                        "• Jika standar samping turun (parkir), mesin otomatis mati, kontak OFF, dan motor terkunci.\n" +
+                        "• Jika standar samping naik (sedang melaju), mesin tetap hidup demi keselamatan.\n\n" +
+                        "Pakai hanya untuk motor matic, atau motor manual yang switch netralnya terpasang. Jangan dipakai di garasi tertutup karena gas buangnya beracun."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFull = false
+                    onExecuteAction(if (start == null) MotorAction.AUTO_START_ON else MotorAction.MOTOR_KEYLESS_FULL)
+                }) { Text("Aktifkan") }
+            },
+            dismissButton = { TextButton(onClick = { confirmFull = false }) { Text("Batal") } }
+        )
     }
 }
 
@@ -315,6 +380,16 @@ private fun KeylessRangeRow(
         }
     }
     val isCalibrating = calibratingSec > 0
+    fun formatSignalProximity(rssi: Int?, fallback: String): String {
+        val valid = rssi?.takeIf { it < 0 && it > -120 } ?: return fallback
+        val label = when {
+            valid >= -55 -> "Sangat Dekat"
+            valid >= -70 -> "Dekat"
+            valid >= -82 -> "Sedang"
+            else -> "Jauh"
+        }
+        return "$label ($valid dBm)"
+    }
     SettingsSheetRow(
         title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
         value = if (!enabled) "Belum terhubung" else if (isCar) "Atur jarak mobil terbuka saat ponsel mendekat" else "Atur jarak motor merespons saat ponsel mendekat",
@@ -325,8 +400,8 @@ private fun KeylessRangeRow(
         lockedNote = vehicleLockedNote(isCar, enabled)
     ) {
         if (enabled) {
-            val rssiNowLabel = currentRssi?.takeIf { it < 0 && it > -120 }?.let { "$it dBm" } ?: "—"
-            val thresholdLabel = rssiThresholdDbm?.takeIf { it < 0 && it > -120 }?.let { "$it dBm" } ?: "bawaan"
+            val rssiNowLabel = formatSignalProximity(currentRssi, "—")
+            val thresholdLabel = formatSignalProximity(rssiThresholdDbm, "Bawaan")
             SheetText(
                 text = "Sinyal saat ini: $rssiNowLabel • Batas buka: $thresholdLabel",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -457,13 +532,13 @@ private fun KeylessOemReadinessRows(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Bangun Otomatis Bluetooth OS",
+                text = "Deteksi Otomatis Saat Layar Mati",
                 style = MaterialTheme.typography.titleSmall,
                 color = accentTint,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Gunakan deteksi perangkat pendamping Android agar OS otomatis membangunkan Autora saat mendekati kendaraan.",
+                text = "Izinkan sistem ponsel membangunkan Autora secara otomatis saat Anda mendekati kendaraan.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -532,6 +532,7 @@ void actionAutoStartOn() {
   keylessLupakan();
   cancelAutoOffWarning();
   autoRssiInit = false;
+  persistKeylessStart();
   queueBeep(2);
   saveConfig();
   broadcastWsStatus();
@@ -663,8 +664,8 @@ void actionSetAntiBegalKeySec(uint8_t sec) {
   broadcastWsStatus();
 }
 
-void actionSetRfAllowNoPhone(bool allow, uint16_t hours) {
-  setRfNoPhoneHours(allow ? hours : 0);
+void actionSetRfAllowNoPhone(bool allow) {
+  setRfNoPhoneEnabled(allow);
   if (!allow) cabutIzinRemoteBiasa();
   if (rfAllowNoPhone == allow) {
     broadcastWsStatus();
@@ -675,6 +676,18 @@ void actionSetRfAllowNoPhone(bool allow, uint16_t hours) {
   saveConfig();
   flushConfigNow();
   queueBeep(allow ? 2 : 1);
+  broadcastWsStatus();
+}
+
+void actionKeylessStart(bool aktif) {
+  const bool berubah = keylessStart != aktif;
+  keylessStart = aktif;
+  autoRssiInit = false;
+  cancelAutoOffWarning();
+  persistKeylessStart();
+  if (berubah) {
+    queueBeep(aktif ? 2 : 1);
+  }
   broadcastWsStatus();
 }
 

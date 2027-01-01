@@ -1,9 +1,5 @@
 package id.sarama.autora.ui.screens
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +63,6 @@ import id.sarama.autora.ui.components.SaramaSurfaceCard
 import id.sarama.autora.ui.components.openAndroidHotspotSettings
 import id.sarama.autora.ui.components.openAndroidWifiSettings
 import androidx.compose.ui.text.style.TextOverflow
-import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import id.sarama.autora.ui.theme.StatusDanger
 import id.sarama.autora.ui.theme.StatusDangerLight
 import id.sarama.autora.ui.theme.StatusInfo
@@ -148,9 +143,9 @@ fun IpNetworkScreen(
                 SaramaPageHeader(
                     title = "Jaringan",
                     subtitle = if (isCar) {
-                        "Hotspot ponsel, Bluetooth dekat, dan pemasangan perangkat Autora - Mobil."
+                        "Bluetooth dekat, Hotspot ponsel, dan pemasangan perangkat Autora - Mobil."
                     } else {
-                        "Hotspot ponsel, Bluetooth dekat, dan pemasangan perangkat Autora - Motor."
+                        "Bluetooth dekat, Hotspot ponsel, dan pemasangan perangkat Autora - Motor."
                     },
                     isCarMode = isCar,
                     isConnected = uiState.isModuleConnected
@@ -292,23 +287,25 @@ fun IpNetworkScreen(
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = { openAndroidHotspotSettings(context) },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("btn_open_hotspot_settings")
-                    ) {
-                        Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Buka Setelan Hotspot Ponsel",
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (!(uiState.isModuleConnected && uiState.isBleActive)) {
+                        OutlinedButton(
+                            onClick = { openAndroidHotspotSettings(context) },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_open_hotspot_settings")
+                        ) {
+                            Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Buka Setelan Hotspot Ponsel",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -447,11 +444,6 @@ fun IpNetworkScreen(
                         host = host,
                         isSelected = host.ip == currentIp,
                         isCarMode = isCar,
-                        onCopyIp = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cm?.setPrimaryClip(ClipData.newPlainText("Alamat Perangkat", host.ip))
-                            Toast.makeText(context, "Alamat perangkat disalin", Toast.LENGTH_SHORT).show()
-                        },
                         onUseHost = {
                             onSaveIpConfig(host.ip, host.port.toString())
                         }
@@ -527,7 +519,6 @@ fun IpNetworkScreen(
                         )
                         Text(
                             text = if (bgState.isRunning) bgState.statusText else "Menunggu kendaraan ditambahkan",
-                            fontFamily = JetBrainsMonoFamily,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = bgStatusColor,

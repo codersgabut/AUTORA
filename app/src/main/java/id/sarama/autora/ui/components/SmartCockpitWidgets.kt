@@ -339,9 +339,9 @@ fun SmartParkingCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when {
-                                isCapturingParking -> "Mengunci GPS Akurat"
+                                isCapturingParking -> "Mencari Lokasi GPS"
                                 parkingSpot != null -> "Parkir • $savedTimeLabel"
-                                else -> "Lokasi Parkir GPS"
+                                else -> "Lokasi Parkir"
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
@@ -360,7 +360,7 @@ fun SmartParkingCard(
                                 parkingSpot != null ->
                                     "$cleanMotorName • Ketuk Detail untuk patokan"
                                 hasLocationPermission ->
-                                    "Ketuk tombol di bawah untuk simpan titik parkir (<10m)"
+                                    "Ketuk tombol di bawah untuk menyimpan titik parkir"
                                 else ->
                                     "Aktifkan izin GPS untuk menyimpan lokasi parkir kendaraan"
                             },
@@ -375,31 +375,25 @@ fun SmartParkingCard(
                         )
                     }
 
-                    val precisionTint = when {
-                        isCapturingParking -> warningTint
-                        parkingSpot != null -> onlineTint
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    Surface(
-                        color = if (isCapturingParking || parkingSpot != null) {
-                            precisionTint.copy(alpha = 0.15f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = when {
-                                isCapturingParking -> "<10m"
-                                parkingSpot != null -> "±${parkingSpot.accuracyMeters.toInt().coerceAtLeast(1)}m"
-                                else -> "<10m"
-                            },
-                            fontFamily = JetBrainsMonoFamily,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = precisionTint,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+                    if (isCapturingParking || parkingSpot != null) {
+                        val precisionTint = if (isCapturingParking) warningTint else onlineTint
+                        Surface(
+                            color = precisionTint.copy(alpha = 0.15f),
+                            shape = CircleShape
+                        ) {
+                            Text(
+                                text = if (isCapturingParking) {
+                                    "GPS"
+                                } else {
+                                    "±${parkingSpot!!.accuracyMeters.toInt().coerceAtLeast(1)}m"
+                                },
+                                fontFamily = JetBrainsMonoFamily,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = precisionTint,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
 
@@ -507,7 +501,7 @@ fun SmartParkingCard(
                         Spacer(modifier = Modifier.width(7.dp))
                         Text(
                             text = when {
-                                isCapturingParking -> "Mengunci GPS (<10m)..."
+                                isCapturingParking -> "Mencari Lokasi GPS..."
                                 hasLocationPermission -> "Simpan Lokasi Parkir"
                                 else -> "Aktifkan GPS Lokasi Parkir"
                             },

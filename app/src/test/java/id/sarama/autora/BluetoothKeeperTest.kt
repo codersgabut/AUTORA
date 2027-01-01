@@ -108,7 +108,8 @@ class BluetoothKeeperTest {
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = module))
         assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = true, lending = module))
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = always))
-        assertEquals(RemoteAccess.TEMPORARY, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = sixHours))
+        // Unit lama yang masih membawa sisa menit tetap dianggap Tanpa ponsel (tanpa opsi waktu)
+        assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = true, lending = sixHours))
         // Firmware lama: remote biasa tetap butuh HP, dan izin tanpa ponsel tidak punya batas waktu
         assertEquals(RemoteAccess.PHONE_REQUIRED, remoteAccess(rfAllowNoPhone = false, emergencyPinSet = false, lending = null))
         assertEquals(RemoteAccess.ALWAYS, remoteAccess(rfAllowNoPhone = true, emergencyPinSet = false, lending = null))
@@ -131,8 +132,8 @@ class BluetoothKeeperTest {
 
     @Test
     fun `closed remote menu still tells what is registered`() {
-        assertEquals("Utama + Cadangan · wajib dengan ponsel", remoteSummary(true, main = true, spare = true, access = RemoteAccess.PHONE_REQUIRED))
-        assertEquals("Cadangan terdaftar · boleh tanpa ponsel", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
+        assertEquals("Utama + Cadangan · wajib ponsel", remoteSummary(true, main = true, spare = true, access = RemoteAccess.PHONE_REQUIRED))
+        assertEquals("Cadangan terdaftar · tanpa ponsel", remoteSummary(true, main = false, spare = true, access = RemoteAccess.ALWAYS))
         assertEquals("Belum ada. Ketuk untuk menambah", remoteSummary(true, main = false, spare = false, access = RemoteAccess.ALWAYS))
         assertEquals("Ketuk untuk melihat", remoteSummary(true, main = null, spare = false, access = null))
         assertEquals("Hubungkan kendaraan dulu", remoteSummary(false, main = true, spare = true, access = RemoteAccess.ALWAYS))

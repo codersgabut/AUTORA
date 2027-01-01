@@ -210,7 +210,7 @@ fun PilihMotorScreen(
                 val headerSubtitle = if (uiState.motors.isEmpty()) {
                     "Belum ada kendaraan terdaftar di garasi."
                 } else {
-                    "Armada kendaraan · ${uiState.motors.size} unit terdaftar"
+                    "${uiState.motors.size} kendaraan terdaftar"
                 }
                 SaramaPageHeader(
                     title = headerTitle,
@@ -259,7 +259,7 @@ fun PilihMotorScreen(
 
             item(key = "section_fleet_label") {
                 SaramaSectionLabel(
-                    text = "Slot Garasi Armada",
+                    text = "Daftar Kendaraan",
                     countBadge = "${filteredMotors.size} unit",
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -1241,7 +1241,7 @@ private fun PaddockEmptyBayCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Garasi masih kosong (0 unit). Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(isCarMode)} Anda untuk menyimpan pelat nomor, foto, dan Kode Perangkat yang terikat dengan ponsel ini.",
+                text = "Belum ada kendaraan tersimpan. Tambahkan profil ${SaramaDesignTokens.vehicleNounLower(isCarMode)} Anda untuk menyimpan pelat nomor, foto, dan Kode Perangkat yang terikat dengan ponsel ini.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

@@ -50,7 +50,7 @@ internal fun PhoneAccessSettingsSection(
 
     val valueLabel = when {
         !isModuleConnected -> "Belum terhubung"
-        !supports -> "Perbarui firmware"
+        !supports -> "Perbarui perangkat lunak"
         pairMode == 1 && pairRem > 0 -> "Ganti Ponsel Utama ($pairRem dtk)"
         pairMode == 2 && pairRem > 0 -> "Tambah Cadangan ($pairRem dtk)"
         locked -> "Aktif ($pairedCount/2 ponsel)"
@@ -59,7 +59,7 @@ internal fun PhoneAccessSettingsSection(
 
     val description = buildString {
         when {
-            !supports -> append("Perbarui firmware $vehicleLower agar kendaraan terkunci ke ponsel terdaftar (anti-kloning Kode Perangkat).")
+            !supports -> append("Perbarui perangkat lunak $vehicleLower agar kendaraan terkunci ke ponsel terdaftar (anti-kloning Kode Perangkat).")
             isBackupPhone -> append("Ponsel ini terdaftar sebagai Ponsel Cadangan. Hanya Ponsel Utama yang dapat mengganti atau mencabut akses ponsel.")
             locked && localPhoneSlot == 1 -> append("Ponsel ini: Utama. Kode Perangkat saja tidak bisa dipakai ponsel lain di Bluetooth maupun Wi-Fi.")
             locked -> append("Kunci Ponsel aktif ($pairedCount/2 ponsel terdaftar). Kode Perangkat saja ditolak oleh perangkat.")
@@ -80,7 +80,7 @@ internal fun PhoneAccessSettingsSection(
         description = description,
         lockedNote = when {
             !isModuleConnected -> vehicleLockedNote(isCar, connected = false)
-            !supports -> "Perbarui firmware terlebih dahulu untuk mengaktifkan fitur ini."
+            !supports -> "Perbarui perangkat lunak terlebih dahulu untuk mengaktifkan fitur ini."
             isBackupPhone -> "Gunakan Ponsel Utama untuk mengatur daftar ponsel."
             isModeAman -> "Pindahkan ke Mode Normal terlebih dahulu untuk membuka jendela ganti ponsel."
             isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu."

@@ -95,6 +95,8 @@ enum class MotorAction(
     CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
     CAR_AUTOLOCK_ON("Kunci Otomatis ON", "fitur/kunci_otomatis/on"),
     CAR_AUTOLOCK_OFF("Kunci Otomatis OFF", "fitur/kunci_otomatis/off"),
+    MOTOR_KEYLESS_OPEN_ONLY("Keyless Buka Mode Aman", "fitur/keyless/buka"),
+    MOTOR_KEYLESS_FULL("Keyless Buka dan Nyalakan", "fitur/keyless/penuh"),
     MOTOR_STAND_TEST("Uji Standar Samping", "fitur/standar/uji"),
     MOTOR_STAND_PASS("Mesin Mati Saat Diuji", "fitur/standar/lulus"),
     MOTOR_STAND_FAIL("Mesin Tetap Hidup Saat Diuji", "fitur/standar/gagal"),

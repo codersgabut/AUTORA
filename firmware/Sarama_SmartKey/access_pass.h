@@ -1,15 +1,11 @@
 #pragma once
 
 // ============================================================================
-// AKSES SEMENTARA: "REMOTE BOLEH TANPA HP" YANG HANGUS SENDIRI
+// AKSES REMOTE: "WAJIB PONSEL" ATAU "TANPA PONSEL" (TANPA OPSI WAKTU)
 // ============================================================================
-// Modul tidak punya jam, jadi sisa waktu dihitung selama modul menyala dan disimpan tiap 5 menit. Setiap boot dipotong
-// 5 menit agar restart tidak pernah memperpanjang izin; selama aki dilepas, hitungan berhenti.
 // Berkas ini identik untuk motor dan mobil. Sebelum #include, definisikan PASS_PREFS, PASS_READY, PASS_MASK(i).
 
-static const uint16_t PASS_SAVE_EVERY_MIN = 5;
-static const uint16_t PASS_DEFAULT_HOURS  = 24;
-static const uint16_t PASS_SELALU         = 0xFFFF; // Izin remote tanpa HP yang tidak pernah hangus
+static const uint16_t PASS_SELALU = 0xFFFF; // Remote boleh dipakai tanpa ponsel secara permanen
 
 struct AccessPass { uint16_t rfMin; };
 static AccessPass accessPass = { 0 };
@@ -23,17 +19,9 @@ static void accessPassSave() {
 
 static void accessPassLoad() {
   if (!PASS_READY) return;
-  const uint16_t saved = PASS_PREFS.getUShort("rfm", 0xFFFEU);
-  if (saved == 0xFFFEU) {
-    if (rfAllowNoPhone) accessPass.rfMin = PASS_DEFAULT_HOURS * 60U; // Unit lama yang sudah "Boleh Tanpa HP"
-    else accessPass.rfMin = 0;
-  } else {
-    accessPass.rfMin = saved;
-    if (accessPass.rfMin != PASS_SELALU) {
-      accessPass.rfMin = (accessPass.rfMin > PASS_SAVE_EVERY_MIN) ? accessPass.rfMin - PASS_SAVE_EVERY_MIN : 0;
-    }
-  }
   robberyLock = (PASS_PREFS.getUChar("rbl", 0) == 1);
+  // Selaraskan status akses remote ke biner (tanpa batas waktu). Unit lama yang sempat aktif otomatis menjadi Tanpa ponsel permanen.
+  accessPass.rfMin = rfAllowNoPhone ? PASS_SELALU : 0;
   accessPassSave();
 }
 
@@ -57,19 +45,15 @@ static inline bool rfTanpaHpBoleh(bool rolling) {
   return rfAllowNoPhone && (rolling || rfBiasaTanpaHp);
 }
 
-static inline bool validPassHours(long h) { return h == 6 || h == 24 || h == 72; }
-
-static void setRfNoPhoneHours(uint16_t hours) {
-  accessPass.rfMin = (hours == PASS_SELALU) ? PASS_SELALU : (uint16_t)(hours * 60U);
+static void setRfNoPhoneEnabled(bool allow) {
+  accessPass.rfMin = allow ? PASS_SELALU : 0;
   accessPassSave();
 }
 
-static inline bool rfSelaluTanpaHp() { return rfAllowNoPhone && accessPass.rfMin == PASS_SELALU; }
-
-// PIN Darurat baru dibuat: remote yang selama ini bekerja tanpa HP tetap begitu, sampai pemilik memilih "Wajib dengan HP".
+// PIN Darurat baru dibuat: remote yang selama ini bekerja tanpa HP tetap begitu, sampai pemilik memilih "Wajib ponsel".
 static bool pertahankanRemoteTanpaHp() {
   if (emergencyPinEnabled || rfAllowNoPhone) return false;
-  setRfNoPhoneHours(PASS_SELALU);
+  setRfNoPhoneEnabled(true);
   rfAllowNoPhone = true;
   return true;
 }
@@ -82,20 +66,4 @@ static uint8_t matchEnteredPin(const uint8_t entered[4]) {
     dOwner |= (uint8_t)(entered[i] ^ emergencyPin[i]);
   }
   return (dOwner == 0) ? 1 : 0;
-}
-
-// Bit 1 = izin remote tanpa HP baru habis. Izin remote tidak dicabut selama kontak ON,
-// supaya kendaraan yang dinyalakan lewat remote tetap bisa dimatikan lewat remote.
-static uint8_t updateAccessPass(unsigned long now, bool ignitionOff) {
-  static unsigned long lastMinuteMs = 0;
-  uint8_t expired = 0;
-  if ((unsigned long)(now - lastMinuteMs) >= 60000UL) {
-    lastMinuteMs += 60000UL;
-    if (accessPass.rfMin > 0 && accessPass.rfMin != PASS_SELALU) {
-      accessPass.rfMin--;
-      if (accessPass.rfMin % PASS_SAVE_EVERY_MIN == 0) accessPassSave();
-    }
-  }
-  if (rfAllowNoPhone && accessPass.rfMin == 0 && ignitionOff) expired |= 2U;
-  return expired;
 }

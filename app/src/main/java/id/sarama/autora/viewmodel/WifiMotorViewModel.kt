@@ -194,6 +194,7 @@ class WifiMotorViewModel(
                 id.sarama.autora.data.PhoneKeyManager.getExisting(repository.appContext, it)?.slot ?: 0
             } ?: 0,
             carExtras = if (local.isModuleConnected) local.carExtras else null,
+            motorKeylessStart = if (local.isModuleConnected) local.motorKeylessStart else null,
             motorStandTest = if (local.isModuleConnected) local.motorStandTest else null,
             moduleCrankHistory = local.moduleCrankHistory,
             lockModeAman = local.lockModeAman,
@@ -1162,6 +1163,7 @@ class WifiMotorViewModel(
                 moduleBatteryVolts = null,
                 moduleCrankMinVolts = null,
                 carExtras = null,
+                motorKeylessStart = null,
                 motorStandTest = null,
                 moduleCrankHistory = emptyList(),
                 lastVehicleSnapshot = null,

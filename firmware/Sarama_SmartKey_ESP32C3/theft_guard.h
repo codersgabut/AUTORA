@@ -45,7 +45,7 @@ static inline bool rfTombol4BolehMatikan() {
 // Motor yang dinyalakan lewat remote hanya bebas dari anti-begal bila HP pemilik memang tidak ikut. Remote biasanya
 // tergantung di kunci, jadi ikut dirampas bersama motornya. Remote yang hanya boleh karena HP dekat tidak pernah bebas.
 static inline bool rfTripExempt() {
-  return rfAuthorizedStart && !rfStartButuhHp && (!ownerSeenThisTrip || (rfAllowNoPhone && !rfSelaluTanpaHp()));
+  return rfAuthorizedStart && !rfStartButuhHp && !ownerSeenThisTrip;
 }
 
 static inline bool antiBegalJalan() { return antiBegalKeySec > 0; }

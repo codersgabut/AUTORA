@@ -164,11 +164,13 @@ const saklarHP = (id, ikon, n, k) => `<button class="jl" id="${id}" style="--ta:
 // Setelan dengan pilihan: baris hanya memuat nilai saat ini, pilihannya muncul di lembar bawah setelah diketuk
 const barisPilih = (id, ikon, n) => `<button class="jl pil-l" id="${id}" aria-haspopup="dialog">${ik(ikon)}<span><b>${n}</b><small></small></span><i>›</i></button>`;
 const opsi = (id, n, k, dipilih) => `<button class="jl opsi" id="${id}" aria-pressed="${!!dipilih}"><span><b>${n}</b>${k ? `<small>${k}</small>` : ''}</span><i>${dipilih ? '✓' : ''}</i></button>`;
-const aksesRemote = (s) => !s.rfnp ? 0 : s.rfMin >= 65535 ? 2 : 1;
+const aksesRemote = (s) => s.rfnp ? 1 : 0;
+const MODE_KEYLESS = ['Mati', 'Buka Mode Aman', 'Buka dan Nyalakan'];
+const modeKeyless = (s) => !s.dekat ? 0 : s.nyala ? 2 : 1;
 const teksJarak = (s) => { const m = Math.round(10 ** ((-58 - s.ambang) / 25)); return `Terbuka pada jarak kira-kira ${m < 1 ? 'kurang dari 1' : m} m (${s.ambang} dBm)`; };
 // Jarak Buka dan uji standar samping hanya tampil bila Keyless aktif, sama seperti di aplikasi
 const jarakBuka = (lanjut = '') => `<div id="k-lanjut">${barisPilih('b-jarak', 'set_jarak', 'Jarak Buka')}${lanjut}</div>`;
-const keylessMotor = () => `<h3>Keyless Motor</h3>${saklarHP('m-auto', 'set_keyless', 'Auto Buka / Kunci', 'Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci kembali.')}${jarakBuka(barisPilih('b-uji', 'set_mati_otomatis', 'Mesin Mati Otomatis'))}`;
+const keylessMotor = () => `<h3>Keyless Motor</h3>${barisPilih('b-keyless', 'set_keyless', 'Mode Keyless')}${jarakBuka(barisPilih('b-uji', 'set_mati_otomatis', 'Mesin Mati Otomatis'))}`;
 const SAKLAR_MOBIL = [['m-dekat', 'proximity', 'dekat', 'set_keyless', 'Keyless Mobil', 'Membuka kunci saat ponsel mendekat dan mengunci saat menjauh'], ['m-rem', 'kunci_otomatis', 'kunciRem', 'set_kunci_rem', 'Kunci Otomatis Rem', 'Mengunci saat rem diinjak sesudah starter, membuka lagi saat mesin dimatikan'], ['m-acc', 'acc_tahan', 'accTahan', 'set_acc', 'ACC Tetap Hidup', 'Radio tetap hidup setelah mesin mati sampai pintu dibuka, paling lama 10 menit'], ['m-rt', 'buka_rem_tangan', 'bukaRT', 'set_rem_tangan', 'Buka Kunci Saat Rem Tangan', 'Rem tangan ditarik membuka kunci']];
 const saklarMobil = (id) => { const [, , , i, n, k] = SAKLAR_MOBIL.find((x) => x[0] === id); return saklarHP(id, i, n, k); };
 const fiturMobil = () => `<h3>Fitur kendaraan mobil</h3>${saklarMobil('m-dekat')}${jarakBuka()}${saklarMobil('m-rem')}${saklarMobil('m-acc')}`;
@@ -178,7 +180,7 @@ function lukisKeyless(s, on) {
   $('k-lanjut').hidden = !s.dekat; $('t-putus').hidden = on; const rf = $('t-rf'); rf.disabled = !on; kls(rf, 'on', s.rfOn); setel(rf, 'aria-pressed', !!s.rfOn); tulis(rf.querySelector('i'), s.rfOn ? 'ON' : 'OFF'); tulis(rf.querySelector('small'), s.rfOn ? `Diizinkan mengontrol ${RK().toLowerCase()}` : 'Diblokir sementara');
   nilai('b-jarak', teksJarak(s)); for (const b of document.querySelectorAll('.pil-l')) b.disabled = !on;
   if (!motor()) { for (const [id, , k] of SAKLAR_MOBIL) { const b = $(id); b.disabled = !on; kls(b, 'on', s[k]); setel(b, 'aria-pressed', !!s[k]); tulis(b.querySelector('i'), s[k] ? 'ON' : 'OFF'); } return; }
-  const ma = $('m-auto'); if (ma) { ma.disabled = !on; kls(ma, 'on', s.dekat); setel(ma, 'aria-pressed', !!s.dekat); tulis(ma.querySelector('i'), s.dekat ? 'ON' : 'OFF'); }
+  nilai('b-keyless', MODE_KEYLESS[modeKeyless(s)]);
   nilai('b-uji', UJI_STANDAR[s.standarUji]); $('b-uji').disabled = !on || s.standarUji === 2;
 }
 // Pemberitahuan aplikasi untuk kejadian keyless, hanya bila ponsel masih tersambung saat kejadian terkirim
@@ -194,12 +196,13 @@ const HAL = {
   jaringan: () => '<div class="hal"><h3>Jaringan</h3><div class="jl" id="nj" style="--ta:#10e88a"><svg viewBox="0 0 24 24">' + LAMPU.bt[1] + '</svg><span><b>Bluetooth</b><small id="n-bt"></small></span><i id="n-st"></i></div><div class="jl">' + ik('net_wifi_ota') + '<span><b>Versi perangkat lunak</b><small id="n-ver"></small></span><i>Asli</i></div><p>Geser jarak ponsel di bawah gambar kendaraan untuk melihat koneksi putus dan tersambung lagi sendiri.</p><p><b>Sambungan otomatis.</b> Selalu aktif, juga saat aplikasi ditutup.</p></div>',
   // Urutan sama dengan aplikasi: Perangkat (keyless, remote), Keamanan (perlindungan), lalu teknisi
   setelan: () => `<div class="hal"><p class="redup" id="t-putus">${RK()} belum terhubung. Setelan ${RK().toLowerCase()} baru bisa diubah setelah terhubung.</p>${motor() ? keylessMotor() : fiturMobil()}<h3>Remote</h3>${saklarHP('t-rf', 'set_remote', 'Remote Fisik', '')}${barisPilih('b-akses', 'set_remote_aman', 'Boleh tanpa ponsel')}<p id="t-roll"></p><h3>Perlindungan kendaraan</h3>${barisPilih('b-pin', 'set_pin', `PIN Darurat Tombol ${motor() ? 'Starter' : 'Start'}`)}${motor() ? '' : `<button class="jl" id="t-rs" style="--ta:#10e88a">${ik('set_start_jauh')}<span><b>Start Jarak Jauh</b><small>Matikan untuk mobil manual tanpa sensor netral</small></span><i></i></button>`}${motor() ? '' : `<h3>Teknisi & Diagnostik</h3>${saklarMobil('m-rt')}`}</div>`,
-  panduan: () => `<div class="hal"><h3>Panduan singkat</h3><p><b>Tombol tengah.</b> ${motor() ? 'Klik sekali untuk kontak ON, tahan untuk starter sampai mesin hidup, klik lagi untuk kontak OFF.' : 'Tahan MESIN 1 detik untuk menghidupkan, tahan lagi untuk mematikan. Rem tangan harus aktif.'}</p><p><b>${motor() ? 'Mode Aman.' : 'Kunci Pintu.'}</b> ${motor() ? 'Mengunci starter dan menyalakan alarm.' : 'Mengunci pintu dan menyiagakan alarm.'}</p><p><b>Ponsel mati.</b> Pakai remote. Bila memilih Wajib dengan ponsel: ${motor() ? 'tahan starter 4 detik, lalu ketuk PIN 2-3-1-4. Jeda sebentar di antara digit.' : 'injak rem dan tahan tombol start 3 detik, lepas, lalu ketuk PIN 2-3-1-4. Jeda sebentar di antara digit.'}</p></div>`,
+  panduan: () => `<div class="hal"><h3>Panduan singkat</h3><p><b>Tombol tengah.</b> ${motor() ? 'Klik sekali untuk kontak ON, tahan untuk starter sampai mesin hidup, klik lagi untuk kontak OFF.' : 'Tahan MESIN 1 detik untuk menghidupkan, tahan lagi untuk mematikan. Rem tangan harus aktif.'}</p><p><b>${motor() ? 'Mode Aman.' : 'Kunci Pintu.'}</b> ${motor() ? 'Mengunci starter dan menyalakan alarm.' : 'Mengunci pintu dan menyiagakan alarm.'}</p><p><b>Ponsel mati.</b> Pakai remote. Bila memilih Wajib ponsel: ${motor() ? 'tahan starter 4 detik, lalu ketuk PIN 2-3-1-4. Jeda sebentar di antara digit.' : 'injak rem dan tahan tombol start 3 detik, lepas, lalu ketuk PIN 2-3-1-4. Jeda sebentar di antara digit.'}</p></div>`,
 };
-const TUTUP = '<button class="kecil" id="q-tutup">Tutup</button>', NAMA_LEMBAR = { aman: 'Keamanan dan sistem', panas: 'Pemanas mesin', uji: 'Uji Standar Samping', jarak: 'Jarak Buka', akses: 'Boleh tanpa ponsel', pin: 'PIN Darurat' };
+const TUTUP = '<button class="kecil" id="q-tutup">Tutup</button>', NAMA_LEMBAR = { aman: 'Keamanan dan sistem', panas: 'Pemanas mesin', keyless: 'Mode Keyless', uji: 'Uji Standar Samping', jarak: 'Jarak Buka', akses: 'Boleh tanpa ponsel', pin: 'PIN Darurat' };
 const LEMBAR = {
+  keyless: () => { const m = modeKeyless(u.s); return `<h3>Mode Keyless</h3>${opsi('mk-0', 'Mati', 'Keyless otomatis nonaktif. Kunci dan mesin hanya dikendalikan lewat aplikasi, remote, atau kunci fisik.', m === 0)}${opsi('mk-1', 'Buka Mode Aman', 'Mendekat otomatis membuka Mode Aman saja (kontak & mesin tetap mati). Menjauh mengunci kembali.', m === 1)}${opsi('mk-2', 'Buka dan Nyalakan', 'Mendekat (±3 m) langsung membuka Mode Aman & menyalakan mesin. Menjauh buzzer 4 detik lalu melepas bypass standar samping (mati jika standar turun, tetap hidup saat melaju).', m === 2)}${TUTUP}`; },
   jarak: () => `<h3>Jarak Buka</h3><p class="redup">Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi. Bila masih kurang pas, geser sedikit dengan Lebih Dekat atau Lebih Jauh.</p><p id="k-jarak">${teksJarak(u.s)}</p><button class="kecil" id="k-kal">Kalibrasi</button><div class="baris"><button class="kecil" id="k-dekat">Lebih Dekat</button><button class="kecil" id="k-jauh">Lebih Jauh</button></div>${TUTUP}`,
-  akses: () => { const a = aksesRemote(u.s); return `<h3>Boleh tanpa ponsel</h3>${opsi('rfm-2', 'Tanpa ponsel, selalu', `Remote menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${RK().toLowerCase()}.`, a === 2)}${opsi('rfm-1', 'Tanpa ponsel, 6 jam', 'Sesudah itu kembali ke Wajib dengan ponsel.')}${opsi('rfm-0', 'Wajib dengan ponsel', 'Paling aman. Tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Bila ponsel mati, masukkan PIN Darurat.', a === 0)}${TUTUP}`; },
+  akses: () => { const a = aksesRemote(u.s); return `<h3>Boleh tanpa ponsel</h3>${opsi('rfm-0', 'Wajib ponsel', 'Lebih aman. Tombol Buka dan Mesin di remote hanya bekerja saat ponsel Anda dekat (Kunci dan Cari selalu bekerja). Jika ponsel mati, buka dengan PIN Darurat.', a === 0)}${opsi('rfm-1', 'Tanpa ponsel', `Remote bekerja mandiri tanpa ponsel: bisa membuka kunci, menghidupkan mesin, dan membawa ${RK().toLowerCase()} tanpa ponsel Anda di dekatnya. Siapa pun yang memegang remote bisa memakainya.`, a === 1)}${TUTUP}`; },
   pin: () => `<h3>PIN Darurat</h3><p class="redup">PIN contoh pemilik: 2-3-1-4. Dipakai saat ponsel mati. ${motor() ? 'Tahan tombol starter 4 detik, lalu ketuk PIN.' : 'Injak rem dan tahan tombol start 3 detik, lepas rem, lalu ketuk PIN.'}</p>${TUTUP}`,
   uji: () => `<h3>Uji Standar Samping</h3><p class="redup">1. Parkir di tempat terbuka dengan gigi netral.<br>2. Turunkan standar samping, lalu nyalakan mesin dari aplikasi.<br>3. Tunggu sampai mesin langsam, lalu ketuk Mulai dalam 3 menit setelah mesin menyala.</p><p class="redup">Mesin seharusnya langsung mati. Jangan putar gas atau menyentuh motor selama kira-kira 15 detik.${u.s.kontakFw ? '' : ' <b>Kontak masih mati. Nyalakan mesin dulu.</b>'}</p><button class="kecil" id="k-uji-ya" ${u.s.kontakFw ? '' : 'disabled'}>Mulai</button><button class="kecil" id="q-tutup">Batal</button>`,
   aman: () => {
@@ -217,9 +220,10 @@ function lukisLembar(paksa) {
   const s = u.s, a = (id, f) => { const e = $(id); if (e) klik(e, f); }, sk = (id, k, v, n) => a(id, () => kirim(`fitur/${k}/${v ? 'off' : 'on'}`, `${n} ${v ? 'OFF' : 'ON'}`));
   a('k-uji-ya', () => { lembar = null; if (kirim('fitur/standar/uji', 'Uji Standar Samping')) cekTolak = { t: u.waktu + 300, uji: true }; });
   const pilih = (id, kini, f) => a(id, () => { lembar = null; if (!kini) f(); });
-  const ar = aksesRemote(s);
+  const mk = modeKeyless(s), ar = aksesRemote(s);
+  pilih('mk-0', mk === 0, () => kirim('fitur/proximity/off', 'Mode Keyless: Mati')); pilih('mk-1', mk === 1, () => kirim('fitur/keyless/buka', 'Mode Keyless: Buka Mode Aman')); pilih('mk-2', mk === 2, () => kirim('fitur/keyless/penuh', 'Mode Keyless: Buka dan Nyalakan'));
   a('k-dekat', () => kirim('fitur/proximity/dekat', 'Jarak Lebih Dekat')); a('k-jauh', () => kirim('fitur/proximity/jauh', 'Jarak Lebih Jauh')); a('k-kal', () => kirim('fitur/proximity/kalibrasi', 'Kalibrasi Jarak'));
-  pilih('rfm-0', ar === 0, () => kirim('fitur/rf_tanpa_hp/off', 'Remote wajib dengan ponsel')); pilih('rfm-1', false, () => kirim('fitur/rf_tanpa_hp/on/6', 'Remote tanpa ponsel, 6 jam')); pilih('rfm-2', ar === 2, () => kirim('fitur/rf_tanpa_hp/selalu', 'Remote tanpa ponsel, selalu'));
+  pilih('rfm-0', ar === 0, () => kirim('fitur/rf_tanpa_hp/off', 'Remote: Wajib ponsel')); pilih('rfm-1', ar === 1, () => kirim('fitur/rf_tanpa_hp/selalu', 'Remote: Tanpa ponsel'));
   a('q-tutup', () => { lembar = null; }); sk('q-getar', 'getar', s.getar, 'Sensor Getar'); sk('q-senyap', 'senyap', s.senyap, 'Mode Senyap'); sk('q-bengkel', 'bengkel', s.bengkel, 'Mode Bengkel');
   for (const m of [1, 2, 3, 5]) a('pm-' + m, () => { if (kirim(`mesin/pemanasan/${m * 60}`, `Panaskan ${m} menit`)) lembar = null; });
   if (fokus && $(fokus)) $(fokus).focus({ preventScroll: true });
@@ -264,8 +268,7 @@ function buatHP() {
       a('c-kunci', () => kirim('pintu/kunci', 'Kunci Pintu')); a('c-buka', () => kirim('pintu/buka', 'Buka Pintu')); a('c-acc', () => u.s.acc ? kirim('ac/off', 'AC & Audio OFF') : kirim('ac/on', 'AC & Audio ON')); a('c-kontak', () => u.s.kontakFw ? kirim('kontak/off', 'Kontak Mobil OFF') : kirim('kontak/on', 'Kontak Mobil ON')); dialMobil($('dial-c'));
     }
   }
-  for (const n of ['jarak', 'uji', 'akses', 'pin']) a('b-' + n, () => bukaLembar(n));
-  a('m-auto', () => kirim(`fitur/proximity/${u.s.dekat ? 'off' : 'on'}`, `Auto Buka / Kunci ${u.s.dekat ? 'OFF' : 'ON'}`));
+  for (const n of ['keyless', 'jarak', 'uji', 'akses', 'pin']) a('b-' + n, () => bukaLembar(n));
   for (const [id, p, k, , n] of SAKLAR_MOBIL) a(id, () => kirim(`fitur/${p}/${u.s[k] ? 'off' : 'on'}`, `${n} ${u.s[k] ? 'OFF' : 'ON'}`));
   a('t-rf', () => kirim(`fitur/remote_rf/${u.s.rfOn ? 'off' : 'on'}`, `Remote Fisik ${u.s.rfOn ? 'OFF' : 'ON'}`));
   a('t-rs', () => kirim(`fitur/remote_start/${u.s.rs ? 'off' : 'on'}`, u.s.rs ? 'Matikan Start Jarak Jauh' : 'Izinkan Start Jarak Jauh'));
@@ -285,7 +288,7 @@ function lukisHP(sNyata) {
   if (!$('banner').hidden) tulis($('isibanner'), { vibration: 'Getaran terdeteksi pada kendaraan.', tamper_ig1: 'Kontak dipaksa hidup dari luar perangkat.' }[s.alasan] || 'Ada upaya akses ke kendaraan.');
   if (!on && lembar) lembar = null; lukisLembar();
   if (tab === 'jaringan') { tulis($('n-bt'), on ? `Tersambung, sinyal ${s.ble} dBm` : 'Mencari kendaraan…'); tulis($('n-st'), on ? 'Terhubung' : 'Putus'); kls($('nj'), 'on', on); tulis($('n-ver'), `${RK()} ${s.ver}`); }
-  if (tab === 'setelan') { lukisKeyless(s, on); nilai('b-pin', 'Aktif'); tulis($('t-roll'), `Remote terenkripsi terdaftar: ${s.roll} dari 2.`); nilai('b-akses', ['Wajib dengan ponsel', `Tanpa ponsel, sisa ${sisaMnt(s.rfMin)}`, 'Tanpa ponsel, selalu'][aksesRemote(s)]); const q = $('t-rs'); if (q) { kls(q, 'on', s.rs); tulis(q.querySelector('i'), s.rs ? 'ON' : 'OFF'); } }
+  if (tab === 'setelan') { lukisKeyless(s, on); nilai('b-pin', 'Aktif'); tulis($('t-roll'), `Remote terenkripsi terdaftar: ${s.roll} dari 2.`); nilai('b-akses', ['Wajib ponsel', 'Tanpa ponsel'][aksesRemote(s)]); const q = $('t-rs'); if (q) { kls(q, 'on', s.rs); tulis(q.querySelector('i'), s.rs ? 'ON' : 'OFF'); } }
   if (tab !== 'kokpit') return;
   const hidup = s.kontakFw || s.mesinFw, P = (id, t, w) => { const e = $(id); tulis(e, t); if (e.style.color !== w) e.style.color = w; };
   P('p-aman', s.bengkel ? 'MODE BENGKEL' : !motor() && s.terkunci ? 'PINTU TERKUNCI' : s.aman ? 'MODE AMAN AKTIF' : 'SISTEM SIAGA', s.bengkel ? 'rgb(250, 204, 21)' : s.aman || s.terkunci ? 'rgb(0, 210, 255)' : 'rgb(16, 232, 138)');

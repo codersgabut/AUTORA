@@ -88,80 +88,62 @@ internal fun EmergencyPinSettingsSection(
     }
 }
 
-/** Durasi izin tanpa HP: 0 = selalu, sampai pemilik memilih Wajib dengan HP. */
-internal const val RF_ALWAYS_HOURS = 0
-internal const val RF_PHONE_REQUIRED = -1
-
 /**
- * Pilihan izin remote dari yang paling longgar. Pilihan sementara butuh PIN Darurat, karena setelah waktunya habis
- * remote kembali wajib dengan ponsel dan pemilik bisa terkunci di luar.
+ * Dua pilihan tegas tanpa batas waktu:
+ * - `false`: Wajib ponsel (lebih aman)
+ * - `true`: Tanpa ponsel (remote bekerja mandiri)
  */
-internal fun remoteAccessOptions(isCar: Boolean, canLimitTime: Boolean, emergencyPinSet: Boolean): List<SettingsOption<Int>> = buildList {
-    add(
+internal fun remoteAccessOptions(isCar: Boolean): List<SettingsOption<Boolean>> {
+    val vehicle = if (isCar) "mobil" else "motor"
+    return listOf(
         SettingsOption(
-            RF_ALWAYS_HOURS,
-            "Tanpa ponsel, selalu",
-            "Remote menggantikan ponsel: membuka, menghidupkan, dan dibawa jalan. Siapa pun yang memegang remote bisa membawa ${if (isCar) "mobil" else "motor"}.",
-            "rf_no_phone_opt_always"
-        )
-    )
-    if (canLimitTime && emergencyPinSet) {
-        LENDING_HOUR_OPTIONS.forEach { (hours, label) ->
-            add(SettingsOption(hours, "Tanpa ponsel, $label", "Sesudah itu kembali ke Wajib dengan ponsel.", "rf_no_phone_hours_$hours"))
-        }
-    }
-    add(
-        SettingsOption(
-            RF_PHONE_REQUIRED,
-            "Wajib dengan ponsel",
-            "Paling aman. Tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat; Kunci dan Cari selalu bekerja. Bila ponsel mati, masukkan PIN Darurat.",
+            false,
+            "Wajib ponsel",
+            "Lebih aman. Tombol Buka dan Mesin di remote hanya bekerja saat ponsel Anda dekat (Kunci dan Cari selalu bekerja). Jika ponsel mati, buka dengan PIN Darurat.",
             "rf_no_phone_opt_off"
+        ),
+        SettingsOption(
+            true,
+            "Tanpa ponsel",
+            "Remote bekerja mandiri tanpa ponsel: bisa membuka kunci, menghidupkan mesin, dan membawa $vehicle tanpa ponsel Anda di dekatnya. Siapa pun yang memegang remote bisa memakainya.",
+            "rf_no_phone_opt_always"
         )
     )
 }
 
 /**
- * Akses remote: menggantikan HP sepenuhnya, sementara, atau wajib dengan HP.
- * [canLimitTime] false pada firmware lama yang hanya mengenal boleh/tidak.
- * [rollingOnly] true = remote biasa punya izinnya sendiri. "Wajib dengan HP" tetap berlaku untuk keduanya.
+ * Akses remote: hanya Wajib ponsel atau Tanpa ponsel (tanpa opsi waktu).
+ * [rollingOnly] true = remote biasa punya izinnya sendiri. "Wajib ponsel" tetap berlaku untuk keduanya.
  */
 @Composable
 internal fun RemoteAccessSettingsSection(
     isCar: Boolean,
     isModuleConnected: Boolean,
     access: RemoteAccess,
-    remainingMinutes: Int,
-    canLimitTime: Boolean,
     emergencyPinSet: Boolean,
     rollingOnly: Boolean,
-    onAllowWithoutPhone: (hours: Int) -> Unit,
+    onAllowWithoutPhone: () -> Unit,
     onRequirePhone: () -> Unit
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     SettingsOptionRow(
         title = if (rollingOnly) "Boleh tanpa ponsel" else "Akses Remote",
         value = if (!isModuleConnected) "Belum terhubung" else when (access) {
-            RemoteAccess.ALWAYS -> "Tanpa ponsel, selalu"
-            RemoteAccess.TEMPORARY -> "Tanpa ponsel, sisa ${formatRemainingMinutes(remainingMinutes)}"
-            RemoteAccess.PHONE_REQUIRED -> "Wajib dengan ponsel"
+            RemoteAccess.ALWAYS -> "Tanpa ponsel"
+            RemoteAccess.PHONE_REQUIRED -> "Wajib ponsel"
         },
         icon = null,
         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         testTag = "rf_no_phone_toggle",
-        options = remoteAccessOptions(isCar, canLimitTime, emergencyPinSet),
-        selected = when (access) {
-            RemoteAccess.ALWAYS -> RF_ALWAYS_HOURS
-            RemoteAccess.TEMPORARY -> null // modul hanya mengirim sisa waktunya
-            RemoteAccess.PHONE_REQUIRED -> RF_PHONE_REQUIRED
-        },
+        options = remoteAccessOptions(isCar),
+        selected = access == RemoteAccess.ALWAYS,
         note = when {
-            !emergencyPinSet && canLimitTime -> "Pilihan lain butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati. Pilihan sementara tampil setelah PIN dibuat."
-            !emergencyPinSet -> "Wajib dengan ponsel butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati."
-            rollingOnly -> "Wajib dengan ponsel berlaku juga untuk remote biasa."
-            else -> "Sinyal remote biasa bisa disalin orang lain. Remote terenkripsi tidak."
+            !emergencyPinSet -> "Opsi Wajib ponsel membutuhkan PIN Darurat agar Anda tidak terkunci di luar saat ponsel mati."
+            rollingOnly -> "Memilih Wajib ponsel berlaku juga untuk Remote Biasa."
+            else -> "Sinyal remote biasa bisa disalin orang lain; remote terenkripsi tidak."
         },
         lockedNote = vehicleLockedNote(isCar, isModuleConnected),
-        onSelect = { hours -> if (hours == RF_PHONE_REQUIRED) onRequirePhone() else onAllowWithoutPhone(hours) }
+        onSelect = { allowWithoutPhone -> if (allowWithoutPhone) onAllowWithoutPhone() else onRequirePhone() }
     )
 }
 

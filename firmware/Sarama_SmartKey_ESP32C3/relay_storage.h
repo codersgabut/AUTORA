@@ -274,8 +274,9 @@ static void writeAllToNvs() {
   autoraPrefs.putUChar("v", 1);
 }
 
-void persistStandarTeruji() {
+void persistKeylessStart() {
   if (!nvsStorageReady) return;
+  autoraPrefs.putUChar("kls", keylessStart ? 1 : 0);
   autoraPrefs.putUChar("std", standarTeruji ? 1 : 0);
 }
 
@@ -437,6 +438,7 @@ void loadConfig() {
     rfAllowNoPhone = (autoraPrefs.getUChar("rfnp", 0) == 1);
     rfAllowNoPhoneDirty = false;
 
+    keylessStart = (autoraPrefs.getUChar("kls", 0) == 1);
     standarTeruji = (autoraPrefs.getUChar("std", 0) == 1);
     standarUji = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
 

@@ -433,7 +433,7 @@ fun DashboardScreen(
 
     if (showParkingSheet) {
         QuickParkingSheet(
-            parkingSpot = uiState.settings.lastParkingSpot,
+            parkingSpot = uiState.activeParkingSpot,
             hasLocationPermission = hasLocationPermission,
             isCapturingParking = uiState.isCapturingParking,
             parkingCaptureStatus = uiState.parkingCaptureStatus,

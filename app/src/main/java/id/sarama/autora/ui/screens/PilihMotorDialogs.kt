@@ -203,7 +203,7 @@ internal fun MotorEditorDialog(
         serialNumber.isBlank() && hasLockedSerial ->
             "Kode aktif (${NetworkValidator.maskSerialNumber(savedSerialOriginal)}) terkunci demi keamanan. Kosongkan jika tetap."
         serialNumber.isBlank() ->
-            "Minimal 6 karakter (wajib cocok dengan perangkat $vehicleWord agar bisa terhubung)"
+            "8–20 karakter (min. 6 untuk unit lama), wajib cocok dengan perangkat $vehicleWord"
         serialNumber.trim().length < 6 ->
             "Kode kurang dari 6 karakter (${serialNumber.trim().length}/6)"
         else ->
@@ -396,7 +396,7 @@ internal fun MotorEditorDialog(
                             if (hasLockedSerial) {
                                 "Terkunci (${NetworkValidator.maskSerialNumber(savedSerialOriginal)})"
                             } else {
-                                "Minimal 6 karakter"
+                                "8–20 karakter (min. 6 untuk unit lama)"
                             }
                         )
                     },

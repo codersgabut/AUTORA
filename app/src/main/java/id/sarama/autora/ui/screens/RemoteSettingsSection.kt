@@ -100,9 +100,8 @@ internal fun remoteSummary(connected: Boolean, main: Boolean?, spare: Boolean, a
         else -> return "Belum ada. Ketuk untuk menambah"
     }
     return remotes + when (access) {
-        RemoteAccess.ALWAYS -> " · boleh tanpa ponsel"
-        RemoteAccess.TEMPORARY -> " · sementara tanpa ponsel"
-        RemoteAccess.PHONE_REQUIRED -> " · wajib dengan ponsel"
+        RemoteAccess.ALWAYS -> " · tanpa ponsel"
+        RemoteAccess.PHONE_REQUIRED -> " · wajib ponsel"
         null -> ""
     }
 }
@@ -286,12 +285,10 @@ internal fun BasicRemoteContent(
             )
             Text(
                 text = when {
-                    !emergencyPinSet -> "Saat ini boleh, karena PIN Darurat belum dibuat."
-                    access == RemoteAccess.TEMPORARY ->
-                        "Boleh sementara, sisa ${formatRemainingMinutes(lending.rfNoPhoneMin)}."
-                    allowed -> "Remote ini bisa membuka dan menghidupkan walau ponsel Anda tidak ada."
-                    rollingNeedsPhone -> "Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Menyalakan ini juga mengizinkan Remote Terenkripsi tanpa ponsel."
-                    else -> "Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Kunci dan Cari selalu bekerja."
+                    !emergencyPinSet -> "Saat ini Tanpa ponsel karena PIN Darurat belum dibuat."
+                    allowed -> "Tanpa ponsel: remote ini bisa membuka kunci dan menghidupkan kendaraan walau ponsel Anda tidak dekat."
+                    rollingNeedsPhone -> "Wajib ponsel: Buka dan Mesin hanya bekerja saat ponsel dekat. Menyalakan ini juga mengubah Remote Terenkripsi ke Tanpa ponsel."
+                    else -> "Wajib ponsel: Buka dan Mesin hanya bekerja saat ponsel dekat (Kunci dan Cari selalu bekerja)."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -233,7 +233,7 @@ for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} Remote Fisik OFF tetap mati di Mode Hemat" "firmware/${FW_DIR}/inputs_rf_serial.h" "if (!cfg.remoteFisikOn) return;"
   check_contains "${FW_DIR} Wajib dengan HP mencabut izin remote biasa" "firmware/${FW_DIR}/motor_actions.h" "if (!allow) cabutIzinRemoteBiasa();"
 done
-check_contains "Mobil Wajib dengan HP mencabut izin remote biasa" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (jam == 0) cabutIzinRemoteBiasa();"
+check_contains "Mobil Wajib dengan HP mencabut izin remote biasa" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "if (!boleh) cabutIzinRemoteBiasa();"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
   check_contains "${FW_DIR} rekam remote butuh dua kali tekan" "firmware/${FW_DIR}/inputs_rf_serial.h" "if (tekan != RF_TEKAN_KEDUA) return;"
 done
@@ -274,11 +274,15 @@ check_absent() {
 check_absent "Motor C3 fitur/cutoff_begal dihapus" 'fitur/cutoff_begal' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
 check_absent "Motor C3 fitur/pinjam dihapus" 'fitur/pinjam' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
 check_absent "Motor C3 fitur/pin_tamu dihapus" 'fitur/pin_tamu' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
-check_absent "Motor C3 fitur/keyless/penuh dihapus" 'fitur/keyless/penuh' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_contains "Motor C3 fitur/keyless/buka tersedia" "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "fitur/keyless/buka"
+check_contains "Motor C3 fitur/keyless/penuh tersedia" "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "fitur/keyless/penuh"
+check_absent "Motor C3 fitur/rf_tanpa_hp/on/<jam> dihapus" 'fitur/rf_tanpa_hp/on/' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
 check_absent "Motor C3 wifi/off dihapus" 'wifi/off' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
 check_absent "Mobil fitur/cutoff_begal dihapus" 'fitur/cutoff_begal' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
 check_absent "Mobil fitur/pinjam dihapus" 'fitur/pinjam' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
 check_absent "Mobil fitur/pin_tamu dihapus" 'fitur/pin_tamu' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil fitur/rf_tanpa_hp/on/<jam> dihapus" 'fitur/rf_tanpa_hp/on/' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "access_pass.h validPassHours dihapus" 'validPassHours' "firmware/Sarama_SmartKey_ESP32C3/access_pass.h"
 check_absent "Mobil fitur/batas_mesin/off dihapus" 'fitur/batas_mesin/off' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
 check_absent "Mobil servis/interval dihapus" 'servis/interval' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
 check_absent "Mobil wifi/off dihapus" 'wifi/off' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
@@ -301,7 +305,8 @@ check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} keyless diputuskan di satu tempat" "firmware/${FW_DIR}/${FW_DIR}.ino" "updateKeyless(now);"
-  check_absent "${FW_DIR} keylessStart sudah dihapus" 'keylessStart' "firmware/${FW_DIR}/keyless_motor.h"
+  check_contains "${FW_DIR} keylessStart aktif di keyless_motor.h" "firmware/${FW_DIR}/keyless_motor.h" "keylessStart"
+  check_contains "${FW_DIR} status mengirim keylessStart" "firmware/${FW_DIR}/ws_protocol.h" "keylessStart"
   check_contains "${FW_DIR} status mengirim hasil uji standar" "firmware/${FW_DIR}/ws_protocol.h" "standTest"
 done
 check_contains "Mobil keyless diputuskan di satu tempat" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "updateKeylessMobil(millis());"

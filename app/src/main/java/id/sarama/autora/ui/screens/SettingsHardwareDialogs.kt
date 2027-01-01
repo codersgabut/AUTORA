@@ -191,7 +191,7 @@ internal fun StarterCalibrationDialog(
                         text = if (isModuleConnected) {
                             "• $vehicleLabel Terhubung — siap menyimpan setelan ke perangkat"
                         } else {
-                            "• Belum Terhubung — nyalakan Hotspot ponsel terlebih dahulu"
+                            "• Belum Terhubung — hubungkan Bluetooth atau Hotspot ponsel terlebih dahulu"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,

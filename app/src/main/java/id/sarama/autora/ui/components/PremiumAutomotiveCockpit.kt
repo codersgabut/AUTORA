@@ -125,7 +125,7 @@ fun PremiumAutomotiveCockpit(
             186.dp
         }
     }
-    val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
+    val hasCustomBg = false
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
     val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= COCKPIT_THREE_ZONE_PIN_MIN_HEIGHT
     Box(
@@ -185,7 +185,8 @@ fun PremiumAutomotiveCockpit(
                 onRequestPowerSave = { latestOnRequestSleepMode() },
                 onToggleValetMode = { latestOnToggleValetMode() },
                 onStarterPressDown = { latestOnStarterPressDown() },
-                onStarterRelease = { latestOnStarterRelease() }
+                onStarterRelease = { latestOnStarterRelease() },
+                onDirectStart = { latestOnExecuteAction(MotorAction.DIRECT_START) }
             )
         }
         val carCallbacks = remember {

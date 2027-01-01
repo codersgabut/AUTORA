@@ -96,7 +96,7 @@ u = baru(); u.rem = 1; u.maju(300); u.tombol = 1; u.maju(200); u.tombol = 0; u.m
 // --- Tombol Mesin (aplikasi & tombol 4) = nyala/mati biasa, bukan Panaskan ---
 const MENIT = 60000;
 for (const [n, f] of [['aplikasi', () => u.kirim('mesin/start', 9000)], ['remote biasa', () => u.tahan('biasa', 4, 3000, 8000)], ['rolling code', () => u.tahan('rolling', 4, 3000, 8000)]]) {
-  u = baru(); f(); s = u.baca(); cek(`Mesin lewat ${n}: hidup tanpa hitung mundur, pintu tidak ikut terkunci`, u.mesin && !s.panas && !s.remote && !s.terkunci); u.maju(25 * MENIT); cek(`Mesin lewat ${n}: masih hidup setelah 25 menit`, u.mesin);
+  u = baru(); f(); s = u.baca(); cek(`Mesin lewat ${n}: hidup tanpa hitung mundur, pintu tidak ikut terkunci`, u.mesin && !s.panas && !s.remote && !s.terkunci); u.maju(12 * MENIT); cek(`Mesin lewat ${n}: masih hidup setelah 12 menit`, u.mesin);
   if (n === 'aplikasi') u.kirim('mesin/stop', 2000); else u.tahan(n === 'rolling code' ? 'rolling' : 'biasa', 4, 3000, 2000); cek(`Mesin lewat ${n}: mati saat diminta`, !u.mesin && !u.baca().aman);
   u = baru(); u.kirim('pintu/kunci', 3000); f(); s = u.baca(); const jalan = u.mesin && s.terkunci && !s.aman; if (n === 'aplikasi') u.kirim('mesin/stop', 2000); else u.tahan(n === 'rolling code' ? 'rolling' : 'biasa', 4, 3000, 2000); s = u.baca(); cek(`Mesin lewat ${n} dari terkunci, lalu dimatikan: terkunci lagi`, jalan && !u.mesin && s.aman && s.terkunci && u.pintuKunci, JSON.stringify([jalan, s.aman, s.terkunci]));
 }
@@ -107,12 +107,12 @@ u = baru(); u.pintu = 1; u.maju(500); u.kirim('mesin/pemanasan/60', 5000); cek('
 // --- Hanya membawa remote: HP mati atau tertinggal ---
 const tanpaHp = (atur) => { u = baru(); if (atur) u.kirim(atur); u.hpHidup = false; u.maju(40000); };
 const masuk = () => { u.pintu = 1; u.maju(2500); u.pintu = 0; u.maju(1500); };
-for (const j of ['biasa', 'rolling']) for (const [m, atur] of [['bawaan', null], ['tanpa PIN', 'fitur/pin_darurat/off'], ['Tanpa HP 6 jam', 'fitur/rf_tanpa_hp/on/6']]) {
+for (const j of ['biasa', 'rolling']) for (const [m, atur] of [['bawaan', null], ['tanpa PIN', 'fitur/pin_darurat/off'], ['Tanpa ponsel', 'fitur/rf_tanpa_hp/on']]) {
   const L = `Tanpa HP, remote ${j}, ${m}:`;
   tanpaHp(atur); u.tahan(j, 1, 300); s = u.baca(); const kunci = s.aman && s.terkunci; u.tahan(j, 2, 300); s = u.baca(); cek(`${L} tombol 1 mengunci, tombol 2 membuka`, kunci && !s.aman && !s.terkunci);
   masuk(); u.tahan(j, 4, 3000, 8000); u.rem = 1; s = u.maju(1500); cek(`${L} tombol 4 menghidupkan, rem diinjak, mesin tetap hidup`, u.mesin && !s.aman && !s.alarm, s.alasan);
   u.remTangan = 0; u.maju(500); u.rem = 0; u.jalan = 1; s = u.maju(20 * MENIT); cek(`${L} dikemudikan 20 menit`, u.mesin && !s.alarm && !s.begal); u.jalan = 0; u.rem = 1; u.maju(800); u.remTangan = 1; u.maju(800); u.rem = 0; u.tahan(j, 4, 3000, 2500); cek(`${L} tombol 4 mematikan saat parkir`, !u.mesin && !(u.out & R.IG1));
-  tanpaHp(atur); u.tahan(j, 1, 300, 3000); u.tahan(j, 4, 3000, 8000); u.maju(12 * MENIT); const lama = u.mesin; u.tahan(j, 2, 300); masuk(); u.maju(8 * MENIT); u.rem = 1; s = u.maju(1500); cek(`${L} dihidupkan dari jauh saat terkunci, dibuka, lalu dikemudikan`, lama && u.mesin && !s.aman && !s.alarm, s.alasan);
+  tanpaHp(atur); u.tahan(j, 1, 300, 3000); u.tahan(j, 4, 3000, 8000); u.maju(8 * MENIT); const lama = u.mesin; u.tahan(j, 2, 300); masuk(); u.maju(4 * MENIT); u.rem = 1; s = u.maju(1500); cek(`${L} dihidupkan dari jauh saat terkunci, dibuka, lalu dikemudikan`, lama && u.mesin && !s.aman && !s.alarm, s.alasan);
 }
 tanpaHp(); u.tahan('biasa', 2, 300); masuk(); u.rem = 1; u.maju(300); u.tombol = 1; u.maju(200); u.tombol = 0; u.maju(7000); u.rem = 0; cek('Tanpa HP: tombol 2 lalu tombol start di mobil', u.mesin);
 tanpaHp(); u.tahan('biasa', 4, 3000, 8000); u.remTangan = 0; u.maju(1000); u.jalan = 1; u.maju(30000); u.rem = 1; s = u.maju(2000); cek('Mobil manual: berangkat tanpa injak rem, lalu mengerem di jalan, mesin tetap hidup', u.mesin && !s.alarm, s.alasan);
@@ -131,9 +131,9 @@ u = baru(); u.kirim('mesin/pemanasan/300', 9000); u.remTangan = 0; s = u.maju(10
 u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000); const jauh = u.baca().terkunci; u.jarak = 5; u.tahan('rolling', 4, 3000, 8000); u.jarak = 1; s = u.maju(8000); cek('Keyless: mobil dihidupkan dari jauh, pintu tetap terbuka saat pemilik mendekat', jauh && u.mesin && !s.terkunci); u.jarak = 45; s = u.maju(20000); cek('Keyless: menjauh selagi mesin hidup tidak mengunci atau mematikan', u.mesin && !s.aman);
 u = baru(); u.kirim('pintu/kunci', 3000); u.tahan('rolling', 4, 3000, 8000); u.restartModul(); s = u.maju(5000); cek('Modul restart sebelum dikemudikan: mesin mati, pintu tetap terkunci', !u.mesin && u.pintuKunci);
 
-// --- Akses remote: Selalu, sementara, Wajib dengan HP ---
-u = baru(); s = u.baca(); cek('PIN Darurat baru dibuat: remote tetap bisa tanpa HP', s.pin === 1 && s.rfnp === 1 && s.rfMin === 65535); u.lompat(80); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000); cek('Tanpa HP selalu: tidak hangus setelah 80 jam dan aki dicabut', s.rfnp === 1 && s.rfMin === 65535);
-u = baru(); u.kirim('fitur/rf_tanpa_hp/on/6'); u.lompat(7); s = u.maju(1000); cek('Tanpa HP 6 jam: kembali Wajib dengan HP', !s.rfnp && !s.rfMin); s = u.kirim('fitur/rf_tanpa_hp/selalu'); cek('Pilih Tanpa HP selalu', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Pilih Wajib dengan HP', !s.rfnp); s = u.kirim('fitur/pin_darurat/set/1234'); cek('Mengubah PIN tidak mengubah pilihan Wajib dengan HP', !s.rfnp);
+// --- Akses remote: Wajib ponsel atau Tanpa ponsel (tanpa opsi waktu) ---
+u = baru(); s = u.baca(); cek('PIN Darurat baru dibuat: remote tetap bisa tanpa HP', s.pin === 1 && s.rfnp === 1 && s.rfMin === 65535); u.lompat(80); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000); cek('Tanpa ponsel: tidak hangus setelah 80 jam dan aki dicabut', s.rfnp === 1 && s.rfMin === 65535);
+u = baru(); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Pilih Wajib ponsel', !s.rfnp && s.rfMin === 0); s = u.kirim('fitur/rf_tanpa_hp/on/6'); cek('Perintah waktu fitur/rf_tanpa_hp/on/6 ditolak', !s.rfnp && s.rfMin === 0); s = u.kirim('fitur/rf_tanpa_hp/on'); cek('Pilih Tanpa ponsel (on)', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Kembali ke Wajib ponsel', !s.rfnp); s = u.kirim('fitur/rf_tanpa_hp/selalu'); cek('Pilih Tanpa ponsel (selalu)', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); s = u.kirim('fitur/pin_darurat/set/1234'); cek('Mengubah PIN tidak mengubah pilihan Wajib ponsel', !s.rfnp);
 
 // --- Lampu, senyap, kunci otomatis ---
 u = baru(); u.kirim('lampu/hazard', 3000); cek('Hazard berkedip', !!(u.pernah & R.SEIN) && u.baca().hazard); u.kirim('lampu/hazard', 1000); u.maju(2000); cek('Hazard mati', !(u.pernah & R.SEIN));
@@ -255,9 +255,9 @@ const lemahkan = (k, v) => { const f = k.fisika.bind(k); k.lemah = v; k.fisika =
 u = hidupSiap(); u.remTangan = 0; u.maju(1000); lemahkan(u, 12.3); u.maju(2 * MENIT); { const belum = !u.baca().isiLemah; u.maju(2 * MENIT); const T = JSON.parse(u.teks(u.x.telemetri())); cek('Pengisian lemah 3 menit: peringatan', belum && T.isi_lemah === true, JSON.stringify([belum, T.isi_lemah, T.battV, u.mesin])); u.lemah = 13.9; u.maju(10000); cek('Tegangan pulih: peringatan hilang', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah); }
 u = hidupSiap(); u.maju(5 * MENIT); cek('Pengisian normal: tanpa peringatan', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah);
 
-// --- Batas 30 menit permanen untuk mesin yang dihidupkan dari luar, dan kalibrasi jarak ---
-for (const cara of ['aplikasi', 'biasa', 'rolling']) { u = hidupSiap(cara); u.maju(28 * MENIT); const a = u.mesin; u.maju(3 * MENIT); cek(`Batas mesin (${cara}): hidup di menit 28, mati sesudah 30 menit`, a && !u.mesin, JSON.stringify([a, u.mesin])); }
-u = hidupSiap(); u.maju(28.5 * MENIT); u.maju(60000); cek('Batas mesin: bip peringatan satu menit sebelumnya', u.mesin && u.bunyiX >= 3, String(u.bunyiX));
+// --- Batas 15 menit permanen untuk mesin yang dihidupkan dari luar, dan kalibrasi jarak ---
+for (const cara of ['aplikasi', 'biasa', 'rolling']) { u = hidupSiap(cara); u.maju(13 * MENIT); const a = u.mesin; u.maju(3 * MENIT); cek(`Batas mesin (${cara}): hidup di menit 13, mati sesudah 15 menit`, a && !u.mesin, JSON.stringify([a, u.mesin])); }
+u = hidupSiap(); u.maju(13.5 * MENIT); u.maju(60000); cek('Batas mesin: bip peringatan satu menit sebelumnya', u.mesin && u.bunyiX >= 3, String(u.bunyiX));
 u = hidupSiap(); u.ketukRem(); u.remTangan = 0; u.maju(45 * MENIT); cek('Batas mesin: ada pengemudi, mesin tidak dimatikan', u.mesin);
 u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(6000); { const buka3m = !s.terkunci; u.jarak = 45; u.maju(20000); u.jarak = 6; s = u.maju(6000); const tutup6m = !!s.terkunci; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(20000); u.jarak = 6; s = u.maju(6000); const buka6m = !s.terkunci; u.kirim('fitur/proximity/reset'); const rst = u.baca().ambang; cek('Kalibrasi & Reset Mobil: bawaan 3 m terbuka, 6 m belum membuka sebelum lalu membuka sesudah kalibrasi', buka3m && tutup6m && buka6m && rst === -75, JSON.stringify([buka3m, tutup6m, buka6m, rst])); }
 

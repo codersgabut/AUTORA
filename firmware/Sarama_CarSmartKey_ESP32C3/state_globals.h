@@ -169,7 +169,7 @@ bool          accTahanAktif       = false; // Setelan: ACC bertahan sesudah mesi
 unsigned long accTahanSampaiMs    = 0;     // 0 = ACC tidak sedang ditahan
 bool          peringatanPintuSudah = false; // Satu peringatan per pintu terbuka
 bool          isiLemahAktif       = false;
-unsigned long batasStartLuarAtMs  = 0;     // Batas permanen 30 menit untuk mesin yang dihidupkan dari luar (0 = tidak aktif)
+unsigned long batasStartLuarAtMs  = 0;     // Batas permanen 15 menit untuk mesin yang dihidupkan dari luar (0 = tidak aktif)
 bool          batasStartLuarDiingatkan = false;
 unsigned long bukaTertundaPadaMs = 0;     // Buka kunci otomatis yang sedang menunggu jeda (0 = tidak ada)
 char          lastAutoEvent[16]  = "none";

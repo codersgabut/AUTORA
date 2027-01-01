@@ -820,7 +820,7 @@ static void setBatasPanaskan(unsigned long now, unsigned long batasMs) {
 
 // Satu jalan untuk menghidupkan mesin:
 // - tombol start di mobil: dariLuar = false.
-// - tombol 4 remote dan tombol Mesin aplikasi: dariLuar = true, batasMs = 0. Mesin hidup terus sampai dimatikan, sama seperti motor.
+// - tombol 4 remote dan tombol Mesin aplikasi: dariLuar = true, batasMs = 0. Mesin mati otomatis setelah 15 menit bila tidak ada yang mengemudi (standar OEM).
 // - Panaskan: dariLuar = true dengan batasMs. Mesin mati sendiri bila tidak ada yang mengemudikan.
 void aksiStartMesin(bool dariLuar, unsigned long batasMs, bool disarmModeAman) {
   unsigned long now = millis();
@@ -957,7 +957,7 @@ void updateStartMesin() {
       (kontakHidup || mesinHidup) && startState == START_IDLE) {
     const long sisa = (long)(batasStartLuarAtMs - now);
     if (sisa <= 0) {
-      SARAMA_LOGLN(F("[START_LUAR] Batas 30 menit -> mesin dimatikan."));
+      SARAMA_LOGLN(F("[START_LUAR] Batas 15 menit -> mesin dimatikan."));
       batasStartLuarAtMs = 0;
       aksiMatikanMesin(false);
       return;
@@ -1402,14 +1402,14 @@ static CarCmdStatus matikanDariAplikasi() {
   });
 }
 
-// Remote boleh Buka/Start tanpa HP selama sekian jam, PASS_SELALU, atau 0 = wajib dengan HP
-static void aturRemoteTanpaHp(uint16_t jam) {
-  setRfNoPhoneHours(jam);
-  if (jam == 0) cabutIzinRemoteBiasa();
-  rfAllowNoPhone = jam != 0;
+// Remote: false = Wajib ponsel, true = Tanpa ponsel (tanpa opsi waktu)
+static void aturRemoteTanpaHp(bool boleh) {
+  setRfNoPhoneEnabled(boleh);
+  if (!boleh) cabutIzinRemoteBiasa();
+  rfAllowNoPhone = boleh;
   saveConfig();
   flushConfigNow();
-  bip(jam != 0 ? 2 : 1);
+  bip(boleh ? 2 : 1);
   broadcastStatusAll();
 }
 
@@ -1450,7 +1450,7 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
 
   if      (cmd.equalsIgnoreCase("pintu/kunci"))             { aksiKunciMobil(); }
   else if (cmd.equalsIgnoreCase("pintu/buka") || cmd.equalsIgnoreCase("keamanan/normal")) { aksiBukaMobil(); }
-  else if (cmd.equalsIgnoreCase("mesin/start"))             { return jalankanStarterDenganAlasan([]() { aksiStartMesin(true, 0, true); }); } // Sama dengan tombol 4: bisa dari keadaan terkunci, tidak mati sendiri
+  else if (cmd.equalsIgnoreCase("mesin/start"))             { return jalankanStarterDenganAlasan([]() { aksiStartMesin(true, 0, true); }); } // Sama dengan tombol 4: bisa dari keadaan terkunci, mati otomatis 15 menit bila belum dikemudikan
   else if (cmd.equalsIgnoreCase("mesin/pemanasan"))         { return jalankanStarterDenganAlasan([]() { aksiPemanasanMobil(REMOTE_START_CUTOFF_MS); }); }
   else if (cmd.equalsIgnoreCase("mesin/pemanasan/batal"))   { remoteStartEndAtMs = 0; bip(1, 90, 0); broadcastStatusAll(); } // Mesin tetap hidup
   else if (startsWithIgnoreCase(cmd, "mesin/pemanasan/") || startsWithIgnoreCase(cmd, "mesin/pemanasan ")) {
@@ -1529,19 +1529,14 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
   }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/on"))      { cfg.remoteRFAktif = true; saveConfig(); bip(2); broadcastStatusAll(); }
   else if (cmd.equalsIgnoreCase("fitur/remote_rf/off"))     { cfg.remoteRFAktif = false; saveConfig(); bip(1); broadcastStatusAll(); }
-  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))     { aturRemoteTanpaHp(PASS_DEFAULT_HOURS); }
-  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { aturRemoteTanpaHp(PASS_SELALU); }
-  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))    { aturRemoteTanpaHp(0); }
-  else if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
-    const long hours = cmd.substring(21).toInt();
-    if (!validPassHours(hours)) return CAR_CMD_INVALID;
-    aturRemoteTanpaHp((uint16_t)hours);
-  }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on") ||
+           cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { aturRemoteTanpaHp(true); }
+  else if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))    { aturRemoteTanpaHp(false); }
   // Remote biasa: izin sendiri, karena sinyalnya bisa direkam. Menyala berarti ikut izin "Tanpa HP".
   else if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/on")) {
     aturRemoteBiasaTanpaHp(true);
     if (rfAllowNoPhone) { bip(2); broadcastStatusAll(); }
-    else aturRemoteTanpaHp(PASS_SELALU);
+    else aturRemoteTanpaHp(true);
   }
   else if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/off")) { aturRemoteBiasaTanpaHp(false); bip(1); broadcastStatusAll(); }
   else if (startsWithIgnoreCase(cmd, "rolling/daftar/")) {

@@ -13,7 +13,7 @@ import id.sarama.autora.ui.components.SecurityToggleRow
 
 /**
  * Bar "Keamanan & Sistem" Mobil. Peringatan penting (kontak paksa, pembegalan) selalu tampil paling depan.
- * Anti-Begal, Alarm Rem Parkir, dan Remote Fisik hanya bisa diubah di Setelan.
+ * Anti-Begal dan Remote Fisik hanya bisa diubah di Setelan.
  */
 @Composable
 internal fun CarSecuritySystemBar(
@@ -59,7 +59,7 @@ internal fun CarSecuritySystemSheet(
     val isOnline = state.isConnected || state.isWebSocketConnected
     SecuritySystemSheet(
         title = "Keamanan & Sistem Mobil",
-        subtitle = "Kontrol harian. Anti-Begal, Alarm Rem Parkir, dan Remote Fisik diatur di Setelan.",
+        subtitle = "Kontrol harian. Anti-Begal dan Remote Fisik diatur di Setelan.",
         isDark = isDark,
         offlineNotice = if (!isOnline) {
             "Mobil belum terhubung. Hubungkan kendaraan terlebih dahulu untuk mengubah kontrol ini."

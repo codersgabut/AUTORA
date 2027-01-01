@@ -61,8 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.sarama.autora.network.RemoteAccess
-import id.sarama.autora.network.remoteAccess
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.ui.components.LowBatterySafeguardBanner
@@ -124,10 +122,6 @@ internal fun CockpitFloatingOverlayStack(
     val showWalkAway = uiState.walkAwayAlertMessage != null
     val showAlarmVibration = uiState.alarmVibrationAlert != null
     val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
-    val showRfNoPhoneWarning = uiState.isModuleConnected &&
-        uiState.firmwareCapabilities.hasRfNoPhone &&
-        // Izin sementara saja; "Selalu" adalah pilihan tetap pemilik
-        remoteAccess(uiState.rfAllowNoPhone, uiState.emergencyPinSet, uiState.lending) == RemoteAccess.TEMPORARY
     val showMissingSerial = !showMissingProfile && !uiState.settings.isSerialConfigured // Belum ada profil: satu ajakan saja
 
     var lastAlarmAlert by remember { mutableStateOf("") }
@@ -137,7 +131,7 @@ internal fun CockpitFloatingOverlayStack(
     var lastWalkAwayAlert by remember { mutableStateOf("") }
     if (uiState.walkAwayAlertMessage != null) lastWalkAwayAlert = uiState.walkAwayAlertMessage
 
-    val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showRfNoPhoneWarning || showWarmUp || showHardwareMismatch ||
+    val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showWarmUp || showHardwareMismatch ||
         showMissingProfile || showLowBattery || showWalkAway || showMissingSerial
 
     Column(
@@ -164,16 +158,6 @@ internal fun CockpitFloatingOverlayStack(
                 },
                 showDismissButton = false,
                 onDismiss = {}
-            )
-        }
-        AnimatedVisibility(
-            visible = showRfNoPhoneWarning,
-            enter = overlayEnterTransition(),
-            exit = overlayExitTransition(),
-            label = "overlay_rf_no_phone_warning"
-        ) {
-            RfNoPhoneActiveBanner(
-                onRestoreRequirePhone = { onExecuteAction(MotorAction.RF_ALLOW_NO_PHONE_OFF) }
             )
         }
         AnimatedVisibility(
@@ -484,74 +468,6 @@ internal fun MissingSerialOverlayBanner(
                 contentDescription = null,
                 tint = accent
             )
-        }
-    }
-}
-
-@Composable
-internal fun RfNoPhoneActiveBanner(
-    onRestoreRequirePhone: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = OverlayBannerShape,
-        color = MaterialTheme.colorScheme.errorContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("banner_rf_no_phone_active")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Warning,
-                    contentDescription = "Peringatan: Remote Tanpa Ponsel aktif",
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Remote Tanpa Ponsel Sementara",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    text = "Berakhir sendiri. Ketuk bila remote sudah kembali.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
-                )
-            }
-            FilledTonalButton(
-                onClick = onRestoreRequirePhone,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("banner_rf_restore_phone_btn")
-            ) {
-                Text(
-                    text = "Wajibkan Ponsel",
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
         }
     }
 }

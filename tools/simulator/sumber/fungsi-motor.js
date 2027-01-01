@@ -35,14 +35,14 @@ for (const j of ['biasa', 'rolling']) {
 }
 
 // --- Hanya membawa remote: HP mati atau tertinggal ---
-for (const j of ['biasa', 'rolling']) for (const [m, atur] of [['bawaan', null], ['tanpa PIN', 'fitur/pin_darurat/off'], ['Tanpa HP 6 jam', 'fitur/rf_tanpa_hp/on/6']]) {
+for (const j of ['biasa', 'rolling']) for (const [m, atur] of [['bawaan', null], ['tanpa PIN', 'fitur/pin_darurat/off'], ['Tanpa ponsel', 'fitur/rf_tanpa_hp/on']]) {
   const L = `Tanpa HP, remote ${j}, ${m}:`, mulai = () => { u = baru(); if (atur) u.kirim(atur); u.hpHidup = false; u.maju(40000); };
   mulai(); u.tahan(j, 1, 300); const kunci = !!u.baca().aman; u.tahan(j, 2, 300); cek(`${L} tombol 1 mengunci, tombol 2 membuka`, kunci && !u.baca().aman);
   u.tahan(j, 4, 3200, 8000); const hidup = u.mesin; u.jalan = 1; s = u.maju(25 * 60000); cek(`${L} tombol 4 menghidupkan, dikendarai 25 menit`, hidup && u.mesin && !s.alarm); u.jalan = 0; u.tahan(j, 4, 3200, 2500); cek(`${L} tombol 4 mematikan`, !u.mesin);
   mulai(); u.tahan(j, 1, 300, 3000); u.tahan(j, 4, 3200, 8000); cek(`${L} menghidupkan dari terkunci`, u.mesin); mulai(); u.tahan(j, 2, 300); u.kunci = 1; u.maju(800); u.starterBtn = 1; u.maju(1000); u.starterBtn = 0; u.maju(3000); s = u.maju(5 * 60000); cek(`${L} dibuka remote, dihidupkan kunci asli, jalan 5 menit`, u.mesin && !s.alarm);
 }
-u = baru(); s = u.baca(); cek('PIN Darurat baru dibuat: remote tetap bisa tanpa HP', s.pin === 1 && s.rfnp === 1 && s.rfMin === 65535); u.lompat(80); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000); cek('Tanpa HP selalu: tidak hangus setelah 80 jam dan aki dicabut', s.rfnp === 1 && s.rfMin === 65535);
-u = baru(); u.kirim('fitur/rf_tanpa_hp/on/6'); u.lompat(7); s = u.maju(1000); cek('Tanpa HP 6 jam: kembali Wajib dengan HP', !s.rfnp && !s.rfMin); s = u.kirim('fitur/rf_tanpa_hp/selalu'); cek('Pilih Tanpa HP selalu', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Pilih Wajib dengan HP', !s.rfnp); s = u.kirim('fitur/pin_darurat/set/1234'); cek('Mengubah PIN tidak mengubah pilihan Wajib dengan HP', !s.rfnp);
+u = baru(); s = u.baca(); cek('PIN Darurat baru dibuat: remote tetap bisa tanpa HP', s.pin === 1 && s.rfnp === 1 && s.rfMin === 65535); u.lompat(80); u.cabutAki(); u.maju(500); u.pasangAki(); s = u.maju(3000); cek('Tanpa ponsel: tidak hangus setelah 80 jam dan aki dicabut', s.rfnp === 1 && s.rfMin === 65535);
+u = baru(); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Pilih Wajib ponsel', !s.rfnp && s.rfMin === 0); s = u.kirim('fitur/rf_tanpa_hp/on/6'); cek('Perintah waktu fitur/rf_tanpa_hp/on/6 ditolak', !s.rfnp && s.rfMin === 0); s = u.kirim('fitur/rf_tanpa_hp/on'); cek('Pilih Tanpa ponsel (on)', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); cek('Kembali ke Wajib ponsel', !s.rfnp); s = u.kirim('fitur/rf_tanpa_hp/selalu'); cek('Pilih Tanpa ponsel (selalu)', s.rfnp === 1 && s.rfMin === 65535); s = u.kirim('fitur/rf_tanpa_hp/off'); s = u.kirim('fitur/pin_darurat/set/1234'); cek('Mengubah PIN tidak mengubah pilihan Wajib ponsel', !s.rfnp);
 
 // --- Kontak, starter, pemanasan ---
 u = baru(); u.kirim('kontak/on'); cek('Kontak ON', !!(u.out & R.KONTAK)); u.kirim('starter/tekan', 1200); cek('Tahan STARTER: mesin hidup', u.mesin && !!(u.pernah & R.STARTER)); u.kirim('starter/lepas', 3000); cek('Starter lepas', !(u.out & R.STARTER)); u.kirim('kontak/off', 2000); cek('Kontak OFF mematikan mesin', !u.mesin && !(u.out & R.KONTAK));
@@ -58,7 +58,7 @@ for (const [n, on, off, k] of [['Sensor Getar', 'fitur/getar/on', 'fitur/getar/o
   for (const kunci of [0, 1]) { u = baru(); if (kunci && n !== 'Mode Bengkel') u.kirim('keamanan/aman'); u.kirim(on); const a = u.tel()[k]; u.kirim(off); const b = u.tel()[k]; cek(`${n} ON/OFF${kunci ? ' saat terkunci' : ''}`, a === true && b === false, `${a} ${b}`); }
 u = baru(); for (const c of ['fitur/getar/off', 'fitur/senyap/on', 'fitur/remote_rf/off', 'fitur/proximity/on', 'fitur/getar/level/3', 'fitur/anti_begal_kunci/20']) u.kirim(c, 400); u.maju(6000); u.cabutAki(); u.maju(500); u.pasangAki(); u.maju(3000); t = u.tel();
 cek('Semua sakelar tersimpan walau aki dicabut', !t.vibrationSensor && t.silent && !t.remot && t.autoStart && t.vibLevel === 3 && t.antiBegalKeySec === 20, JSON.stringify(t));
-for (const [c, k, v] of [['fitur/getar/level/1', 'vibLevel', 1], ['fitur/anti_begal_kunci/10', 'antiBegalKeySec', 10], ['fitur/rf_tanpa_hp/on/6', 'rfAllowNoPhone', true], ['startercal/900/1500', 'starterCrankMs', 900], ['fitur/kalibrasi_aki/120', 'batOffsetMv', 120]]) { u = baru(); u.kirim(c); const n = u.tel()[k]; cek(`Setelan ${c}`, n === v || (typeof v === 'number' && Math.abs(n - v) <= 1), `${n}`); }
+for (const [c, k, v] of [['fitur/getar/level/1', 'vibLevel', 1], ['fitur/anti_begal_kunci/10', 'antiBegalKeySec', 10], ['fitur/rf_tanpa_hp/on', 'rfAllowNoPhone', true], ['fitur/keyless/penuh', 'keylessStart', true], ['fitur/keyless/buka', 'keylessStart', false], ['startercal/900/1500', 'starterCrankMs', 900], ['fitur/kalibrasi_aki/120', 'batOffsetMv', 120]]) { u = baru(); u.kirim(c); const n = u.tel()[k]; cek(`Setelan ${c}`, n === v || (typeof v === 'number' && Math.abs(n - v) <= 1), `${n}`); }
 
 // --- Sensor getar ---
 const goyang = (ms) => { u.getar = 1; const r = u.maju(ms); u.getar = 0; return r; };

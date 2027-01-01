@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                 if (!gate.hasLoadedSettings) {
                     CockpitAdaptiveBackground(
                         darkTheme = effectiveDarkTheme,
-                        customBackgroundPath = gate.customBackgroundPath,
+                        customBackgroundPath = "",
                         backgroundDimLevel = gate.backgroundDimLevel
                     )
                 } else if (!gate.isPinUnlocked) {
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     SecureScreenEffect(enabled = true)
                     PinLockOverlay(
                         darkTheme = effectiveDarkTheme,
-                        customBackgroundPath = gate.customBackgroundPath,
+                        customBackgroundPath = "",
                         backgroundDimLevel = gate.backgroundDimLevel,
                         activeMotorName = lockState.activeMotorName,
                         isCarMode = lockState.isCarMode,

@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
@@ -81,16 +80,12 @@ internal object SettingsIcons {
     val vibrationLevel: ImageVector by icon("vibrationLevel", fill = "M7 18h2V6H7v12zm4 4h2V2h-2v20zm-8-8h2v-4H3v4zm12 4h2V6h-2v12zm4-8v4h2v-4h-2z")
     /** Start Jarak Jauh */
     val remoteStart: ImageVector by icon("remoteStart", fill = "M16.39 9H7.61c-.43 0-.81.28-.95.68l-1.66 5v6.81c0 .29.23.51.5.51h1c.28 0 .5-.22.5-.5V20h10v1.5c0 .28.22.5.5.5h1c.28 0 .5-.22.5-.5v-6.81l-1.66-5a1.01 1.01 0 0 0-.95-.69zm-8.61 9c-.68 0-1.22-.54-1.22-1.22s.54-1.22 1.22-1.22S9 16.11 9 16.78 8.46 18 7.78 18zm8.44 0c-.67 0-1.22-.54-1.22-1.22s.54-1.22 1.22-1.22 1.22.54 1.22 1.22S16.9 18 16.22 18zm-9.93-4 1.33-4h8.78l1.33 4H6.29zm4.54-11A3.01 3.01 0 0 0 8 1C6.34 1 5 2.34 5 4c0 1.65 1.34 3 3 3 1.3 0 2.41-.84 2.83-2H16v2h2V5h1V3h-8.17zM8 5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z")
-    /** Alarm Rem Parkir */
-    val brakeAlarm: ImageVector by icon("brakeAlarm", stroke = "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4 M4.6 5a10 10 0 0 0 0 14 M19.4 5a10 10 0 0 1 0 14 M12 8.7v3.8 M12 15.2v.1")
     /** Hidupkan via Sidik Jari */
     val fingerprintStart: ImageVector get() = Icons.Filled.Fingerprint
     /** Catatan Kejadian */
     val eventLog: ImageVector by icon("eventLog", fill = "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z")
 
     // Tampilan
-    /** Latar Belakang Aplikasi */
-    val wallpaper: ImageVector get() = Icons.Filled.Wallpaper
     /** Gaya Kokpit */
     val cockpitStyle: ImageVector by icon(
         "cockpitStyle",
@@ -100,10 +95,6 @@ internal object SettingsIcons {
     val darkTheme: ImageVector get() = Icons.Filled.DarkMode
     /** Tema, saat terang */
     val lightTheme: ImageVector get() = Icons.Filled.BrightnessHigh
-    /** Layar Tetap Menyala */
-    val keepScreenOn: ImageVector by icon("keepScreenOn", fill = "M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z")
-    /** Posisi Menu */
-    val menuPosition: ImageVector by icon("menuPosition", fill = "M16 20H2V4h14v16zm2-12h4V4h-4v4zm0 12h4v-4h-4v4zm0-6h4v-4h-4v4z")
     /** Getaran Sentuhan */
     val touchHaptic: ImageVector get() = Icons.Filled.TouchApp
     /** Tombol Pintas Panel Notifikasi */
@@ -139,15 +130,11 @@ internal object SettingsIcons {
             "PIN Darurat" to emergencyPin,
             "Sensitivitas Sensor Getar" to vibrationLevel,
             "Start Jarak Jauh" to remoteStart,
-            "Alarm Rem Parkir" to brakeAlarm,
             "Hidupkan via Sidik Jari" to fingerprintStart,
             "Catatan Kejadian" to eventLog,
-            "Latar Belakang Aplikasi" to wallpaper,
             "Gaya Kokpit" to cockpitStyle,
             "Tema, saat gelap" to darkTheme,
             "Tema, saat terang" to lightTheme,
-            "Layar Tetap Menyala" to keepScreenOn,
-            "Posisi Menu" to menuPosition,
             "Getaran Sentuhan" to touchHaptic,
             "Tombol Pintas Panel Notifikasi" to quickTile,
             "Sambungan Otomatis" to autoConnect

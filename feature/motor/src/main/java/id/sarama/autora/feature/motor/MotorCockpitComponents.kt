@@ -86,6 +86,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal const val ENGINE_OFF_HOLD_MS = 900L
+internal const val STARTER_AUTO_HOLD_MS = 450L
 
 /** Efek tekan pegas (spring bounce) berbasis GPU graphicsLayer untuk dial utama semua tema Motor. */
 internal fun Modifier.motorDialSpringPress(pressed: Boolean): Modifier = composed {
@@ -227,7 +228,11 @@ internal data class MotorCockpitBindings(
         }
 
     val centerSubLabel: String?
-        get() = if (centerStage == CenterDialStage.KONTAK_OFF) "TAHAN 1 DTK" else null
+        get() = when (centerStage) {
+            CenterDialStage.READY_STARTER -> "TAHAN: START"
+            CenterDialStage.KONTAK_OFF -> "TAHAN 1 DTK"
+            else -> null
+        }
 
     @get:DrawableRes
     val centerIconRes: Int
@@ -484,8 +489,7 @@ internal fun rememberOneButtonDialModifier(
     val latestOnline by rememberUpdatedState(actions.state.isOnline)
     val latestToggleIgnition by rememberUpdatedState(actions.callbacks.onToggleIgnition)
     val latestIgnitionOff by rememberUpdatedState(actions.callbacks.onIgnitionOff)
-    val latestStarterPressDown by rememberUpdatedState(actions.callbacks.onStarterPressDown)
-    val latestStarterRelease by rememberUpdatedState(actions.callbacks.onStarterRelease)
+    val latestDirectStart by rememberUpdatedState(actions.callbacks.onDirectStart)
 
     var holdPhase by remember { mutableStateOf(StarterHoldPhase.IDLE) }
     val effectivePhase = when {
@@ -519,9 +523,10 @@ internal fun rememberOneButtonDialModifier(
             }
             StarterHoldPhase.CHARGING -> {
                 holdProgress.snapTo(0f)
+                val chargeMs = if (actions.engineStarted) ENGINE_OFF_HOLD_MS.toInt() else STARTER_AUTO_HOLD_MS.toInt()
                 holdProgress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 260, easing = LinearEasing)
+                    animationSpec = tween(durationMillis = chargeMs, easing = LinearEasing)
                 )
             }
             StarterHoldPhase.CRANKING -> {
@@ -537,7 +542,6 @@ internal fun rememberOneButtonDialModifier(
     DisposableEffect(Unit) {
         onDispose {
             holdPhase = StarterHoldPhase.IDLE
-            latestStarterRelease()
         }
     }
 
@@ -655,12 +659,12 @@ internal fun rememberOneButtonDialModifier(
                             holdPhase = StarterHoldPhase.CHARGING
                         }
                         var upBeforeHold: PointerInputChange? = null
-                        val endedEarly = withTimeoutOrNull(260L) {
+                        val endedEarly = withTimeoutOrNull(STARTER_AUTO_HOLD_MS) {
                             upBeforeHold = waitForUpOrCancellation()
                             true
                         } != null
+                        holdPhase = StarterHoldPhase.IDLE
                         if (endedEarly) {
-                            holdPhase = StarterHoldPhase.IDLE
                             if (upBeforeHold != null) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 shockwaveTrigger++
@@ -669,16 +673,8 @@ internal fun rememberOneButtonDialModifier(
                         } else {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             shockwaveTrigger++
-                            if (online) {
-                                holdPhase = StarterHoldPhase.CRANKING
-                            }
-                            latestStarterPressDown()
-                            try {
-                                waitForUpOrCancellation()
-                            } finally {
-                                holdPhase = StarterHoldPhase.IDLE
-                                latestStarterRelease()
-                            }
+                            latestDirectStart()
+                            waitForUpOrCancellation()
                         }
                     }
                 }

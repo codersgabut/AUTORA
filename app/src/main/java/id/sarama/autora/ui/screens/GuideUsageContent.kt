@@ -32,7 +32,7 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Pasang Perangkat Baru",
-                detail = "Hubungkan Wi-Fi ponsel ke \"Autora_Setup_XXXX\" (unit lama: \"Bikora_Setup_XXXX\", sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot ponsel."
+                detail = "Hubungkan Wi-Fi ponsel ke \"Autora_Setup_XXXX\" (sandi di stiker). Buka Pasangkan Perangkat di tab Jaringan, ketuk Cek Perangkat, lalu simpan Nama & Sandi Hotspot ponsel."
             ),
             GuideTopic(
                 title = "Sambung Otomatis",
@@ -52,20 +52,24 @@ internal val motorGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kokpit & Tampilan",
-        summary = "Tombol tengah 1-tombol, mode harian, Mode Stang & 3 tema",
+        summary = "Tombol tengah 1-tombol, mode harian, parkir & 3 gaya kokpit",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
                 title = "Tombol Tengah 1-Tombol",
-                detail = "1× klik untuk KONTAK ON → tekan & tahan untuk STARTER hingga mesin hidup lalu lepas → 1× klik lagi untuk KONTAK OFF. Kontak yang dibiarkan menyala tanpa mesin hidup otomatis mati setelah 2 menit."
+                detail = "1× klik untuk KONTAK ON → tahan ±0,5 detik untuk STARTER otomatis hingga mesin hidup (1× klik saat kontak ON untuk KONTAK OFF) → saat mesin hidup, tahan 1 detik untuk KONTAK OFF. Kontak yang dibiarkan menyala tanpa mesin hidup otomatis mati setelah 2 menit."
             ),
             GuideTopic(
                 title = "Mode Aman & Mode Normal",
                 detail = "Mode Aman mengunci starter dan menyalakan alarm. Mode Normal membuka akses kendaraan agar siap dipakai."
             ),
             GuideTopic(
-                title = "Keyless & Panaskan",
-                detail = "Aktifkan Auto Buka / Kunci di Setelan. Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi peringatan lalu mesin dimatikan hanya bila standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
+                title = "Mode Keyless & Uji Standar",
+                detail = "Atur di Setelan → Perangkat: Mati (manual lewat aplikasi, remote, atau kunci fisik), Buka Mode Aman (mendekat membuka Mode Aman saja; menjauh mengunci kembali), atau Buka dan Nyalakan (mendekat langsung membuka & menyalakan mesin; menjauh membunyikan buzzer 4 detik lalu melepas bypass standar samping—mesin mati & terkunci jika standar samping turun, tetap hidup saat melaju demi keselamatan). Lakukan Mesin Mati Otomatis (Uji Standar Samping) satu kali saat pemasangan awal. Jangan dipakai di garasi tertutup."
+            ),
+            GuideTopic(
+                title = "Panaskan Mesin",
+                detail = "Jalankan mesin sesuai durasi timer dari tombol Panaskan di kokpit. Mesin otomatis mati saat waktu habis bila tidak dikendarai."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
@@ -76,12 +80,12 @@ internal val motorGuideCategories = listOf(
                 detail = "Aktifkan saat servis atau cuci motor agar kendaraan bisa dinyalakan dengan kunci fisik tanpa meninggalkan ponsel atau remote (mati otomatis setelah 4 jam kontak OFF)."
             ),
             GuideTopic(
-                title = "Mode Stang, Melayang & Widget",
-                detail = "Aktifkan Mode Stang (tombol besar + pengaman tahan 1 detik) dan Tombol Melayang dari ikon header atas, atau gunakan Widget Layar Utama & pintasan Panel Notifikasi Ponsel."
+                title = "Widget & Panel Notifikasi",
+                detail = "Gunakan Widget Layar Utama atau tambahkan Tombol Pintas di Panel Notifikasi Ponsel lewat Setelan → Tampilan untuk kontrol cepat tanpa membuka aplikasi."
             ),
             GuideTopic(
-                title = "Lokasi Parkir & 3 Tema Kokpit",
-                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat motor dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ketuk ikon palet untuk ganti 3 tema, atau atur latar galeri di Setelan."
+                title = "Lokasi Parkir & 3 Gaya Kokpit",
+                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat motor dikunci (aplikasi, remote, maupun Keyless) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Atur tema gelap/terang dan 3 gaya kokpit di Setelan → Tampilan."
             )
         )
     ),
@@ -102,7 +106,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Remote Tanpa Ponsel & Perlindungan Salin Sinyal",
-                detail = "Diatur per jenis lewat Boleh tanpa ponsel di Setelan → Perangkat → Remote. Wajib dengan ponsel artinya tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat. Bila ponsel mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat; setelah itu remote bekerja sampai motor terkunci lagi. Remote terenkripsi juga punya pilihan Tanpa ponsel sementara (6 jam, 1 hari, atau 3 hari)."
+                detail = "Hanya ada dua pilihan di Setelan → Perangkat → Remote (tanpa opsi waktu): Wajib ponsel artinya tombol Buka dan Mesin di remote hanya bekerja saat ponsel Anda dekat (Kunci dan Cari selalu bekerja; bila ponsel mati, tahan tombol starter 4 detik lalu ketuk 4 angka PIN Darurat). Tanpa ponsel artinya remote bekerja mandiri untuk membuka, menghidupkan, dan membawa kendaraan tanpa ponsel Anda di dekatnya."
             ),
             GuideTopic(
                 title = "Sensor Getar & Kunci Otomatis",
@@ -114,7 +118,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan Ponsel",
-                detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Keamanan Bawaan Ponsel di Setelan untuk mengunci aplikasi serta memverifikasi perintah sensitif."
+                detail = "Aktifkan PIN 4 digit, Pola 3×3, atau Keamanan Bawaan Ponsel di Setelan untuk mengunci aplikasi serta memverifikasi perintah sensitif. Anda juga dapat mengaktifkan Hidupkan Motor via Sidik Jari di Setelan → Keamanan."
             ),
             GuideTopic(
                 title = "Kunci Ponsel (Anti-Kloning)",
@@ -139,19 +143,19 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Bangunkan dari Hemat Daya",
-                detail = "Perangkat dengan Bluetooth: cukup mendekat, ponsel terhubung sendiri. Perangkat tanpa Bluetooth: putar kunci kontak ke ON atau tekan tombol starter sekali, lalu tunggu ponsel terhubung (motor tetap terkunci, mulai versi 3.1.0). Keduanya juga bisa dibangunkan dengan menahan Tombol 2 Remote selama 2–3 detik."
+                detail = "Perangkat dengan Bluetooth: cukup mendekat, ponsel terhubung sendiri. Perangkat tanpa Bluetooth: putar kunci kontak ke ON atau tekan tombol starter sekali, lalu tunggu ponsel terhubung (motor tetap terkunci). Keduanya juga bisa dibangunkan dengan menahan Tombol 2 Remote selama 2–3 detik."
             ),
             GuideTopic(
                 title = "Setelan Starter & Pompa",
-                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa. Pada motor ESP32-C3, Starter Adaptif belajar otomatis setelah 3× pemutusan starter berhasil agar putaran berikutnya lebih cepat dan aman; kalibrasi ulang akan mereset angka belajar ini."
+                detail = "Sesuaikan durasi putar starter dan jeda pompa bensin sesuai karakter motor di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Setelan Starter & Pompa. Pada perangkat dengan Bluetooth, Starter Adaptif belajar otomatis setelah 3× pemutusan starter berhasil agar putaran berikutnya lebih cepat dan aman; kalibrasi ulang akan mereset angka belajar ini."
             ),
             GuideTopic(
                 title = "Pantauan Aki, Suhu & Kalibrasi",
-                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan ringkasan Kesehatan Aki (Sehat, Mulai Lemah, atau Perlu Cek Aki). Pada motor ESP32-C3, sistem ikut mendeteksi indikasi kebocoran arus saat parkir lama, peringatan pengisian lemah (kiprok/spul) saat mesin hidup, serta offset tegangan (−0,50 V s.d. +0,50 V) di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
+                detail = "Tegangan aki dan suhu perangkat tampil langsung di kokpit lengkap dengan ringkasan Kesehatan Aki (Sehat, Mulai Lemah, atau Perlu Cek Aki). Pada perangkat dengan Bluetooth, sistem ikut mendeteksi indikasi kebocoran arus saat parkir lama, peringatan pengisian lemah (kiprok/spul) saat mesin hidup, serta offset tegangan (−0,50 V s.d. +0,50 V) di Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki."
             ),
             GuideTopic(
                 title = "Diagnostik Pintar & Kalibrasi Jarak",
-                detail = "Buka Setelan → Perangkat → Opsi Teknisi & Diagnostik untuk melihat Diagnosis Pintar (rangkuman kondisi aki, pembatasan baterai ponsel, dan saran perbaikan), kejadian alarm terakhir, penyebab reset, dan jumlah boot. Saat Auto Buka / Kunci aktif, Anda dapat memakai Kalibrasi Jarak 3 Detik agar ambang buka/kunci sesuai lokasi ponsel Anda."
+                detail = "Buka Setelan → Perangkat → Opsi Teknisi & Diagnostik untuk melihat Diagnosis Pintar (rangkuman kondisi aki, pembatasan baterai ponsel, dan saran perbaikan), kejadian alarm terakhir, penyebab reset, dan jumlah boot. Saat Mode Keyless aktif, Anda dapat memakai Kalibrasi Jarak 3 Detik agar ambang buka/kunci sesuai lokasi ponsel Anda."
             ),
             GuideTopic(
                 title = "Pembaruan Nirkabel & Proteksi Aki",
@@ -192,24 +196,28 @@ internal val carGuideCategories = listOf(
         id = "kontrol",
         number = "02",
         title = "Kontrol Kokpit & Tampilan",
-        summary = "ACC / Audio, Kontak/Starter, Kunci Sentral, parkir & 3 tema",
+        summary = "ACC / Audio, Kontak/Starter, Kunci Sentral, parkir & 3 gaya kokpit",
         icon = Icons.Filled.PowerSettingsNew,
         topics = listOf(
             GuideTopic(
                 title = "Tombol Mesin, Kontak & ACC / Audio",
-                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil, tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Bisa juga bertahap: nyalakan KONTAK, lalu tekan & tahan STARTER sampai mesin hidup. Mesin yang dihidupkan dari jarak jauh otomatis mati setelah 30 menit bila tidak ada yang mengemudi; pakai Panaskan untuk timer khusus. Jangan menghidupkan mesin di garasi tertutup."
+                detail = "Tahan tombol MESIN di tengah 1 detik untuk menghidupkan mobil secara otomatis (baik dari posisi OFF maupun Kontak ON), dan tahan lagi untuk mematikan, sama seperti Tombol 4 remote (rem tangan wajib aktif). Mesin yang dihidupkan dari jarak jauh otomatis mati setelah 15 menit bila tidak ada yang mengemudi; pakai Panaskan untuk timer khusus. Jangan menghidupkan mesin di garasi tertutup."
             ),
             GuideTopic(
                 title = "Kunci Sentral & Mode Aman",
-                detail = "Buka/kunci pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, peringatan pintu terbuka, serta kedip lampu sein konfirmasi."
+                detail = "Buka/kunci pintu otomatis sekaligus mengaktifkan alarm, True Immobilizer, peringatan pintu terbuka, serta kedip lampu sein konfirmasi. Bila pintu dibuka tanpa ada pintu yang benar-benar dibuka atau kontak dinyalakan dalam 45 detik, sistem otomatis mengunci kembali ke Mode Aman."
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal dan Start Jarak Jauh. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
-                title = "Lokasi Parkir & 3 Tema Kokpit",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat mobil dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Ganti 3 tema kokpit lewat ikon palet atau atur latar galeri di Setelan → Tampilan."
+                title = "Widget & Panel Notifikasi",
+                detail = "Gunakan Widget Layar Utama atau tambahkan Tombol Pintas di Panel Notifikasi Ponsel lewat Setelan → Tampilan untuk kontrol cepat tanpa membuka aplikasi."
+            ),
+            GuideTopic(
+                title = "Lokasi Parkir & 3 Gaya Kokpit",
+                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat mobil dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Atur tema gelap/terang dan 3 gaya kokpit di Setelan → Tampilan."
             )
         )
     ),
@@ -226,11 +234,11 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Daftarkan Remote & Perlindungan Salin Sinyal",
-                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Daftarkan di Setelan → Perangkat → Remote: ketuk jenis remotenya, lalu Utama atau Cadangan. Remote berkartu 16 karakter masuk Remote Terenkripsi; lainnya (misalnya Sonoff) masuk Remote Biasa. Remote terenkripsi menggantikan ponsel. Remote biasa bisa disalin orang lain, jadi setelah PIN Darurat dibuat ia hanya membuka mobil saat ponsel Anda dekat. Ubah lewat Boleh tanpa ponsel di tiap jenis."
+                detail = "T1: Kunci • T2: Buka • T3: Cari Mobil • T4 (tahan 2–3 detik): Hidupkan & Matikan Mesin, hanya saat rem tangan aktif. Daftarkan di Setelan → Perangkat → Remote: ketuk jenis remotenya, lalu Utama atau Cadangan. Remote berkartu 16 karakter masuk Remote Terenkripsi; lainnya (misalnya Sonoff) masuk Remote Biasa. Pilihan Boleh tanpa ponsel hanya ada dua (tanpa opsi waktu): Wajib ponsel (tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat; Kunci dan Cari selalu bekerja) atau Tanpa ponsel (remote bekerja mandiri tanpa ponsel Anda di dekatnya)."
             ),
             GuideTopic(
-                title = "Sensor Pintu, Rem & Getar",
-                detail = "Saat mobil terkunci: pintu dibuka paksa langsung membunyikan sirene. Benturan pertama memberi 2 bunyi pendek, benturan berikutnya dalam 10 detik membunyikan sirene penuh. Rem diinjak hanya berbunyi bila Alarm Rem Parkir dinyalakan di Setelan → Keamanan. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
+                title = "Sensor Pintu & Getar",
+                detail = "Saat mobil terkunci: pintu dibuka paksa langsung membunyikan sirene. Benturan pertama memberi 2 bunyi pendek, benturan berikutnya dalam 10 detik membunyikan sirene penuh. Sensor Getar bisa dimatikan di Kokpit → Keamanan & Sistem setelah verifikasi pemilik."
             ),
             GuideTopic(
                 title = "PIN Darurat Tombol Start",
@@ -238,7 +246,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Pengingat Kendaraan",
-                detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan Ponsel di Setelan → Keamanan untuk mengunci aplikasi. Pengingat Kendaraan selalu aktif dan memberi notifikasi saat Anda menjauh dan kontak masih ON."
+                detail = "Aktifkan PIN, Pola, atau Keamanan Bawaan Ponsel di Setelan → Keamanan untuk mengunci aplikasi. Anda juga dapat mengaktifkan Hidupkan Mobil via Sidik Jari di Setelan → Keamanan. Pengingat Kendaraan selalu aktif dan memberi notifikasi saat Anda menjauh dan kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Ponsel (Anti-Kloning)",

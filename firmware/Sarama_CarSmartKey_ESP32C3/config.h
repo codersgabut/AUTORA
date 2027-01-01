@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
-#define FIRMWARE_VERSION            "3.0.44"
+#define FIRMWARE_VERSION            "3.0.45"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -131,7 +131,7 @@ static const unsigned long HIJACK_DOOR_MEMORY_MS     = 120000UL; // Pelaku menut
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
 static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // Hanya fitur Panaskan: mesin mati sendiri setelah 10 menit bila tidak ada yang mengemudi
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit
-static const unsigned long START_LUAR_BATAS_MS       = 1800000UL; // Mesin dari tombol 4 / aplikasi mati sendiri 30 menit bila tidak ada yang mengemudi
+static const unsigned long START_LUAR_BATAS_MS       = 900000UL;  // Mesin dari tombol 4 / aplikasi mati sendiri 15 menit bila tidak ada yang mengemudi
 static const unsigned long START_LUAR_PERINGATAN_MS  = 60000UL;   // Bip peringatan 1 menit sebelumnya
 static const unsigned long REMOTE_START_MAX_MS       = 900000UL; // Maksimum 15 menit
 static const unsigned long CRANK_RETRY_WINDOW_MS       = 60000UL;   // Rem tangan turun: starter ulang via tombol hanya boleh <= 60 dtk setelah crank terakhir (mesin mungkin sudah hidup)

@@ -437,17 +437,12 @@ internal fun CarReferenceStarterDial(
     val latestPressDown by rememberUpdatedState(callbacks.onStarterPressDown)
     val latestRelease by rememberUpdatedState(callbacks.onStarterRelease)
     val latestHoldAction by rememberUpdatedState(
-        when {
-            engineOn -> callbacks.onStopEngine
-            !state.ignitionOn -> callbacks.onStartEngine
-            else -> null
-        }
+        if (engineOn) callbacks.onStopEngine else callbacks.onStartEngine
     )
     DisposableEffect(Unit) {
         onDispose {
             isPointerDown = false
             isHoldingEngine = false
-            latestRelease()
         }
     }
 
@@ -455,7 +450,7 @@ internal fun CarReferenceStarterDial(
     val subtitle = when {
         isCranking -> "MEMUTAR..."
         engineOn -> "TAHAN: MATI"
-        state.ignitionOn -> "TEKAN & TAHAN"
+        state.ignitionOn -> "TAHAN: START"
         else -> "TAHAN: NYALA"
     }
 
@@ -533,35 +528,22 @@ internal fun CarReferenceStarterDial(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     val holdAction = latestHoldAction
-                    if (holdAction == null) {
-                        isPointerDown = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        shockwaveTrigger++
-                        latestPressDown()
-                        try {
+                    isHoldingEngine = true
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    try {
+                        val releasedEarly = withTimeoutOrNull(CAR_ENGINE_HOLD_MS) {
                             waitForUpOrCancellation()
-                        } finally {
-                            isPointerDown = false
-                            latestRelease()
+                            true
+                        } != null
+                        isHoldingEngine = false
+                        if (!releasedEarly) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            shockwaveTrigger++
+                            holdAction()
+                            waitForUpOrCancellation()
                         }
-                    } else {
-                        isHoldingEngine = true
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        try {
-                            val releasedEarly = withTimeoutOrNull(CAR_ENGINE_HOLD_MS) {
-                                waitForUpOrCancellation()
-                                true
-                            } != null
-                            isHoldingEngine = false
-                            if (!releasedEarly) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                shockwaveTrigger++
-                                holdAction()
-                                waitForUpOrCancellation()
-                            }
-                        } finally {
-                            isHoldingEngine = false
-                        }
+                    } finally {
+                        isHoldingEngine = false
                     }
                 }
             },

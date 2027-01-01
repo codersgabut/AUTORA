@@ -89,6 +89,8 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   // --- Sakelar fitur ---
   if (cmd.equalsIgnoreCase("fitur/proximity/on"))     { actionAutoStartOn(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/off"))    { actionAutoStartOff(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/keyless/buka"))     { actionKeylessStart(false); actionAutoStartOn(); return MOTOR_CMD_OK; } // Buka Mode Aman saja
+  if (cmd.equalsIgnoreCase("fitur/keyless/penuh"))    { actionKeylessStart(true); actionAutoStartOn(); return MOTOR_CMD_OK; }  // Buka Mode Aman & nyalakan mesin
   if (cmd.equalsIgnoreCase("fitur/standar/uji"))      return hasilIsian(actionUjiStandar());
   if (cmd.equalsIgnoreCase("fitur/standar/lulus"))    return hasilIsian(actionJawabUjiStandar(true));
   if (cmd.equalsIgnoreCase("fitur/standar/gagal"))    return hasilIsian(actionJawabUjiStandar(false));
@@ -125,21 +127,15 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   }
   if (cmd.equalsIgnoreCase("fitur/pin_darurat/off"))  { actionDisableEmergencyPin(); return MOTOR_CMD_OK; }
 
-  // --- Akses sementara dan remote ---
-  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on"))   { actionSetRfAllowNoPhone(true); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))  { actionSetRfAllowNoPhone(false); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { actionSetRfAllowNoPhone(true, PASS_SELALU); return MOTOR_CMD_OK; }
-  if (startsWithIgnoreCase(cmd, "fitur/rf_tanpa_hp/on/")) {
-    const long hours = cmd.substring(21).toInt();
-    if (!validPassHours(hours)) return MOTOR_CMD_INVALID;
-    actionSetRfAllowNoPhone(true, (uint16_t)hours);
-    return MOTOR_CMD_OK;
-  }
+  // --- Akses remote: Wajib ponsel atau Tanpa ponsel ---
+  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/on") ||
+      cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/selalu")) { actionSetRfAllowNoPhone(true); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("fitur/rf_tanpa_hp/off"))    { actionSetRfAllowNoPhone(false); return MOTOR_CMD_OK; }
   // Remote biasa: izin sendiri, karena sinyalnya bisa direkam. Menyala berarti ikut izin "Tanpa HP".
   if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/on")) {
     aturRemoteBiasaTanpaHp(true);
     if (rfAllowNoPhone) { queueBeep(2); broadcastWsStatus(); }
-    else actionSetRfAllowNoPhone(true, PASS_SELALU);
+    else actionSetRfAllowNoPhone(true);
     return MOTOR_CMD_OK;
   }
   if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/off")) { aturRemoteBiasaTanpaHp(false); queueBeep(1); broadcastWsStatus(); return MOTOR_CMD_OK; }

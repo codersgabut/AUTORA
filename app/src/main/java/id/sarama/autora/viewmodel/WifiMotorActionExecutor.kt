@@ -304,12 +304,25 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     } else {
                         applyTelemetryFromResponse(result.rawBody)
                     }
-                    val successBanner = when {
-                        action == MotorAction.AUTO_START_ON -> {
+                    val successBanner = when (action) {
+                        MotorAction.AUTO_START_ON -> {
                             val activeDbm = transientState.value.rssiThresholdDbm
-                            "Keyless aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}): mendekat membuka kunci (kontak tetap mati)"
+                            val effect = if (transientState.value.motorKeylessStart == true) {
+                                "mendekat membuka Mode Aman & menyalakan mesin"
+                            } else {
+                                "mendekat membuka Mode Aman (kontak & mesin tetap mati)"
+                            }
+                            "Keyless aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)}): $effect"
                         }
-                        action == MotorAction.FIND_VEHICLE -> {
+                        MotorAction.MOTOR_KEYLESS_OPEN_ONLY -> {
+                            val activeDbm = transientState.value.rssiThresholdDbm
+                            "Keyless Buka Mode Aman aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)})"
+                        }
+                        MotorAction.MOTOR_KEYLESS_FULL -> {
+                            val activeDbm = transientState.value.rssiThresholdDbm
+                            "Keyless Buka dan Nyalakan aktif (${WifiMotorViewModel.describeRssiThreshold(activeDbm)})"
+                        }
+                        MotorAction.FIND_VEHICLE -> {
                             val vehicleLabel = uiState.value.selectedMotor?.name ?: if (isCarModeActive) "mobil" else "motor"
                             "Bunyi penanda menyala di $vehicleLabel"
                         }
@@ -325,6 +338,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         applyParsedStatus(result.parsedStatus, result.latencyMs, successBanner)
                     }
                     val shouldAnnounceSuccessPill = action == MotorAction.AUTO_START_ON ||
+                        action == MotorAction.MOTOR_KEYLESS_OPEN_ONLY ||
+                        action == MotorAction.MOTOR_KEYLESS_FULL ||
                         action == MotorAction.SLEEP
                     if (shouldAnnounceSuccessPill) {
                         emitCommandFeedback(message = successBanner, isError = false)

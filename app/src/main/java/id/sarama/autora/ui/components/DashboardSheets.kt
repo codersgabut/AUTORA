@@ -121,7 +121,7 @@ fun QuickMotorPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Ganti Kendaraan Cepat",
+                    text = "Pilih Kendaraan",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -150,7 +150,7 @@ fun QuickMotorPickerSheet(
 
             if (motors.isEmpty()) {
                 Text(
-                    text = "Belum ada profil kendaraan terdaftar (0 unit).",
+                    text = "Belum ada kendaraan tersimpan di Garasi.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -436,13 +436,13 @@ fun QuickParkingSheet(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Lokasi Parkir Cepat",
+                    text = "Lokasi Parkir",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Simpan titik GPS kendaraan atau navigasi jalan kaki langsung dari Kokpit",
+                    text = "Tersimpan otomatis saat kendaraan dikunci, atau simpan & buka navigasi jalan kaki.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

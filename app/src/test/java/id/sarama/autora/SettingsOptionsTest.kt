@@ -1,9 +1,8 @@
 package id.sarama.autora
 
-import id.sarama.autora.ui.screens.ANTI_BEGAL_OPTIONS
-import id.sarama.autora.ui.screens.RF_ALWAYS_HOURS
-import id.sarama.autora.ui.screens.RF_PHONE_REQUIRED
+import id.sarama.autora.ui.screens.MOTOR_ANTI_BEGAL_OEM_SEC
 import id.sarama.autora.ui.screens.VIB_LEVEL_OPTIONS
+import id.sarama.autora.ui.screens.motorKeylessOptions
 import id.sarama.autora.ui.screens.remoteAccessOptions
 import id.sarama.autora.ui.screens.vehicleLockedNote
 import org.junit.Assert.assertEquals
@@ -13,24 +12,34 @@ import org.junit.Test
 
 class SettingsOptionsTest {
 
-    private fun accessValues(canLimitTime: Boolean, pinSet: Boolean) =
-        remoteAccessOptions(isCar = false, canLimitTime = canLimitTime, emergencyPinSet = pinSet).map { it.value }
+    @Test
+    fun remoteAccess_offersOnlyPhoneRequiredAndWithoutPhone() {
+        for (isCar in listOf(false, true)) {
+            val options = remoteAccessOptions(isCar = isCar)
+            assertEquals(listOf(false, true), options.map { it.value })
+            assertEquals(listOf("Wajib ponsel", "Tanpa ponsel"), options.map { it.title })
+            assertEquals(options.size, options.map { it.testTag }.toSet().size)
+            assertTrue(options.all { it.description.isNotBlank() })
+        }
+    }
 
     @Test
-    fun remoteAccess_offersTemporaryOnlyWithEmergencyPinAndSupport() {
-        assertEquals(listOf(RF_ALWAYS_HOURS, 6, 24, 72, RF_PHONE_REQUIRED), accessValues(canLimitTime = true, pinSet = true))
-        assertEquals(listOf(RF_ALWAYS_HOURS, RF_PHONE_REQUIRED), accessValues(canLimitTime = true, pinSet = false))
-        assertEquals(listOf(RF_ALWAYS_HOURS, RF_PHONE_REQUIRED), accessValues(canLimitTime = false, pinSet = true))
+    fun motorKeylessOptions_matchThreeClearModes() {
+        val full = motorKeylessOptions(supportsOpenOnly = true)
+        assertEquals(listOf("Mati", "Buka Mode Aman", "Buka dan Nyalakan"), full.map { it.title })
+        assertEquals(full.size, full.map { it.testTag }.toSet().size)
+        assertTrue(full.all { it.description.isNotBlank() })
+
+        val legacy = motorKeylessOptions(supportsOpenOnly = false)
+        assertEquals(listOf("Mati", "Buka dan Nyalakan"), legacy.map { it.title })
     }
 
     @Test
     fun optionValues_matchWhatTheVehicleAccepts() {
-        assertEquals(listOf(0, 10, 15, 20), ANTI_BEGAL_OPTIONS.map { it.value })
+        assertEquals(15, MOTOR_ANTI_BEGAL_OEM_SEC)
         assertEquals(listOf(1, 2, 3), VIB_LEVEL_OPTIONS.map { it.value })
-        listOf(ANTI_BEGAL_OPTIONS, VIB_LEVEL_OPTIONS, remoteAccessOptions(true, true, true)).forEach { options ->
-            assertEquals(options.size, options.map { it.testTag }.toSet().size)
-            assertTrue(options.all { it.title.isNotBlank() })
-        }
+        assertEquals(VIB_LEVEL_OPTIONS.size, VIB_LEVEL_OPTIONS.map { it.testTag }.toSet().size)
+        assertTrue(VIB_LEVEL_OPTIONS.all { it.title.isNotBlank() })
     }
 
     @Test

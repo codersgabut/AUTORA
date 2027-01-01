@@ -187,8 +187,8 @@ fun ParkingInteractiveMapView(
             val center = Offset(
                 w * 0.5f,
                 h * when {
-                    interactive -> 0.34f
-                    seamlessContainer -> 0.50f
+                    interactive && showFooterOverlay -> 0.34f
+                    seamlessContainer || interactive -> 0.50f
                     else -> 0.44f
                 }
             )

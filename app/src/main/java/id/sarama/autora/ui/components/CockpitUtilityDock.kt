@@ -95,8 +95,8 @@ fun ThemedCockpitUtilityDock(
     }
     val ctaEndColor = lerp(dockAccent, if (palette.isDark) Color(0xFF0A192F) else Color(0xFF0F172A), 0.28f)
     val ctaContentColor = if (dockAccent.luminance() > 0.45f) Color(0xFF06101B) else Color.White
-    val hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank()
-    val savedSpot = uiState.settings.lastParkingSpot
+    val hasCustomBg = false
+    val savedSpot = uiState.activeParkingSpot
     val statusDotColor = if (palette.isDark) Color(0xFF10E88A) else Color(0xFF059669)
 
     Surface(
@@ -187,16 +187,8 @@ fun ThemedCockpitUtilityDock(
                     String.format(Locale.US, "%.4f, %.4f", savedSpot.latitude, savedSpot.longitude)
                 }
                 val detailNote = savedSpot.note.trim()
-                val pinLabel = remember(savedSpot.motorName, uiState.isCarMode) {
-                    val trimmed = savedSpot.motorName.trim()
-                    if (trimmed.isBlank() ||
-                        trimmed.equals("Bikora SmartKey", ignoreCase = true) ||
-                        trimmed.equals("Bikora", ignoreCase = true)
-                    ) {
-                        "Autora"
-                    } else {
-                        trimmed
-                    }
+                val pinLabel = remember(savedSpot.motorName) {
+                    sanitizeLegacyVehicleName(savedSpot.motorName).ifBlank { "Autora" }
                 }
                 val navInteraction = remember { MutableInteractionSource() }
                 val navPressed by navInteraction.collectIsPressedAsState()
@@ -512,7 +504,7 @@ fun ThemedCockpitUtilityDock(
                             maxLines = 1
                         )
                         Text(
-                            text = "Belum Tersimpan",
+                            text = if (uiState.isCapturingParking) "Mencari Lokasi GPS..." else "Belum Tersimpan",
                             fontFamily = ChakraPetchFamily,
                             fontSize = 13.sp,
                             lineHeight = 15.5.sp,
@@ -522,7 +514,11 @@ fun ThemedCockpitUtilityDock(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Ketuk untuk tandai titik GPS",
+                            text = if (uiState.isCapturingParking) {
+                                uiState.parkingCaptureStatus ?: "Mohon tunggu sebentar..."
+                            } else {
+                                "Ketuk untuk tandai titik parkir"
+                            },
                             fontSize = 10.sp,
                             color = palette.inkMuted,
                             maxLines = 1,
@@ -569,7 +565,7 @@ fun ThemedCockpitUtilityDock(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = "Simpan",
+                            text = if (uiState.isCapturingParking) "Mencari" else "Simpan",
                             fontFamily = ChakraPetchFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,

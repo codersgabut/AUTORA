@@ -167,6 +167,7 @@ data class WifiMotorUiState(
     val phoneAccess: id.sarama.autora.network.PhoneAccessStatus? = null,
     val localPhoneSlot: Int = 0,
     val carExtras: id.sarama.autora.network.CarExtras? = null,
+    val motorKeylessStart: Boolean? = null,
     val motorStandTest: id.sarama.autora.network.StandTest? = null,
     val moduleCrankHistory: List<Float> = emptyList(),
     val lockModeAman: Boolean = false,
@@ -279,6 +280,13 @@ data class WifiMotorUiState(
 
     val isCarMode: Boolean
         get() = effectiveVehicleMode == id.sarama.autora.data.VehicleMode.CAR
+
+    val activeParkingSpot: id.sarama.autora.data.ParkingSpot?
+        get() = if (isCarMode) {
+            settings.carParkingSpot
+        } else {
+            settings.motorParkingSpot ?: settings.lastParkingSpot
+        }
 
     val matchingSelectedMotor: id.sarama.autora.data.MotorEntity?
         get() = selectedMotor?.takeIf {
@@ -462,6 +470,7 @@ internal data class TransientState(
     val lending: id.sarama.autora.network.LendingStatus? = null,
     val phoneAccess: id.sarama.autora.network.PhoneAccessStatus? = null,
     val carExtras: id.sarama.autora.network.CarExtras? = null,
+    val motorKeylessStart: Boolean? = null,
     val motorStandTest: id.sarama.autora.network.StandTest? = null,
     val moduleCrankHistory: List<Float> = emptyList(),
     val lockModeAman: Boolean = false,

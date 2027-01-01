@@ -765,6 +765,19 @@ class WifiMotorRepository(
 
     fun hasLocationPermission(): Boolean = ParkingLocationHelper.hasLocationPermission(context)
 
+    private suspend fun resolveEffectiveIsCarMode(
+        currentSettings: AppSettings? = null
+    ): Boolean {
+        val settings = currentSettings ?: settingsStore.getSettingsOnce()
+        val selectedMotor = dao.getSelectedMotorOnce()?.withDecryptedSerial()
+        return VehicleMode.resolveEffective(
+            preferred = settings.vehicleMode,
+            motor = selectedMotor,
+            liveVehicleType = _liveSnapshot.value.detectedVehicleType,
+            deviceSerialFallback = settings.deviceSerial
+        ) == VehicleMode.CAR
+    }
+
     suspend fun captureAndSaveParkingSpot(
         note: String = "",
         onAccuracyUpdate: (Float) -> Unit = {}
@@ -786,23 +799,30 @@ class WifiMotorRepository(
             ) == VehicleMode.CAR
             val defaultLabel = "Autora"
             val vehicleName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
-            val existingNote = currentSettings.lastParkingSpot?.note.orEmpty()
+            val existingSpot = if (isCarMode) currentSettings.carParkingSpot else currentSettings.motorParkingSpot
             val spot = ParkingSpot(
                 latitude = captured.latitude,
                 longitude = captured.longitude,
                 accuracyMeters = captured.accuracyMeters,
                 savedAtMs = System.currentTimeMillis(),
                 motorName = vehicleName,
-                note = note.ifBlank { existingNote }
+                note = ParkingLocationHelper.resolveParkingNoteForNewFix(
+                    explicitNote = note,
+                    existingSpot = existingSpot,
+                    newLat = captured.latitude,
+                    newLng = captured.longitude
+                )
             )
             settingsStore.saveParkingSpot(spot, isCarMode = isCarMode)
         }
         return result
     }
 
-    suspend fun updateParkingNote(note: String) = settingsStore.updateParkingNote(note)
+    suspend fun updateParkingNote(note: String) =
+        settingsStore.updateParkingNote(note, isCarMode = resolveEffectiveIsCarMode())
 
-    suspend fun clearParkingSpot() = settingsStore.clearParkingSpot()
+    suspend fun clearParkingSpot() =
+        settingsStore.clearParkingSpot(isCarMode = resolveEffectiveIsCarMode())
 
     fun inspectLocalNetwork(): LocalNetworkSnapshot = ipScanner.inspectLocalNetwork()
 

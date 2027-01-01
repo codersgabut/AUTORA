@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
@@ -91,7 +90,6 @@ internal fun DiscoveredHostRow(
     host: DiscoveredHost,
     isSelected: Boolean,
     isCarMode: Boolean = false,
-    onCopyIp: () -> Unit,
     onUseHost: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
@@ -139,19 +137,6 @@ internal fun DiscoveredHostRow(
                         host.isLastConnected -> MaterialTheme.colorScheme.tertiary
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                )
-            }
-            IconButton(
-                onClick = onCopyIp,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("btn_copy_host_${host.ip}")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = "Salin alamat perangkat",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
                 )
             }
             FilledTonalButton(
@@ -384,7 +369,7 @@ internal fun WifiProvisioningDialog(
     val isDark = isCockpitDarkTheme()
     val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
     val vehicleLower = if (isCarMode) "mobil" else "motor"
-    val setupSsidLabel = if (isCarMode) "Car_Setup_XXXX" else "Autora_Setup_XXXX / Bikora_Setup_XXXX"
+    val setupSsidLabel = if (isCarMode) "Car_Setup_XXXX" else "Autora_Setup_XXXX"
     val okTint = if (isDark) StatusOnline else StatusOnlineLight
     val errTint = if (isDark) StatusDanger else StatusDangerLight
 
@@ -529,7 +514,7 @@ internal fun WifiProvisioningDialog(
                         label = { Text("Kode Perangkat (Serial)") },
                         placeholder = {
                             val hint = provisionState.detectedApInfo?.serialHint.orEmpty()
-                            Text(if (hint.isNotBlank()) "Petunjuk: $hint" else "Ketuk Cek Perangkat atau isi 6-20 karakter")
+                            Text(if (hint.isNotBlank()) "Petunjuk: $hint" else "Ketuk Cek Perangkat atau isi 8–20 karakter")
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),

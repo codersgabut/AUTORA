@@ -107,6 +107,8 @@ data class AppSettings(
     val customBackgroundPath: String = "",
     val backgroundDimLevel: Float = 0.45f,
     val lastParkingSpot: ParkingSpot? = null,
+    val motorParkingSpot: ParkingSpot? = null,
+    val carParkingSpot: ParkingSpot? = null,
     val lastMotorProfileId: Long = -1L,
     val lastCarProfileId: Long = -1L,
     val starterCrankMs: Int = DEFAULT_STARTER_CRANK_MS,
@@ -346,6 +348,8 @@ class SettingsDataStore(private val context: Context) {
             customBackgroundPath = prefs[Keys.CUSTOM_BACKGROUND_PATH] ?: "",
             backgroundDimLevel = (prefs[Keys.BACKGROUND_DIM_LEVEL] ?: 0.45f).coerceIn(0.15f, 0.85f),
             lastParkingSpot = parkingSpot,
+            motorParkingSpot = motorParkingSpot,
+            carParkingSpot = carParkingSpot,
             lastMotorProfileId = prefs[Keys.LAST_MOTOR_PROFILE_ID] ?: -1L,
             lastCarProfileId = prefs[Keys.LAST_CAR_PROFILE_ID] ?: -1L,
             starterCrankMs = (prefs[Keys.STARTER_CRANK_MS] ?: AppSettings.DEFAULT_STARTER_CRANK_MS)

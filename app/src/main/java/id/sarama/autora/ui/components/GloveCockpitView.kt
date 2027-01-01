@@ -711,11 +711,8 @@ private fun GloveActionTilesSection(
                     }
                 }
 
-                // 2. STARTER (Press & Hold) - disembunyikan jika kontrol via Sidik Jari aktif
+                // 2. STARTER (Otomatis 1-Sentuhan) - disembunyikan jika kontrol via Sidik Jari aktif
                 if (!uiState.settings.fingerprintMotorControlEnabled) {
-                    val latestStarterLocked by rememberUpdatedState(isStarterLocked)
-                    val latestStarterPressDown by rememberUpdatedState(onStarterPressDown)
-                    val latestStarterRelease by rememberUpdatedState(onStarterRelease)
                     val starterSurfaceBg by animateColorAsState(
                         targetValue = when {
                             isStarterLocked -> MaterialTheme.colorScheme.surfaceContainerLow
@@ -745,22 +742,13 @@ private fun GloveActionTilesSection(
                             .alpha(if (isStarterLocked) 0.56f else 1f)
                             .scale(starterScale)
                             .clip(MaterialTheme.shapes.extraLarge)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onPress = {
-                                        if (latestStarterLocked) {
-                                            latestStarterPressDown()
-                                            return@detectTapGestures
-                                        }
-                                        latestStarterPressDown()
-                                        try {
-                                            tryAwaitRelease()
-                                        } finally {
-                                            latestStarterRelease()
-                                        }
-                                    }
-                                )
-                            }
+                            .clickable(
+                                onClick = {
+                                    onExecuteAction(
+                                        if (uiState.isCarMode) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+                                    )
+                                }
+                            )
                             .testTag("glove_btn_starter")
                     ) {
                         Box(
@@ -819,7 +807,7 @@ private fun GloveActionTilesSection(
                                         uiState.isSmartProcessing -> "Pola 3× cepat sedang diproses"
                                         uiState.smartClickCount > 0 -> "Pola 3× cepat: Klik ${uiState.smartClickCount}/3"
                                         isStarterLocked -> "Starter terkunci Mode Aman"
-                                        else -> "Starter Tekan dan Tahan"
+                                        else -> "Starter Otomatis"
                                     },
                                     tint = starterAccent,
                                     modifier = Modifier.size(tileIconSize)
@@ -842,7 +830,7 @@ private fun GloveActionTilesSection(
 
                             if (!isCompactTiles && !isSmartActive && !isStarterLocked && !uiState.isStarterPressed) {
                                 Text(
-                                    text = "Tahan untuk putar",
+                                    text = "Ketuk untuk start",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,

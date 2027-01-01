@@ -1,6 +1,9 @@
 package id.sarama.autora.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
@@ -144,7 +148,7 @@ fun GuideAndAboutScreen(
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
         }
     )
-    val creatorName = "Ahmad Nurdin (SaramaByteCraft)"
+    val creatorName = "SaramaByteCraft"
     val creatorEmail = "codersgabut@gmail.com"
     val whatsappUrl = "https://wa.me/62811361414"
     val telegramUrl = "https://t.me/SaramaByteCraft"
@@ -274,7 +278,7 @@ fun GuideAndAboutScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "4 kategori ringkas sesuai fitur utama. Ketuk kategori di bawah untuk membuka penjelasannya.",
+                                        text = "Ketuk kategori di bawah untuk melihat panduan penggunaan.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -373,10 +377,11 @@ fun GuideAndAboutScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        id.sarama.autora.ui.components.AnimatedSaramaBrandTitle(
+                                        Text(
                                             text = if (isCar) "Autora - Mobil" else "Autora - Motor",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            baseColor = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 0.6.sp),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center
                                         )
                                         Text(
@@ -545,6 +550,63 @@ fun GuideAndAboutScreen(
                                                     maxLines = 1
                                                 )
                                             }
+                                        }
+                                    }
+                                    val rawSerial = (uiState?.selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
+                                        ?: uiState?.settings?.deviceSerial.orEmpty()).trim()
+                                    val maskedId = if (rawSerial.length >= 4) {
+                                        "••••${rawSerial.takeLast(4).uppercase()}"
+                                    } else {
+                                        "Belum terdaftar"
+                                    }
+                                    val supportSummary = "Autora ${if (isCar) "Mobil" else "Motor"} v${BuildConfig.VERSION_NAME} | Perangkat: $fwSubLabel ($fwDisplayValue) | ID: $maskedId"
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (isDark) 0.45f else 0.65f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                clipboard?.setPrimaryClip(ClipData.newPlainText("Info Sistem Autora", supportSummary))
+                                                Toast.makeText(context, "Info sistem disalin untuk dukungan teknis", Toast.LENGTH_SHORT).show()
+                                            }
+                                            .testTag("btn_copy_system_info")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = SettingsIcons.deviceTab,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "Info Perangkat",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = "$fwSubLabel • ID $maskedId",
+                                                    fontFamily = JetBrainsMonoFamily,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Icon(
+                                                imageVector = Icons.Filled.ContentCopy,
+                                                contentDescription = "Salin info sistem",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
                                         }
                                     }
                                     FilledTonalButton(
@@ -923,7 +985,7 @@ fun GuideAndAboutScreen(
 
                         item(key = "creator_footer") {
                             Text(
-                                text = "Autora SmartKey • © 2026 SaramaByteCraft",
+                                text = "Autora SmartKey • © 2026–2027 SaramaByteCraft",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 textAlign = TextAlign.Center,

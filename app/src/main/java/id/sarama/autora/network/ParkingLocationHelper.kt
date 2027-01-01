@@ -14,12 +14,19 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.core.content.ContextCompat
+import id.sarama.autora.data.ParkingSpot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 data class CapturedLocation(
     val latitude: Double,
@@ -41,10 +48,38 @@ object ParkingLocationHelper {
 
     const val TARGET_ACCURACY_METERS = 5f
     const val FALLBACK_ACCURACY_METERS = 20f
+    const val SAME_PARKING_SPOT_RADIUS_METERS = 50f
+    private const val EARTH_RADIUS_METERS = 6_371_000.0
     private const val MAX_FRESH_CACHE_AGE_MS = 8_000L
     private const val MAX_FIX_AGE_MS = 12_000L
     private const val TARGET_PRECISION_SAMPLES = 3
     private const val MAX_AVERAGING_SAMPLES = 5
+
+    fun distanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Float {
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLng = Math.toRadians(lng2 - lng1)
+        val rLat1 = Math.toRadians(lat1)
+        val rLat2 = Math.toRadians(lat2)
+        val h = sin(dLat / 2.0).pow(2) + cos(rLat1) * cos(rLat2) * sin(dLng / 2.0).pow(2)
+        return (2.0 * EARTH_RADIUS_METERS * asin(sqrt(h.coerceIn(0.0, 1.0)))).toFloat()
+    }
+
+    fun resolveParkingNoteForNewFix(
+        explicitNote: String,
+        existingSpot: ParkingSpot?,
+        newLat: Double,
+        newLng: Double
+    ): String {
+        val trimmedExplicit = explicitNote.trim()
+        if (trimmedExplicit.isNotEmpty()) return trimmedExplicit
+        if (existingSpot != null &&
+            existingSpot.note.isNotBlank() &&
+            distanceMeters(existingSpot.latitude, existingSpot.longitude, newLat, newLng) <= SAME_PARKING_SPOT_RADIUS_METERS
+        ) {
+            return existingSpot.note.trim()
+        }
+        return ""
+    }
 
     fun hasPreciseLocationPermission(context: Context): Boolean {
         return ContextCompat.checkSelfPermission(
@@ -307,9 +342,25 @@ object ParkingLocationHelper {
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return runCatching {
+        val openedGeo = runCatching {
             context.startActivity(geoIntent)
             true
         }.getOrDefault(false)
+        if (openedGeo) return true
+
+        val webIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude&travelmode=walking")
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val openedWeb = runCatching {
+            context.startActivity(webIntent)
+            true
+        }.getOrDefault(false)
+        if (!openedWeb) {
+            Toast.makeText(context, "Aplikasi peta tidak tersedia", Toast.LENGTH_SHORT).show()
+        }
+        return openedWeb
     }
 }

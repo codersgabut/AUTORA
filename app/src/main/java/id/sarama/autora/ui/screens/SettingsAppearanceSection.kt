@@ -1,12 +1,9 @@
 package id.sarama.autora.ui.screens
 
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import id.sarama.autora.data.AppSettings
 import id.sarama.autora.data.AppThemeMode
-import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.ui.theme.CarCockpitTheme
 import id.sarama.autora.ui.theme.MotorCockpitTheme
 
@@ -69,48 +66,12 @@ internal fun SettingsThemeModeRow(
 }
 
 @Composable
-internal fun SettingsKeepScreenOnRow(
-    settings: AppSettings,
-    isCar: Boolean,
-    appearanceTint: Color,
-    onToggleKeepScreenOn: (Boolean) -> Unit
-) {
-    SettingsSwitchRow(
-        title = "Layar Tetap Menyala",
-        subtitle = if (isCar) {
-            "Layar tidak redup saat ponsel terpasang di dasbor mobil"
-        } else {
-            "Layar tidak redup saat ponsel terpasang di stang motor"
-        },
-        icon = SettingsIcons.keepScreenOn,
-        iconTint = appearanceTint,
-        checked = settings.keepScreenOn,
-        testTag = "switch_keep_screen_on",
-        onCheckedChange = onToggleKeepScreenOn
-    )
-}
-
-@Composable
 internal fun SettingsInteractionControlsSection(
     settings: AppSettings,
     isCar: Boolean,
     appearanceTint: Color,
-    onSelectNavMenuPosition: (NavMenuPosition) -> Unit,
     onToggleHaptic: (Boolean) -> Unit
 ) {
-    SettingsOptionRow(
-        title = "Posisi Menu",
-        value = settings.navMenuPosition.label,
-        icon = SettingsIcons.menuPosition,
-        iconTint = appearanceTint,
-        testTag = "nav_pos_toggle",
-        options = NavMenuPosition.entries.map {
-            SettingsOption(it, it.label, it.description, "nav_pos_${it.name.lowercase()}")
-        },
-        selected = settings.navMenuPosition,
-        onSelect = onSelectNavMenuPosition
-    )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     SettingsSwitchRow(
         title = "Getaran Sentuhan",
         subtitle = if (isCar) {

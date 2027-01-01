@@ -143,9 +143,9 @@ private enum class ProtectedSettingsAction(
         actionButtonLabel = "Verifikasi & Ubah"
     ),
     CHANGE_ANTI_BEGAL(
-        featureName = "Setelan Anti-Begal",
-        promptSubtitle = "Konfirmasi pemilik sebelum mengubah setelan Anti-Begal",
-        actionButtonLabel = "Verifikasi & Ubah"
+        featureName = "Nonaktifkan Anti-Begal",
+        promptSubtitle = "Konfirmasi pemilik sebelum mematikan perlindungan Anti-Begal motor",
+        actionButtonLabel = "Verifikasi & Matikan"
     ),
     DISABLE_CAR_ANTI_BEGAL(
         featureName = "Nonaktifkan Anti-Begal",
@@ -154,7 +154,7 @@ private enum class ProtectedSettingsAction(
     ),
     ENABLE_CAR_REMOTE_START(
         featureName = "Izinkan Start Jarak Jauh",
-        promptSubtitle = "Pastikan mobil matic, atau mobil manual dengan switch Netral terpasang pada kabel HBK",
+        promptSubtitle = "Pastikan mobil matic, atau mobil manual dengan switch Netral terpasang pada kabel rem tangan",
         actionButtonLabel = "Verifikasi & Izinkan"
     ),
     ROLLING_REGISTER(
@@ -199,12 +199,7 @@ private enum class ProtectedSettingsAction(
     )
 }
 
-internal val ANTI_BEGAL_OPTIONS = listOf(
-    SettingsOption(0, "Nonaktif", "Motor tetap menyala walau sinyal ponsel putus.", "anti_begal_key_opt_0"),
-    SettingsOption(10, "10 detik (Cepat)", "Sirene menyala setelah ponsel hilang 10 detik.", "anti_begal_key_opt_10"),
-    SettingsOption(15, "15 detik (Disarankan)", "Lebih tahan terhadap sinyal yang putus sesaat.", "anti_begal_key_opt_15"),
-    SettingsOption(20, "20 detik (Toleran)", "Untuk ponsel yang Bluetooth-nya sering putus.", "anti_begal_key_opt_20")
-)
+internal const val MOTOR_ANTI_BEGAL_OEM_SEC = 15
 
 internal val VIB_LEVEL_OPTIONS = listOf(
     SettingsOption(1, "Rendah", "Untuk parkir ramai. Tahan getaran lalu lintas dan knalpot.", "vib_sensitivity_opt_1"),
@@ -272,7 +267,6 @@ fun SettingsHubScreen(
     var showStarterCalDialog by remember { mutableStateOf(false) }
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
     var rollingRemoteDialog by remember { mutableStateOf<Int?>(null) }
-    var pendingRfHours by remember { mutableStateOf(RF_ALWAYS_HOURS) }
     var afterPin by remember { mutableStateOf<AfterPin?>(null) }
     var pendingVibLevel by remember { mutableStateOf(2) }
     var pendingAntiBegalSec by remember { mutableStateOf(15) }
@@ -378,15 +372,12 @@ fun SettingsHubScreen(
                 rollingRemoteDialog = selectedRemote
             }
             ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE -> {
-                when {
-                    uiState.lending?.supportsPasses != true -> onSelectRfAllowNoPhone(true)
-                    pendingRfHours == RF_ALWAYS_HOURS -> onSendLendingCommand(
+                if (uiState.lending?.supportsPasses != true) {
+                    onSelectRfAllowNoPhone(true)
+                } else {
+                    onSendLendingCommand(
                         "fitur/rf_tanpa_hp/selalu",
-                        "Remote bisa menggantikan ponsel sampai Anda memilih Wajib dengan ponsel."
-                    )
-                    else -> onSendLendingCommand(
-                        "fitur/rf_tanpa_hp/on/$pendingRfHours",
-                        "Remote bisa dipakai tanpa ponsel selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingRfHours }.second}, lalu kembali ke Wajib dengan ponsel."
+                        "Remote diatur ke Tanpa ponsel: bisa membuka dan menghidupkan kendaraan tanpa ponsel."
                     )
                 }
             }
@@ -658,12 +649,9 @@ fun SettingsHubScreen(
                                         isCar = isCar,
                                         isModuleConnected = isVehicleLive,
                                         access = rollingAccess,
-                                        remainingMinutes = rolling?.rfNoPhoneMin ?: 0,
-                                        canLimitTime = rolling != null,
                                         emergencyPinSet = uiState.emergencyPinSet,
                                         rollingOnly = separateAccess,
-                                        onAllowWithoutPhone = { hours ->
-                                            pendingRfHours = hours
+                                        onAllowWithoutPhone = {
                                             requestProtectedAccess(ProtectedSettingsAction.ALLOW_RF_WITHOUT_PHONE)
                                         },
                                         onRequirePhone = {
@@ -814,7 +802,7 @@ fun SettingsHubScreen(
                                                 onClick = onOpenPasswordScreen
                                             )
                                             CompactLockMethodTile(
-                                                title = "POLA",
+                                                title = "Pola",
                                                 status = if (settings.hasAppPattern) "Aktif" else "Atur",
                                                 icon = PatternGridIcon,
                                                 active = settings.hasAppPattern,
@@ -829,7 +817,7 @@ fun SettingsHubScreen(
 
                                         val deviceAuthActive = settings.fingerprintUnlockEnabled
                                         CompactLockMethodTile(
-                                            title = "KEAMANAN BAWAAN PONSEL",
+                                            title = "Keamanan Ponsel",
                                             status = when {
                                                 deviceAuthActive -> "Aktif (Sidik Jari / Wajah / Kunci Ponsel)"
                                                 biometricAvailability == BiometricAvailability.NOT_ENROLLED -> "Atur di Setelan Ponsel"
@@ -882,22 +870,6 @@ fun SettingsHubScreen(
                                                 }
                                             )
 
-                                            // Aksi singkat: Uji Kunci
-                                            FilledTonalButton(
-                                                onClick = { onLockAppNow() },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("btn_test_lock_screen")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Lock,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(15.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Uji Kunci", style = MaterialTheme.typography.labelMedium)
-                                            }
                                         }
                                     }
                                 }
@@ -910,7 +882,7 @@ fun SettingsHubScreen(
                                         title = if (isCar) "Hidupkan Mobil via Sidik Jari" else "Hidupkan Motor via Sidik Jari",
                                         subtitle = when {
                                             canUseFingerprintForMotor ->
-                                                "Hidupkan & matikan ${if (isCar) "mobil" else "motor"} lewat sidik jari; tombol kontak & mesin disembunyikan saat mesin mati"
+                                                "Wajibkan verifikasi sidik jari sebelum membuka kunci atau menghidupkan ${if (isCar) "mobil" else "motor"} dari aplikasi"
                                             settings.fingerprintMotorControlEnabled ->
                                                 "Sensor sidik jari ponsel nonaktif — matikan sakelar ini atau daftarkan ulang sidik jari di Setelan ponsel"
                                             else ->
@@ -980,20 +952,21 @@ fun SettingsHubScreen(
                                         }
                                     )
                                 } else {
-                                    SettingsOptionRow(
+                                    SettingsSwitchRow(
                                         title = "Anti-Begal & Kunci Tertinggal",
-                                        value = if (!isVehicleLive) "Belum terhubung" else (ANTI_BEGAL_OPTIONS.firstOrNull { it.value == uiState.antiBegalKeySec }?.title ?: "Nonaktif"),
+                                        subtitle = "Sirene menyala & motor terkunci saat kontak dimatikan bila ponsel hilang, plus kunci otomatis saat ditinggal",
                                         icon = SettingsIcons.antiHijack,
                                         iconTint = if (isVehicleLive && uiState.antiBegalKeySec > 0) securityTint else warningTint,
+                                        checked = uiState.antiBegalKeySec > 0,
+                                        hardwareLocked = !isVehicleLive,
                                         testTag = "anti_begal_toggle",
-                                        options = ANTI_BEGAL_OPTIONS,
-                                        selected = uiState.antiBegalKeySec,
-                                        description = "Bila ponsel Anda hilang saat motor dipakai: sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis.",
-                                        note = "Aktifkan Mode Bengkel saat motor diservis agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
-                                        lockedNote = vehicleLockedNote(isCar = false, connected = isVehicleLive),
-                                        onSelect = { sec ->
-                                            pendingAntiBegalSec = sec
-                                            requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
+                                        onCheckedChange = { enabled ->
+                                            if (!enabled && uiState.antiBegalKeySec > 0) {
+                                                pendingAntiBegalSec = 0
+                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
+                                            } else {
+                                                onSelectAntiBegalKeySec(MOTOR_ANTI_BEGAL_OEM_SEC)
+                                            }
                                         }
                                     )
                                 }
@@ -1057,7 +1030,7 @@ fun SettingsHubScreen(
                                         title = "Start Jarak Jauh",
                                         subtitle = when {
                                             uiState.selectedMotor?.isManualTransmission == true ->
-                                                "Mobil manual: matikan bila kabel HBK belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
+                                                "Mobil manual: matikan bila kabel rem tangan belum diseri dengan switch Netral. Mobil bisa melompat bila gigi masuk."
                                             else -> "Hidupkan mesin dari aplikasi atau remote. Rem tangan wajib aktif."
                                         },
                                         icon = SettingsIcons.remoteStart,
@@ -1071,22 +1044,6 @@ fun SettingsHubScreen(
                                             } else {
                                                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_OFF)
                                             }
-                                        }
-                                    )
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                                    SettingsSwitchRow(
-                                        title = "Alarm Rem Parkir",
-                                        subtitle = "Berbunyi bila pedal rem diinjak saat mobil terkunci",
-                                        icon = SettingsIcons.brakeAlarm,
-                                        iconTint = if (isVehicleLive && uiState.carAlarmBrake) warningTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        checked = uiState.carAlarmBrake,
-                                        hardwareLocked = !isVehicleLive,
-                                        testTag = "switch_car_alarm_brake",
-                                        onCheckedChange = { enabled ->
-                                            onExecuteCarAction(
-                                                if (enabled) id.sarama.autora.data.MotorAction.CAR_ALARM_REM_ON
-                                                else id.sarama.autora.data.MotorAction.CAR_ALARM_REM_OFF
-                                            )
                                         }
                                     )
                                 }
@@ -1109,178 +1066,9 @@ fun SettingsHubScreen(
 
                 SettingsCategory.APPEARANCE -> {
                     item(key = "cat_appearance_theme") {
-                        val customBgBitmap by rememberMotorPhotoBitmap(
-                            photoPath = settings.customBackgroundPath,
-                            maxDimension = 256
-                        )
-                        val hasCustomBg = settings.customBackgroundPath.isNotBlank() && customBgBitmap != null
-
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("TEMA & LAYAR · SETELAN PONSEL")
+                            SettingsSectionHeader("TEMA & GAYA · SETELAN PONSEL")
                             GroupedSettingsPanel {
-                                // Latar Belakang Aplikasi (Galeri + Default Lokal)
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        SettingsIconBadge(
-                                            icon = SettingsIcons.wallpaper,
-                                            contentDescription = "Latar Belakang Aplikasi",
-                                            tint = appearanceTint
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Latar Belakang Aplikasi",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = if (hasCustomBg) {
-                                                    "Foto galeri ponsel"
-                                                } else if (uiState.isCarMode) {
-                                                    "Bawaan Autora - Mobil"
-                                                } else {
-                                                    "Bawaan Autora - Motor"
-                                                },
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .size(44.dp)
-                                                .clip(SettingsPreviewBoxShape)
-                                        ) {
-                                            val bgBmp = customBgBitmap
-                                            if (hasCustomBg && bgBmp != null) {
-                                                Image(
-                                                    bitmap = bgBmp,
-                                                    contentDescription = "Pratinjau latar belakang galeri",
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier.fillMaxSize()
-                                                )
-                                            } else {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .background(
-                                                            Brush.linearGradient(
-                                                                listOf(
-                                                                    MaterialTheme.colorScheme.primaryContainer,
-                                                                    MaterialTheme.colorScheme.tertiaryContainer,
-                                                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                                                )
-                                                            )
-                                                        )
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        FilledTonalButton(
-                                            onClick = onPickCustomBackground,
-                                            shape = SettingsBtnShape,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("btn_pick_custom_bg")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.PhotoLibrary,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = "Pilih dari Galeri",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        if (settings.customBackgroundPath.isNotBlank()) {
-                                            OutlinedButton(
-                                                onClick = onResetCustomBackground,
-                                                shape = SettingsBtnShape,
-                                                modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("btn_reset_custom_bg")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.RestartAlt,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = "Bawaan",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Kontras / Peredupan Latar Belakang (hanya muncul saat memakai foto galeri)
-                                    AnimatedVisibility(visible = hasCustomBg) {
-                                        var dimDraft by remember(settings.backgroundDimLevel) {
-                                            mutableFloatStateOf(settings.backgroundDimLevel)
-                                        }
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "Kontras Peredupan Latar",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "${(dimDraft * 100f).roundToInt()}%",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-                                            Slider(
-                                                value = dimDraft,
-                                                onValueChange = { dimDraft = it },
-                                                onValueChangeFinished = { onBackgroundDimChange(dimDraft) },
-                                                valueRange = 0.15f..0.85f,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = MaterialTheme.colorScheme.primary,
-                                                    activeTrackColor = MaterialTheme.colorScheme.primary
-                                                ),
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("slider_background_dim")
-                                            )
-                                        }
-                                    }
-                                }
-
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 SettingsThemeModeRow(
                                     settings = settings,
                                     isDark = isDark,
@@ -1295,13 +1083,6 @@ fun SettingsHubScreen(
                                     onSelectMotorTheme = onSelectMotorTheme,
                                     onSelectCarTheme = onSelectCarTheme
                                 )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                SettingsKeepScreenOnRow(
-                                    settings = settings,
-                                    isCar = isCar,
-                                    appearanceTint = appearanceTint,
-                                    onToggleKeepScreenOn = onToggleKeepScreenOn
-                                )
                             }
                         }
                     }
@@ -1314,7 +1095,6 @@ fun SettingsHubScreen(
                                     settings = settings,
                                     isCar = isCar,
                                     appearanceTint = appearanceTint,
-                                    onSelectNavMenuPosition = onSelectNavMenuPosition,
                                     onToggleHaptic = onToggleHaptic
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

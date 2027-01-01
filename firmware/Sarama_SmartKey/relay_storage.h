@@ -272,8 +272,9 @@ void flushConfigNow() {
   eepromFastFlushAtMs = 0;
 }
 
-void persistStandarTeruji() {
+void persistKeylessStart() {
   vault.write(EEPROM_EXT_KEYLESS_ADDR, EEPROM_EXT_KEYLESS_MAGIC);
+  vault.write(EEPROM_EXT_KEYLESS_ADDR + 1, keylessStart ? 1 : 0);
   vault.write(EEPROM_EXT_KEYLESS_ADDR + 2, standarTeruji ? 0xC1 : 0xC0);
   vault.commit();
 }
@@ -483,6 +484,7 @@ void loadConfig() {
   emergencyPinDirty = false;
 
   const bool keylessTersimpan = vault.read(EEPROM_EXT_KEYLESS_ADDR) == EEPROM_EXT_KEYLESS_MAGIC;
+  keylessStart  = keylessTersimpan && vault.read(EEPROM_EXT_KEYLESS_ADDR + 1) != 0;
   standarTeruji = keylessTersimpan && vault.read(EEPROM_EXT_KEYLESS_ADDR + 2) == 0xC1;
   standarUji    = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
   rfAllowNoPhone = (vault.read(EEPROM_EXT_RF_NOPHONE_ADDR) == EEPROM_EXT_RF_NOPHONE_MAGIC &&

@@ -748,18 +748,6 @@ void updateTimersAndSafety(unsigned long now) {
 
   updateTheftGuard(now);
   if (phoneKeysLoop(now)) broadcastWsStatus();
-  const uint8_t passExpired = updateAccessPass(now, !kontakOn);
-  if (passExpired != 0) {
-    if (passExpired & 2U) {
-      rfAllowNoPhone = false;
-      rfAllowNoPhoneDirty = true;
-      cabutIzinRemoteBiasa();
-      saveConfig();
-      flushConfigNow();
-    }
-    SARAMA_LOGLN(F("[AKSES] Izin sementara remote tanpa HP sudah habis."));
-    broadcastWsStatus();
-  }
   updateBeepTimer(now);
   updateSeinTimer(now);
 }

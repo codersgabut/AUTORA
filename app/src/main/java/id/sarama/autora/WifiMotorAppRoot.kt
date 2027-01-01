@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -225,20 +226,6 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    // Keep Screen On while mounted on handlebar (setting enabled or Glove Mode active)
-    val keepScreenOnActive = uiState.settings.keepScreenOn || uiState.gloveModeActive
-    DisposableEffect(context, keepScreenOnActive) {
-        val window = (context as? Activity)?.window
-        if (keepScreenOnActive) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
-
     // TextToSpeech (Indonesian, initialized lazily on first voice announcement to save startup RAM/IPC)
     val ttsHolder = remember {
         object {
@@ -387,11 +374,16 @@ internal fun WifiMotorAppRoot(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
         val granted = (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
-            (result[Manifest.permission.ACCESS_COARSE_LOCATION] == true) ||
             ParkingLocationHelper.hasLocationPermission(context)
         hasLocationPermission = granted
         if (granted && pendingParkingCapture) {
             viewModel.captureParkingSpotNow()
+        } else if (!granted && pendingParkingCapture && result[Manifest.permission.ACCESS_COARSE_LOCATION] == true) {
+            Toast.makeText(
+                context,
+                "Aktifkan izin Lokasi Tepat agar titik parkir tersimpan akurat.",
+                Toast.LENGTH_LONG
+            ).show()
         }
         pendingParkingCapture = false
     }
@@ -473,22 +465,6 @@ internal fun WifiMotorAppRoot(
 
     fun handleOpenGoogleMapsWithFloating() {
         viewModel.suppressNextBackgroundLock()
-        val hasNotif = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        if (Settings.canDrawOverlays(context) && hasNotif) {
-            if (!FloatingControlService.isRunning) {
-                FloatingControlService.start(context)
-            }
-        } else {
-            android.widget.Toast.makeText(
-                context,
-                "Tips: Aktifkan izin Tombol Melayang agar kendali Autora tampil di atas Google Maps.",
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-        }
 
         val pm = context.packageManager
         val mapsIntent = pm.getLaunchIntentForPackage("com.google.android.apps.maps")?.apply {
@@ -760,15 +736,14 @@ internal fun WifiMotorAppRoot(
 
     val systemInDark = isSystemInDarkTheme()
     val effectiveDarkTheme = uiState.settings.resolvedDarkTheme(systemInDark)
-    val navMenuPosition = uiState.settings.navMenuPosition
 
     androidx.compose.runtime.CompositionLocalProvider(
-        id.sarama.autora.ui.components.LocalHasCustomBackground provides uiState.settings.customBackgroundPath.isNotBlank()
+        id.sarama.autora.ui.components.LocalHasCustomBackground provides false
     ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         CockpitAdaptiveBackground(
             darkTheme = effectiveDarkTheme,
-            customBackgroundPath = uiState.settings.customBackgroundPath,
+            customBackgroundPath = "",
             backgroundDimLevel = uiState.settings.backgroundDimLevel
         )
 
@@ -776,34 +751,23 @@ internal fun WifiMotorAppRoot(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                         )
-                ) {
-                    if (showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.TOP) {
-                        CockpitTopNavBar(
-                            currentRoute = currentRoute,
-                            isModuleConnected = uiState.isModuleConnected,
-                            isAutoReconnecting = uiState.isAutoReconnecting,
-                            isSerialConfigured = uiState.settings.isSerialConfigured,
-                            isCarMode = uiState.isCarMode,
-                            onNavigate = navigateTopLevel
-                        )
-                    }
-                }
+                )
             },
             bottomBar = {
-                if (showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.BOTTOM) {
+                if (showTopLevelNav) {
                     CockpitFloatingNavBar(
                         currentRoute = currentRoute,
                         isModuleConnected = uiState.isModuleConnected,
                         isAutoReconnecting = uiState.isAutoReconnecting,
                         isSerialConfigured = uiState.settings.isSerialConfigured,
                         isCarMode = uiState.isCarMode,
-                        hasCustomBg = uiState.settings.customBackgroundPath.isNotBlank(),
+                        hasCustomBg = false,
                         onNavigate = navigateTopLevel
                     )
                 }
@@ -814,17 +778,6 @@ internal fun WifiMotorAppRoot(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.SIDE_RAIL) {
-                    CockpitSideNavRail(
-                        currentRoute = currentRoute,
-                        isModuleConnected = uiState.isModuleConnected,
-                        isAutoReconnecting = uiState.isAutoReconnecting,
-                        isSerialConfigured = uiState.settings.isSerialConfigured,
-                        isCarMode = uiState.isCarMode,
-                        onNavigate = navigateTopLevel
-                    )
-                }
-
                 Box(modifier = Modifier.weight(1f)) {
                     val tabOrder = remember {
                         mapOf(
@@ -1108,12 +1061,7 @@ internal fun WifiMotorAppRoot(
             }
         }
 
-        val hasTopNavBar = showTopLevelNav && navMenuPosition == id.sarama.autora.data.NavMenuPosition.TOP
-        val topToastOffset by animateDpAsState(
-            targetValue = if (hasTopNavBar) 74.dp else 8.dp,
-            animationSpec = tween(220, easing = FastOutSlowInEasing),
-            label = "top_toast_offset"
-        )
+        val topToastOffset = 8.dp
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)

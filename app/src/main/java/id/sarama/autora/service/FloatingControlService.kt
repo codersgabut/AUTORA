@@ -81,7 +81,6 @@ class FloatingControlService : Service() {
     private var isMinimized = false
     private var isStopHeld = false
     private var stopHoldJob: Job? = null
-    private var starterMaxCrankJob: Job? = null
     private var latestSnapshot: LiveMotorButtonSnapshot = LiveMotorButtonSnapshot()
     private var liveSyncJob: Job? = null
     private var settingsSyncJob: Job? = null
@@ -97,9 +96,6 @@ class FloatingControlService : Service() {
     private var currentFeedbackKind: FeedbackKind = FeedbackKind.READY
     private var currentFeedbackProcessing: Boolean = false
     private val isCommandInFlight = AtomicBoolean(false)
-    @Volatile private var floatingStarterHeld = false
-    @Volatile private var pendingStarterRelease = false
-    @Volatile private var pendingStarterReleasePod: HudPodId? = null
     @Volatile private var lastFloatingTapAtMs = 0L
     private var screenOffReceiver: BroadcastReceiver? = null
 
@@ -358,7 +354,6 @@ class FloatingControlService : Service() {
                 isStopHeld = false
                 applyPodVisualState(activePod, force = true)
             }
-            releaseHeldStarterIfNeeded()
         }
         val row = buttonRowContainer
         val params = overlayLayoutParams
@@ -616,50 +611,18 @@ class FloatingControlService : Service() {
         val hidupPod = createMaterialYouPod(
             id = HudPodId.HIDUP,
             label = "STARTER",
-            subtitle = "Tahan",
+            subtitle = "Otomatis",
             iconRes = id.sarama.autora.core.designsystem.R.drawable.ic_hud_start,
             weight = 1f,
             marginEndDp = 8
-        ) {}
-        floatingStarterHeld = false
-        hidupPod.container.setOnTouchListener { v, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(70L).start()
-                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    floatingStarterHeld = true
-                    starterMaxCrankJob?.cancel()
-                    starterMaxCrankJob = serviceScope.launch {
-                        delay(6000L)
-                        if (floatingStarterHeld) {
-                            releaseHeldStarterIfNeeded()
-                        }
-                    }
-                    sendFloatingCommand(
-                        podId = HudPodId.HIDUP,
-                        action = MotorAction.STARTER_PRESS,
-                        sendingDetail = "Starter aktif (tahan)...",
-                        successDetail = "Starter aktif"
-                    )
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
-                    starterMaxCrankJob?.cancel()
-                    starterMaxCrankJob = null
-                    if (floatingStarterHeld) {
-                        floatingStarterHeld = false
-                        sendFloatingCommand(
-                            podId = HudPodId.HIDUP,
-                            action = MotorAction.STARTER_RELEASE,
-                            sendingDetail = "Melepas starter...",
-                            successDetail = "Starter dilepas"
-                        )
-                    }
-                    true
-                }
-                else -> false
-            }
+        ) {
+            val startAction = if (isCarModeActive()) MotorAction.CAR_ENGINE_START else MotorAction.DIRECT_START
+            sendFloatingCommand(
+                podId = HudPodId.HIDUP,
+                action = startAction,
+                sendingDetail = "Menghidupkan mesin otomatis...",
+                successDetail = "Starter otomatis aktif"
+            )
         }
 
         val matiPod = createMaterialYouPod(
@@ -945,22 +908,7 @@ class FloatingControlService : Service() {
         activeOverlayAnimator = createOverlayEnterAnimator(target, ENTER_ANIM_DURATION_MS)
     }
 
-    private fun releaseHeldStarterIfNeeded() {
-        starterMaxCrankJob?.cancel()
-        starterMaxCrankJob = null
-        val shouldRelease = floatingStarterHeld || pendingStarterRelease
-        floatingStarterHeld = false
-        pendingStarterRelease = false
-        pendingStarterReleasePod = null
-        if (!shouldRelease) return
-        val repo = (application as? WifiMotorApp)?.repository ?: return
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runCatching { repo.executeAction(action = MotorAction.STARTER_RELEASE, triggerHaptic = false) }
-        }
-    }
-
     private fun dismissOverlayAndStop(openAppAfter: Boolean) {
-        releaseHeldStarterIfNeeded()
         if (isDismissing) return
         markRunningState(false)
 
@@ -1031,7 +979,6 @@ class FloatingControlService : Service() {
         if (isDismissing) return
         val vName = if (isCarModeActive()) "mobil" else "motor"
         val isFingerprintProtectedAction = action.isEngineStartAction ||
-            action == MotorAction.STARTER_PRESS ||
             action == MotorAction.IGNITION_ON ||
             action == MotorAction.CAR_KONTAK_ON ||
             action == MotorAction.CAR_UNLOCK ||
@@ -1039,10 +986,8 @@ class FloatingControlService : Service() {
             action == MotorAction.CAR_MODE_NORMAL
         val isShutdownAction = action == MotorAction.IGNITION_OFF ||
             action == MotorAction.CAR_ENGINE_STOP ||
-            action == MotorAction.CAR_KONTAK_OFF ||
-            action == MotorAction.STARTER_RELEASE
+            action == MotorAction.CAR_KONTAK_OFF
         if (currentSettings.fingerprintMotorControlEnabled && isFingerprintProtectedAction) {
-            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             updateFeedbackBar(
                 tag = "SIDIK JARI",
                 detail = "Akses $vName butuh Sidik Jari di aplikasi",
@@ -1052,13 +997,8 @@ class FloatingControlService : Service() {
             )
             return
         }
-        val isCrankAction = action.isEngineStartAction || action == MotorAction.STARTER_PRESS
+        val isCrankAction = action.isEngineStartAction
         if (isCrankAction && currentSelectedMotor?.isManualTransmission == true) {
-            if (action == MotorAction.STARTER_PRESS) {
-                floatingStarterHeld = false
-                pendingStarterRelease = false
-                pendingStarterReleasePod = null
-            }
             updateFeedbackBar(
                 tag = "MANUAL",
                 detail = "Transmisi Manual: pastikan Netral lewat kokpit",
@@ -1074,7 +1014,6 @@ class FloatingControlService : Service() {
             val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
             val isAppSessionLocked = repoForLock.isAppLockCurrentlyLocked(currentSettings)
             if (km?.isKeyguardLocked == true || isAppSessionLocked) {
-                if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "TERKUNCI",
                     detail = "Buka kunci ponsel & aplikasi terlebih dahulu",
@@ -1090,30 +1029,15 @@ class FloatingControlService : Service() {
         if (!isShutdownAction &&
             (isCommandInFlight.get() || (nowMs - lastFloatingTapAtMs) < 650L)
         ) {
-            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
             return
         }
 
         val repo = (application as WifiMotorApp).repository
         val prevSnap = repo.liveSnapshot.value
-        if (action != MotorAction.STARTER_RELEASE &&
-            BackgroundCommandGuard.isHardwareModeMismatch(isCarModeActive(), prevSnap.detectedVehicleType)
-        ) {
-            if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
+        if (BackgroundCommandGuard.isHardwareModeMismatch(isCarModeActive(), prevSnap.detectedVehicleType)) {
             updateFeedbackBar(
                 tag = "MODE SALAH",
                 detail = "Mode tidak cocok dengan perangkat terhubung",
-                kind = FeedbackKind.FAILURE,
-                isProcessing = false,
-                autoReturnToReady = true
-            )
-            return
-        }
-        if (action == MotorAction.STARTER_PRESS && !prevSnap.ignitionOn) {
-            floatingStarterHeld = false
-            updateFeedbackBar(
-                tag = "KONTAK OFF",
-                detail = "Nyalakan Kontak ON terlebih dahulu sebelum Starter",
                 kind = FeedbackKind.FAILURE,
                 isProcessing = false,
                 autoReturnToReady = true
@@ -1128,7 +1052,7 @@ class FloatingControlService : Service() {
             nowMs = nowMs,
             ttlMs = 10_000L
         )
-        if (isSnapLive && action != MotorAction.STARTER_RELEASE) {
+        if (isSnapLive) {
             val alreadyInStateMsg = when (podId) {
                 HudPodId.HIDUP -> if (action.isEngineStartAction && prevSnap.ignitionOn && !prevSnap.lockModeAman && prevSnap.engineStartedInCycle) {
                     "Mesin $vName sudah hidup"
@@ -1141,7 +1065,6 @@ class FloatingControlService : Service() {
                 HudPodId.AUX -> null
             }
             if (alreadyInStateMsg != null) {
-                if (action == MotorAction.STARTER_PRESS) floatingStarterHeld = false
                 updateFeedbackBar(
                     tag = "INFO",
                     detail = alreadyInStateMsg,
@@ -1154,22 +1077,11 @@ class FloatingControlService : Service() {
         }
 
         if (!isCommandInFlight.compareAndSet(false, true)) {
-            if (action == MotorAction.STARTER_RELEASE) {
-                pendingStarterRelease = true
-                pendingStarterReleasePod = podId
-                return
-            } else if (!isShutdownAction) {
-                if (action == MotorAction.STARTER_PRESS) {
-                    floatingStarterHeld = false
-                }
+            if (!isShutdownAction) {
                 return
             }
             // Aksi shutdown darurat (IGNITION_OFF / CAR_ENGINE_STOP / CAR_KONTAK_OFF) tidak boleh dibuang saat in-flight
             isCommandInFlight.set(true)
-        }
-        if (action == MotorAction.STARTER_RELEASE) {
-            pendingStarterRelease = false
-            pendingStarterReleasePod = null
         }
         lastFloatingTapAtMs = nowMs
 
@@ -1189,11 +1101,6 @@ class FloatingControlService : Service() {
             try {
                 val motor = repo.getSelectedMotorOnce()
                 if (isCrankAction && motor?.isManualTransmission == true) {
-                    if (action == MotorAction.STARTER_PRESS) {
-                        floatingStarterHeld = false
-                        pendingStarterRelease = false
-                        pendingStarterReleasePod = null
-                    }
                     withContext(Dispatchers.Main) {
                         applyPodVisualState(previousPod)
                         updateFeedbackBar(
@@ -1265,19 +1172,6 @@ class FloatingControlService : Service() {
                 }
             } finally {
                 isCommandInFlight.set(false)
-                if (pendingStarterRelease) {
-                    pendingStarterRelease = false
-                    val releasePod = pendingStarterReleasePod ?: HudPodId.HIDUP
-                    pendingStarterReleasePod = null
-                    serviceScope.launch(Dispatchers.Main) {
-                        sendFloatingCommand(
-                            podId = releasePod,
-                            action = MotorAction.STARTER_RELEASE,
-                            sendingDetail = "Melepas starter...",
-                            successDetail = "Starter dilepas"
-                        )
-                    }
-                }
             }
         }
     }
@@ -1336,7 +1230,6 @@ class FloatingControlService : Service() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                    releaseHeldStarterIfNeeded()
                     if (currentSettings.requireAppPin &&
                         currentSettings.hasAnyAppLockCredential
                     ) {
@@ -1398,7 +1291,6 @@ class FloatingControlService : Service() {
     }
 
     override fun onDestroy() {
-        releaseHeldStarterIfNeeded()
         unregisterScreenOffReceiver()
         stopHoldJob?.cancel()
         liveSyncJob?.cancel()

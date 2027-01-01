@@ -55,7 +55,9 @@ PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
 static const int     EEPROM_EXT_KEYLESS_ADDR  = 440;
 static const uint8_t EEPROM_EXT_KEYLESS_MAGIC = 0xB3;
-void         persistStandarTeruji();
+bool         keylessStart = false; // Mode "Buka dan Nyalakan". Bawaan false = "Buka Mode Aman"
+void         persistKeylessStart();
+void         actionKeylessStart(bool aktif);
 static const int     EEPROM_EXT_VIB_ADDR  = 400;
 static const uint8_t EEPROM_EXT_VIB_MAGIC = 0xA5;
 uint8_t      vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)
@@ -80,9 +82,9 @@ void         actionDisableEmergencyPin();
 
 static const int     EEPROM_EXT_RF_NOPHONE_ADDR  = 416;
 static const uint8_t EEPROM_EXT_RF_NOPHONE_MAGIC = 0xA8;
-bool         rfAllowNoPhone      = false; // Default false: wajib HP (BLE terautentikasi dekat) untuk RF Unlock/Start
+bool         rfAllowNoPhone      = false; // Default false: Wajib ponsel (BLE terautentikasi dekat) untuk RF Unlock/Start
 bool         rfAllowNoPhoneDirty = false;
-void         actionSetRfAllowNoPhone(bool allow, uint16_t hours = 24);
+void         actionSetRfAllowNoPhone(bool allow);
 
 static const int     EEPROM_EXT_BAT_CAL_ADDR  = 420;
 static const uint8_t EEPROM_EXT_BAT_CAL_MAGIC_LEGACY = 0xA9; // Disimpan saat kompensasi D2 masih 0,48 V

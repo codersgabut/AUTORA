@@ -469,6 +469,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     lending = event.lending ?: current.lending,
                     phoneAccess = event.phoneAccess ?: current.phoneAccess,
                     carExtras = event.carExtras ?: current.carExtras,
+                    motorKeylessStart = event.keylessStart ?: current.motorKeylessStart,
                     motorStandTest = event.standTest ?: current.motorStandTest,
                     moduleCrankHistory = crankHistory ?: current.moduleCrankHistory,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
