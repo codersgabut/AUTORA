@@ -56,9 +56,9 @@ u = baru(); u.kirim('keamanan/aman', 2500); u.klik(3); u.maju(2000); cek('Stang 
 // --- Sakelar: status harus kembali sesuai ---
 for (const [n, on, off, k] of [['Sensor Getar', 'fitur/getar/on', 'fitur/getar/off', 'vibrationSensor'], ['Mode Senyap', 'fitur/senyap/on', 'fitur/senyap/off', 'silent'], ['Remote Fisik', 'fitur/remote_rf/on', 'fitur/remote_rf/off', 'remot'], ['Mode Bengkel', 'fitur/bengkel/on', 'fitur/bengkel/off', 'bengkel'], ['Auto-Start', 'fitur/proximity/on', 'fitur/proximity/off', 'autoStart'], ['Lampu Hazard', 'lampu/sein/on', 'lampu/sein/off', 'sein']])
   for (const kunci of [0, 1]) { u = baru(); if (kunci && n !== 'Mode Bengkel') u.kirim('keamanan/aman'); u.kirim(on); const a = u.tel()[k]; u.kirim(off); const b = u.tel()[k]; cek(`${n} ON/OFF${kunci ? ' saat terkunci' : ''}`, a === true && b === false, `${a} ${b}`); }
-u = baru(); for (const c of ['fitur/getar/off', 'fitur/senyap/on', 'fitur/remote_rf/off', 'fitur/proximity/on', 'fitur/getar/level/3', 'fitur/anti_begal_kunci/20', 'fitur/cutoff_begal/120']) u.kirim(c, 400); u.maju(6000); u.cabutAki(); u.maju(500); u.pasangAki(); u.maju(3000); t = u.tel();
-cek('Semua sakelar tersimpan walau aki dicabut', !t.vibrationSensor && t.silent && !t.remot && t.autoStart && t.vibLevel === 3 && t.antiBegalKeySec === 20 && t.cutSec === 120, JSON.stringify(t));
-for (const [c, k, v] of [['fitur/getar/level/1', 'vibLevel', 1], ['fitur/anti_begal_kunci/10', 'antiBegalKeySec', 10], ['fitur/cutoff_begal/60', 'cutSec', 60], ['fitur/pinjam/6', 'loanMin', 360], ['fitur/rf_tanpa_hp/on/6', 'rfAllowNoPhone', true], ['fitur/pin_tamu/set/4123/6', 'guestPinMin', 360], ['startercal/900/1500', 'starterCrankMs', 900], ['fitur/kalibrasi_aki/120', 'batOffsetMv', 120]]) { u = baru(); u.kirim(c); const n = u.tel()[k]; cek(`Setelan ${c}`, n === v || (typeof v === 'number' && Math.abs(n - v) <= 1), `${n}`); }
+u = baru(); for (const c of ['fitur/getar/off', 'fitur/senyap/on', 'fitur/remote_rf/off', 'fitur/proximity/on', 'fitur/getar/level/3', 'fitur/anti_begal_kunci/20']) u.kirim(c, 400); u.maju(6000); u.cabutAki(); u.maju(500); u.pasangAki(); u.maju(3000); t = u.tel();
+cek('Semua sakelar tersimpan walau aki dicabut', !t.vibrationSensor && t.silent && !t.remot && t.autoStart && t.vibLevel === 3 && t.antiBegalKeySec === 20, JSON.stringify(t));
+for (const [c, k, v] of [['fitur/getar/level/1', 'vibLevel', 1], ['fitur/anti_begal_kunci/10', 'antiBegalKeySec', 10], ['fitur/rf_tanpa_hp/on/6', 'rfAllowNoPhone', true], ['startercal/900/1500', 'starterCrankMs', 900], ['fitur/kalibrasi_aki/120', 'batOffsetMv', 120]]) { u = baru(); u.kirim(c); const n = u.tel()[k]; cek(`Setelan ${c}`, n === v || (typeof v === 'number' && Math.abs(n - v) <= 1), `${n}`); }
 
 // --- Sensor getar ---
 const goyang = (ms) => { u.getar = 1; const r = u.maju(ms); u.getar = 0; return r; };
@@ -82,7 +82,7 @@ u.kirim('keamanan/aman'); u.kirim('rflearn/1', 800); cek('Rekam ditolak saat ter
 // --- Regresi audit OEM ---
 u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.maju(53000); u.starterBtn = 1; u.maju(200); u.starterBtn = 0; u.maju(10000); cek('Pemanasan habis lalu dibatalkan tombol starter: mesin tetap hidup', u.mesin);
 u = baru(); u.kirim('mesin/pemanasan/60', 9000); u.maju(53000); u.starterBtn = 1; u.maju(120); const crankSaatBatal = !!(u.x.outs() & R.STARTER); u.starterBtn = 0; u.maju(160); u.klik(2); u.maju(2000); cek('Batal pemanasan tidak bocor ke starter atau ketukan mati', u.mesin && !crankSaatBatal, JSON.stringify([u.mesin, crankSaatBatal]));
-u = baru(); u.kirim('fitur/keyless/buka'); u.jarak = 45; u.maju(40000); u.jarak = 1; u.maju(8000); const dibuka = !u.baca().aman; u.klik(3); u.maju(2000); cek('Keyless Buka lalu 3x starter: kontak menyala', dibuka && !!(u.out & R.KONTAK), JSON.stringify([dibuka, u.out]));
+u = baru(); u.kirim('fitur/proximity/on'); u.jarak = 45; u.maju(40000); u.jarak = 1; u.maju(8000); const dibuka = !u.baca().aman; u.klik(3); u.maju(2000); cek('Keyless OEM lalu 3x starter: kontak menyala', dibuka && !!(u.out & R.KONTAK), JSON.stringify([dibuka, u.out]));
 // #4 Mogok dengan aki > 12,5 V: engineOn ikut reset dan starter kembali diizinkan
 u = baru(); u.kirim('kontak/on', 1500); u.x.volt(14.2); for (let t = 0; t < 3000; t += 20) u.x.step(20);
 const sempatHidup = u.tel().engineOn === true;
@@ -108,18 +108,6 @@ cek('Hotspot tanpa HMAC / BSSID berubah: 3x starter ditolak', tolakTanpaHmac && 
 // #9 PIN salah melewati 254x tetap terkunci (cap 252 kelipatan 3)
 u = baru(); const pinCap = u.x.ujiPinFailCap();
 cek('PIN salah >254x: cap 252 dan tetap terkunci', pinCap === 252 && u.baca().pinLock > 0, JSON.stringify([pinCap, u.baca().pinLock]));
-// #10 PIN tamu bertahan setelah Kode Perangkat diganti & reboot
-u = baru(); u.kirim('fitur/pin_tamu/set/4123/6', 1500);
-new Uint8Array(u.x.memory.buffer, u.x.inbuf(), 256).set(new TextEncoder().encode('AUTORABARU999\0'));
-u.x.gantiSerial(); u.maju(500);
-u.cabutAki(); u.maju(500); u.pasangAki(); u.maju(3000);
-const tamuBertahan = u.baca().tamu > 0;
-u.kirim('keamanan/aman', 1500); u.bluetooth = false; u.jarak = 45; u.maju(3000);
-u.starterBtn = 1; u.maju(4300); u.starterBtn = 0; u.maju(300);
-const masukPin = u.baca().pinEntry === 1;
-for (const d of [4, 1, 2, 3]) { u.klik(d); u.maju(1700); }
-u.maju(1500);
-cek('PIN tamu bertahan & bisa dipakai setelah ganti Kode Perangkat', tamuBertahan && !u.baca().aman && u.baca().tamuJalan === 1, JSON.stringify([tamuBertahan, masukPin, u.baca().aman, u.baca().tamuJalan, u.baca().pinFail, u.baca().pinIdx, u.baca().tamu]));
 
 cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, String(u.teks(u.x.telemetri()).length));
 

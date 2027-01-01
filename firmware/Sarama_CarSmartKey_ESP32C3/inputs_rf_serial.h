@@ -394,9 +394,7 @@ void prosesInputFisikMobil(unsigned long now) {
             const uint8_t pinOwner = matchEnteredPin(emergPinEntered);
             memset(emergPinEntered, 0, sizeof(emergPinEntered));
             if (pinOwner != 0) {
-              guestTrip = (pinOwner == 2);
               setRobberyLock(false);
-              if (guestTrip) setStateSource("guest_pin");
               clearPinFailures();
               if (pinOwner == 1) phoneOpenRecoveryWindow(now);
               emergencyPinTripActive = true;
@@ -527,7 +525,7 @@ void prosesInputFisikMobil(unsigned long now) {
       saveConfig();
       flushConfigNow();
     }
-    SARAMA_LOGLN(F("[AKSES] Izin sementara (PIN tamu / remote tanpa HP / masa pinjam) sudah habis."));
+    SARAMA_LOGLN(F("[AKSES] Izin sementara remote tanpa HP sudah habis."));
     broadcastStatusAll();
   }
 
@@ -572,15 +570,13 @@ void prosesInputFisikMobil(unsigned long now) {
 
   // 4. Anti-Begal (Anti-Carjacking) Bertahap OEM:
   //    Hanya terpicu jika: mesin hidup + pintu dibuka-tutup + BLE/WS pemilik menghilang (bukan Mode Bengkel)
-  static bool kontakSebelumnya = false;
-  if (kontakSebelumnya && !kontakHidup) guestTrip = false; // PIN tamu berlaku satu perjalanan
-  kontakSebelumnya = kontakHidup;
+  //    Tidak pernah memutus mesin saat melaju; hanya mengunci permanen saat berhenti & rem tangan aktif >= 3 dtk.
   static unsigned long ownerGoneSinceMs = 0;
-  if (antiBegalAktif && !loanActive() && (mesinMungkinHidup() || hijackStage == HIJACK_CUT) && !remoteStartActive && !bengkelModeActive && !cfg.modeAman && !hijackDismissedThisTrip) {
+  if (antiBegalAktif && mesinMungkinHidup() && !remoteStartActive && !bengkelModeActive && !cfg.modeAman && !hijackDismissedThisTrip) {
     const bool ownerPresent = (bleClientConnected && bleClientAuthed) || hasAuthenticatedWsClient();
     if (ownerPresent) ownerGoneSinceMs = 0;
     else if (ownerGoneSinceMs == 0) ownerGoneSinceMs = (now == 0) ? 1 : now;
-    // HP yang sudah lama hilang tanpa kejadian pintu berarti HP mati atau mobil dibawa peminjam, bukan perampasan:
+    // HP yang sudah lama hilang tanpa kejadian pintu berarti HP mati, bukan perampasan:
     // penumpang yang turun setelah itu tidak boleh memicu anti-begal.
     const bool pintuMencurigakan = ownerPresent || hijackStage != HIJACK_IDLE || elapsedSince(now, ownerGoneSinceMs) < HIJACK_DOOR_MEMORY_MS;
     if (pintuBuka && pintuMencurigakan) {
@@ -592,8 +588,7 @@ void prosesInputFisikMobil(unsigned long now) {
       driveDoorStartMs = 0;
     }
 
-    // Setelah bahan bakar diputus, HP harus benar-benar di dekat mobil (bukan sekadar tersambung sesaat dari jauh)
-    if (ownerPresent && (hijackStage != HIJACK_CUT || ownerNear)) {
+    if (ownerPresent) {
       ownerSeenThisTrip = true;
       if (pintuBuka) hijackDoorClosedMs = 0;
       else if (hijackDoorOpenedDuringDrive && hijackDoorClosedMs == 0) hijackDoorClosedMs = (now == 0) ? 1 : now;
@@ -611,16 +606,7 @@ void prosesInputFisikMobil(unsigned long now) {
         hijackDoorClosedMs          = 0;
       }
     } else if (hijackDoorOpenedDuringDrive && ownerSeenThisTrip) {
-      if (cutoffBegalSec > 0 && (hijackStage == HIJACK_SIREN || hijackStage == HIJACK_WAIT_BRAKE) &&
-          elapsedSince(now, hijackStartedMs) >= HIJACK_WARN_MS + (unsigned long)cutoffBegalSec * 1000UL) {
-        hijackStage           = HIJACK_CUT;
-        hijackCutMs           = now;
-        hijackStopHoldStartMs = 0;
-        syncHiddenImmoCutoff();
-        setCarLastAlarmReason("anti_begal");
-        SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 4: waktu habis -> bahan bakar/ECU diputus. Kontak tetap ON agar setir & rem masih dibantu."));
-        broadcastStatusAll();
-      } else if (hijackStage == HIJACK_IDLE && !pintuBuka) {
+      if (hijackStage == HIJACK_IDLE && !pintuBuka) {
         hijackStage          = HIJACK_WARN;
         setHijackPersisted(true);
         hijackStartedMs      = now;
@@ -644,16 +630,10 @@ void prosesInputFisikMobil(unsigned long now) {
         if (elapsedSince(now, hijackStartedMs) >= HIJACK_SIREN_MS) {
           hijackStage = HIJACK_WAIT_BRAKE;
           hijackStopHoldStartMs = 0;
-          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Kunci permanen bila rem tangan aktif 3 dtk, atau bahan bakar diputus saat batas waktu habis."));
+          SARAMA_LOGLN(F("[ANTI-BEGAL] Tahap 3 (>60 dtk): Menunggu rem tangan aktif 3 dtk untuk mengunci permanen."));
           broadcastStatusAll();
         }
-      } else if (hijackStage == HIJACK_CUT && elapsedSince(now, hijackCutMs) >= HIJACK_COAST_MS) {
-        SARAMA_LOGLN(F("[ANTI-BEGAL] Mobil sudah berhenti -> kontak OFF & immobilizer terkunci."));
-        aksiMatikanMesin(false); // Sekaligus mengunci Mode Aman karena anti-begal sedang berjalan
-        flushConfigNow();
-        triggerAlarmPintu(now, false, "anti_begal");
-        return;
-      } else if (hijackStage == HIJACK_WAIT_BRAKE || hijackStage == HIJACK_CUT) {
+      } else if (hijackStage == HIJACK_WAIT_BRAKE) {
         // Rem kaki yang ditahan (turunan, macet) BUKAN bukti mobil berhenti -> hanya rem tangan/Netral yang boleh memutus mesin
         const bool stopSignal = handbrakeStable;
         if (stopSignal) {

@@ -65,7 +65,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Keyless & Panaskan",
-                detail = "Di Setelan pilih Nonaktif, Buka Kunci Saja, atau Buka & Hidupkan Mesin. Mendekat membuka kunci, dan pada pilihan Buka & Hidupkan Mesin, mesin ikut menyala. Motor yang Anda kunci sendiri hanya terbuka, mesinnya tidak ikut menyala. Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi 5 detik lalu mesin dimatikan, asalkan standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
+                detail = "Aktifkan Auto Buka / Kunci di Setelan. Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci motor. Bila mesin masih hidup, motor berbunyi peringatan lalu mesin dimatikan hanya bila standar samping turun dan Uji Standar Samping di Setelan sudah lulus. Selama standar naik, misalnya saat melaju, mesin tidak pernah dimatikan karena jarak. Jangan dipakai di garasi tertutup. Panaskan menjalankan mesin sesuai durasi timer."
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
@@ -110,7 +110,7 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Anti-Begal & Pengingat Kendaraan",
-                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor terkunci begitu kontak dimatikan. Mesin juga bisa dimatikan otomatis di jalan bila Anda menyalakannya di Setelan → Keamanan → Matikan Mesin Saat Dirampas. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Sebelum motor dibawa orang lain, nyalakan Mode Peminjaman. Pengingat Kendaraan selalu aktif: ponsel memberi notifikasi saat Anda menjauh dan kontak masih ON."
+                detail = "Jika ponsel Anda hilang dari jangkauan saat mesin hidup, sirene menyala dan motor langsung terkunci permanen begitu kontak dimatikan. Mesin tidak pernah diputus di tengah jalan demi keselamatan. Bila sirene berbunyi saat Anda sendiri yang berkendara, segera menepi, lalu hubungkan ponsel atau masukkan PIN Darurat. Pengingat Kendaraan selalu aktif: ponsel memberi notifikasi saat Anda menjauh dan kontak masih ON."
             ),
             GuideTopic(
                 title = "Kunci Aplikasi & Keamanan Ponsel",

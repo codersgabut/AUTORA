@@ -322,21 +322,6 @@ static bool mesinDianggapJalan() {
   return kontakHidup && (mesinHidup || engineDetectedByVolt || (engineCrankedThisCycle && !handbrakeStable));
 }
 
-static void hitungJamMesin(unsigned long now) {
-  static unsigned long lastMs = 0, sisaMs = 0, simpanMs = 0;
-  const unsigned long lewat = now - lastMs;
-  lastMs = now;
-  if (startState != START_IDLE || !mesinDianggapJalan()) return;
-  sisaMs += lewat;
-  detikMesin += sisaMs / 1000UL;
-  sisaMs %= 1000UL;
-  simpanMs += lewat;
-  if (simpanMs >= SIMPAN_JAM_MESIN_MS) {
-    simpanMs = 0;
-    persistJamMesin();
-  }
-}
-
 void loop() {
   esp_task_wdt_reset();
   unsigned long now = millis();
@@ -713,7 +698,6 @@ void loop() {
   updateSein();
   updatePulsaPintu();
   updateStartMesin();
-  hitungJamMesin(now);
 
   updateKeylessMobil(millis());
   if (phoneKeysLoop(now)) broadcastStatusAll();

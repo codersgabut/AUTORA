@@ -24,7 +24,7 @@ struct TripSnapshot {
 enum : uint32_t {
   TRIP_KONTAK = 1U << 0, TRIP_KEY = 1U << 1, TRIP_RF = 1U << 2, TRIP_ENGINE = 1U << 3,
   TRIP_CRANKED = 1U << 4, TRIP_SMART = 1U << 5, TRIP_PIN = 1U << 6, TRIP_RFTRIP = 1U << 7, TRIP_BENGKEL = 1U << 8,
-  TRIP_OWNER = 1U << 9, TRIP_GUEST = 1U << 10, TRIP_RFHP = 1U << 11, TRIP_BYPASS = 1U << 12
+  TRIP_OWNER = 1U << 9, TRIP_RFHP = 1U << 11, TRIP_BYPASS = 1U << 12
 };
 
 static RTC_NOINIT_ATTR TripSnapshot tripRtc;
@@ -43,7 +43,6 @@ static uint32_t tripCurrentFlags() {
   if (rfUnlockedThisTrip)     f |= TRIP_RFTRIP;
   if (bengkelModeActive)      f |= TRIP_BENGKEL;
   if (ownerSeenThisTrip)      f |= TRIP_OWNER;
-  if (guestTrip)              f |= TRIP_GUEST;
   if (rfStartButuhHp)         f |= TRIP_RFHP;
   if (bypassStandarOn)        f |= TRIP_BYPASS;
   return f;
@@ -140,7 +139,6 @@ static bool tripApplyState() {
   rfUnlockedThisTrip     = (flags & TRIP_RFTRIP) != 0;
   bengkelModeActive      = (flags & TRIP_BENGKEL) != 0;
   ownerSeenThisTrip      = (flags & TRIP_OWNER) != 0;
-  guestTrip              = (flags & TRIP_GUEST) != 0;
   bengkelModeStartedMs   = bengkelModeActive ? millis() : 0;
   setStateSource("restore");
   return true;

@@ -24,7 +24,7 @@ struct TripSnapshot {
 enum : uint32_t {
   TRIP_KONTAK = 1U << 0, TRIP_AC = 1U << 1, TRIP_MESIN = 1U << 2, TRIP_VOLT = 1U << 3, TRIP_CRANKED = 1U << 4,
   TRIP_KUNCI = 1U << 5, TRIP_OWNER = 1U << 6, TRIP_HIJACK = 1U << 7, TRIP_BENGKEL = 1U << 8,
-  TRIP_PIN = 1U << 9, TRIP_DISMISS = 1U << 10, TRIP_ORIGKEY = 1U << 11, TRIP_CUT = 1U << 12, TRIP_GUEST = 1U << 13
+  TRIP_PIN = 1U << 9, TRIP_DISMISS = 1U << 10, TRIP_ORIGKEY = 1U << 11
 };
 
 static RTC_NOINIT_ATTR TripSnapshot tripRtc;
@@ -41,10 +41,8 @@ static uint32_t tripCurrentFlags() {
   if (pintuTerkunci)           f |= TRIP_KUNCI;
   if (ownerSeenThisTrip)       f |= TRIP_OWNER;
   if (hijackStage != HIJACK_IDLE) f |= TRIP_HIJACK;
-  if (hijackStage == HIJACK_CUT)  f |= TRIP_CUT;
   if (bengkelModeActive)       f |= TRIP_BENGKEL;
   if (emergencyPinTripActive)  f |= TRIP_PIN;
-  if (guestTrip)               f |= TRIP_GUEST;
   if (hijackDismissedThisTrip) f |= TRIP_DISMISS;
   if (originalKeyActive)       f |= TRIP_ORIGKEY;
   return f;
@@ -129,14 +127,12 @@ static void tripApplyState(uint32_t flags) {
   ownerSeenThisTrip       = (flags & TRIP_OWNER) != 0;
   bengkelModeActive       = (flags & TRIP_BENGKEL) != 0;
   emergencyPinTripActive  = (flags & TRIP_PIN) != 0;
-  guestTrip               = (flags & TRIP_GUEST) != 0;
   hijackDismissedThisTrip = (flags & TRIP_DISMISS) != 0;
   if (flags & TRIP_HIJACK) { // Me-restart modul tidak boleh membatalkan anti-begal
     hijackDoorOpenedDuringDrive = true;
-    hijackStage     = (flags & TRIP_CUT) ? HIJACK_CUT : HIJACK_SIREN; // Peringatan kabin tidak diulang dari awal
+    hijackStage     = HIJACK_SIREN; // Peringatan kabin tidak diulang dari awal
     hijackPersisted = true;
     hijackStartedMs = millis() - HIJACK_WARN_MS;
-    hijackCutMs     = millis();
     hijackLastWarnBeepMs = hijackStartedMs;
   }
   bengkelModeStartedMs = bengkelModeActive ? millis() : 0;

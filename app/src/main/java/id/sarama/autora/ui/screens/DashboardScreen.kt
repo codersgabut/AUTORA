@@ -104,7 +104,6 @@ fun DashboardScreen(
     var showSleepDialog by remember { mutableStateOf(false) }
     var pendingManualStartLabel by remember { mutableStateOf<String?>(null) }
     var pendingManualStartAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var showManualAutoStartDialog by remember { mutableStateOf(false) }
     var showFirmwareUpdatePrompt by remember { mutableStateOf(false) }
     var autoShownAppUpdateTag by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var autoShownFwUpdateKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -318,15 +317,7 @@ fun DashboardScreen(
             onToggleIgnition = guardedToggleIgnition,
             onStarterPressDown = guardedStarterPressDown,
             onStarterRelease = onStarterRelease,
-            onToggleAutoStart = {
-                if (uiState.isVehicleModeHardwareMismatch) {
-                    onToggleAutoStart()
-                } else if (!uiState.isCarMode && isManualVehicle && !uiState.settings.autoStartEnabled && uiState.motorKeylessStart != false) {
-                    showManualAutoStartDialog = true
-                } else {
-                    onToggleAutoStart()
-                }
-            },
+            onToggleAutoStart = onToggleAutoStart,
             onToggleSilence = onToggleSilence,
             onToggleVibrationSensor = guardedToggleVibrationSensor,
             onToggleGloveMode = {

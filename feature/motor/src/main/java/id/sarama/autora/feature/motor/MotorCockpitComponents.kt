@@ -202,6 +202,7 @@ internal data class MotorCockpitBindings(
     val tempC: Float? get() = state.tempC
     val isOnline: Boolean get() = state.isOnline
     val isBleActive: Boolean get() = state.isBleActive
+    val supportsManualPowerSave: Boolean get() = state.supportsManualPowerSave
     val onToggleAutoStart: () -> Unit get() = callbacks.onToggleKeyless
     val onToggleSilence: () -> Unit get() = callbacks.onToggleSilence
     val onToggleVibrationSensor: () -> Unit get() = callbacks.onToggleVibration

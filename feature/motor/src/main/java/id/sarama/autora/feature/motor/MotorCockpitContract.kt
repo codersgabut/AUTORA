@@ -24,7 +24,8 @@ data class MotorCockpitState(
     val batteryVolts: Float? = null,
     val tempC: Float? = null,
     val isOnline: Boolean = false,
-    val isBleActive: Boolean = false
+    val isBleActive: Boolean = false,
+    val supportsManualPowerSave: Boolean = false
 )
 
 @Immutable

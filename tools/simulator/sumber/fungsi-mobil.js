@@ -255,18 +255,10 @@ const lemahkan = (k, v) => { const f = k.fisika.bind(k); k.lemah = v; k.fisika =
 u = hidupSiap(); u.remTangan = 0; u.maju(1000); lemahkan(u, 12.3); u.maju(2 * MENIT); { const belum = !u.baca().isiLemah; u.maju(2 * MENIT); const T = JSON.parse(u.teks(u.x.telemetri())); cek('Pengisian lemah 3 menit: peringatan', belum && T.isi_lemah === true, JSON.stringify([belum, T.isi_lemah, T.battV, u.mesin])); u.lemah = 13.9; u.maju(10000); cek('Tegangan pulih: peringatan hilang', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah); }
 u = hidupSiap(); u.maju(5 * MENIT); cek('Pengisian normal: tanpa peringatan', !JSON.parse(u.teks(u.x.telemetri())).isi_lemah);
 
-const tele = (k) => { k.kirim('fitur/senyap/off', 5000); return JSON.parse(k.teks(k.x.telemetri())); };
-u = baru(); cek('Pengingat servis bawaan mati', tele(u).servisInterval === 0 && !tele(u).servisPerlu);
-u = baru(); u.kirim('fitur/batas_mesin/off'); u.kirim('servis/interval/1'); u.kirim('mesin/start', 9000); u.maju(30 * MENIT); { const a = tele(u); u.maju(31 * MENIT); const b = tele(u); cek('Sesudah 1 jam mesin hidup: servis diminta', !a.servisPerlu && a.servisSisa === 1 && b.servisPerlu === true && b.jamMesin === 1, JSON.stringify([a.servisSisa, b.servisPerlu, b.jamMesin]));
-  u.restartModul(); u.maju(5000); const c = tele(u); cek('Jam mesin dan setelan bertahan sesudah modul restart', c.servisInterval === 1 && c.servisPerlu === true); u.kirim('servis/selesai'); const d = tele(u); cek('Servis selesai: hitungan mulai lagi', !d.servisPerlu && d.servisSisa === 1, JSON.stringify(d.servisSisa)); }
-u = baru(); u.maju(20 * MENIT); u.kirim('servis/interval/1'); cek('Mesin mati tidak menambah jam mesin', tele(u).jamMesin === 0);
-u = baru(); u.kirim('servis/interval/9999'); u.kirim('servis/interval/-5'); u.kirim('servis/interval/abc'); cek('Interval servis tidak sah ditolak', tele(u).servisInterval === 0);
-
-// --- Batas 30 menit untuk mesin yang dihidupkan dari luar, dan kalibrasi jarak ---
+// --- Batas 30 menit permanen untuk mesin yang dihidupkan dari luar, dan kalibrasi jarak ---
 for (const cara of ['aplikasi', 'biasa', 'rolling']) { u = hidupSiap(cara); u.maju(28 * MENIT); const a = u.mesin; u.maju(3 * MENIT); cek(`Batas mesin (${cara}): hidup di menit 28, mati sesudah 30 menit`, a && !u.mesin, JSON.stringify([a, u.mesin])); }
 u = hidupSiap(); u.maju(28.5 * MENIT); u.maju(60000); cek('Batas mesin: bip peringatan satu menit sebelumnya', u.mesin && u.bunyiX >= 3, String(u.bunyiX));
 u = hidupSiap(); u.ketukRem(); u.remTangan = 0; u.maju(45 * MENIT); cek('Batas mesin: ada pengemudi, mesin tidak dimatikan', u.mesin);
-u = baru(); u.kirim('fitur/batas_mesin/off'); u.kirim('mesin/start', 9000); u.maju(45 * MENIT); { const h = u.mesin; const t = tele(u); u.restartModul(); u.maju(5000); cek('Batas mesin dimatikan: tetap hidup 45 menit dan setelan tersimpan', h && t.batas_mesin === false && tele(u).batas_mesin === false, JSON.stringify([h, t.batas_mesin])); }
 u = baru(); u.kirim('fitur/proximity/on'); masuk(); u.jarak = 45; u.maju(20000); u.jarak = 3; s = u.maju(6000); { const buka3m = !s.terkunci; u.jarak = 45; u.maju(20000); u.jarak = 6; s = u.maju(6000); const tutup6m = !!s.terkunci; u.kirim('fitur/proximity/kalibrasi'); u.jarak = 45; u.maju(20000); u.jarak = 6; s = u.maju(6000); const buka6m = !s.terkunci; u.kirim('fitur/proximity/reset'); const rst = u.baca().ambang; cek('Kalibrasi & Reset Mobil: bawaan 3 m terbuka, 6 m belum membuka sebelum lalu membuka sesudah kalibrasi', buka3m && tutup6m && buka6m && rst === -75, JSON.stringify([buka3m, tutup6m, buka6m, rst])); }
 
 // --- Regresi audit OEM: kunci saat pintu terbuka ---

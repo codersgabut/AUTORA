@@ -75,20 +75,14 @@ class CarTelemetryTest {
 
         assertEquals(null, extras(mapOf("type" to "status", "vehicleType" to "car")))
 
-        val base = mapOf("type" to "status", "vehicleType" to "car", "buka_rem_tangan" to true, "acc_tahan" to false, "servisInterval" to 0)
+        val base = mapOf("type" to "status", "vehicleType" to "car", "buka_rem_tangan" to true, "acc_tahan" to false)
         val quiet = requireNotNull(extras(base))
         assertTrue(quiet.unlockOnHandbrake)
         assertFalse(quiet.retainedAcc)
         assertFalse(quiet.chargingWeak)
-        assertFalse(quiet.serviceDue)
 
-        val busy = requireNotNull(
-            extras(base + mapOf("isi_lemah" to true, "servisInterval" to 250, "servisSisa" to 0, "jamMesin" to 251, "servisPerlu" to true))
-        )
+        val busy = requireNotNull(extras(base + mapOf("isi_lemah" to true)))
         assertTrue(busy.chargingWeak)
-        assertTrue(busy.serviceDue)
-        assertEquals(250, busy.serviceIntervalHours)
-        assertEquals(251, busy.engineHours)
     }
 
     @Test

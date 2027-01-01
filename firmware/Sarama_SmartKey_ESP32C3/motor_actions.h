@@ -225,7 +225,6 @@ void actionLangsungHidupFromRf() {
 
 void applyModeAman(bool withBeep) {
   setTheftPending(false);
-  guestTrip = false;
   stopFinderSequenceCompletely();
   cancelAutoOffWarning();
   rfAuthorizedStart = false;
@@ -533,7 +532,6 @@ void actionAutoStartOn() {
   keylessLupakan();
   cancelAutoOffWarning();
   autoRssiInit = false;
-  persistKeylessStart(); // Tingkat keyless ikut tersimpan, supaya bawaan pabrik tidak menggantikannya setelah restart
   queueBeep(2);
   saveConfig();
   broadcastWsStatus();
@@ -647,13 +645,6 @@ uint8_t sanitizeAntiBegalKeySec(int sec) {
   return 20;
 }
 
-void actionSetCutoffBegalSec(uint8_t sec) {
-  cutoffBegalSec = sec;
-  persistGuardState();
-  queueBeep(sec == 0 ? 1 : 2);
-  broadcastWsStatus();
-}
-
 void actionSetAntiBegalKeySec(uint8_t sec) {
   uint8_t normalized = sanitizeAntiBegalKeySec((int)sec);
   keyAntiBegalStartedMs = 0;
@@ -713,7 +704,6 @@ bool actionSetEmergencyPin(const char* digits4) {
     parsed[i] = (uint8_t)(digits4[i] - '0');
   }
   memcpy(emergencyPin, parsed, 4);
-  if (memcmp(accessPass.pin, parsed, 4) == 0) clearGuestPin();
   if (pertahankanRemoteTanpaHp()) rfAllowNoPhoneDirty = true;
   emergencyPinEnabled = true;
   emergencyPinDirty = true;
@@ -746,18 +736,6 @@ void actionDisableEmergencyPin() {
   flushConfigNow();
   queueBeep(1);
   SARAMA_LOGLN(F("[PIN_DARURAT] PIN Darurat dinonaktifkan."));
-  broadcastWsStatus();
-}
-
-void actionKeylessStart(bool aktif) {
-  const bool berubah = keylessStart != aktif;
-  keylessStart = aktif;
-  autoRssiInit = false;
-  cancelAutoOffWarning();
-  persistKeylessStart();
-  if (berubah) {
-    queueBeep(aktif ? 2 : 1);
-  }
   broadcastWsStatus();
 }
 

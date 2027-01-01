@@ -3,13 +3,10 @@
 // ============================================================================
 // PENJAGA ANTI-BEGAL & ANTI-MALING
 // ============================================================================
-// HP pemilik hilang saat mesin hidup -> sirine & sein menyala, lalu mesin DIPUTUS OTOMATIS setelah cutoffBegalSec walau motor
-// masih melaju. Sirine lebih dulu memberi waktu menepi bagi pemilik yang HP-nya mati. HP tersambung lagi = batal.
-// cutoffBegalSec = 0 (bawaan): mesin tidak diputus di jalan, motor terkunci begitu kontak dimatikan.
+// HP pemilik hilang saat mesin hidup -> sirine & sein menyala; mesin TIDAK diputus di jalan demi keselamatan.
+// Motor langsung terkunci permanen begitu kontak dimatikan atau mesin berhenti.
 static const unsigned long THEFT_SIREN_MS     = 60000UL;
 static const unsigned long THEFT_REMIND_MS    = 15000UL;
-static const unsigned long THEFT_FINAL_MS     = 10000UL;  // Sirine menyala lagi menjelang mesin diputus
-static const unsigned long THEFT_RESTORE_MS   = 20000UL;  // Sisa waktu bila modul di-restart saat hitung mundur
 static const unsigned long UNATTENDED_LOCK_MS = 60000UL;
 
 static inline bool clearActiveAlarmIfAny();
@@ -51,19 +48,13 @@ static inline bool rfTripExempt() {
   return rfAuthorizedStart && !rfStartButuhHp && (!ownerSeenThisTrip || (rfAllowNoPhone && !rfSelaluTanpaHp()));
 }
 
-static inline bool antiBegalJalan() { return antiBegalKeySec > 0 && !loanActive(); }
+static inline bool antiBegalJalan() { return antiBegalKeySec > 0; }
 
 static void setTheftPending(bool on) {
   if (theftLockPending == on) return;
   theftLockPending = on;
   theftRemindMs = millis();
-  theftCutAtMs = 0;
   persistGuardState();
-}
-
-static void scheduleTheftCut(unsigned long now, unsigned long delayMs) {
-  theftCutAtMs = now + delayMs;
-  if (theftCutAtMs == 0) theftCutAtMs = 1;
 }
 
 static void startTheftSiren(unsigned long now) {
@@ -78,18 +69,6 @@ static void startTheftSiren(unsigned long now) {
   setRelay(PIN_RELAY_BEEP, true);
 }
 
-// Waktu habis: putus mesin, kunci Mode Aman (tersimpan, jadi cabut aki tidak menolong), sirine lanjut 1 menit.
-static void cutEngineForTheft(unsigned long now) {
-  setRobberyLock(true);
-  applyModeAman(false);
-  flushConfigNow();
-  setMotorLastAlarmReason("anti_begal");
-  setStateSource("auto");
-  startTheftSiren(now);
-  theftCutSiren = true;
-  if (!sleepModeActive) broadcastWsStatus();
-}
-
 // Dipanggil saat HP pemilik hilang melewati batas waktu.
 static void onOwnerLost(unsigned long now) {
   if (!motorMungkinDikendarai()) {
@@ -99,7 +78,6 @@ static void onOwnerLost(unsigned long now) {
   }
   if (theftLockPending) return;
   setTheftPending(true);
-  if (cutoffBegalSec > 0) scheduleTheftCut(now, (unsigned long)cutoffBegalSec * 1000UL);
   setMotorLastAlarmReason("anti_begal");
   setStateSource("auto");
   startTheftSiren(now);
@@ -163,13 +141,9 @@ static void updateTheftGuard(unsigned long now) {
   if (ownerAuthed) setRobberyLock(false);
   if (!kontakOn) ownerSeenThisTrip = false;
   else if (ownerConnected) ownerSeenThisTrip = true;
-  static bool kontakSebelumnya = false;
-  if (kontakSebelumnya && !kontakOn) guestTrip = false; // PIN tamu berlaku satu perjalanan
-  kontakSebelumnya = kontakOn;
 
-  if (!alarmTriggered) theftCutSiren = false;
   if (theftLockPending) {
-    if (ownerConnected || bengkelModeActive || loanActive()) {
+    if (ownerConnected || bengkelModeActive) {
       setTheftPending(false);
       clearActiveAlarmIfAny();
       broadcastWsStatus();
@@ -178,13 +152,6 @@ static void updateTheftGuard(unsigned long now) {
       applyModeAman(false); // Sekaligus menghapus theftLockPending
       flushConfigNow();
       forceLongBeepCount(1);
-    } else if (cutoffBegalSec > 0 && theftCutAtMs == 0) {
-      scheduleTheftCut(now, THEFT_RESTORE_MS); // Modul baru di-restart: hitung mundur tidak diulang dari awal
-      startTheftSiren(now);
-    } else if (cutoffBegalSec > 0 && (long)(now - theftCutAtMs) >= 0) {
-      cutEngineForTheft(now);
-    } else if (cutoffBegalSec > 0 && !alarmTriggered && (long)(theftCutAtMs - now) <= (long)THEFT_FINAL_MS) {
-      startTheftSiren(now);
     } else if (alarmTriggered) {
       theftRemindMs = now;
     } else if (elapsedSince(now, theftRemindMs) >= THEFT_REMIND_MS) {

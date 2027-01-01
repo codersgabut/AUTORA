@@ -52,17 +52,8 @@ static void writeCarAllToNvs() {
   carPrefs.putBytes("epin", obf, sizeof(obf));
   carPrefs.putUChar("bukart", bukaRemTanganAktif ? 1 : 0);
   carPrefs.putUChar("accth", accTahanAktif ? 1 : 0);
-  carPrefs.putUShort("srvint", servisIntervalJam);
-  carPrefs.putUChar("batasl", batasStartLuarAktif ? 1 : 0);
   carPrefs.putShort("boff", batOffsetMv);
   carPrefs.putUChar("v", 1);
-}
-
-// Dipisah dari setelan supaya penyimpanan berkala tidak menulis ulang seluruh konfigurasi
-void persistJamMesin() {
-  if (!carNvsReady) return;
-  carPrefs.putULong("jam", detikMesin);
-  carPrefs.putULong("srvjam", detikMesinServis);
 }
 
 void persistGuardState() {
@@ -70,7 +61,6 @@ void persistGuardState() {
   carPrefs.putUChar("own", ownerPaired ? 1 : 0);
   carPrefs.putUChar("hjp", hijackPersisted ? 1 : 0);
   carPrefs.putUChar("epf", pinFailTotal);
-  carPrefs.putUChar("cut", cutoffBegalSec);
 }
 
 void flushConfigNow() {
@@ -251,17 +241,9 @@ void loadConfig() {
     hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
     bukaRemTanganAktif = (carPrefs.getUChar("bukart", 0) == 1);
     accTahanAktif      = (carPrefs.getUChar("accth", 0) == 1);
-    batasStartLuarAktif = (carPrefs.getUChar("batasl", 1) == 1);
-    const uint16_t srv = carPrefs.getUShort("srvint", 0);
-    servisIntervalJam  = (srv <= SERVIS_INTERVAL_MAKS_JAM) ? srv : 0;
     const int16_t boff = carPrefs.getShort("boff", 0);
     batOffsetMv        = (boff >= BATTERY_OFFSET_MV_MIN && boff <= BATTERY_OFFSET_MV_MAX) ? boff : 0;
-    detikMesin         = carPrefs.getULong("jam", 0UL);
-    detikMesinServis   = carPrefs.getULong("srvjam", 0UL);
-    if (detikMesinServis > detikMesin) detikMesinServis = detikMesin;
     pinFailTotal    = carPrefs.getUChar("epf", 0);
-    const uint8_t cut = carPrefs.getUChar("cut", 0);
-    cutoffBegalSec  = validCutoffSec(cut) ? cut : 0;
     persistGuardState();
   }
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM/NVS, pastikan status terkunci & alarm pintu/getar langsung siaga

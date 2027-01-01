@@ -219,7 +219,6 @@ void persistGuardState() {
   vault.write(EEPROM_EXT_GUARD_ADDR + 1, ownerPaired ? 1 : 0);
   vault.write(EEPROM_EXT_GUARD_ADDR + 2, theftLockPending ? 1 : 0);
   vault.write(EEPROM_EXT_GUARD_ADDR + 3, pinFailTotal);
-  vault.write(EEPROM_EXT_GUARD_ADDR + 4, (uint8_t)(0xC0 | (cutoffBegalSec / 30))); // Penanda 0xC0: byte kosong = bawaan 0 (mati)
   vault.commit();
 }
 
@@ -273,9 +272,8 @@ void flushConfigNow() {
   eepromFastFlushAtMs = 0;
 }
 
-void persistKeylessStart() {
+void persistStandarTeruji() {
   vault.write(EEPROM_EXT_KEYLESS_ADDR, EEPROM_EXT_KEYLESS_MAGIC);
-  vault.write(EEPROM_EXT_KEYLESS_ADDR + 1, keylessStart ? 1 : 0);
   vault.write(EEPROM_EXT_KEYLESS_ADDR + 2, standarTeruji ? 0xC1 : 0xC0);
   vault.commit();
 }
@@ -437,9 +435,6 @@ void loadConfig() {
     ownerPaired      = (vault.read(EEPROM_EXT_GUARD_ADDR + 1) == 1);
     theftLockPending = (vault.read(EEPROM_EXT_GUARD_ADDR + 2) == 1);
     pinFailTotal     = vault.read(EEPROM_EXT_GUARD_ADDR + 3);
-    const uint8_t cutRaw = vault.read(EEPROM_EXT_GUARD_ADDR + 4);
-    const long    cutSec = (cutRaw & 0x0F) * 30L;
-    cutoffBegalSec   = ((cutRaw & 0xF0) == 0xC0 && validCutoffSec(cutSec)) ? (uint8_t)cutSec : 0;
   } else {
     ownerPaired = hadExistingMagic;
     persistGuardState();
@@ -487,9 +482,7 @@ void loadConfig() {
   }
   emergencyPinDirty = false;
 
-  // Belum pernah dipilih: pemilik yang sudah memakai Auto-Start tetap menyala sendiri, lainnya hanya buka kunci
   const bool keylessTersimpan = vault.read(EEPROM_EXT_KEYLESS_ADDR) == EEPROM_EXT_KEYLESS_MAGIC;
-  keylessStart  = keylessTersimpan ? vault.read(EEPROM_EXT_KEYLESS_ADDR + 1) != 0 : cfg.autoStartOn;
   standarTeruji = keylessTersimpan && vault.read(EEPROM_EXT_KEYLESS_ADDR + 2) == 0xC1;
   standarUji    = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
   rfAllowNoPhone = (vault.read(EEPROM_EXT_RF_NOPHONE_ADDR) == EEPROM_EXT_RF_NOPHONE_MAGIC &&

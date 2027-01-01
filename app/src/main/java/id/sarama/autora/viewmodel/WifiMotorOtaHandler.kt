@@ -27,11 +27,14 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
         return
     }
     if (current.isBleActive && !current.isWebSocketConnected && !current.localNetwork.hasLocalLan) {
+        viewModelScope.launch {
+            repository.sendRawCommand("wifi/on")
+        }
         transientState.update {
             it.copy(
                 otaState = OtaUpdateUiState(
-                    statusMessage = "Pembaruan perangkat memerlukan koneksi Hotspot ponsel (tidak bisa lewat Bluetooth saja). Aktifkan Hotspot ponsel terlebih dahulu.",
-                    isError = true
+                    statusMessage = "Wi-Fi perangkat sedang dibangunkan otomatis. Pastikan Hotspot ponsel aktif, lalu ulangi pembaruan setelah tersambung.",
+                    isError = false
                 )
             )
         }

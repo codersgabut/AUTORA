@@ -32,14 +32,6 @@ class KeylessProtocolTest {
     }
 
     @Test
-    fun `car reports a disabled engine limit so the app can turn it back on`() {
-        fun limit(field: String) = push("""{"type":"status","vehicleType":"car","buka_rem_tangan":true$field}""").carExtras?.engineLimit
-
-        assertEquals(false, limit(""","batas_mesin":false"""))
-        assertEquals(true, limit(""))
-    }
-
-    @Test
     fun `stand test commands are motor only`() {
         assertEquals("fitur/standar/uji", MotorAction.MOTOR_STAND_TEST.encodedCommand)
         assertEquals("fitur/standar/lulus", MotorAction.MOTOR_STAND_PASS.encodedCommand)

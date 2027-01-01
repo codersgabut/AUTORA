@@ -274,9 +274,8 @@ static void writeAllToNvs() {
   autoraPrefs.putUChar("v", 1);
 }
 
-void persistKeylessStart() {
+void persistStandarTeruji() {
   if (!nvsStorageReady) return;
-  autoraPrefs.putUChar("kls", keylessStart ? 1 : 0);
   autoraPrefs.putUChar("std", standarTeruji ? 1 : 0);
 }
 
@@ -285,7 +284,6 @@ void persistGuardState() {
   autoraPrefs.putUChar("own", ownerPaired ? 1 : 0);
   autoraPrefs.putUChar("thp", theftLockPending ? 1 : 0);
   autoraPrefs.putUChar("epf", pinFailTotal);
-  autoraPrefs.putUChar("cut", cutoffBegalSec);
 }
 
 void flushConfigNow() {
@@ -433,8 +431,6 @@ void loadConfig() {
     rfAllowNoPhone = (autoraPrefs.getUChar("rfnp", 0) == 1);
     rfAllowNoPhoneDirty = false;
 
-    // Belum pernah dipilih: pemilik yang sudah memakai Auto-Start tetap menyala sendiri, lainnya hanya buka kunci
-    keylessStart = (autoraPrefs.getUChar("kls", cfg.autoStartOn ? 1 : 0) == 1);
     standarTeruji = (autoraPrefs.getUChar("std", 0) == 1);
     standarUji = standarTeruji ? STANDAR_LULUS : STANDAR_BELUM;
 
@@ -527,8 +523,6 @@ void loadConfig() {
     ownerPaired      = (autoraPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
     theftLockPending = (autoraPrefs.getUChar("thp", 0) == 1);
     pinFailTotal     = autoraPrefs.getUChar("epf", 0);
-    const uint8_t cut = autoraPrefs.getUChar("cut", 0);
-    cutoffBegalSec   = validCutoffSec(cut) ? cut : 0;
     persistGuardState();
   }
 

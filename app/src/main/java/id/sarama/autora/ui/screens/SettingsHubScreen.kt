@@ -152,25 +152,10 @@ private enum class ProtectedSettingsAction(
         promptSubtitle = "Konfirmasi pemilik sebelum mematikan perlindungan Anti-Begal mobil",
         actionButtonLabel = "Verifikasi & Matikan"
     ),
-    CHANGE_CUTOFF(
-        featureName = "Matikan Mesin Saat Dirampas",
-        promptSubtitle = "Konfirmasi pemilik sebelum mengubah pemutusan mesin otomatis",
-        actionButtonLabel = "Verifikasi & Ubah"
-    ),
     ENABLE_CAR_REMOTE_START(
         featureName = "Izinkan Start Jarak Jauh",
         promptSubtitle = "Pastikan mobil matic, atau mobil manual dengan switch Netral terpasang pada kabel HBK",
         actionButtonLabel = "Verifikasi & Izinkan"
-    ),
-    START_LOAN(
-        featureName = "Mode Peminjaman",
-        promptSubtitle = "Konfirmasi pemilik sebelum menonaktifkan anti-begal untuk peminjam",
-        actionButtonLabel = "Verifikasi & Pinjamkan"
-    ),
-    GUEST_PIN_CONFIG(
-        featureName = "PIN Tamu",
-        promptSubtitle = "Konfirmasi pemilik sebelum membuat PIN untuk peminjam",
-        actionButtonLabel = "Verifikasi & Buat"
     ),
     ROLLING_REGISTER(
         featureName = "Remote Terenkripsi",
@@ -285,12 +270,9 @@ fun SettingsHubScreen(
     var selectedRemote by remember { mutableStateOf(REMOTE_MAIN) }
     var showStarterCalDialog by remember { mutableStateOf(false) }
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
-    var showGuestPinDialog by remember { mutableStateOf(false) }
     var rollingRemoteDialog by remember { mutableStateOf<Int?>(null) }
     var pendingRfHours by remember { mutableStateOf(RF_ALWAYS_HOURS) }
-    var pendingCutoffSec by remember { mutableStateOf(60) }
     var afterPin by remember { mutableStateOf<AfterPin?>(null) }
-    var pendingLoanHours by remember { mutableStateOf(6) }
     var pendingVibLevel by remember { mutableStateOf(2) }
     var pendingAntiBegalSec by remember { mutableStateOf(15) }
     var openRemoteType by remember { mutableStateOf<RemoteType?>(null) }
@@ -388,24 +370,8 @@ fun SettingsHubScreen(
             ProtectedSettingsAction.DISABLE_CAR_ANTI_BEGAL -> {
                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_ANTI_BEGAL_OFF)
             }
-            ProtectedSettingsAction.CHANGE_CUTOFF -> {
-                onSendLendingCommand(
-                    "fitur/cutoff_begal/$pendingCutoffSec",
-                    if (pendingCutoffSec == 0) "Matikan mesin otomatis: Nonaktif."
-                    else "Mesin mati otomatis ${formatCutoffDuration(pendingCutoffSec)} setelah sirene anti-begal."
-                )
-            }
             ProtectedSettingsAction.ENABLE_CAR_REMOTE_START -> {
                 onExecuteCarAction(id.sarama.autora.data.MotorAction.CAR_REMOTE_START_ON)
-            }
-            ProtectedSettingsAction.START_LOAN -> {
-                onSendLendingCommand(
-                    "fitur/pinjam/$pendingLoanHours",
-                    "Dipinjamkan selama ${LENDING_HOUR_OPTIONS.first { it.first == pendingLoanHours }.second}. Anti-begal berhenti sementara."
-                )
-            }
-            ProtectedSettingsAction.GUEST_PIN_CONFIG -> {
-                showGuestPinDialog = true
             }
             ProtectedSettingsAction.ROLLING_REGISTER -> {
                 rollingRemoteDialog = selectedRemote
@@ -1011,18 +977,6 @@ fun SettingsHubScreen(
                                             }
                                         }
                                     )
-                                    uiState.lending?.cutoffSec?.takeIf { uiState.carAntiBegalOn }?.let { cutoffSec ->
-                                        CutoffSettingsRow(
-                                            isCar = true,
-                                            isModuleConnected = isVehicleLive,
-                                            cutoffSec = cutoffSec,
-                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
-                                            onSelect = { sec ->
-                                                pendingCutoffSec = sec
-                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
-                                            }
-                                        )
-                                    }
                                 } else {
                                     SettingsOptionRow(
                                         title = "Anti-Begal & Kunci Tertinggal",
@@ -1033,25 +987,13 @@ fun SettingsHubScreen(
                                         options = ANTI_BEGAL_OPTIONS,
                                         selected = uiState.antiBegalKeySec,
                                         description = "Bila ponsel Anda hilang saat motor dipakai: sirene menyala, starter ditolak, dan motor terkunci begitu kontak dimatikan. Motor yang ditinggal juga terkunci otomatis.",
-                                        note = "Aktifkan Mode Bengkel saat motor diservis, atau Mode Peminjaman saat dibawa orang lain, agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
+                                        note = "Aktifkan Mode Bengkel saat motor diservis agar sirene tidak berbunyi. Atur juga PIN Darurat untuk berjaga bila ponsel mati.",
                                         lockedNote = vehicleLockedNote(isCar = false, connected = isVehicleLive),
                                         onSelect = { sec ->
                                             pendingAntiBegalSec = sec
                                             requestProtectedAccess(ProtectedSettingsAction.CHANGE_ANTI_BEGAL)
                                         }
                                     )
-                                    uiState.lending?.cutoffSec?.takeIf { uiState.antiBegalKeySec > 0 }?.let { cutoffSec ->
-                                        CutoffSettingsRow(
-                                            isCar = false,
-                                            isModuleConnected = isVehicleLive,
-                                            cutoffSec = cutoffSec,
-                                            iconTint = if (cutoffSec > 0) securityTint else connectionTint,
-                                            onSelect = { sec ->
-                                                pendingCutoffSec = sec
-                                                requestProtectedAccess(ProtectedSettingsAction.CHANGE_CUTOFF)
-                                            }
-                                        )
-                                    }
                                 }
                                 EmergencyPinSettingsSection(
                                     isCar = isCar,
@@ -1143,38 +1085,6 @@ fun SettingsHubScreen(
                                                 if (enabled) id.sarama.autora.data.MotorAction.CAR_ALARM_REM_ON
                                                 else id.sarama.autora.data.MotorAction.CAR_ALARM_REM_OFF
                                             )
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Perangkat lunak lama tidak mendukung peminjaman; saat terputus tetap ditampilkan supaya mudah ditemukan
-                    val lendingForDisplay = uiState.lending?.takeIf { it.supportsPasses }
-                        ?: if (!isVehicleLive) LendingStatus(supportsPasses = true, loanMin = 0) else null
-                    lendingForDisplay?.let { lending ->
-                        item(key = "cat_security_lending") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SettingsSectionHeader("PINJAM KENDARAAN")
-                                GroupedSettingsPanel {
-                                    LendingSettingsSection(
-                                        isCar = isCar,
-                                        isModuleConnected = isVehicleLive,
-                                        lending = lending,
-                                        iconTint = if (isVehicleLive) securityTint else connectionTint,
-                                        onStartLoan = { hours ->
-                                            pendingLoanHours = hours
-                                            requestProtectedAccess(ProtectedSettingsAction.START_LOAN)
-                                        },
-                                        onEndLoan = {
-                                            onSendLendingCommand("fitur/pinjam/0", "Peminjaman selesai. Anti-begal aktif lagi.")
-                                        },
-                                        onConfigureGuestPin = {
-                                            requestProtectedAccess(ProtectedSettingsAction.GUEST_PIN_CONFIG)
-                                        },
-                                        onRevokeGuestPin = {
-                                            onSendLendingCommand("fitur/pin_tamu/off", "PIN Tamu dicabut.")
                                         }
                                     )
                                 }
@@ -1477,17 +1387,6 @@ fun SettingsHubScreen(
                     showStarterCalDialog = false
                 }
             }
-        )
-    }
-
-    if (showGuestPinDialog) {
-        GuestPinDialog(
-            isModuleConnected = uiState.isModuleConnected,
-            onConfirm = { pin, hours ->
-                showGuestPinDialog = false
-                onSendLendingCommand("fitur/pin_tamu/set/$pin/$hours", "PIN Tamu aktif dan akan hangus sendiri.")
-            },
-            onDismiss = { showGuestPinDialog = false }
         )
     }
 

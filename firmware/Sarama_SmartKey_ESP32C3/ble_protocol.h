@@ -507,7 +507,7 @@ void processBleCommand(String cmd, unsigned long now) {
   }
   if (cmd.equalsIgnoreCase("status")) cmd = "sistem/status";
   if (sleepModeActive && cmd.length() > 0 && !cmd.equalsIgnoreCase("sistem/status") &&
-      !cmd.equalsIgnoreCase("daya/hemat") && !cmd.equalsIgnoreCase("wifi/off")) {
+      !cmd.equalsIgnoreCase("daya/hemat")) {
     sleepModeActive = false;
     if (!cmd.equalsIgnoreCase("wifi/on") && WiFi.getMode() == WIFI_OFF) {
       wifiRadioParkedOff = true; // Tetap di mode BLE-utama sampai wifi/on memanggil startWifiServices()
@@ -636,8 +636,8 @@ void updateBleService(unsigned long now) {
       if (beepRemaining == 0 && !alarmTriggered && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
-      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
-      SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine, lalu mesin diputus otomatis."));
+      onOwnerLost(now); // Sirine menyala; mesin tidak diputus di jalan, terkunci saat kontak OFF
+      SARAMA_LOGLN(F("[BLE ANTI-BEGAL] BLE terputus saat mesin hidup -> sirine aktif, terkunci saat kontak OFF."));
     } else if (lostMs >= bleKeylessWarnMs) {
       if (!bleAntiBegalWarnActive) {
         bleAntiBegalWarnActive = true;

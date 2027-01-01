@@ -143,7 +143,7 @@ unsigned long emergPinLastReleaseMs  = 0;
 unsigned long emergPinLockedUntilMs  = 0;
 bool     moduleTempHighActive    = false;
 char     lastAlarmReason[20]     = "none";
-enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3, HIJACK_CUT = 4 };
+enum HijackStage : uint8_t { HIJACK_IDLE = 0, HIJACK_WARN = 1, HIJACK_SIREN = 2, HIJACK_WAIT_BRAKE = 3 };
 HijackStage   hijackStage                = HIJACK_IDLE;
 bool          hijackDoorOpenedDuringDrive = false;
 bool          hijackDismissedThisTrip    = false;
@@ -154,8 +154,6 @@ uint8_t       hijackOverrideClicks       = 0;
 unsigned long hijackOverrideFirstMs      = 0;
 unsigned long hijackStopHoldStartMs      = 0;
 unsigned long hijackDoorClosedMs         = 0; // Pintu ditutup lagi selagi HP pemilik masih terjangkau
-unsigned long hijackCutMs                = 0; // Saat bahan bakar/ECU diputus
-uint8_t       cutoffBegalSec             = 0;  // Bawaan mati; 0/30/60/120/180 detik setelah sirine
 bool     remoteStartActive       = false; // Mesin dihidupkan dari luar (aplikasi / tombol 4) dan belum ada yang mengemudikan
 unsigned long remoteStartEndAtMs = 0;     // Batas waktu Panaskan; 0 = start biasa, mesin tidak mati sendiri
 bool     amanSebelumStartLuar    = false; // Mobil sedang terkunci saat dihidupkan dari luar: bila dimatikan lagi tanpa dipakai, kembali terkunci
@@ -169,12 +167,8 @@ bool          accTahanAktif       = false; // Setelan: ACC bertahan sesudah mesi
 unsigned long accTahanSampaiMs    = 0;     // 0 = ACC tidak sedang ditahan
 bool          peringatanPintuSudah = false; // Satu peringatan per pintu terbuka
 bool          isiLemahAktif       = false;
-uint16_t      servisIntervalJam   = 0;     // 0 = pengingat servis mati
-bool          batasStartLuarAktif = true;  // Setelan: batas 30 menit untuk mesin yang dihidupkan dari luar
-unsigned long batasStartLuarAtMs  = 0;     // 0 = tanpa batas
+unsigned long batasStartLuarAtMs  = 0;     // Batas permanen 30 menit untuk mesin yang dihidupkan dari luar (0 = tidak aktif)
 bool          batasStartLuarDiingatkan = false;
-uint32_t      detikMesin          = 0;     // Total waktu mesin hidup sejak modul dipasang
-uint32_t      detikMesinServis    = 0;     // Nilai detikMesin saat servis terakhir
 unsigned long bukaTertundaPadaMs = 0;     // Buka kunci otomatis yang sedang menunggu jeda (0 = tidak ada)
 bool     carAutoRelockArmed      = false; // OEM Re-Arm: kunci ulang otomatis jika pintu tidak dibuka & kontak OFF 45 dtk
 unsigned long carAutoRelockStartedMs = 0;
@@ -332,7 +326,6 @@ String buildCarHandshakeJson();
 void broadcastStatusAll();
 void saveConfig();
 void flushConfigNow();
-void persistJamMesin();
 void setModeAman(bool aktif);
 void aksiKunciPintu(bool olehMenjauh = false);
 void aksiBukaPintu(unsigned long jedaPulsaMs = 0);
@@ -359,6 +352,4 @@ uint8_t       pinFailTotal     = 0;     // Tersimpan permanen agar cabut aki tid
 float         bleRssiAvg       = -127.0f;
 uint8_t       bleRssiSamples   = 0;
 void          persistGuardState();
-// Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
-static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
 bool          rfPacketRolling  = false; // Paket RF yang sedang diproses berasal dari remote rolling code yang sah

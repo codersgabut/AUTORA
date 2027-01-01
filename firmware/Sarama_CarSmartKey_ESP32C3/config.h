@@ -110,8 +110,6 @@ static const unsigned long ACC_TAHAN_MS            = 600000UL; // ACC bertahan s
 static const float         BATTERY_ISI_LEMAH_V     = 12.50f;   // Mesin hidup tetapi tegangan di bawah ini terus = pengisian lemah (belum dikalibrasi di mobil)
 static const float         BATTERY_ISI_PULIH_V     = 13.00f;
 static const unsigned long ISI_LEMAH_HOLD_MS       = 180000UL;
-static const unsigned long SIMPAN_JAM_MESIN_MS     = 900000UL; // Jam mesin disimpan tiap 15 menit jalan dan saat mesin mati
-static const uint16_t      SERVIS_INTERVAL_MAKS_JAM = 2000;
 static const unsigned long DEBOUNCE_INPUT_MS   = 45UL;
 static const unsigned long DOOR_UNLOCKED_HOLD_MS = 500UL; // Sakelar pintu yang bergetar di jalan rusak tidak dianggap pintu dibuka
 static const unsigned long RESET_HOLD_MS       = 5000UL;
@@ -130,7 +128,6 @@ static const unsigned long HIJACK_WARN_MS            = 30000UL;  // Anti-Begal T
 static const unsigned long HIJACK_SIREN_MS           = 60000UL;  // Anti-Begal Tahap 2: 30..60 dtk sirine + hazard penuh
 static const unsigned long HIJACK_STOP_HOLD_MS       = 3000UL;   // Anti-Begal Tahap 3: rem tangan/Netral aktif >= 3 dtk (satu-satunya bukti mobil berhenti)
 static const unsigned long HIJACK_DOOR_MEMORY_MS     = 120000UL; // Pelaku menutup pintu saat HP korban masih dekat -> tetap diingat 2 menit
-static const unsigned long HIJACK_COAST_MS           = 60000UL;  // Setelah bahan bakar diputus, kontak tetap ON agar setir & rem tetap dibantu
 static const unsigned long BENGKEL_AUTO_OFF_MS       = 14400000UL; // Auto-matikan Mode Bengkel/Valet setelah 4 jam idle (kontak/mesin OFF)
 static const unsigned long REMOTE_START_CUTOFF_MS    = 600000UL; // Hanya fitur Panaskan: mesin mati sendiri setelah 10 menit bila tidak ada yang mengemudi
 static const unsigned long REMOTE_START_MIN_MS       = 60000UL;  // Minimum 1 menit

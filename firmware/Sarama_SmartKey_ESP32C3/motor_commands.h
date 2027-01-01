@@ -89,8 +89,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   // --- Sakelar fitur ---
   if (cmd.equalsIgnoreCase("fitur/proximity/on"))     { actionAutoStartOn(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("fitur/proximity/off"))    { actionAutoStartOff(); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("fitur/keyless/buka"))  { actionKeylessStart(false); actionAutoStartOn(); return MOTOR_CMD_OK; } // Hanya kunci dan buka
-  if (cmd.equalsIgnoreCase("fitur/keyless/penuh")) { actionKeylessStart(true); actionAutoStartOn(); return MOTOR_CMD_OK; }  // Sekaligus menyalakan
   if (cmd.equalsIgnoreCase("fitur/standar/uji"))      return hasilIsian(actionUjiStandar());
   if (cmd.equalsIgnoreCase("fitur/standar/lulus"))    return hasilIsian(actionJawabUjiStandar(true));
   if (cmd.equalsIgnoreCase("fitur/standar/gagal"))    return hasilIsian(actionJawabUjiStandar(false));
@@ -112,12 +110,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     const long lv = cmd.substring(18).toInt();
     if (lv < 1 || lv > 3) return MOTOR_CMD_INVALID;
     actionSetGetarLevel((uint8_t)lv);
-    return MOTOR_CMD_OK;
-  }
-  if (startsWithIgnoreCase(cmd, "fitur/cutoff_begal/")) {
-    const long sec = cmd.substring(19).toInt();
-    if (cmd.length() <= 19 || !isDigit(cmd.charAt(19)) || !validCutoffSec(sec)) return MOTOR_CMD_INVALID;
-    actionSetCutoffBegalSec((uint8_t)sec);
     return MOTOR_CMD_OK;
   }
   if (startsWithIgnoreCase(cmd, "fitur/anti_begal_kunci/")) {
@@ -151,24 +143,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
     return MOTOR_CMD_OK;
   }
   if (cmd.equalsIgnoreCase("fitur/rf_biasa_tanpa_hp/off")) { aturRemoteBiasaTanpaHp(false); queueBeep(1); broadcastWsStatus(); return MOTOR_CMD_OK; }
-  if (startsWithIgnoreCase(cmd, "fitur/pinjam/")) {
-    if (!setLoanHours(cmd.substring(13).c_str())) return MOTOR_CMD_INVALID;
-    queueBeep(loanMin > 0 ? 2 : 1);
-    broadcastWsStatus();
-    return MOTOR_CMD_OK;
-  }
-  if (startsWithIgnoreCase(cmd, "fitur/pin_tamu/set/")) {
-    if (!setGuestPin(cmd.substring(19).c_str())) return MOTOR_CMD_INVALID;
-    queueBeep(2);
-    broadcastWsStatus();
-    return MOTOR_CMD_OK;
-  }
-  if (cmd.equalsIgnoreCase("fitur/pin_tamu/off")) {
-    clearGuestPin();
-    queueBeep(1);
-    broadcastWsStatus();
-    return MOTOR_CMD_OK;
-  }
   if (startsWithIgnoreCase(cmd, "rolling/daftar/")) {
     if (cfg.modeAman || kontakOn || !rollStartLearn(cmd.substring(15).c_str(), now)) return MOTOR_CMD_INVALID;
     forceBeepCount(1);
@@ -276,7 +250,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   if (cmd.equalsIgnoreCase("lampu/sein/off"))         { actionSeinOff(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("lampu/hazard"))           { actionHazardToggle(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("wifi/on"))                { wifiParkPending = false; wakeWifiRadioOnDemand(millis()); return MOTOR_CMD_STATUS; }
-  if (cmd.equalsIgnoreCase("wifi/off"))               { wifiParkPending = true; wifiParkPendingAtMs = millis() + 80UL; return MOTOR_CMD_STATUS; }
   if (startsWithIgnoreCase(cmd, "fitur/kalibrasi_aki/")) {
     const long mv = cmd.substring(20).toInt();
     if (cmd.length() <= 20 || mv < BATTERY_OFFSET_MV_MIN || mv > BATTERY_OFFSET_MV_MAX) return MOTOR_CMD_INVALID;

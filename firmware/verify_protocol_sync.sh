@@ -260,10 +260,31 @@ for K in FINDER_BURST_GAP_MS FINDER_TOTAL_BURSTS; do
 done
 check_contains "Mobil Cari sama untuk aplikasi & remote" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "aksiCariMobil();"
 check_contains "Mobil tombol 4 hanya saat diam" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "if (bolehMatikanDariLuar()) {"
-check_contains "Mobil anti-begal memutus bahan bakar saat waktu habis" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "hijackStage           = HIJACK_CUT;"
-check_contains "Motor C3 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h" "cutEngineForTheft(now);"
-check_contains "ESP8266 anti-begal memutus mesin saat waktu habis" "firmware/Sarama_SmartKey/theft_guard.h" "cutEngineForTheft(now);"
-check_contains "Motor mode dipinjamkan (WS/BLE/HTTP)" "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h" "fitur/pinjam/"
+check_absent() {
+  local label="$1"
+  local pattern="$2"
+  local file="$3"
+  if grep -qE "$pattern" "$file"; then
+    echo "FAIL: ${label} masih ditemukan ('${pattern}' di ${file})"
+    FAIL=1
+  else
+    echo "OK:   ${label} sudah dihapus"
+  fi
+}
+check_absent "Motor C3 fitur/cutoff_begal dihapus" 'fitur/cutoff_begal' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_absent "Motor C3 fitur/pinjam dihapus" 'fitur/pinjam' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_absent "Motor C3 fitur/pin_tamu dihapus" 'fitur/pin_tamu' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_absent "Motor C3 fitur/keyless/penuh dihapus" 'fitur/keyless/penuh' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_absent "Motor C3 wifi/off dihapus" 'wifi/off' "firmware/Sarama_SmartKey_ESP32C3/motor_commands.h"
+check_absent "Mobil fitur/cutoff_begal dihapus" 'fitur/cutoff_begal' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil fitur/pinjam dihapus" 'fitur/pinjam' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil fitur/pin_tamu dihapus" 'fitur/pin_tamu' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil fitur/batas_mesin/off dihapus" 'fitur/batas_mesin/off' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil servis/interval dihapus" 'servis/interval' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil wifi/off dihapus" 'wifi/off' "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h"
+check_absent "Mobil HIJACK_CUT dihapus" 'HIJACK_CUT' "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h"
+check_absent "Motor C3 cutEngineForTheft dihapus" 'cutEngineForTheft' "firmware/Sarama_SmartKey_ESP32C3/theft_guard.h"
+check_absent "ESP8266 cutEngineForTheft dihapus" 'cutEngineForTheft' "firmware/Sarama_SmartKey/theft_guard.h"
 for F in motor_commands.h:Sarama_SmartKey_ESP32C3 car_actions.h:Sarama_CarSmartKey_ESP32C3; do
   check_contains "Rekam remote lewat semua jalur (${F##*:})" "firmware/${F##*:}/${F%%:*}" '"rflearn/"'
 done
@@ -273,10 +294,6 @@ for J in ws_protocol.h web_ota_routes.h; do
   done
 done
 check_contains "Motor C3 ble_protocol.h memakai daftar perintah bersama" "firmware/Sarama_SmartKey_ESP32C3/ble_protocol.h" "jalankanPerintahMotor("
-check_contains "Mobil mode dipinjamkan" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/pinjam/"
-check_contains "Motor C3 pemutusan mesin bawaan mati" "firmware/Sarama_SmartKey_ESP32C3/state_globals.h" "cutoffBegalSec    = 0;"
-check_contains "Mobil pemutusan mesin bawaan mati" "firmware/Sarama_CarSmartKey_ESP32C3/state_globals.h" "cutoffBegalSec             = 0;"
-check_contains "ESP8266 pemutusan mesin bawaan mati" "firmware/Sarama_SmartKey/state_globals.h" "cutoffBegalSec    = 0;"
 check_contains "Motor C3 remote rampasan tidak bisa membuka" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "Mobil remote rampasan tidak bisa membuka" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "!rfLockedOut() &&"
 check_contains "Motor C3 remote wajib dengan HP" "firmware/Sarama_SmartKey_ESP32C3/inputs_rf_serial.h" "rfTanpaHpBoleh(rfPacketRolling) || ownerPhoneNear()"
@@ -284,9 +301,7 @@ check_contains "Mobil remote wajib dengan HP" "firmware/Sarama_CarSmartKey_ESP32
 check_contains "Mobil start wajib HP pemilik/PIN" "firmware/Sarama_CarSmartKey_ESP32C3/inputs_rf_serial.h" "carStartAuthorized(now)"
 for FW_DIR in Sarama_SmartKey Sarama_SmartKey_ESP32C3; do
   check_contains "${FW_DIR} keyless diputuskan di satu tempat" "firmware/${FW_DIR}/${FW_DIR}.ino" "updateKeyless(now);"
-  check_contains "${FW_DIR} keyless penuh menyalakan mesin langsung saat dekat kecuali pasca tamper" "firmware/${FW_DIR}/keyless_motor.h" "const bool nyalakan = keylessStart && !autoStartTampered;"
-  check_contains "${FW_DIR} keyless penuh langsung melepas bypass standar saat menjauh" "firmware/${FW_DIR}/keyless_motor.h" "klUjiMulai(UJI_PERGI, now);"
-  check_contains "${FW_DIR} keyless bawaan hanya membuka kunci" "firmware/${FW_DIR}/state_globals.h" "keylessStart *= false;"
+  check_absent "${FW_DIR} keylessStart sudah dihapus" 'keylessStart' "firmware/${FW_DIR}/keyless_motor.h"
   check_contains "${FW_DIR} status mengirim hasil uji standar" "firmware/${FW_DIR}/ws_protocol.h" "standTest"
 done
 check_contains "Mobil keyless diputuskan di satu tempat" "firmware/Sarama_CarSmartKey_ESP32C3/Sarama_CarSmartKey_ESP32C3.ino" "updateKeylessMobil(millis());"

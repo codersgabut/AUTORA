@@ -55,8 +55,7 @@ PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
 static const int     EEPROM_EXT_KEYLESS_ADDR  = 440;
 static const uint8_t EEPROM_EXT_KEYLESS_MAGIC = 0xB3;
-bool         keylessStart = false; // Tingkat "Buka & Nyalakan". Bawaan hanya membuka: mesin dinyalakan pemilik dengan tombol starter
-void         persistKeylessStart();
+void         persistStandarTeruji();
 static const int     EEPROM_EXT_VIB_ADDR  = 400;
 static const uint8_t EEPROM_EXT_VIB_MAGIC = 0xA5;
 uint8_t      vibSensitivityLevel = 2; // 1=Rendah (Parkir Ramai), 2=Normal, 3=Tinggi (Parkir Sepi)
@@ -399,12 +398,7 @@ bool        actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs);
 bool          ownerPaired       = false; // HP pemilik pernah terverifikasi; unit pabrik tidak mengunci sendiri
 bool          theftLockPending  = false; // HP pemilik hilang saat mesin hidup -> kunci begitu kontak OFF
 unsigned long theftRemindMs     = 0;
-unsigned long theftCutAtMs      = 0;     // Saat mesin diputus otomatis (0 = belum dijadwalkan)
-bool          theftCutSiren     = false; // Sirine panjang setelah mesin diputus
-uint8_t       cutoffBegalSec    = 0;     // Bawaan mati; 0/30/60/120/180 detik setelah sirine
 uint8_t       pinFailTotal      = 0;     // Tersimpan permanen agar cabut aki tidak mereset masa kunci PIN
 void          persistGuardState();
-// Batas waktu mesin dimatikan otomatis setelah sirine anti-begal menyala. 0 = tunggu kendaraan berhenti/kontak OFF.
-static inline bool validCutoffSec(long s) { return s == 0 || s == 30 || s == 60 || s == 120 || s == 180; }
 static const int     EEPROM_EXT_GUARD_ADDR  = 424;
 static const uint8_t EEPROM_EXT_GUARD_MAGIC = 0xB1;

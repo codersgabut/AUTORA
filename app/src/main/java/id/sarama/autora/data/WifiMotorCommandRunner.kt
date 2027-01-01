@@ -78,7 +78,6 @@ enum class MotorAction(
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
     FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
     WIFI_ON("Bangunkan Wi-Fi / Hotspot", "wifi/on"),
-    WIFI_OFF("Matikan Wi-Fi (Hemat Daya)", "wifi/off"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
     CAR_LOCK("Kunci Pintu", "pintu/kunci"),
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
@@ -97,8 +96,6 @@ enum class MotorAction(
     CAR_ALARM_STOP("Hentikan Alarm Mobil", "pencarian/sirine/off"),
     CAR_AUTOLOCK_ON("Kunci Otomatis ON", "fitur/kunci_otomatis/on"),
     CAR_AUTOLOCK_OFF("Kunci Otomatis OFF", "fitur/kunci_otomatis/off"),
-    MOTOR_KEYLESS_OPEN_ONLY("Keyless Buka Kunci Saja", "fitur/keyless/buka"),
-    MOTOR_KEYLESS_FULL("Keyless Buka & Hidupkan Mesin", "fitur/keyless/penuh"),
     MOTOR_STAND_TEST("Uji Standar Samping", "fitur/standar/uji"),
     MOTOR_STAND_PASS("Mesin Mati Saat Diuji", "fitur/standar/lulus"),
     MOTOR_STAND_FAIL("Mesin Tetap Hidup Saat Diuji", "fitur/standar/gagal"),
@@ -110,16 +107,10 @@ enum class MotorAction(
     CAR_RANGE_FAR("Jarak Lebih Jauh", "fitur/proximity/jauh"),
     CAR_RANGE_CALIBRATE("Kalibrasi Jarak", "fitur/proximity/kalibrasi"),
     CAR_RANGE_RESET("Reset Jarak Bawaan", "fitur/proximity/reset"),
-    CAR_ENGINE_LIMIT_ON("Batas Mesin 30 Menit ON", "fitur/batas_mesin/on"),
     CAR_HANDBRAKE_UNLOCK_ON("Buka Saat Rem Tangan ON", "fitur/buka_rem_tangan/on"),
     CAR_HANDBRAKE_UNLOCK_OFF("Buka Saat Rem Tangan OFF", "fitur/buka_rem_tangan/off"),
     CAR_RETAINED_ACC_ON("ACC Tetap Hidup ON", "fitur/acc_tahan/on"),
     CAR_RETAINED_ACC_OFF("ACC Tetap Hidup OFF", "fitur/acc_tahan/off"),
-    CAR_SERVICE_OFF("Pengingat Servis Mati", "servis/interval/0"),
-    CAR_SERVICE_100("Servis Tiap 100 Jam", "servis/interval/100"),
-    CAR_SERVICE_250("Servis Tiap 250 Jam", "servis/interval/250"),
-    CAR_SERVICE_500("Servis Tiap 500 Jam", "servis/interval/500"),
-    CAR_SERVICE_DONE("Servis Selesai", "servis/selesai"),
     CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
     CAR_ALARM_REM_OFF("Alarm Rem OFF", "fitur/alarm_rem/off"),
     CAR_PROXIMITY_ON("Auto Buka / Kunci ON", "fitur/proximity/on"),
@@ -155,8 +146,7 @@ enum class MotorAction(
             this == VALET_ON ||
             this == VALET_OFF ||
             this == WARMUP_CANCEL ||
-            this == WIFI_ON ||
-            this == WIFI_OFF
+            this == WIFI_ON
 }
 
 internal data class ResolvedModuleTarget(

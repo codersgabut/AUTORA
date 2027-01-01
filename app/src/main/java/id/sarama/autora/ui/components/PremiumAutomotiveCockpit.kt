@@ -275,7 +275,8 @@ fun PremiumAutomotiveCockpit(
                                             batteryVolts = uiState.moduleBatteryVolts,
                                             tempC = uiState.moduleTempC,
                                             isOnline = uiState.isModuleConnected || uiState.isWebSocketConnected,
-                                            isBleActive = uiState.isBleActive
+                                            isBleActive = uiState.isBleActive,
+                                            supportsManualPowerSave = !uiState.firmwareCapabilities.hasBle
                                         ),
                                         palette = id.sarama.autora.feature.motor.MotorCockpitPalette(
                                             isDark = palette.isDark,

@@ -649,7 +649,6 @@ void updateTimersAndSafety(unsigned long now) {
       !theftLockPending &&
       kontakOn &&
       physicalKeyOwnsKontak &&
-      !loanActive() &&
       !rfTripExempt() &&
       !rfUnlockedThisTrip &&
       !emergencyPinTripActive &&
@@ -673,10 +672,10 @@ void updateTimersAndSafety(unsigned long now) {
         keyAntiBegalWarnPulse = false;
         keyOffAutoLockArmed = false;
         failSafeTriggered = true;
-        onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
+        onOwnerLost(now); // Sirine menyala; mesin tidak diputus di jalan, terkunci saat kontak OFF
         SARAMA_LOG(F("[ANTI-BEGAL KUNCI] Sinyal HP terputus "));
         SARAMA_LOG((unsigned int)antiBegalKeySec);
-        SARAMA_LOGLN(F(" dtk saat kunci fisik ON -> sirine, lalu mesin diputus otomatis."));
+        SARAMA_LOGLN(F(" dtk saat kunci fisik ON -> sirine aktif, terkunci saat kontak OFF."));
         if (!sleepModeActive) {
           broadcastWsStatus();
         }
@@ -755,7 +754,7 @@ void updateTimersAndSafety(unsigned long now) {
       saveConfig();
       flushConfigNow();
     }
-    SARAMA_LOGLN(F("[AKSES] Izin sementara (PIN tamu / remote tanpa HP / masa pinjam) sudah habis."));
+    SARAMA_LOGLN(F("[AKSES] Izin sementara remote tanpa HP sudah habis."));
     broadcastWsStatus();
   }
   updateBeepTimer(now);
@@ -961,7 +960,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
                                  (currentRssi < 0) &&
                                  (currentRssi >= SMARTKEY_STARTER_MIN_RSSI_DBM);
               bool isAuthorized = phoneNearby || ownerPhoneNear() || rfAuthorizedStart ||
-                                  (!cfg.modeAman && (terbukaOlehJarak || emergencyPinTripActive || loanActive()));
+                                  (!cfg.modeAman && (terbukaOlehJarak || emergencyPinTripActive));
 
               if (isAuthorized) {
                 SARAMA_LOGLN(F("[SMARTKEY_STARTER] 3x Klik Terproteksi VALID (HP dekat) -> Hidupkan Kontak!"));
@@ -1061,9 +1060,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           emergPinDigitIdx = 0;
           const uint8_t pinOwner = matchEnteredPin(emergPinEntered);
           if (pinOwner != 0) {
-            guestTrip = (pinOwner == 2);
             setRobberyLock(false);
-            if (guestTrip) setStateSource("guest_pin");
             clearPinFailures();
             if (pinOwner == 1) phoneOpenRecoveryWindow(now);
             emergencyPinTripActive = true;
@@ -1234,7 +1231,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   // 3. Peringatan Mode Aman 10 detik saat kontak fisik D2 dipaksa (Sirine SFM-27: 180ms ON / 140ms OFF)
   if (alarmTriggered) {
     unsigned long alarmInterval = alarmHornPulse ? ALARM_ON_MS : ALARM_OFF_MS;
-    if (elapsedSince(now, alarmTriggeredMs) >= ((theftLockPending || theftCutSiren) ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
+    if (elapsedSince(now, alarmTriggeredMs) >= (theftLockPending ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
       alarmTriggered = false;
       alarmHornPulse = false;
       if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {

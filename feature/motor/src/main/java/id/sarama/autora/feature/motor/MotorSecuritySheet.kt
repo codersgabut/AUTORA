@@ -21,8 +21,8 @@ internal fun MotorSecuritySystemBar(
         isGlassMode = palette.isGlassMode,
         accent = if (actions.valetOn) palette.neonGold else accent,
         iconRes = R.drawable.ic_security_system,
-        hint = "Getar, Senyap, Hemat Daya, Bengkel",
-        featureCount = 4,
+        hint = if (actions.supportsManualPowerSave) "Getar, Senyap, Hemat Daya, Bengkel" else "Getar, Senyap, Bengkel",
+        featureCount = if (actions.supportsManualPowerSave) 4 else 3,
         pills = buildList {
             if (actions.valetOn) add(SecurityPill("BENGKEL", palette.neonGold))
             if (actions.rollingBatteryLow) add(SecurityPill("BATERAI REMOTE", palette.neonAmber))
@@ -90,24 +90,26 @@ internal fun MotorSecuritySystemSheet(
             isDark = isDark,
             onClick = actions.onToggleSilence
         )
-        SecurityToggleRow(
-            iconRes = R.drawable.ic_act_batt_saver,
-            title = "Hemat Daya",
-            subtitle = when {
-                !isOnline -> "Hubungkan motor terlebih dahulu"
-                powerSaveAllowed -> "Masuk mode hemat aki untuk parkir lama"
-                else -> "Matikan kontak & mesin terlebih dahulu"
-            },
-            isActive = false,
-            enabled = powerSaveAllowed,
-            actionLabel = if (!isOnline) "Offline" else "Aktifkan",
-            accent = palette.neonAmber,
-            isDark = isDark,
-            onClick = {
-                onDismiss()
-                actions.onRequestPowerSave()
-            }
-        )
+        if (actions.supportsManualPowerSave) {
+            SecurityToggleRow(
+                iconRes = R.drawable.ic_act_batt_saver,
+                title = "Hemat Daya",
+                subtitle = when {
+                    !isOnline -> "Hubungkan motor terlebih dahulu"
+                    powerSaveAllowed -> "Masuk mode hemat aki untuk parkir lama"
+                    else -> "Matikan kontak & mesin terlebih dahulu"
+                },
+                isActive = false,
+                enabled = powerSaveAllowed,
+                actionLabel = if (!isOnline) "Offline" else "Aktifkan",
+                accent = palette.neonAmber,
+                isDark = isDark,
+                onClick = {
+                    onDismiss()
+                    actions.onRequestPowerSave()
+                }
+            )
+        }
         SecurityToggleRow(
             iconRes = R.drawable.ic_util_workshop,
             title = "Mode Bengkel",

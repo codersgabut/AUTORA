@@ -13,7 +13,6 @@ import id.sarama.autora.service.MotorDiscoveryService
 import id.sarama.autora.ui.screens.remoteSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,28 +62,14 @@ class BluetoothKeeperTest {
         jsonObj = SimpleJsonParser.parse(raw) as Map<*, *>, rawPayload = raw, ip = "BLE", wsPort = 0
     ).statusPush
 
-    private fun motor(cut: Int, loan: Int, anti: Int = 15) =
-        """{"type":"status","vehicleType":"motor","code":"ON","kontak":true,"engineOn":true,"modeAman":false,"antiBegalKeySec":$anti,"cutSec":$cut,"loanMin":$loan,"rollCount":1}"""
-
     @Test
-    fun `lost link warning says when the engine will stop`() {
-        val armed = ModuleSafety.from(push(motor(cut = 60, loan = 0)))
-        assertTrue(armed.willCutEngine)
-        assertTrue(armed.connectionLostReason("Vario", ignitionOn = true).contains("70 detik"))
-    }
-
-    @Test
-    fun `no engine stop warning when lent out disabled or anti begal off`() {
-        assertFalse(ModuleSafety.from(push(motor(cut = 60, loan = 300))).willCutEngine)
-        assertFalse(ModuleSafety.from(push(motor(cut = 0, loan = 0))).willCutEngine)
-        assertFalse(ModuleSafety.from(push(motor(cut = 60, loan = 0, anti = 0))).willCutEngine)
-    }
-
-    @Test
-    fun `loan status is unknown on older firmware`() {
-        val old = push("""{"type":"status","vehicleType":"motor","code":"ON","kontak":true,"cutSec":60}""")
-        assertNull(old.lending?.loanMin)
-        assertEquals(300, push(motor(cut = 60, loan = 300)).lending?.loanMin)
+    fun `lost link warning warns when ignition is on without promising engine cut`() {
+        val safety = ModuleSafety.from(
+            push("""{"type":"status","vehicleType":"motor","code":"ON","kontak":true,"engineOn":true,"modeAman":false,"antiBegalKeySec":15,"rollCount":1}""")
+        )
+        val reason = safety.connectionLostReason("Vario", ignitionOn = true)
+        assertTrue(reason.contains("kontak masih MENYALA"))
+        assertFalse(reason.contains("Mesin mati"))
     }
 
     private fun rf(pin: Boolean, allow: Boolean, car: Boolean = false) = ModuleSafety.from(
@@ -106,7 +91,7 @@ class BluetoothKeeperTest {
         fun advice(rollMask: Int, basicAllowed: Boolean) = ModuleSafety.from(
             push(
                 """{"type":"status","vehicleType":"motor","code":"OFF","kontak":false,"emergPinSet":true,"rfAllowNoPhone":true,""" +
-                    """"rfNoPhoneMin":65535,"guestPinMin":0,"rollCount":$rollMask,"rfSetara":true,"rfBiasaBebas":$basicAllowed,"rfMask":15,"rollMask":$rollMask}"""
+                    """"rfNoPhoneMin":65535,"rollCount":$rollMask,"rfSetara":true,"rfBiasaBebas":$basicAllowed,"rfMask":15,"rollMask":$rollMask}"""
             )
         ).lowBatteryAdvice(10, ignitionOn = false)
         assertTrue(advice(rollMask = 0, basicAllowed = false).contains("tahan tombol starter 4 detik"))

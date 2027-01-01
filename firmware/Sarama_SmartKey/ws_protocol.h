@@ -38,7 +38,7 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
   int written = snprintf_P(
     outBuf,
     outSize,
-    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"cutSec\":%u,\"loanMin\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"guestPinMin\":%u,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":true,\"rfBiasaBebas\":%s,\"rollMask\":%u,\"phoneLock\":%s,\"phoneMask\":%u,\"phonePairMode\":%u,\"phonePairRemSec\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"standTest\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"lastAlarm\":\"%s\",\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
+    PSTR("{\"type\":\"status\",\"protoVer\":2,\"stateSeq\":%lu,\"src\":\"%s\",\"wsAck\":true,\"vehicleType\":\"motor\",\"device\":\"%s\",\"code\":\"%s\",\"alert\":%s,\"kontak\":%s,\"engineOn\":%s,\"modeAman\":%s,\"remot\":%s,\"autoStart\":%s,\"silent\":%s,\"vibrationSensor\":%s,\"vibLevel\":%u,\"antiBegalKeySec\":%u,\"rfAllowNoPhone\":%s,\"emergPinSet\":%s,\"rfNoPhoneMin\":%u,\"rollCount\":%u,\"rollLearn\":%u,\"rollBattLow\":%s,\"rfMask\":%u,\"rfLearn\":%u,\"rfSaveSeq\":%u,\"rfSetara\":true,\"rfBiasaBebas\":%s,\"rollMask\":%u,\"phoneLock\":%s,\"phoneMask\":%u,\"phonePairMode\":%u,\"phonePairRemSec\":%u,\"physicalKeyOn\":%s,\"bengkel\":%s,\"warmup\":%s,\"warmupRemSec\":%u,\"standTest\":%u,\"rssi\":%d,\"rssiThreshold\":%d,\"starterCrankMs\":%u,\"fuelPumpDelayMs\":%u,\"lastAlarm\":\"%s\",\"starterCooldownSec\":%u,\"autoEvent\":\"%s\",\"autoEventSeq\":%lu,\"smartClicks\":%d,\"smartProcessing\":%s,\"resetReason\":\"%s\",\"bootCount\":%lu"),
     (unsigned long)stateSeq,
     lastStateSource,
     DEVICE_NAME,
@@ -49,16 +49,12 @@ size_t formatWsStatusJson(char* outBuf, size_t outSize, const char* ackId, int r
     cfg.modeAman ? "true" : "false",
     cfg.remoteFisikOn ? "true" : "false",
     cfg.autoStartOn ? "true" : "false",
-    keylessStart ? ",\"keylessStart\":true" : ",\"keylessStart\":false",
     cfg.silentMode ? "true" : "false",
     cfg.vibrationSensorOn ? "true" : "false",
     (unsigned int)vibSensitivityLevel,
     (unsigned int)antiBegalKeySec,
-    (unsigned int)cutoffBegalSec,
-    (unsigned int)loanMin,
     rfAllowNoPhone ? "true" : "false",
     emergencyPinEnabled ? "true" : "false",
-    (unsigned int)accessPass.guestMin,
     (unsigned int)accessPass.rfMin,
     (unsigned int)rollCount(),
     (unsigned int)rollLearnStep,
@@ -140,9 +136,8 @@ static uint32_t lastSentStateMark = 0;
 static uint32_t stateMark() {
   const uint8_t v[] = {
     kontakOn, engineStartedInCycle, starterOn, cfg.modeAman, alarmTriggered, warmupActive, physicalKeyStable, bengkelModeActive,
-    cfg.remoteFisikOn, cfg.autoStartOn, keylessStart, (uint8_t)standarUji, cfg.silentMode, cfg.vibrationSensorOn, rfAllowNoPhone, emergencyPinEnabled,
-    vibSensitivityLevel, antiBegalKeySec, (uint8_t)cutoffBegalSec, (uint8_t)loanMin, (uint8_t)(loanMin >> 8),
-    (uint8_t)accessPass.guestMin, (uint8_t)(accessPass.guestMin >> 8), (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
+    cfg.remoteFisikOn, cfg.autoStartOn, (uint8_t)standarUji, cfg.silentMode, cfg.vibrationSensorOn, rfAllowNoPhone, emergencyPinEnabled,
+    vibSensitivityLevel, antiBegalKeySec, (uint8_t)accessPass.rfMin, (uint8_t)(accessPass.rfMin >> 8),
     rollMask(), rollLearnStep, rollBattLow, (uint8_t)starterClickCount, rfSlotMask(), (uint8_t)rfLearnTarget, rfSaveSeq, rfBiasaTanpaHp
   };
   uint32_t h = 2166136261UL;

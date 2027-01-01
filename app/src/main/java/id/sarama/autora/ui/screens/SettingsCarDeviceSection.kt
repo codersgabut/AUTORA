@@ -59,11 +59,7 @@ private fun carExtrasForDisplay(uiState: WifiMotorUiState): CarExtras? {
     return CarExtras(
         unlockOnHandbrake = false,
         retainedAcc = false,
-        chargingWeak = false,
-        serviceIntervalHours = 0,
-        serviceRemainingHours = 0,
-        engineHours = 0,
-        serviceDue = false
+        chargingWeak = false
     )
 }
 
@@ -147,85 +143,12 @@ internal fun CarVehicleFeaturesSettingsCard(
                         )
                     }
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                ServiceReminderRow(extras, isCarLive, securityTint, warningTint, onExecuteCarAction)
             }
         }
     }
 }
 
-internal fun serviceReminderSummary(extras: CarExtras): String = when {
-    extras.serviceIntervalHours == 0 -> "Nonaktif"
-    extras.serviceDue -> "Waktunya servis"
-    else -> "Sisa ${extras.serviceRemainingHours} dari ${extras.serviceIntervalHours} jam mesin"
-}
-
-@Composable
-private fun ServiceReminderRow(
-    extras: CarExtras,
-    enabled: Boolean,
-    iconTint: Color,
-    warningTint: Color,
-    onExecuteCarAction: (MotorAction) -> Unit
-) {
-    SettingsSheetRow(
-        title = "Pengingat Servis",
-        value = if (!enabled) "Belum terhubung" else serviceReminderSummary(extras),
-        icon = SettingsIcons.serviceReminder,
-        iconTint = if (extras.serviceDue) warningTint else iconTint,
-        testTag = "row_car_service",
-        description = "Dihitung dari jam mesin hidup. Total jam mesin: ${extras.engineHours}.",
-        lockedNote = vehicleLockedNote(isCar = true, connected = enabled),
-        valueColor = if (extras.serviceDue) warningTint else MaterialTheme.colorScheme.onSurfaceVariant
-    ) { close ->
-        SettingsOptionList(
-            options = listOf(
-                SettingsOption(MotorAction.CAR_SERVICE_OFF, "Nonaktif", testTag = "car_service_0"),
-                SettingsOption(MotorAction.CAR_SERVICE_100, "Setiap 100 jam", testTag = "car_service_100"),
-                SettingsOption(MotorAction.CAR_SERVICE_250, "Setiap 250 jam", testTag = "car_service_250"),
-                SettingsOption(MotorAction.CAR_SERVICE_500, "Setiap 500 jam", testTag = "car_service_500")
-            ),
-            selected = when (extras.serviceIntervalHours) {
-                0 -> MotorAction.CAR_SERVICE_OFF
-                100 -> MotorAction.CAR_SERVICE_100
-                250 -> MotorAction.CAR_SERVICE_250
-                500 -> MotorAction.CAR_SERVICE_500
-                else -> null
-            },
-            enabled = enabled,
-            close = close,
-            onSelect = onExecuteCarAction
-        )
-        if (extras.serviceIntervalHours > 0) {
-            OutlinedButton(
-                enabled = enabled,
-                onClick = { close { onExecuteCarAction(MotorAction.CAR_SERVICE_DONE) } },
-                modifier = Modifier.fillMaxWidth().testTag("car_service_done")
-            ) {
-                Text("Servis Selesai")
-            }
-        }
-    }
-}
-
-private const val KEYLESS_OFF = 0
-private const val KEYLESS_OPEN = 1
-private const val KEYLESS_FULL = 2
-
-/** [supportsOpenOnly] false pada perangkat lunak lama yang hanya mengenal nonaktif atau penuh. */
-internal fun motorKeylessOptions(supportsOpenOnly: Boolean): List<SettingsOption<Int>> = listOfNotNull(
-    SettingsOption(KEYLESS_OFF, "Nonaktif", "Kunci dan mesin hanya dikendalikan lewat aplikasi, remote, atau kunci fisik.", "motor_keyless_off"),
-    SettingsOption(KEYLESS_OPEN, "Buka Kunci Saja", "Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci kembali.", "motor_keyless_open").takeIf { supportsOpenOnly },
-    SettingsOption(
-        KEYLESS_FULL,
-        "Buka & Hidupkan Mesin",
-        if (supportsOpenOnly) "Mendekat (~3 m) langsung buka kunci & hidupkan mesin. Standar naik/turun tidak mematikan mesin; menjauh buzzer 4 dtk lalu kontak & mesin mati."
-        else "Mendekat langsung menghidupkan mesin.",
-        "motor_keyless_full"
-    )
-)
-
-/** Keyless motor: nonaktif, buka saja, atau buka dan nyalakan. */
+/** Keyless motor OEM: mendekat membuka kunci (kontak tetap mati), menjauh mengunci kembali. */
 @Composable
 internal fun MotorKeylessSettingsCard(
     uiState: WifiMotorUiState,
@@ -234,37 +157,26 @@ internal fun MotorKeylessSettingsCard(
 ) {
     val isLive = uiState.isModuleConnected || uiState.isWebSocketConnected
     val enabled = uiState.settings.autoStartEnabled
-    val start = uiState.motorKeylessStart // null = firmware lama: hanya nonaktif atau penuh
-    val supportsOpenOnly = !isLive || start != null
-    var confirmFull by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionHeader("KEYLESS MOTOR")
         GroupedSettingsPanel {
-            val options = motorKeylessOptions(supportsOpenOnly)
-            val selected = when {
-                !enabled -> KEYLESS_OFF
-                start == false -> KEYLESS_OPEN
-                else -> KEYLESS_FULL
-            }
-            SettingsOptionRow(
-                title = "Mode Keyless",
-                value = if (!isLive) "Belum terhubung" else options.first { it.value == selected }.title,
+            SettingsSwitchRow(
+                title = "Auto Buka / Kunci",
+                subtitle = if (!isLive) {
+                    "Belum terhubung"
+                } else {
+                    "Mendekat membuka Mode Aman (kontak & mesin tetap mati). Menjauh mengunci kembali."
+                },
                 icon = SettingsIcons.keyless,
                 iconTint = if (isLive && enabled) accentTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                testTag = "row_motor_keyless",
-                options = options,
-                selected = selected,
-                note = if (supportsOpenOnly) null else "Perbarui perangkat lunak untuk pilihan Buka Kunci Saja.",
-                lockedNote = vehicleLockedNote(isCar = false, connected = isLive),
-                onSelect = { choice ->
-                    when (choice) {
-                        KEYLESS_OFF -> onExecuteAction(MotorAction.AUTO_START_OFF)
-                        KEYLESS_OPEN -> onExecuteAction(MotorAction.MOTOR_KEYLESS_OPEN_ONLY)
-                        else -> confirmFull = true
-                    }
+                checked = enabled,
+                hardwareLocked = !isLive,
+                testTag = "switch_motor_keyless",
+                onCheckedChange = { on ->
+                    onExecuteAction(if (on) MotorAction.AUTO_START_ON else MotorAction.AUTO_START_OFF)
                 }
             )
-            if (enabled && supportsOpenOnly) {
+            if (enabled) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 KeylessRangeRow(
                     enabled = isLive,
@@ -276,8 +188,6 @@ internal fun MotorKeylessSettingsCard(
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) },
                     onReset = { onExecuteAction(MotorAction.MOTOR_RANGE_RESET) }
                 )
-            }
-            if (enabled) {
                 KeylessOemReadinessRows(
                     uiState = uiState,
                     accentTint = accentTint
@@ -294,27 +204,6 @@ internal fun MotorKeylessSettingsCard(
                 )
             }
         }
-    }
-    if (confirmFull) {
-        AlertDialog(
-            onDismissRequest = { confirmFull = false },
-            title = { Text("Aktifkan Buka & Hidupkan Mesin?") },
-            text = {
-                Text(
-                    "Begitu Anda mendekat (~3 m), kunci langsung terbuka dan mesin langsung menyala di semua kondisi (termasuk setelah dikunci manual), dengan jeda pompa bensin tetap mengikuti setelan.\n\n" +
-                        "Selama dinyalakan otomatis oleh Mode Keyless, standar samping naik atau turun tidak mematikan mesin.\n\n" +
-                        "Saat Anda menjauh atau sinyal terputus, buzzer peringatan cepat berbunyi 4 detik lalu kontak dan mesin langsung mati serta terkunci baik standar turun maupun naik (mendekat kembali saat buzzer membatalkan pemutusan).\n\n" +
-                        "Pakai hanya untuk motor matic, atau motor manual yang switch netralnya terpasang. Jangan dipakai di garasi tertutup karena gas buangnya beracun."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmFull = false
-                    onExecuteAction(if (start == null) MotorAction.AUTO_START_ON else MotorAction.MOTOR_KEYLESS_FULL)
-                }) { Text("Aktifkan") }
-            },
-            dismissButton = { TextButton(onClick = { confirmFull = false }) { Text("Batal") } }
-        )
     }
 }
 

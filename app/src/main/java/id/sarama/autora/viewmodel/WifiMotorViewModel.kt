@@ -69,7 +69,6 @@ class WifiMotorViewModel(
     @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
     @Volatile internal var lastAppliedStateSeq = -1L
-    @Volatile internal var engineLimitRestoreSent = false
     @Volatile internal var actionPulseNonce = 0L
     @Volatile private var feedbackNonce = 0L
     @Volatile private var connectionToastNonce = 0L
@@ -195,7 +194,6 @@ class WifiMotorViewModel(
                 id.sarama.autora.data.PhoneKeyManager.getExisting(repository.appContext, it)?.slot ?: 0
             } ?: 0,
             carExtras = if (local.isModuleConnected) local.carExtras else null,
-            motorKeylessStart = if (local.isModuleConnected) local.motorKeylessStart else null,
             motorStandTest = if (local.isModuleConnected) local.motorStandTest else null,
             moduleCrankHistory = local.moduleCrankHistory,
             lockModeAman = local.lockModeAman,
@@ -847,7 +845,7 @@ class WifiMotorViewModel(
         }
     }
 
-    /** Perintah PIN tamu, izin remote sementara, dan remote rolling code. Statusnya kembali lewat telemetri modul. */
+    /** Perintah izin remote sementara dan remote rolling code. Statusnya kembali lewat telemetri modul. */
     fun sendLendingCommand(command: String, successMessage: String) {
         viewModelScope.launch {
             when (val res = repository.sendRawCommand(command)) {
@@ -1121,7 +1119,6 @@ class WifiMotorViewModel(
         hadActiveConnection = false
         consecutivePollFailures = 0
         lastHandledAutoEventSeq = -1L
-        engineLimitRestoreSent = false
         lastAppliedStateSeq = -1L
         inFlightIgnitionSeq = 0L
         inFlightLockSeq = 0L
@@ -1143,7 +1140,6 @@ class WifiMotorViewModel(
                 moduleBatteryVolts = null,
                 moduleCrankMinVolts = null,
                 carExtras = null,
-                motorKeylessStart = null,
                 motorStandTest = null,
                 moduleCrankHistory = emptyList(),
                 moduleTempC = null,

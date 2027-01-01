@@ -12,7 +12,7 @@
  *  5. relay_storage.h     -> Driver relay, simpan setelan, buzzer & sleep hemat aki
  *     vault.h             -> Penyimpanan tahan putus daya (8 sektor flash bergilir)
  *     rolling_remote.h    -> Remote rolling code HCS301 (identik dengan ESP32-C3)
- *     access_pass.h       -> Sedang Dipinjamkan, PIN tamu, izin Tanpa HP (identik dengan ESP32-C3)
+ *     access_pass.h       -> Izin remote Tanpa HP (identik dengan ESP32-C3)
  *     remote_biasa.h      -> Remote biasa Utama & Cadangan (identik dengan ESP32-C3)
  *  6. motor_actions.h     -> Aksi motor (Kontak, Starter, Langsung Hidup, Mode Aman)
  *  7. ws_protocol.h       -> Status 5-bit, Challenge-Response HMAC WebSocket & Handshake

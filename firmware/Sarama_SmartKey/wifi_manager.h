@@ -478,7 +478,7 @@ void updateWifiStation(unsigned long now) {
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
-      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
+      onOwnerLost(now); // Sirine menyala; mesin tidak diputus di jalan, terkunci saat kontak OFF
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
       failSafeTriggered = true;
@@ -592,9 +592,7 @@ void updateWifiStation(unsigned long now) {
       psCycleMs = now;
     } else if (!forceReconnectNow) {
       unsigned long sleepMs = idleLama ? WIFI_PS_DEEP_SLEEP_MS :
-        (cfg.autoStartOn && keylessStart)
-          ? ((idleMs >= WIFI_PS_LONG_AFTER_MS) ? 6000UL : 3500UL)
-          : ((idleMs >= WIFI_PS_LONG_AFTER_MS) ? 18000UL : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL));
+        ((idleMs >= WIFI_PS_LONG_AFTER_MS) ? 18000UL : ((idleMs >= WIFI_PS_MED_AFTER_MS) ? 12000UL : 8000UL));
       if (psRadioAsleep) {
         if (elapsedSince(now, psCycleMs) >= sleepMs) {
           WiFi.forceSleepWake();
@@ -673,11 +671,7 @@ void updateWifiStation(unsigned long now) {
   unsigned long idleDisconnectedMs = elapsedSince(now, lastConnectedActivityMs);
   unsigned long reconnectIntervalMs = WIFI_RECONNECT_MS;
   if (!kontakOn) {
-    if (cfg.autoStartOn && keylessStart) {
-      if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
-        reconnectIntervalMs = WIFI_RECONNECT_MED_MS;
-      }
-    } else if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
+    if (idleDisconnectedMs >= WIFI_BACKOFF_SLOW_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_SLOW_MS;
     } else if (idleDisconnectedMs >= WIFI_BACKOFF_MED_AFTER_MS) {
       reconnectIntervalMs = WIFI_RECONNECT_MED_MS;

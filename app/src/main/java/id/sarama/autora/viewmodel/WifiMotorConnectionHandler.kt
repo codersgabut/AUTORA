@@ -163,7 +163,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             lastWsStatusPushAtMs = System.currentTimeMillis()
             lastHandledAutoEventSeq = -1L
             lastAppliedStateSeq = -1L
-            engineLimitRestoreSent = false
             hadActiveConnection = true
             consecutivePollFailures = 0
             disconnectVerifyJob?.cancel()
@@ -346,9 +345,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             if (event.carExtras?.chargingWeak == true && prevExtras?.chargingWeak != true) {
                 repository.appendSecurityEvent(vehicleLogLabel, "Pengisian aki lemah saat mesin hidup", "WARN")
             }
-            if (event.carExtras?.serviceDue == true && prevExtras?.serviceDue != true) {
-                emitCommandFeedback("Waktunya servis mobil. Sesudah servis, tekan Servis Selesai di Setelan.", isError = false)
-            }
             val incomingResetReason = event.resetReason ?: parsed?.resetReason
             val incomingBootCount = event.bootCount ?: parsed?.bootCount
             if (id.sarama.autora.network.ModuleTelemetryParser.isWarningResetReason(incomingResetReason) &&
@@ -407,7 +403,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     lending = event.lending ?: current.lending,
                     phoneAccess = event.phoneAccess ?: current.phoneAccess,
                     carExtras = event.carExtras ?: current.carExtras,
-                    motorKeylessStart = event.keylessStart ?: current.motorKeylessStart,
                     motorStandTest = event.standTest ?: current.motorStandTest,
                     moduleCrankHistory = crankHistory ?: current.moduleCrankHistory,
                     isBleActive = isBlePush || event.bleConnected == true || repository.isBleConnectedAndAuthed(),
@@ -549,12 +544,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_DOOR_OPEN)
                 emitCommandFeedback(message = "Pintu $motorName masih terbuka, jadi mobil belum terkunci.", isError = true)
                 repository.appendSecurityEvent(vehicleLogLabel, "Ditinggal dengan pintu terbuka", "WARN")
-            }
-
-            // Pilihan lama yang tombolnya sudah tidak ada: batas 30 menit dinyalakan kembali, sekali tiap sambungan
-            if (event.carExtras?.engineLimit == false && !engineLimitRestoreSent && parsed?.vehicleType == "car" && uiState.value.isCarMode) {
-                engineLimitRestoreSent = true
-                executeAction(MotorAction.CAR_ENGINE_LIMIT_ON)
             }
 
             if (incomingStateSource == "no_owner" &&

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Shield
@@ -50,8 +49,6 @@ internal object SettingsIcons {
     val brakeAutoLock: ImageVector by icon("brakeAutoLock", fill = "M20 3H10.2L4 9.8V21h7.5v-2H6v-7h12v1.2h2z M18 10H7.3l3.8-5H18z M19 17.2v-.7a2 2 0 0 0-4 0v.7a1 1 0 0 0-1 1V21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1z M16 16.5a1 1 0 0 1 2 0v.7h-2z")
     /** ACC Tetap Hidup */
     val retainedAcc: ImageVector by icon("retainedAcc", fill = "M3.24 6.15C2.51 6.43 2 7.17 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8c0-1.11-.89-2-2-2H8.3l8.26-3.34L15.88 1 3.24 6.15zM7 20c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-8h-2v-2h-2v2H4V8h16v4z")
-    /** Pengingat Servis */
-    val serviceReminder: ImageVector by icon("serviceReminder", fill = "M16.22 12c.68 0 1.22-.54 1.22-1.22 0-.67-.54-1.22-1.22-1.22S15 10.11 15 10.78c0 .68.55 1.22 1.22 1.22zm-9.66-1.22c0 .67.54 1.22 1.22 1.22S9 11.46 9 10.78c0-.67-.54-1.22-1.22-1.22s-1.22.55-1.22 1.22zM7.61 4 6.28 8h11.43l-1.33-4H7.61zm8.67-1s.54.01.92.54c.02.02.03.04.05.07.07.11.14.24.19.4.22.65 1.56 4.68 1.56 4.68v6.5c0 .45-.35.81-.78.81h-.44c-.43 0-.78-.36-.78-.81V14H7v1.19c0 .45-.35.81-.78.81h-.44c-.43 0-.78-.36-.78-.81v-6.5S6.34 4.67 6.55 4c.05-.16.12-.28.19-.4.03-.02.04-.04.06-.06.38-.53.92-.54.92-.54h8.56zM4 17.01h16V19h-7v3h-2v-3H4v-1.99z")
     /** Remote Fisik */
     val remoteSwitch: ImageVector get() = Icons.Filled.WifiTethering
     /** Remote Biasa */
@@ -78,8 +75,6 @@ internal object SettingsIcons {
     val autoLockDelay: ImageVector by icon("autoLockDelay", fill = "m14.5 14.2 2.9 1.7-.8 1.3L13 15v-5h1.5v4.2zM22 14c0 4.41-3.59 8-8 8-2.02 0-3.86-.76-5.27-2H4c-1.15 0-2-.85-2-2V9c0-1.12.89-1.96 2-2v-.5C4 4.01 6.01 2 8.5 2c2.34 0 4.24 1.79 4.46 4.08.34-.05.69-.08 1.04-.08 4.41 0 8 3.59 8 8zM6 7h5v-.74A2.509 2.509 0 0 0 8.5 4 2.5 2.5 0 0 0 6 6.5V7zm14 7c0-3.31-2.69-6-6-6s-6 2.69-6 6 2.69 6 6 6 6-2.69 6-6z")
     /** Anti-Begal */
     val antiHijack: ImageVector by icon("antiHijack", fill = "M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z")
-    /** Matikan Mesin Saat Dirampas */
-    val engineCutoff: ImageVector get() = Icons.Filled.PowerSettingsNew
     /** PIN Darurat */
     val emergencyPin: ImageVector by icon("emergencyPin", fill = "M13.5 7h-3c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h3c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 8h-3V9h3v6zM1 15h4v-2H3c-1.1 0-2-.9-2-2V9c0-1.1.9-2 2-2h4v2H3v2h2c1.1 0 2 .9 2 2v2c0 1.1-.9 2-2 2H1v-2zm16 0h4v-2h-2c-1.1 0-2-.9-2-2V9c0-1.1.9-2 2-2h4v2h-4v2h2c1.1 0 2 .9 2 2v2c0 1.1-.9 2-2 2h-4v-2z")
     /** Sensitivitas Sensor Getar */
@@ -90,10 +85,6 @@ internal object SettingsIcons {
     val brakeAlarm: ImageVector by icon("brakeAlarm", stroke = "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4 M4.6 5a10 10 0 0 0 0 14 M19.4 5a10 10 0 0 1 0 14 M12 8.7v3.8 M12 15.2v.1")
     /** Hidupkan via Sidik Jari */
     val fingerprintStart: ImageVector get() = Icons.Filled.Fingerprint
-    /** Mode Peminjaman */
-    val lending: ImageVector by icon("lending", fill = "M16.48 10.41c-.39.39-1.04.39-1.43 0l-4.47-4.46-7.05 7.04-.66-.63a3 3 0 0 1 0-4.24l4.24-4.24a3 3 0 0 1 4.24 0L16.48 9c.39.39.39 1.02 0 1.41zm.7-2.12c.78.78.78 2.05 0 2.83-1.27 1.27-2.61.22-2.83 0l-3.76-3.76-5.57 5.57a.996.996 0 0 0 0 1.41c.39.39 1.02.39 1.42 0l4.62-4.62.71.71-4.62 4.62a.996.996 0 0 0 0 1.41c.39.39 1.02.39 1.42 0l4.62-4.62.71.71-4.62 4.62a.996.996 0 1 0 1.41 1.41l4.62-4.62.71.71-4.62 4.62a.996.996 0 1 0 1.41 1.41l8.32-8.34a3 3 0 0 0 0-4.24l-4.24-4.24a3.001 3.001 0 0 0-4.18-.06l4.47 4.47z")
-    /** PIN Tamu */
-    val guestPin: ImageVector by icon("guestPin", fill = "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z")
     /** Catatan Kejadian */
     val eventLog: ImageVector by icon("eventLog", fill = "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z")
 
@@ -133,7 +124,6 @@ internal object SettingsIcons {
             "Mesin Mati Otomatis" to engineAutoOff,
             "Kunci Otomatis Rem" to brakeAutoLock,
             "ACC Tetap Hidup" to retainedAcc,
-            "Pengingat Servis" to serviceReminder,
             "Remote Fisik" to remoteSwitch,
             "Remote Biasa" to basicRemote,
             "Remote Terenkripsi" to encryptedRemote,
@@ -146,14 +136,11 @@ internal object SettingsIcons {
             "Keamanan Bawaan Ponsel" to phoneSecurity,
             "Jeda Kunci Otomatis" to autoLockDelay,
             "Anti-Begal" to antiHijack,
-            "Matikan Mesin Saat Dirampas" to engineCutoff,
             "PIN Darurat" to emergencyPin,
             "Sensitivitas Sensor Getar" to vibrationLevel,
             "Start Jarak Jauh" to remoteStart,
             "Alarm Rem Parkir" to brakeAlarm,
             "Hidupkan via Sidik Jari" to fingerprintStart,
-            "Mode Peminjaman" to lending,
-            "PIN Tamu" to guestPin,
             "Catatan Kejadian" to eventLog,
             "Latar Belakang Aplikasi" to wallpaper,
             "Gaya Kokpit" to cockpitStyle,

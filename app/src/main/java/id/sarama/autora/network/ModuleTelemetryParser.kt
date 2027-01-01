@@ -53,7 +53,6 @@ internal object ModuleTelemetryParser {
         val rfAllowNoPhone = (jsonObj["rfAllowNoPhone"] as? Boolean) ?: (jsonObj["rf_tanpa_hp"] as? Boolean)
         val emergencyPinSet = jsonObj["emergPinSet"] as? Boolean
         val rollCount = (jsonObj["rollCount"] as? Number)?.toInt()
-        val cutoffSec = (jsonObj["cutSec"] as? Number)?.toInt()
         val phoneLock = jsonObj["phoneLock"] as? Boolean
     val phoneMask = (jsonObj["phoneMask"] as? Number)?.toInt()
     val phonePairMode = (jsonObj["phonePairMode"] as? Number)?.toInt()
@@ -67,16 +66,13 @@ internal object ModuleTelemetryParser {
             phonePairRemSec = (phonePairRemSec ?: 0).coerceIn(0, 180)
         )
     } else null
-    val lending = if (rollCount == null && cutoffSec == null) {
+    val lending = if (rollCount == null) {
             null
         } else {
             LendingStatus(
-                supportsPasses = rollCount != null,
-                cutoffSec = cutoffSec,
-                loanMin = (jsonObj["loanMin"] as? Number)?.toInt(),
-                guestPinMin = (jsonObj["guestPinMin"] as? Number)?.toInt() ?: 0,
+                supportsPasses = true,
                 rfNoPhoneMin = (jsonObj["rfNoPhoneMin"] as? Number)?.toInt() ?: 0,
-                rollCount = rollCount ?: 0,
+                rollCount = rollCount,
                 rollLearn = (jsonObj["rollLearn"] as? Number)?.toInt() ?: 0,
                 rollBattLow = jsonObj["rollBattLow"] as? Boolean ?: false,
                 basicRemoteEqual = jsonObj["rfSetara"] as? Boolean ?: false,
@@ -85,21 +81,15 @@ internal object ModuleTelemetryParser {
                 rollMask = (jsonObj["rollMask"] as? Number)?.toInt()
             )
         }
-        // Hanya modul mobil 3.0.38+ yang mengirim ini; kolom servis dan pengisian dikirim bila berarti saja
+        // Hanya modul mobil 3.0.38+ yang mengirim ini; kolom pengisian dikirim bila berarti saja
         val carExtras = (jsonObj["buka_rem_tangan"] as? Boolean)?.let { bukaRemTangan ->
             CarExtras(
                 unlockOnHandbrake = bukaRemTangan,
                 retainedAcc = jsonObj["acc_tahan"] as? Boolean ?: false,
                 chargingWeak = jsonObj["isi_lemah"] as? Boolean ?: false,
-                serviceIntervalHours = (jsonObj["servisInterval"] as? Number)?.toInt() ?: 0,
-                serviceRemainingHours = (jsonObj["servisSisa"] as? Number)?.toInt() ?: 0,
-                engineHours = (jsonObj["jamMesin"] as? Number)?.toInt() ?: 0,
-                serviceDue = jsonObj["servisPerlu"] as? Boolean ?: false,
-                engineLimit = jsonObj["batas_mesin"] as? Boolean ?: true,
                 batteryCalibration = jsonObj["batOffsetMv"] is Number
             )
         }
-        val keylessStart = jsonObj["keylessStart"] as? Boolean
         val standTest = (jsonObj["standTest"] as? Number)?.toInt()?.let { StandTest.entries.getOrNull(it) }
         val physicalKeyOn = jsonObj["physicalKeyOn"] as? Boolean
         val moduleTempHigh = jsonObj["tempHigh"] as? Boolean
@@ -154,7 +144,6 @@ internal object ModuleTelemetryParser {
                 lending = lending,
                 phoneAccess = phoneAccess,
                 carExtras = carExtras,
-                keylessStart = keylessStart,
                 standTest = standTest,
                 physicalKeyOn = physicalKeyOn,
                 moduleTempHigh = moduleTempHigh,
@@ -203,24 +192,17 @@ internal object ModuleTelemetryParser {
 }
 
 /**
- * Status akses sementara dari firmware (PIN tamu, remote tanpa HP, remote rolling code). Menit = sisa waktu.
- * [supportsPasses] false = firmware hanya melaporkan [cutoffSec] (motor ESP8266 sebelum 3.1.0).
+ * Status akses sementara dari firmware (remote tanpa HP, remote rolling code). Menit = sisa waktu.
+ * [supportsPasses] false = firmware lama yang tidak melaporkan remote rolling code.
  * [basicRemoteEqual] true = remote biasa berhak sama dengan rolling code (motor ESP8266 mulai 3.1.1, ESP32-C3 mulai 3.0.36).
  * [basicWithoutPhone] = remote biasa ikut izin "Tanpa HP" (motor ESP8266 mulai 3.1.8, motor ESP32-C3 mulai 3.0.43, mobil mulai 3.0.39).
  * null = firmware lama.
  * [basicMask] = tombol remote biasa yang terdaftar: bit 0..3 Utama, bit 4..7 Cadangan. [rollMask] = bit 0 Utama, bit 1 Cadangan.
- * [cutoffSec] = detik sejak sirine anti-begal sampai mesin dimatikan otomatis. 0 = mati, null = firmware lama.
- * [loanMin] = sisa menit "Sedang dipinjamkan" (anti-begal tidak memutus mesin). 0 = tidak dipinjamkan, null = tidak didukung.
  */
 data class CarExtras(
     val unlockOnHandbrake: Boolean,
     val retainedAcc: Boolean,
     val chargingWeak: Boolean,
-    val serviceIntervalHours: Int,
-    val serviceRemainingHours: Int,
-    val engineHours: Int,
-    val serviceDue: Boolean,
-    val engineLimit: Boolean = true,
     /** Firmware mobil yang mengenal kalibrasi tegangan aki. */
     val batteryCalibration: Boolean = true
 )
@@ -239,9 +221,6 @@ data class PhoneAccessStatus(
 
 data class LendingStatus(
     val supportsPasses: Boolean = true,
-    val cutoffSec: Int? = null,
-    val loanMin: Int? = null,
-    val guestPinMin: Int = 0,
     val rfNoPhoneMin: Int = 0,
     val rollCount: Int = 0,
     val rollLearn: Int = 0,

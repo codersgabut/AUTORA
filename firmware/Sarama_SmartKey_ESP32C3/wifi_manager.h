@@ -505,7 +505,7 @@ void updateWifiStation(unsigned long now) {
       failSafeTriggered = true;
       hotspotCountdownWarnActive = false;
       hotspotWarnPulse = false;
-      onOwnerLost(now); // Sirine menyala, lalu mesin diputus setelah cutoffBegalSec
+      onOwnerLost(now); // Sirine menyala; mesin tidak diputus di jalan, terkunci saat kontak OFF
     } else {
       bool wasEngineOrKontakActive = kontakOn || dsPhase != DS_IDLE || starterOn || starterPreDelayActive;
       failSafeTriggered = true;

@@ -64,7 +64,6 @@ sealed interface WsModuleEvent {
         val lending: LendingStatus? = null,
         val phoneAccess: PhoneAccessStatus? = null,
         val carExtras: CarExtras? = null,
-        val keylessStart: Boolean? = null,
         val standTest: StandTest? = null,
         val physicalKeyOn: Boolean? = null,
         val moduleTempHigh: Boolean? = null,
