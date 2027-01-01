@@ -1377,6 +1377,11 @@ class WifiMotorRepository(
     suspend fun saveParkedRestVoltage(vehicleKey: String, parked: ModuleHealth.ParkedVoltage) =
         settingsStore.saveParkedRestVoltage(vehicleKey, parked)
 
+    fun snapshotVehicleKey(motorId: Long?, serial: String?): String =
+        motorId?.takeIf { it > 0L }?.let { "m_$it" }
+            ?: serial?.trim()?.takeIf { it.isNotBlank() }
+            ?: "default"
+
     suspend fun readLastVehicleSnapshot(vehicleKey: String) =
         settingsStore.readLastVehicleSnapshot(vehicleKey)
 

@@ -422,7 +422,12 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 null
             }
             if (liveSnapshotToStore != null) {
-                repository.persistVehicleSnapshotIfChanged(vehicleKey, liveSnapshotToStore)
+                val selectedMotor = uiState.value.selectedMotor
+                val snapshotKey = repository.snapshotVehicleKey(
+                    selectedMotor?.id,
+                    selectedMotor?.serialNumber ?: currentSettings.deviceSerial
+                )
+                repository.persistVehicleSnapshotIfChanged(snapshotKey, liveSnapshotToStore)
             }
             val isCarChargingMsg = event.carExtras != null || parsed?.vehicleType == "car" || currentSettings.deviceSerial.startsWith("CAR", ignoreCase = true)
             transientState.update { current ->

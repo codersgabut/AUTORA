@@ -367,7 +367,7 @@ class WifiMotorViewModel(
         }
         viewModelScope.launch {
             repository.selectedMotorFlow
-                .map { it?.id?.takeIf { id -> id.isNotBlank() } ?: "default" }
+                .map { repository.snapshotVehicleKey(it?.id, it?.serialNumber) }
                 .distinctUntilChanged()
                 .collect { vehicleKey ->
                     val savedSnapshot = repository.readLastVehicleSnapshot(vehicleKey)

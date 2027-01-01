@@ -525,7 +525,7 @@ class MotorDiscoveryService : Service() {
 
                     if (!parsed.alarmHidesState) {
                         val selectedMotor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
-                        val vehicleKey = selectedMotor?.id?.takeIf { it.isNotBlank() } ?: "default"
+                        val vehicleKey = repository.snapshotVehicleKey(selectedMotor?.id, selectedMotor?.serialNumber)
                         val motorName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: "Autora"
                         if (lastKnownSnapshotVehicleKey != vehicleKey) {
                             lastKnownSnapshotVehicleKey = vehicleKey
