@@ -604,7 +604,9 @@ internal fun WifiProvisioningDialog(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     OutlinedButton(
-                        onClick = { showResetConfirm = true },
+                        onClick = {
+                            if (isBleOnly) onResetWifiToSetupAp() else showResetConfirm = true
+                        },
                         enabled = canResetWifiFromApp && !busy,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
@@ -629,12 +631,17 @@ internal fun WifiProvisioningDialog(
                         } else {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Atur Ulang Koneksi", maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(
+                                if (isBleOnly) "Bangunkan Wi-Fi Perangkat" else "Atur Ulang Koneksi",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
                     val resetRequirementHint = when {
                         !isModuleConnected -> "Untuk mengatur ulang langsung dari aplikasi, hubungkan $vehicleLower lewat Hotspot ponsel terlebih dahulu."
-                        isBleOnly -> "Atur ulang koneksi dari aplikasi memerlukan sambungan Hotspot ponsel (bukan Bluetooth saja)."
+                        isBleOnly -> "Perangkat tersambung lewat Bluetooth. Ketuk tombol di atas untuk membangunkan Wi-Fi perangkat (aktifkan Hotspot ponsel terlebih dahulu)."
                         isModeAman -> "Buka Mode Normal terlebih dahulu agar tombol Atur Ulang aktif."
                         isKontakOrEngineOn -> "Matikan kontak dan mesin $vehicleLower terlebih dahulu agar tombol Atur Ulang aktif."
                         else -> "Menghapus Hotspot lama agar perangkat kembali memancarkan \"$setupSsidLabel\" (otomatis tutup 10 menit)."

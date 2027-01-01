@@ -125,8 +125,7 @@ fun PremiumAutomotiveCockpit(
             .drawBehind {
                 if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
                     when (tokens.carTheme) {
-                        id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER,
-                        id.sarama.autora.ui.theme.CarCockpitTheme.DAYLIGHT_CRYSTAL -> {
+                        id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER -> {
                             drawTopographicContours(accent = palette.themeAccent, isDark = true)
                         }
                         else -> Unit
@@ -343,7 +342,7 @@ fun PremiumAutomotiveCockpit(
                     }
 
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = uiState.isCarMode && isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
+                        visible = isVehicleDisconnected && !isHardwareMismatch && uiState.selectedMotor != null,
                         enter = fadeIn(tween(180)),
                         exit = fadeOut(tween(140)),
                         modifier = Modifier

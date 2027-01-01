@@ -58,9 +58,8 @@ import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
 
 /**
- * Palette tokens for the unified heavy industrial riveted armor cockpit shared by:
+ * Palette tokens for the heavy industrial riveted armor cockpit used by:
  * - Tema 2 (`GT_GRAND_TOURER`) -> Copper Armor (ref 1798359606263.jpg)
- * - Tema 6 (`DAYLIGHT_CRYSTAL`) -> Emerald Armor (ref 1798360706467.jpg)
  */
 @Immutable
 internal data class ArmoredGearPalette(

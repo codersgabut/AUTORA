@@ -562,7 +562,6 @@ fun IpNetworkScreen(
             uiState.isStarterPressed ||
             (isCarDialog && uiState.carAcOn)
         val canResetWifiFromApp = uiState.isModuleConnected &&
-            (!uiState.isBleActive || uiState.isWebSocketConnected) &&
             !isModeAmanDialog &&
             !isKontakOrEngineDialog
         WifiProvisioningDialog(

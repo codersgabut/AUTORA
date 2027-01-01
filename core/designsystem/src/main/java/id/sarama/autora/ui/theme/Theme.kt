@@ -38,22 +38,14 @@ fun heroDrawableForMotorTheme(
 ): Int = if (darkTheme) {
     when (theme) {
         MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant
-        MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine
         MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital
         MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono
-        MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber
-        MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical
-        MotorCockpitTheme.SUPERBIKE_TFT -> R.drawable.hero_motor_cyber
     }
 } else {
     when (theme) {
         MotorCockpitTheme.MOTOSPORT_CYAN -> R.drawable.hero_motor_quadrant_light
-        MotorCockpitTheme.BIKORA_RACING_AMBER -> R.drawable.hero_motor_turbine_light
         MotorCockpitTheme.NMAX_TOURING_SLATE -> R.drawable.hero_motor_orbital_light
         MotorCockpitTheme.STEALTH_NIGHT_OPS -> R.drawable.hero_motor_chrono_light
-        MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> R.drawable.hero_motor_cyber_light
-        MotorCockpitTheme.RETRO_STREET_VOLT -> R.drawable.hero_motor_tactical_light
-        MotorCockpitTheme.SUPERBIKE_TFT -> R.drawable.hero_motor_cyber_light
     }
 }
 
@@ -63,22 +55,14 @@ fun heroDrawableForCarTheme(
 ): Int = if (darkTheme) {
     when (theme) {
         CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne
-        CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic
         CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt
         CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight
-        CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev
-        CarCockpitTheme.AVIATION_HUD -> R.drawable.hero_car_gt
     }
 } else {
     when (theme) {
         CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> R.drawable.hero_car_champagne_light
-        CarCockpitTheme.NORDIC_CABIN_MIST -> R.drawable.hero_car_nordic_light
         CarCockpitTheme.GT_GRAND_TOURER -> R.drawable.hero_car_gt_light
         CarCockpitTheme.MIDNIGHT_LOUNGE -> R.drawable.hero_car_midnight_light
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> R.drawable.hero_car_daylight_light
-        CarCockpitTheme.URBAN_EV_MINIMAL -> R.drawable.hero_car_urban_ev_light
-        CarCockpitTheme.AVIATION_HUD -> R.drawable.hero_car_gt_light
     }
 }
 
@@ -118,19 +102,15 @@ val LocalCockpitDesignTokens = staticCompositionLocalOf {
 // LEGACY ACCENT MIGRATION HELPER & MAIN COMPOSE THEME ENTRY POINT
 // ============================================================================
 fun AccentTheme.toMotorCockpitTheme(): MotorCockpitTheme = when (this) {
-    AccentTheme.CYAN, AccentTheme.DYNAMIC -> MotorCockpitTheme.MOTOSPORT_CYAN
-    AccentTheme.AMBER -> MotorCockpitTheme.BIKORA_RACING_AMBER
+    AccentTheme.CYAN, AccentTheme.DYNAMIC, AccentTheme.AMBER -> MotorCockpitTheme.MOTOSPORT_CYAN
     AccentTheme.BLUE -> MotorCockpitTheme.NMAX_TOURING_SLATE
-    AccentTheme.GREEN -> MotorCockpitTheme.STEALTH_NIGHT_OPS
-    AccentTheme.RED -> MotorCockpitTheme.RETRO_STREET_VOLT
+    AccentTheme.GREEN, AccentTheme.RED -> MotorCockpitTheme.STEALTH_NIGHT_OPS
 }
 
 fun AccentTheme.toCarCockpitTheme(): CarCockpitTheme = when (this) {
     AccentTheme.AMBER, AccentTheme.DYNAMIC -> CarCockpitTheme.EXECUTIVE_CHAMPAGNE
-    AccentTheme.BLUE -> CarCockpitTheme.NORDIC_CABIN_MIST
     AccentTheme.GREEN -> CarCockpitTheme.GT_GRAND_TOURER
-    AccentTheme.RED -> CarCockpitTheme.MIDNIGHT_LOUNGE
-    AccentTheme.CYAN -> CarCockpitTheme.URBAN_EV_MINIMAL
+    AccentTheme.BLUE, AccentTheme.RED, AccentTheme.CYAN -> CarCockpitTheme.MIDNIGHT_LOUNGE
 }
 
 fun resolveCockpitColorScheme(

@@ -80,20 +80,17 @@ fun ThemedCockpitUtilityDock(
         label = "dock_live_aura"
     )
     val dockAccent = if (isCar) palette.themeAccent else palette.neonCyan
-    val isCarArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER || carTheme == CarCockpitTheme.DAYLIGHT_CRYSTAL
+    val isCarArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER
     val isCopperArmorDock = carTheme == CarCockpitTheme.GT_GRAND_TOURER
     val isChampagneDock = carTheme == CarCockpitTheme.EXECUTIVE_CHAMPAGNE
     val shellShape: Shape = when (carTheme) {
         CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> RoundedCornerShape(18.dp)
-        CarCockpitTheme.AVIATION_HUD -> RoundedCornerShape(12.dp)
-        CarCockpitTheme.GT_GRAND_TOURER,
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(14.dp)
+        CarCockpitTheme.GT_GRAND_TOURER -> RoundedCornerShape(14.dp)
         else -> RoundedCornerShape(22.dp)
     }
     val navShape: Shape = when (carTheme) {
         CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
-        CarCockpitTheme.GT_GRAND_TOURER,
-        CarCockpitTheme.DAYLIGHT_CRYSTAL -> RoundedCornerShape(8.dp)
+        CarCockpitTheme.GT_GRAND_TOURER -> RoundedCornerShape(8.dp)
         else -> RoundedCornerShape(12.dp)
     }
     val ctaEndColor = lerp(dockAccent, if (palette.isDark) Color(0xFF0A192F) else Color(0xFF0F172A), 0.28f)

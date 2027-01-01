@@ -18,14 +18,11 @@ import androidx.compose.ui.unit.dp
 import id.sarama.autora.ui.theme.CarCockpitTheme
 
 // ============================================================================
-// 6 FLAGSHIP AUTORA CAR PRO COCKPIT THEMES (DARK + LIGHT MODE, PCB V4.3 X3)
+// 3 FLAGSHIP AUTORA CAR PRO COCKPIT THEMES (DARK + LIGHT MODE, PCB V4.3 X3)
 // ============================================================================
 // Tema 1 (EXECUTIVE_CHAMPAGNE) -> Executive Champagne     (Obsidian + Gold)
 // Tema 2 (GT_GRAND_TOURER)     -> Copper Armor            (1798359606263.jpg)
-// Tema 3 (NORDIC_CABIN_MIST)   -> Blueprint Radial        (1798335297132.jpg)
-// Tema 4 (URBAN_EV_MINIMAL)    -> Steel Blue Console      (1798339766483.jpg)
-// Tema 5 (MIDNIGHT_LOUNGE)     -> Cyan Quadrant Concave   (1798339816605.jpg)
-// Tema 6 (DAYLIGHT_CRYSTAL)    -> Emerald Armor           (1798360706467.jpg)
+// Tema 3 (MIDNIGHT_LOUNGE)     -> Cyan Quadrant Concave   (1798339816605.jpg)
 // ============================================================================
 
 @Composable
@@ -49,11 +46,7 @@ fun CarReferenceCockpitSection(
         when (carTheme) {
             CarCockpitTheme.EXECUTIVE_CHAMPAGNE -> CarExecutiveChampagneCockpit(state, palette, callbacks) { showSecuritySheet = true }
             CarCockpitTheme.GT_GRAND_TOURER -> CarGrandTourerCockpit(state, palette, callbacks) { showSecuritySheet = true }
-            CarCockpitTheme.NORDIC_CABIN_MIST -> CarNordicMistCockpit(state, palette, callbacks) { showSecuritySheet = true }
-            CarCockpitTheme.URBAN_EV_MINIMAL -> CarUrbanEvCockpit(state, palette, callbacks) { showSecuritySheet = true }
             CarCockpitTheme.MIDNIGHT_LOUNGE -> CarMidnightLoungeCockpit(state, palette, callbacks) { showSecuritySheet = true }
-            CarCockpitTheme.DAYLIGHT_CRYSTAL -> CarDaylightCrystalCockpit(state, palette, callbacks) { showSecuritySheet = true }
-            CarCockpitTheme.AVIATION_HUD -> CarAviationHudCockpit(state, palette, callbacks) { showSecuritySheet = true }
         }
     }
 
@@ -105,17 +98,17 @@ private fun CarTema1DarkPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Car Tema 6 Emerald Armor - Dark", showBackground = true)
+@androidx.compose.ui.tooling.preview.Preview(name = "Car Tema 2 Copper Armor - Dark", showBackground = true)
 @Composable
-private fun CarTema6DarkPreview() {
+private fun CarTema2DarkPreview() {
     id.sarama.autora.ui.theme.WifiMotorTheme(
         darkTheme = true,
         isCarMode = true,
-        carTheme = CarCockpitTheme.DAYLIGHT_CRYSTAL
+        carTheme = CarCockpitTheme.GT_GRAND_TOURER
     ) {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp)) {
             CarReferenceCockpitSection(
-                carTheme = CarCockpitTheme.DAYLIGHT_CRYSTAL,
+                carTheme = CarCockpitTheme.GT_GRAND_TOURER,
                 state = CarCockpitState(isConnected = true, ignitionOn = true, doorsLocked = false),
                 palette = CarCockpitPalette(
                     isDark = true,

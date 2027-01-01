@@ -18,14 +18,11 @@ import androidx.compose.ui.unit.dp
 import id.sarama.autora.ui.theme.MotorCockpitTheme
 
 // ============================================================================
-// 6 FLAGSHIP MOTOR COCKPIT THEMES (100% REFERENCE-FAITHFUL DEDICATED CANVAS)
+// 3 FLAGSHIP MOTOR COCKPIT THEMES (100% REFERENCE-FAITHFUL DEDICATED CANVAS)
 // ============================================================================
 // 1. MOTOSPORT_CYAN         -> Cyber Halo       (Busur Ganda + Sayap Radial + Dial 1-Tombol)
-// 2. BIKORA_RACING_AMBER    -> Turbine Wing     (3-Pod Sayap + Carbon Bridge + Shield 2x2)
-// 3. NMAX_TOURING_SLATE     -> Quadrant Gauge   (4 Kuadran Berlekuk + 40-Tick Gauge Dial)
-// 4. STEALTH_NIGHT_OPS      -> Carbon Console   (Dek Carbon + LED Wing + Mode Sistem)
-// 5. GLOVE_TACTILE_HIGH_VIS -> Tactical Crown   (Mahkota 6 Tombol Neon + Perisai Besar)
-// 6. RETRO_STREET_VOLT      -> Stealth Hex      (Konsol Heksagonal Titanium + Dial Reaktor)
+// 2. NMAX_TOURING_SLATE     -> Quadrant Gauge   (4 Kuadran Berlekuk + 40-Tick Gauge Dial)
+// 3. STEALTH_NIGHT_OPS      -> Carbon Console   (Dek Carbon + LED Wing + Mode Sistem)
 // ============================================================================
 
 @Composable
@@ -47,12 +44,8 @@ fun MotorReferenceCockpitSection(
     ) {
         when (motorTheme) {
             MotorCockpitTheme.MOTOSPORT_CYAN -> CyberHaloMotorCockpit(actions, palette) { showSecuritySheet = true }
-            MotorCockpitTheme.BIKORA_RACING_AMBER -> TurbineWingMotorCockpit(actions, palette) { showSecuritySheet = true }
             MotorCockpitTheme.NMAX_TOURING_SLATE -> QuadrantGaugeMotorCockpit(actions, palette) { showSecuritySheet = true }
             MotorCockpitTheme.STEALTH_NIGHT_OPS -> CarbonConsoleMotorCockpit(actions, palette) { showSecuritySheet = true }
-            MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS -> TacticalCrownMotorCockpit(actions, palette) { showSecuritySheet = true }
-            MotorCockpitTheme.RETRO_STREET_VOLT -> StealthHexMotorCockpit(actions, palette) { showSecuritySheet = true }
-            MotorCockpitTheme.SUPERBIKE_TFT -> SuperbikeTftMotorCockpit(actions, palette) { showSecuritySheet = true }
         }
     }
 
@@ -124,126 +117,6 @@ private fun MotorCyberHaloDarkPreview() {
                     neonAmber = Color(0xFFFF9800),
                     neonGreen = Color(0xFF10E88A),
                     neonRed = Color(0xFFF43F5E),
-                    neonGold = Color(0xFFFACC15)
-                ),
-                callbacks = noopMotorCallbacks()
-            )
-        }
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "Tema 2 Turbine Wing - Dark", showBackground = true)
-@Composable
-private fun MotorTurbineWingDarkPreview() {
-    id.sarama.autora.ui.theme.WifiMotorTheme(
-        darkTheme = true,
-        isCarMode = false,
-        motorTheme = MotorCockpitTheme.BIKORA_RACING_AMBER
-    ) {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(12.dp)
-        ) {
-            MotorReferenceCockpitSection(
-                motorTheme = MotorCockpitTheme.BIKORA_RACING_AMBER,
-                state = MotorCockpitState(ignitionOn = true, lockModeAman = false, batteryVolts = 12.8f, tempC = 29f, isOnline = true),
-                palette = MotorCockpitPalette(
-                    isDark = true,
-                    neonCyan = Color(0xFF00E5FF),
-                    neonAmber = Color(0xFFFF9800),
-                    neonGreen = Color(0xFF10E88A),
-                    neonRed = Color(0xFFE74C3C),
-                    neonGold = Color(0xFFFACC15)
-                ),
-                callbacks = noopMotorCallbacks()
-            )
-        }
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "Tema 5 Tactical Crown - Dark", showBackground = true)
-@Composable
-private fun MotorTacticalCrownDarkPreview() {
-    id.sarama.autora.ui.theme.WifiMotorTheme(
-        darkTheme = true,
-        isCarMode = false,
-        motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS
-    ) {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(12.dp)
-        ) {
-            MotorReferenceCockpitSection(
-                motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS,
-                state = MotorCockpitState(ignitionOn = true, engineStartedInCycle = true, lockModeAman = false, batteryVolts = 12.8f, tempC = 29f),
-                palette = MotorCockpitPalette(
-                    isDark = true,
-                    neonCyan = Color(0xFF00E5FF),
-                    neonAmber = Color(0xFFFF9800),
-                    neonGreen = Color(0xFF10E88A),
-                    neonRed = Color(0xFFFF4D5A),
-                    neonGold = Color(0xFFFACC15)
-                ),
-                callbacks = noopMotorCallbacks()
-            )
-        }
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "Tema 5 Tactical Crown - Mode Aman (Dark)", showBackground = true)
-@Composable
-private fun MotorTacticalCrownAmanDarkPreview() {
-    id.sarama.autora.ui.theme.WifiMotorTheme(
-        darkTheme = true,
-        isCarMode = false,
-        motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS
-    ) {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(12.dp)
-        ) {
-            MotorReferenceCockpitSection(
-                motorTheme = MotorCockpitTheme.GLOVE_TACTILE_HIGH_VIS,
-                state = MotorCockpitState(ignitionOn = false, lockModeAman = true, isOnline = false),
-                palette = MotorCockpitPalette(
-                    isDark = true,
-                    neonCyan = Color(0xFF00E5FF),
-                    neonAmber = Color(0xFFFF9800),
-                    neonGreen = Color(0xFF10E88A),
-                    neonRed = Color(0xFFFF4D5A),
-                    neonGold = Color(0xFFFACC15)
-                ),
-                callbacks = noopMotorCallbacks()
-            )
-        }
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "Tema 6 Stealth Hex - Dark", showBackground = true)
-@Composable
-private fun MotorStealthHexDarkPreview() {
-    id.sarama.autora.ui.theme.WifiMotorTheme(
-        darkTheme = true,
-        isCarMode = false,
-        motorTheme = MotorCockpitTheme.RETRO_STREET_VOLT
-    ) {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(12.dp)
-        ) {
-            MotorReferenceCockpitSection(
-                motorTheme = MotorCockpitTheme.RETRO_STREET_VOLT,
-                state = MotorCockpitState(ignitionOn = false, lockModeAman = true, batteryVolts = 12.7f, tempC = 30f, isOnline = true, isBleActive = true),
-                palette = MotorCockpitPalette(
-                    isDark = true,
-                    neonCyan = Color(0xFF00E5FF),
-                    neonAmber = Color(0xFFFF9800),
-                    neonGreen = Color(0xFF10E88A),
-                    neonRed = Color(0xFFFF4D5A),
                     neonGold = Color(0xFFFACC15)
                 ),
                 callbacks = noopMotorCallbacks()

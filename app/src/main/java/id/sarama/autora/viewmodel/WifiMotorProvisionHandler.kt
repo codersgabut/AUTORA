@@ -207,11 +207,12 @@ internal fun WifiMotorViewModel.performResetModuleWifiToSetupAp() {
         return
     }
     if (snapshot.isBleActive && !snapshot.isWebSocketConnected) {
+        viewModelScope.launch { repository.sendRawCommand("wifi/on") }
         transientState.update {
             it.copy(
                 hotspotProvisionState = it.hotspotProvisionState.copy(
-                    statusMessage = "Atur ulang koneksi Wi-Fi memerlukan sambungan Hotspot ponsel (bukan Bluetooth saja).",
-                    isError = true,
+                    statusMessage = "Wi-Fi perangkat sedang dibangunkan otomatis. Pastikan Hotspot ponsel aktif, tunggu tersambung lalu ketuk Atur Ulang Koneksi lagi.",
+                    isError = false,
                     completedProvision = false
                 )
             )

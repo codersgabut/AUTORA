@@ -660,8 +660,6 @@ fun DashboardScreen(
                     text = "Perangkat akan otomatis mengunci Mode Aman, memberi 3× bunyi pendek, lalu mematikan koneksi Wi-Fi untuk menghemat aki (juga bisa dengan menahan Tombol 1 Remote Fisik selama 2–3 detik).\n\n" +
                         "• Remote Fisik (Tombol 1–4) tetap aktif seperti biasa. Kunci kontak fisik tetap terlindungi alarm selama Mode Aman dan dapat digunakan kembali setelah dibuka ke Mode Normal (Tombol 2).\n" +
                         when {
-                            uiState.firmwareCapabilities.hasBle ->
-                                "• Bluetooth tetap aktif, jadi ponsel Anda terhubung lagi sendiri saat mendekat. Wi-Fi menyala lagi dengan menahan Tombol 2 Remote Fisik selama 2–3 detik."
                             uiState.lending?.supportsPasses == true ->
                                 "• Untuk menyalakan koneksi ponsel kembali: putar kunci kontak ke ON atau tekan tombol starter sekali (${vehicleWord.lowercase()} tetap terkunci), atau tahan Tombol 2 Remote Fisik selama 2–3 detik."
                             else ->

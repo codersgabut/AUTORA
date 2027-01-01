@@ -56,7 +56,7 @@ internal fun CarSecuritySystemSheet(
     onDismiss: () -> Unit
 ) {
     val isDark = palette.isDark
-    val isOnline = state.isConnected
+    val isOnline = state.isConnected || state.isWebSocketConnected
     SecuritySystemSheet(
         title = "Keamanan & Sistem Mobil",
         subtitle = "Kontrol harian. Anti-Begal, Alarm Rem Parkir, dan Remote Fisik diatur di Setelan.",

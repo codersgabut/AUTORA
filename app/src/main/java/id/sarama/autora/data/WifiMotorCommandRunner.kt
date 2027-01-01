@@ -77,7 +77,6 @@ enum class MotorAction(
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
     FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
-    WIFI_ON("Bangunkan Wi-Fi / Hotspot", "wifi/on"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
     CAR_LOCK("Kunci Pintu", "pintu/kunci"),
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
@@ -145,8 +144,7 @@ enum class MotorAction(
             this == ANTI_BEGAL_KEY_20S ||
             this == VALET_ON ||
             this == VALET_OFF ||
-            this == WARMUP_CANCEL ||
-            this == WIFI_ON
+            this == WARMUP_CANCEL
 }
 
 internal data class ResolvedModuleTarget(

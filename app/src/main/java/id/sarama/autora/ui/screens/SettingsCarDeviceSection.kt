@@ -229,7 +229,7 @@ private fun StandTestRow(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         dimmed = !isLive,
-        onClick = if (standTest == StandTest.RUNNING || standTest == StandTest.AWAITING_ANSWER) null else ({ showSteps = true })
+        onClick = if (!isLive || standTest == StandTest.RUNNING || standTest == StandTest.AWAITING_ANSWER) null else ({ showSteps = true })
     )
     if (standTest == StandTest.AWAITING_ANSWER) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -386,7 +386,7 @@ private fun KeylessOemReadinessRows(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Penghemat Baterai HP Masih Aktif",
+                text = "Penghemat Baterai Ponsel Masih Aktif",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.SemiBold
@@ -586,7 +586,7 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         iconTint = connectionTint,
                         testTag = "tile_starter_calibration",
                         dimmed = !isLive,
-                        onClick = onOpenStarterCalibration
+                        onClick = if (isLive) onOpenStarterCalibration else null
                     )
                     if (isCar) {
                         carExtrasForDisplay(uiState)?.let { extras ->
