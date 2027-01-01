@@ -13,7 +13,7 @@ android {
     minSdk = 26
     targetSdk = 36
     versionCode = 212
-    versionName = "2.10.6"
+    versionName = "2.10.7"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

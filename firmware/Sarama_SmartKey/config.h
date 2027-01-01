@@ -61,9 +61,9 @@ const char*    UDP_DISCOVERY_MAGIC = "BIKORA_DISCOVER_V1";
 #define PIN_STARTER_FISIK        A0   // ADC    -> D1 + 103B (10k pull-up ELCO+) -> Tombol Starter Fisik kabel kuning (Diam >900, Ditekan <350)
 
 // --- Parameter Timing & Keamanan Yamaha NMAX 155 (ms) ---
-const unsigned long WIFI_RECONNECT_MS          = 2500UL;      // Interval retry cepat saat baru terputus (0..5 mnt)
-const unsigned long WIFI_RECONNECT_MED_MS      = 4000UL;      // Interval retry sedang (5..20 mnt terputus)
-const unsigned long WIFI_RECONNECT_SLOW_MS     = 6000UL;      // Interval retry parkir lama (>20 mnt)
+const unsigned long WIFI_RECONNECT_MS          = 9000UL;      // Biarkan 1x scan + WPA2 + DHCP tuntas tanpa dipotong paksa (0..5 mnt)
+const unsigned long WIFI_RECONNECT_MED_MS      = 12000UL;     // Interval retry sedang (5..20 mnt terputus)
+const unsigned long WIFI_RECONNECT_SLOW_MS     = 15000UL;     // Interval retry parkir lama (>20 mnt)
 const unsigned long WIFI_BACKOFF_MED_AFTER_MS  = 300000UL;    // Mulai backoff sedang setelah 5 menit parkir terputus
 const unsigned long WIFI_BACKOFF_SLOW_AFTER_MS = 1200000UL;   // Mulai backoff lambat setelah 20 menit parkir terputus
 const unsigned long HOTSPOT_LOSS_WARN_START_MS = 6000UL;      // Detik ke-6..10 saat kontak ON -> buzzer peringatan cepat

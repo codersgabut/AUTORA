@@ -66,6 +66,9 @@ void startCarMdnsService() {
   }
 }
 
+static unsigned long carWifiCpuBoostUntilMs = 0;
+static unsigned long lastCarWifiAttemptMs   = 0;
+
 void startCarStaWifiServices(bool restartServers = false) {
   inSetupApMode          = false;
   setupApClosedByTimeout = false;
@@ -80,10 +83,12 @@ void startCarStaWifiServices(bool restartServers = false) {
   wifiConnectedSinceMs   = 0;
   battLowSinceMs         = 0;
   lastWifiActiveOrEngagedMs = millis();
+  lastCarWifiAttemptMs   = lastWifiActiveOrEngagedMs;
   wifiWakeWindowUntilMs  = lastWifiActiveOrEngagedMs + WIFI_ON_DEMAND_WINDOW_MS;
+  carWifiCpuBoostUntilMs = lastWifiActiveOrEngagedMs + 25000UL;
 
   WiFi.mode(WIFI_STA);
-  WiFi.setTxPower(WIFI_POWER_17dBm); // Stabil & hemat arus puncak di dalam Box X3
+  WiFi.setTxPower(WIFI_POWER_11dBm); // Optimal & stabil untuk antena keramik SuperMini + BLE coexist
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.begin(cfg.ssid, cfg.pass);
@@ -110,6 +115,7 @@ void parkCarWifiRadioForBlePowerSave() {
   wifiConnectedSinceMs  = 0;
   wifiRadioParkedOff    = true;
   wifiWakeWindowUntilMs = 0;
+  carWifiCpuBoostUntilMs = 0;
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     wsClientAuthed[i]        = false;
     wsClientNonce[i][0]      = '\0';
@@ -268,6 +274,9 @@ void setup() {
   SARAMA_LOG(cachedBatteryVolts, 2);
   SARAMA_LOGLN(F("V ==="));
 
+  startBleService();
+  delay(30);
+
   WiFi.persistent(false);
   WiFi.setHostname(DEVICE_HOSTNAME);
 
@@ -284,7 +293,6 @@ void setup() {
   webSocket.enableHeartbeat(25000, 6000, 3);
   udp.begin(UDP_DISCOVERY_PORT);
 
-  startBleService();
   rfAttachReceiver();
   attachInterrupt(digitalPinToInterrupt(PIN_VIB), vibEdgeIsr, CHANGE);
 
@@ -381,7 +389,8 @@ void loop() {
     bool needFullCpu = kontakHidup || mesinHidup || (startState != START_IDLE) ||
                        alarmPintuAktif || alarmRemBunyi ||
                        inSetupApMode || otaUpdateAuth || otaUploadSeen ||
-                       (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0);
+                       (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0) ||
+                       (carWifiCpuBoostUntilMs != 0 && (long)(carWifiCpuBoostUntilMs - now) > 0 && !wifiRadioParkedOff && !wifiCutoffByLowBatt && WiFi.status() != WL_CONNECTED);
     uint8_t targetMhz = needFullCpu ? 160 : 80;
     if (currentCpuMhz != targetMhz) {
       setCpuFrequencyMhz(targetMhz);
@@ -450,15 +459,16 @@ void loop() {
       SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi terputus (BLE & RF tetap aktif)."));
     } else if (wifiTerhubung && !wifiTerhubungPrev) {
       wifiConnectedSinceMs = now;
+      carWifiCpuBoostUntilMs = 0;
       startCarMdnsService();
       kirimUdpAnnounce();
-      carAnnounceBurstLeft = 2;
+      carAnnounceBurstLeft = 10;
       carAnnounceLastMs = now;
       SARAMA_LOGLN(F("[WiFi] Koneksi Wi-Fi tersambung kembali."));
     } else if (!wifiTerhubung || hasAuthenticatedWsClient()) {
       carAnnounceBurstLeft = 0;
     } else if (carAnnounceBurstLeft > 0) {
-      unsigned long intervalMs = (carAnnounceBurstLeft == 2) ? 350UL : 600UL;
+      unsigned long intervalMs = (carAnnounceBurstLeft == 10) ? 500UL : 1500UL;
       if (elapsedSince(now, carAnnounceLastMs) >= intervalMs) {
         kirimUdpAnnounce();
         carAnnounceLastMs = now;
@@ -468,6 +478,22 @@ void loop() {
     wifiTerhubungPrev = wifiTerhubung;
   } else {
     carAnnounceBurstLeft = 0;
+  }
+
+  if (!inSetupApMode && !setupApClosedByTimeout && !wifiCutoffByLowBatt && !wifiRadioParkedOff &&
+      !wifiTerhubung && cfg.wifiProvisioned && strlen(cfg.ssid) > 0) {
+    const wl_status_t st = WiFi.status();
+    const unsigned long elapsed = elapsedSince(now, lastCarWifiAttemptMs);
+    const unsigned long wifiIdleMs = elapsedSince(now, lastWifiActiveOrEngagedMs);
+    const unsigned long retryMs = (wifiIdleMs >= 300000UL) ? 15000UL : 6000UL;
+    const bool hardFail = (st == WL_NO_SSID_AVAIL || st == WL_CONNECT_FAILED || st == WL_CONNECTION_LOST) && (elapsed >= retryMs);
+    const bool stalled = (st == WL_DISCONNECTED) && (elapsed >= (retryMs + 3000UL));
+    if (hardFail || stalled) {
+      lastCarWifiAttemptMs = now;
+      WiFi.disconnect(false);
+      delay(30);
+      WiFi.begin(cfg.ssid, cfg.pass);
+    }
   }
 
   // Manajemen daya WiFi STA adaptif (jaga WiFi.setSleep(false) saat handshake & 30 dtk pertama setelah tersambung agar UDP discovery/mDNS lancar)

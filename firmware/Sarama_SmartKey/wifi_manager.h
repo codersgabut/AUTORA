@@ -9,7 +9,6 @@ String buildDeviceHostname() {
 }
 
 inline void applyStableWifiRadioConfig() {
-  WiFi.setPhyMode(WIFI_PHY_MODE_11N);
   WiFi.setOutputPower(17.5f);
 }
 
@@ -390,8 +389,8 @@ void updateWifiStation(unsigned long now) {
       startMdnsService();
       startUdpDiscoveryService();
       sendUdpAnnounce();
-      udpAnnounceRemaining = 2;
-      udpAnnounceNextMs    = now + 350UL;
+      udpAnnounceRemaining = 10;
+      udpAnnounceNextMs    = now + 500UL;
       autoRssiInit = false;
       if (!wifiConnectBeepDone) {
         wifiConnectBeepDone = true;
@@ -401,7 +400,7 @@ void updateWifiStation(unsigned long now) {
     } else if (!hasAuthenticatedWsClient() && udpAnnounceRemaining > 0 && (long)(now - udpAnnounceNextMs) >= 0) {
       sendUdpAnnounce();
       udpAnnounceRemaining--;
-      udpAnnounceNextMs = now + 600UL;
+      udpAnnounceNextMs = now + 1500UL;
     }
     if (wifiOwnerAuthed) return;
   } else if (wifiWasConnected) {
@@ -678,7 +677,7 @@ void updateWifiStation(unsigned long now) {
     }
   }
 
-  bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 2200UL;
+  bool fastFallbackDue = !forceReconnectNow && fastReconnectTried && elapsedSince(now, lastWifiAttemptMs) >= 4000UL;
   if (fastFallbackDue) {
     // Cache BSSID/channel tidak merespons dalam 4 dtk (Hotspot HP pindah channel / acak MAC):
     // hapus cache lama dan langsung fallback ke full-scan dalam jendela bangun yang sama tanpa mematikan autoReconnect.
@@ -690,8 +689,11 @@ void updateWifiStation(unsigned long now) {
     return;
   }
 
-  if (forceReconnectNow || elapsedSince(now, lastWifiAttemptMs) >= reconnectIntervalMs) {
-    if (!forceReconnectNow && WiFi.status() == WL_IDLE_STATUS && elapsedSince(now, lastWifiAttemptMs) < (reconnectIntervalMs + 5000UL)) {
+  const wl_status_t st = WiFi.status();
+  const unsigned long attemptElapsed = elapsedSince(now, lastWifiAttemptMs);
+  const bool explicitFail = (st == WL_NO_SSID_AVAIL || st == WL_CONNECT_FAILED) && (attemptElapsed >= 5000UL);
+  if (forceReconnectNow || explicitFail || attemptElapsed >= reconnectIntervalMs) {
+    if (!forceReconnectNow && !explicitFail && st == WL_IDLE_STATUS && attemptElapsed < (reconnectIntervalMs + 5000UL)) {
       return; // Jangan potong paksa handshake WPA2/DHCP yang sedang berlangsung
     }
     if (forceReconnectNow) {

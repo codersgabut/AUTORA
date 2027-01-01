@@ -159,8 +159,9 @@ void setup() {
   lastStarterA0PollMs = millis();
 
   setupWebRoutes();
-  startWifiServices();
   startBleService();
+  delay(30);
+  startWifiServices();
 
   pinMode(PIN_VIBRATION_SENSOR, INPUT_PULLDOWN);
   pinMode(PIN_RF_RECEIVER, INPUT);
@@ -265,7 +266,8 @@ void loop() {
   {
     bool needFullCpu = kontakOn || starterOn || starterPreDelayActive || (dsPhase != DS_IDLE) ||
                        alarmTriggered || inSetupApMode || otaUpdateAuthorized || otaUploadSeen ||
-                       (rfLearnTarget != RF_LEARN_NONE) || (wsServerRunning && webSocket.connectedClients() > 0);
+                       (rfLearnTarget != RF_LEARN_NONE) || (wsServerRunning && webSocket.connectedClients() > 0) ||
+                       (wifiCpuBoostUntilMs != 0 && (long)(wifiCpuBoostUntilMs - now) > 0 && WiFi.status() != WL_CONNECTED && !wifiRadioParkedOff);
     uint8_t targetMhz = needFullCpu ? 160 : 80;
     if (currentCpuMhz != targetMhz) {
       setCpuFrequencyMhz(targetMhz);
