@@ -358,7 +358,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     val savesParkingSpot = action == MotorAction.MODE_AMAN ||
                         action == MotorAction.CAR_MODE_AMAN ||
                         action == MotorAction.CAR_LOCK
-                    if (savesParkingSpot && repository.hasLocationPermission()) {
+                    if (savesParkingSpot && repository.hasLocationPermission() && repository.claimAutoParkingSave()) {
                         captureParkingSpotNow(silent = true)
                     }
                     val logTitle = when (action) {

@@ -130,4 +130,46 @@ class ModuleHealthTest {
         val daysLowVolt = ModuleHealth.LastVehicleSnapshot(locked = true, batteryVolts = 0.0f, timestampMs = now - 2 * 86_400_000L)
         assertEquals("Terakhir 2 hari lalu • Terkunci", ModuleHealth.formatOfflineSnapshot(daysLowVolt, now))
     }
+
+    @Test
+    fun `shouldPersistSnapshot throttles unchanged readings and saves meaningful changes`() {
+        val t0 = 10_000_000L
+        val base = ModuleHealth.LastVehicleSnapshot(locked = true, batteryVolts = 12.6f, timestampMs = t0)
+
+        assertTrue(ModuleHealth.shouldPersistSnapshot("", null, "veh1", base))
+        assertTrue(ModuleHealth.shouldPersistSnapshot("veh1", base, "veh2", base))
+        assertTrue(ModuleHealth.shouldPersistSnapshot("veh1", base, "veh1", base.copy(locked = false)))
+        assertFalse(
+            ModuleHealth.shouldPersistSnapshot(
+                "veh1",
+                base,
+                "veh1",
+                base.copy(batteryVolts = 12.5f, timestampMs = t0 + 10_000L)
+            )
+        )
+        assertTrue(
+            ModuleHealth.shouldPersistSnapshot(
+                "veh1",
+                base,
+                "veh1",
+                base.copy(batteryVolts = 12.3f, timestampMs = t0 + 10_000L)
+            )
+        )
+        assertTrue(
+            ModuleHealth.shouldPersistSnapshot(
+                "veh1",
+                base,
+                "veh1",
+                base.copy(batteryVolts = 12.6f, timestampMs = t0 + 60_000L)
+            )
+        )
+        assertTrue(
+            ModuleHealth.shouldPersistSnapshot(
+                "veh1",
+                base,
+                "veh1",
+                base.copy(batteryVolts = null, timestampMs = t0 + 10_000L)
+            )
+        )
+    }
 }

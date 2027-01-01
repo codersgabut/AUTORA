@@ -422,22 +422,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 null
             }
             if (liveSnapshotToStore != null) {
-                val prevPersisted = lastPersistedSnapshot
-                val voltChanged = when {
-                    prevPersisted?.batteryVolts == null && liveSnapshotToStore.batteryVolts == null -> false
-                    prevPersisted?.batteryVolts == null || liveSnapshotToStore.batteryVolts == null -> true
-                    else -> abs(prevPersisted.batteryVolts - liveSnapshotToStore.batteryVolts) >= 0.2f
-                }
-                val shouldPersist = lastPersistedSnapshotKey != vehicleKey ||
-                    prevPersisted == null ||
-                    prevPersisted.locked != liveSnapshotToStore.locked ||
-                    voltChanged ||
-                    (nowWallMs - prevPersisted.timestampMs) >= 60_000L
-                if (shouldPersist) {
-                    lastPersistedSnapshotKey = vehicleKey
-                    lastPersistedSnapshot = liveSnapshotToStore
-                    repository.saveLastVehicleSnapshot(vehicleKey, liveSnapshotToStore)
-                }
+                repository.persistVehicleSnapshotIfChanged(vehicleKey, liveSnapshotToStore)
             }
             val isCarChargingMsg = event.carExtras != null || parsed?.vehicleType == "car" || currentSettings.deviceSerial.startsWith("CAR", ignoreCase = true)
             transientState.update { current ->
@@ -621,7 +606,9 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             if (incomingStateSource == "door_open" &&
                 (incomingStateSeq == null || incomingStateSeq != prevAppliedStateSeq)
             ) {
-                repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_DOOR_OPEN)
+                if (incomingStateSeq == null || repository.claimDoorOpenNotification(incomingStateSeq)) {
+                    repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_DOOR_OPEN)
+                }
                 emitCommandFeedback(message = "Pintu $motorName masih terbuka, jadi mobil belum terkunci.", isError = true)
                 repository.appendSecurityEvent(vehicleLogLabel, "Ditinggal dengan pintu terbuka", "WARN")
             }
@@ -672,12 +659,16 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
             if (seq != null) {
                 if (lastHandledAutoEventSeq < 0L) {
                     lastHandledAutoEventSeq = seq
+                    repository.seedObservedAutoEventSeq(seq)
                 } else if (seq > lastHandledAutoEventSeq) {
                     lastHandledAutoEventSeq = seq
+                    val shouldNotify = repository.claimKeylessNotification(seq)
                     when (autoEv) {
                         "auto_on" -> {
                             engineStartedInCycle = true
-                            repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_STARTED)
+                            if (shouldNotify) {
+                                repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_STARTED)
+                            }
                             emitCommandFeedback(
                                 message = "Keyless: $motorName dihidupkan karena Anda mendekat",
                                 isError = false
@@ -691,7 +682,9 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                         }
                         "auto_off" -> {
                             engineStartedInCycle = false
-                            repository.notifyKeylessEvent(motorName, KeylessEvent.TURNED_OFF)
+                            if (shouldNotify) {
+                                repository.notifyKeylessEvent(motorName, KeylessEvent.TURNED_OFF)
+                            }
                             emitCommandFeedback(
                                 message = "Keyless: $motorName dimatikan dan dikunci karena Anda menjauh",
                                 isError = false
@@ -702,13 +695,15 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                     pendingTtsAnnouncement = "$motorName dimatikan dan dikunci karena Anda menjauh."
                                 )
                             }
-                            if (repository.hasLocationPermission()) {
+                            if (repository.hasLocationPermission() && repository.claimAutoParkingSave()) {
                                 captureParkingSpotNow(silent = true)
                                 parkingSavedThisPush = true
                             }
                         }
                         "auto_lock" -> {
-                            repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_LOCK)
+                            if (shouldNotify) {
+                                repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_LOCK)
+                            }
                             emitCommandFeedback(
                                 message = "Keyless: $motorName dikunci otomatis karena Anda menjauh",
                                 isError = false
@@ -718,13 +713,15 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                     pendingTtsAnnouncement = "$motorName dikunci otomatis karena Anda menjauh."
                                 )
                             }
-                            if (repository.hasLocationPermission()) {
+                            if (repository.hasLocationPermission() && repository.claimAutoParkingSave()) {
                                 captureParkingSpotNow(silent = true)
                                 parkingSavedThisPush = true
                             }
                         }
                         "auto_unlock" -> {
-                            repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_UNLOCK)
+                            if (shouldNotify) {
+                                repository.notifyKeylessEvent(motorName, KeylessEvent.CAR_AUTO_UNLOCK)
+                            }
                             emitCommandFeedback(
                                 message = "Keyless: $motorName dibuka otomatis karena Anda mendekat",
                                 isError = false
@@ -735,7 +732,9 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             isError = true
                         )
                         "engine_left" -> {
-                            repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_LEFT)
+                            if (shouldNotify) {
+                                repository.notifyKeylessEvent(motorName, KeylessEvent.ENGINE_LEFT)
+                            }
                             emitCommandFeedback(
                                 message = "Kontak $motorName masih menyala. Periksa motor Anda.",
                                 isError = true
@@ -760,7 +759,8 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 !prevStateBeforePush.lockModeAman &&
                 parsed.lockModeAman &&
                 !parkingSavedThisPush &&
-                repository.hasLocationPermission()
+                repository.hasLocationPermission() &&
+                repository.claimAutoParkingSave()
             ) {
                 captureParkingSpotNow(silent = true)
             }

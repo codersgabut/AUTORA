@@ -30,7 +30,10 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -51,6 +54,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
@@ -381,8 +388,27 @@ private fun VehicleDisconnectedPill(
     val textColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
     val actionBg = accent.copy(alpha = if (isDark) 0.22f else 0.16f)
     val actionText = if (isDark) Color(0xFFFFD54F) else Color(0xFFB45309)
-    val offlineSummary = remember(lastVehicleSnapshot) {
-        ModuleHealth.formatOfflineSnapshot(lastVehicleSnapshot, System.currentTimeMillis())
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                nowMs = System.currentTimeMillis()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(lastVehicleSnapshot) {
+        if (lastVehicleSnapshot == null) return@LaunchedEffect
+        nowMs = System.currentTimeMillis()
+        while (true) {
+            delay(60_000L)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+    val offlineSummary = remember(lastVehicleSnapshot, nowMs) {
+        ModuleHealth.formatOfflineSnapshot(lastVehicleSnapshot, nowMs)
     }
 
     Row(

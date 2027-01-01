@@ -50,6 +50,24 @@ object ModuleHealth {
         }
     }
 
+    /** Menentukan apakah snapshot terakhir perlu ditulis ulang ke penyimpanan lokal (throttle). */
+    fun shouldPersistSnapshot(
+        prevKey: String,
+        prev: LastVehicleSnapshot?,
+        newKey: String,
+        next: LastVehicleSnapshot,
+        minIntervalMs: Long = 60_000L
+    ): Boolean {
+        if (prevKey != newKey || prev == null) return true
+        if (prev.locked != next.locked) return true
+        val voltChanged = when {
+            prev.batteryVolts == null && next.batteryVolts == null -> false
+            prev.batteryVolts == null || next.batteryVolts == null -> true
+            else -> kotlin.math.abs(prev.batteryVolts - next.batteryVolts) >= 0.2f
+        }
+        return voltChanged || (next.timestampMs - prev.timestampMs) >= minIntervalMs
+    }
+
     /** Modul mengulang angka starter terakhir di setiap status, jadi angka yang sama berurutan dicatat sekali. */
     fun addCrank(history: List<Float>, volts: Float): List<Float> =
         if (history.lastOrNull() == volts) history else (history + volts).takeLast(CRANK_HISTORY_MAX)

@@ -94,8 +94,6 @@ class WifiMotorViewModel(
     @Volatile private var hasShownKeystoreRecoveryNotice = false
     @Volatile internal var hasSyncedHandshakeThisSession = false
     @Volatile internal var forceHandshakeRefreshOnConnect = false
-    @Volatile internal var lastPersistedSnapshotKey: String = ""
-    @Volatile internal var lastPersistedSnapshot: id.sarama.autora.data.ModuleHealth.LastVehicleSnapshot? = null
 
     @Volatile private var suppressNextBackgroundLock = false
 
@@ -1149,8 +1147,7 @@ class WifiMotorViewModel(
         inFlightAutoStartSeq = 0L
         inFlightSilenceSeq = 0L
         inFlightVibrationSensorSeq = 0L
-        lastPersistedSnapshotKey = ""
-        lastPersistedSnapshot = null
+        repository.resetObservedKeylessState()
         if (transientState.value.isModuleConnected) {
             suppressNextDisconnectToast = true
         }

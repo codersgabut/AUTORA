@@ -476,7 +476,19 @@ class MotorDiscoveryService : Service() {
 
     @Volatile
     private var hasObservedConnectedStatus: Boolean = false
+    @Volatile
+    private var lastKnownSnapshotVehicleKey: String = ""
+    @Volatile
+    private var lastKnownBatteryVolts: Float? = null
     private var wsDisconnectDebounceJob: Job? = null
+
+    private fun launchBackgroundParkingCaptureIfPermitted() {
+        if (!repository.hasLocationPermission()) return
+        if (!repository.claimAutoParkingSave()) return
+        serviceScope.launch {
+            runCatching { repository.captureAndSaveParkingSpot() }
+        }
+    }
 
     private suspend fun runWsSafetyMonitor() {
         repository.wsEvents.collect { event ->
@@ -492,6 +504,8 @@ class MotorDiscoveryService : Service() {
                         id.sarama.autora.network.MotorAlertNotifier.cancelWalkAwayAlert(applicationContext)
                     }
                     val parsed = event.parsedStatus ?: return@collect
+                    val wasConnected = hasObservedConnectedStatus
+                    val wasLocked = lastKnownLockModeAman
                     val wasAlarm = lastKnownAlarmTriggered
                     hasObservedConnectedStatus = true
                     lastKnownIgnitionOn = parsed.ignitionOn
@@ -506,6 +520,74 @@ class MotorDiscoveryService : Service() {
                                 context = applicationContext,
                                 motorName = motorName
                             )
+                        }
+                    }
+
+                    if (!parsed.alarmHidesState) {
+                        val selectedMotor = runCatching { repository.getSelectedMotorOnce() }.getOrNull()
+                        val vehicleKey = selectedMotor?.id?.takeIf { it.isNotBlank() } ?: "default"
+                        val motorName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: "Autora"
+                        if (lastKnownSnapshotVehicleKey != vehicleKey) {
+                            lastKnownSnapshotVehicleKey = vehicleKey
+                            lastKnownBatteryVolts = null
+                        }
+                        val validVolt = event.batteryVolts?.takeIf { it > 5.0f }
+                        if (validVolt != null) {
+                            lastKnownBatteryVolts = validVolt
+                        }
+                        val snap = id.sarama.autora.data.ModuleHealth.LastVehicleSnapshot(
+                            locked = parsed.lockModeAman,
+                            batteryVolts = validVolt ?: lastKnownBatteryVolts,
+                            timestampMs = System.currentTimeMillis()
+                        )
+                        runCatching { repository.persistVehicleSnapshotIfChanged(vehicleKey, snap) }
+
+                        val autoSeq = event.autoEventSeq
+                        if (autoSeq != null) {
+                            if (!wasConnected) {
+                                repository.seedObservedAutoEventSeq(autoSeq)
+                            } else if (repository.claimKeylessNotification(autoSeq)) {
+                                when (event.autoEvent) {
+                                    "auto_on" -> repository.notifyKeylessEvent(
+                                        motorName,
+                                        id.sarama.autora.network.KeylessEvent.ENGINE_STARTED
+                                    )
+                                    "auto_off" -> {
+                                        repository.notifyKeylessEvent(
+                                            motorName,
+                                            id.sarama.autora.network.KeylessEvent.TURNED_OFF
+                                        )
+                                        launchBackgroundParkingCaptureIfPermitted()
+                                    }
+                                    "auto_lock" -> {
+                                        repository.notifyKeylessEvent(
+                                            motorName,
+                                            id.sarama.autora.network.KeylessEvent.CAR_AUTO_LOCK
+                                        )
+                                        launchBackgroundParkingCaptureIfPermitted()
+                                    }
+                                    "auto_unlock" -> repository.notifyKeylessEvent(
+                                        motorName,
+                                        id.sarama.autora.network.KeylessEvent.CAR_AUTO_UNLOCK
+                                    )
+                                    "engine_left" -> repository.notifyKeylessEvent(
+                                        motorName,
+                                        id.sarama.autora.network.KeylessEvent.ENGINE_LEFT
+                                    )
+                                }
+                            }
+                        }
+                        if (event.stateSource == "door_open") {
+                            val stSeq = event.stateSeq
+                            if (stSeq == null || repository.claimDoorOpenNotification(stSeq)) {
+                                repository.notifyKeylessEvent(
+                                    motorName,
+                                    id.sarama.autora.network.KeylessEvent.CAR_DOOR_OPEN
+                                )
+                            }
+                        }
+                        if (wasConnected && !wasLocked && parsed.lockModeAman) {
+                            launchBackgroundParkingCaptureIfPermitted()
                         }
                     }
                 }

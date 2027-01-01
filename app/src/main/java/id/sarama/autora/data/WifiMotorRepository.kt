@@ -1383,6 +1383,79 @@ class WifiMotorRepository(
     suspend fun saveLastVehicleSnapshot(vehicleKey: String, snapshot: ModuleHealth.LastVehicleSnapshot) =
         settingsStore.saveLastVehicleSnapshot(vehicleKey, snapshot)
 
+    private val keylessDedupeLock = Any()
+    private var lastNotifiedAutoEventSeq: Long = -1L
+    private var lastNotifiedDoorOpenStateSeq: Long = -1L
+    private var lastAutoParkingSavedAtMs: Long = 0L
+    private var lastPersistedSnapshotKey: String = ""
+    private var lastPersistedSnapshot: ModuleHealth.LastVehicleSnapshot? = null
+
+    fun seedObservedAutoEventSeq(seq: Long) {
+        synchronized(keylessDedupeLock) {
+            if (lastNotifiedAutoEventSeq < 0L) {
+                lastNotifiedAutoEventSeq = seq
+            }
+        }
+    }
+
+    fun claimKeylessNotification(seq: Long): Boolean {
+        synchronized(keylessDedupeLock) {
+            if (lastNotifiedAutoEventSeq < 0L) {
+                lastNotifiedAutoEventSeq = seq
+                return false
+            }
+            if (seq <= lastNotifiedAutoEventSeq) return false
+            lastNotifiedAutoEventSeq = seq
+            return true
+        }
+    }
+
+    fun claimDoorOpenNotification(stateSeq: Long): Boolean {
+        synchronized(keylessDedupeLock) {
+            if (stateSeq <= lastNotifiedDoorOpenStateSeq) return false
+            lastNotifiedDoorOpenStateSeq = stateSeq
+            return true
+        }
+    }
+
+    fun claimAutoParkingSave(nowMs: Long = System.currentTimeMillis()): Boolean {
+        synchronized(keylessDedupeLock) {
+            if (nowMs - lastAutoParkingSavedAtMs < 15_000L) return false
+            lastAutoParkingSavedAtMs = nowMs
+            return true
+        }
+    }
+
+    fun resetObservedKeylessState() {
+        synchronized(keylessDedupeLock) {
+            lastNotifiedAutoEventSeq = -1L
+            lastNotifiedDoorOpenStateSeq = -1L
+            lastPersistedSnapshotKey = ""
+            lastPersistedSnapshot = null
+        }
+    }
+
+    suspend fun persistVehicleSnapshotIfChanged(vehicleKey: String, snapshot: ModuleHealth.LastVehicleSnapshot) {
+        val shouldPersist = synchronized(keylessDedupeLock) {
+            if (ModuleHealth.shouldPersistSnapshot(
+                    prevKey = lastPersistedSnapshotKey,
+                    prev = lastPersistedSnapshot,
+                    newKey = vehicleKey,
+                    next = snapshot
+                )
+            ) {
+                lastPersistedSnapshotKey = vehicleKey
+                lastPersistedSnapshot = snapshot
+                true
+            } else {
+                false
+            }
+        }
+        if (shouldPersist) {
+            settingsStore.saveLastVehicleSnapshot(vehicleKey, snapshot)
+        }
+    }
+
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
 
