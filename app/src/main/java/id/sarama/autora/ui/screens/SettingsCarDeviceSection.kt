@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,14 +45,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import id.sarama.autora.WifiMotorApp
+import id.sarama.autora.data.DiagnosticInput
 import id.sarama.autora.data.ModuleHealth
 import id.sarama.autora.data.MotorAction
+import id.sarama.autora.data.SmartDiagnosticEngine
 import id.sarama.autora.network.CarExtras
 import id.sarama.autora.network.StandTest
 import id.sarama.autora.service.CompanionPresenceManager
 import id.sarama.autora.viewmodel.CommandFeedbackToast
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import id.sarama.autora.viewmodel.WifiMotorUiState
+import kotlinx.coroutines.delay
 
 /** Data tambahan mobil. Null bila perangkat lunaknya belum mendukung; saat terputus ditampilkan nilai bawaan. */
 private fun carExtrasForDisplay(uiState: WifiMotorUiState): CarExtras? {
@@ -98,6 +102,8 @@ internal fun CarVehicleFeaturesSettingsCard(
                     isCar = true,
                     iconTint = securityTint,
                     feedback = uiState.commandFeedback,
+                    currentRssi = uiState.moduleRssi,
+                    rssiThresholdDbm = uiState.rssiThresholdDbm,
                     onNear = { onExecuteCarAction(MotorAction.CAR_RANGE_NEAR) },
                     onFar = { onExecuteCarAction(MotorAction.CAR_RANGE_FAR) },
                     onCalibrate = { onExecuteCarAction(MotorAction.CAR_RANGE_CALIBRATE) },
@@ -183,6 +189,8 @@ internal fun MotorKeylessSettingsCard(
                     isCar = false,
                     iconTint = accentTint,
                     feedback = uiState.commandFeedback,
+                    currentRssi = uiState.moduleRssi,
+                    rssiThresholdDbm = uiState.rssiThresholdDbm,
                     onNear = { onExecuteAction(MotorAction.MOTOR_RANGE_NEAR) },
                     onFar = { onExecuteAction(MotorAction.MOTOR_RANGE_FAR) },
                     onCalibrate = { onExecuteAction(MotorAction.MOTOR_RANGE_CALIBRATE) },
@@ -285,39 +293,72 @@ private fun KeylessRangeRow(
     isCar: Boolean,
     iconTint: Color,
     feedback: CommandFeedbackToast?,
+    currentRssi: Int? = null,
+    rssiThresholdDbm: Int? = null,
     onNear: () -> Unit,
     onFar: () -> Unit,
     onCalibrate: () -> Unit,
     onReset: () -> Unit
 ) {
+    var calibratingSec by remember { mutableStateOf(0) }
+    LaunchedEffect(calibratingSec, enabled) {
+        if (!enabled && calibratingSec > 0) {
+            calibratingSec = 0
+        } else if (calibratingSec > 0) {
+            delay(1000L)
+            if (calibratingSec == 1) {
+                calibratingSec = 0
+                onCalibrate()
+            } else {
+                calibratingSec -= 1
+            }
+        }
+    }
+    val isCalibrating = calibratingSec > 0
     SettingsSheetRow(
         title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
         value = if (!enabled) "Belum terhubung" else if (isCar) "Atur jarak mobil terbuka saat ponsel mendekat" else "Atur jarak motor merespons saat ponsel mendekat",
         icon = SettingsIcons.openRange,
         iconTint = if (enabled) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
         testTag = "row_keyless_range",
-        description = "Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi. Bila masih kurang pas, geser sedikit dengan Lebih Dekat atau Lebih Jauh.",
+        description = "Berdiri di titik kendaraan harus terbuka sambil membawa ponsel, lalu ketuk Kalibrasi Otomatis (3 dtk). Bila masih kurang pas, geser sedikit dengan Lebih Dekat atau Lebih Jauh.",
         lockedNote = vehicleLockedNote(isCar, enabled)
     ) {
+        if (enabled) {
+            val rssiNowLabel = currentRssi?.takeIf { it < 0 && it > -120 }?.let { "$it dBm" } ?: "—"
+            val thresholdLabel = rssiThresholdDbm?.takeIf { it < 0 && it > -120 }?.let { "$it dBm" } ?: "bawaan"
+            SheetText(
+                text = "Sinyal saat ini: $rssiNowLabel • Batas buka: $thresholdLabel",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         FilledTonalButton(
-            enabled = enabled,
-            onClick = onCalibrate,
+            enabled = enabled && !isCalibrating,
+            onClick = { calibratingSec = 3 },
             modifier = Modifier.fillMaxWidth().testTag("range_calibrate")
-        ) { Text("Kalibrasi") }
+        ) {
+            val calibrateLabel = if (isCalibrating) {
+                val rssiSuffix = currentRssi?.takeIf { it < 0 && it > -120 }?.let { " ($it dBm)" }.orEmpty()
+                "Tahan posisi $calibratingSec dtk…$rssiSuffix"
+            } else {
+                "Kalibrasi Otomatis (3 dtk)"
+            }
+            Text(calibrateLabel)
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                enabled = enabled,
+                enabled = enabled && !isCalibrating,
                 onClick = onNear,
                 modifier = Modifier.weight(1f).testTag("range_near")
             ) { Text("Lebih Dekat", maxLines = 1) }
             OutlinedButton(
-                enabled = enabled,
+                enabled = enabled && !isCalibrating,
                 onClick = onFar,
                 modifier = Modifier.weight(1f).testTag("range_far")
             ) { Text("Lebih Jauh", maxLines = 1) }
         }
         TextButton(
-            enabled = enabled,
+            enabled = enabled && !isCalibrating,
             onClick = onReset,
             modifier = Modifier.fillMaxWidth().testTag("range_reset")
         ) { Text(if (isCar) "Reset Jarak Bawaan" else "Reset Bawaan (~3 m)") }
@@ -579,9 +620,12 @@ internal fun TechnicianDiagnosticsSettingsCard(
                     } else {
                         "Jeda Pompa ${formatSecondsShort(settings.fuelPumpDelayMs)}"
                     }
+                    val adaptiveNote = uiState.moduleLearnedCrankMs?.takeIf { it >= 400 }?.let { ms ->
+                        " • Starter adaptif aktif (~${String.format(java.util.Locale.US, "%.1f", ms / 1000f)} dtk)"
+                    }.orEmpty()
                     SettingsNavRow(
                         title = "Setelan Starter & Pompa",
-                        subtitle = if (!isLive) "Belum terhubung" else "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary",
+                        subtitle = if (!isLive) "Belum terhubung" else "Durasi Starter ${formatSecondsShort(settings.starterCrankMs)} • $pumpSummary$adaptiveNote",
                         icon = SettingsIcons.starterPump,
                         iconTint = connectionTint,
                         testTag = "tile_starter_calibration",
@@ -619,6 +663,54 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             onSaveOffsetMv = onSaveBatteryOffsetMv
                         )
                     }
+                    if (capabilities.hasBatteryAdc) {
+                        val healthSummary = ModuleHealth.evaluateBatteryHealth(
+                            currentVolts = uiState.moduleBatteryVolts,
+                            crankHistory = uiState.moduleCrankHistory,
+                            chargingWeak = uiState.moduleChargingWeak || uiState.carExtras?.chargingWeak == true,
+                            overcharge = uiState.moduleOvercharge,
+                            parasiticDrainVolts = uiState.moduleParasiticDrainV,
+                            isCar = isCar
+                        )
+                        val healthTint = when (healthSummary.level) {
+                            ModuleHealth.BatteryHealthLevel.HEALTHY -> connectionTint
+                            ModuleHealth.BatteryHealthLevel.WEAKENING -> warningTint
+                            ModuleHealth.BatteryHealthLevel.CHECK_NOW -> MaterialTheme.colorScheme.error
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (isLive || uiState.moduleCrankHistory.isNotEmpty() || uiState.moduleParasiticDrainV != null) 1f else 0.56f)
+                                .padding(vertical = 4.dp)
+                                .testTag("row_battery_health"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            SettingsIconBadge(
+                                icon = SettingsIcons.starterVoltage,
+                                contentDescription = "Kesehatan Aki",
+                                tint = healthTint
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Kesehatan Aki: ${healthSummary.label}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (healthSummary.level == ModuleHealth.BatteryHealthLevel.HEALTHY) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        healthTint
+                                    }
+                                )
+                                Text(
+                                    text = healthSummary.detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                     if (capabilities.hasBatteryAdc && uiState.moduleCrankHistory.isNotEmpty()) {
                         CrankHistoryRow(
                             history = uiState.moduleCrankHistory,
@@ -627,6 +719,27 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             isLive = isLive
                         )
                     }
+                    val diagContext = LocalContext.current
+                    val isBatteryExempt = remember(diagContext, isLive) { BatteryExemption.isExempt(diagContext) }
+                    val diagnosticItems = SmartDiagnosticEngine.diagnose(
+                        DiagnosticInput(
+                            isCar = isCar,
+                            isLive = isLive,
+                            hasBatteryAdc = capabilities.hasBatteryAdc,
+                            batteryVolts = uiState.moduleBatteryVolts,
+                            crankHistory = uiState.moduleCrankHistory,
+                            chargingWeak = uiState.moduleChargingWeak || uiState.carExtras?.chargingWeak == true,
+                            overcharge = uiState.moduleOvercharge,
+                            parasiticDrainVolts = uiState.moduleParasiticDrainV,
+                            starterCooldownSeconds = uiState.starterCooldownSeconds,
+                            carHandbrakeOn = uiState.carHandbrakeOn,
+                            carRemoteStartAllowed = uiState.carRemoteStartAllowed,
+                            autoStartEnabled = settings.autoStartEnabled,
+                            isBatteryExempt = isBatteryExempt,
+                            moduleTempHigh = uiState.moduleTempHigh,
+                            moduleResetReason = uiState.moduleResetReason
+                        )
+                    )
                     SettingsSecurityDiagnosticsSection(
                         capabilities = capabilities,
                         moduleTempHigh = uiState.moduleTempHigh,
@@ -634,7 +747,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         lastAlarmReason = uiState.lastAlarmReason,
                         moduleResetReason = uiState.moduleResetReason,
                         moduleBootCount = uiState.moduleBootCount,
-                        isLive = isLive
+                        isLive = isLive,
+                        diagnosticItems = diagnosticItems
                     )
                 }
             }

@@ -473,7 +473,7 @@ void updateTimersAndSafety(unsigned long now) {
     }
   } else if (dsPhase == DS_CRANKING) {
     unsigned long crankElapsed = elapsedSince(now, dsTimerMs);
-    unsigned long crankDurMs = constrain((unsigned long)cfg.starterCrankMs, STARTER_CRANK_MIN_MS, STARTER_CRANK_MAX_MS);
+    unsigned long crankDurMs = effectiveMotorAutoCrankMs(dsAutoRetryCount > 0);
     bool engineFiredEarly = false;
     float liveV = readBatteryVoltageV();
     if (liveV > 4.0f && (lastCrankMinVolts < 0.5f || liveV < lastCrankMinVolts)) {
@@ -514,6 +514,9 @@ void updateTimersAndSafety(unsigned long now) {
       }
     }
     if (engineFiredEarly || crankElapsed >= crankDurMs) {
+      if (engineFiredEarly) {
+        recordMotorLearnedCrankMs((uint16_t)crankElapsed);
+      }
       const float savedBaselineV = crankBaselineVolts;
       const float savedMinV      = lastCrankMinVolts;
       stopStarterOutputKeepKontak();
@@ -1194,6 +1197,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   // 2c. OEM Auto-OFF Kontak Idle 2 Menit (Anti-Aki Tekor)
   if (!smartKeyStarterActive &&
       kontakOn &&
+      !motorHadRunInCycle &&
       !engineStartedInCycle &&
       !crankAttemptedInCycle &&
       !engineRunningDetectedByVolt &&
@@ -1410,7 +1414,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
         vibArmed              = false; // Wajib stabil diam lagi setelah siklus selesai
         vibIdleLowSinceMs     = 0;
 
-        if (vibFullAlarmCycles > 0 && vibLastFullAlarmMs != 0 && elapsedSince(now, vibLastFullAlarmMs) >= 1800000UL) {
+        if (vibFullAlarmCycles > 0 && vibLastFullAlarmMs != 0 && elapsedSince(now, vibLastFullAlarmMs) >= VIBRATION_CYCLE_RESET_MS) {
           vibFullAlarmCycles = 0;
         }
         bool inWarnAwayWindow = (vibWarnAwayAtMs != 0 &&
@@ -1421,10 +1425,10 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
           SARAMA_LOGLN(F("[VIBRATION] Tahap 1 (Warn-Away): Senggolan ringan -> 3x beep cepat peringatan (siaga Full Alarm 10 dtk)."));
           cancelFinderSequence();
           forceFastBeepCount(3, 70UL, 70UL);
-        } else if (vibFullAlarmCycles >= 5) {
-          // OEM Anti-Aki Tekor: batas 5 siklus sirine penuh per sesi parkir (reset otomatis 30 mnt tenang / Mode Normal)
+        } else if (vibFullAlarmCycles >= ALARM_VIB_MAX_CYCLES) {
+          // OEM Anti-Aki Tekor: batas 3 siklus sirine penuh per sesi parkir (reset otomatis 30 mnt tenang / Mode Normal)
           vibWarnAwayAtMs = 0;
-          SARAMA_LOGLN(F("[VIBRATION] Batas 5 siklus Full Alarm tercapai -> tahan sirine 10 dtk demi hemat aki (kunci paksa D2 tetap aktif penuh)."));
+          SARAMA_LOGLN(F("[VIBRATION] Batas 3 siklus Full Alarm tercapai -> tahan sirine 10 dtk demi hemat aki (kunci paksa D2 tetap aktif penuh)."));
           cancelFinderSequence();
           forceFastBeepCount(2, 60UL, 60UL);
         } else {

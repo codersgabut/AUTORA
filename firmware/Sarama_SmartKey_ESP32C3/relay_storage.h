@@ -286,6 +286,12 @@ void persistGuardState() {
   autoraPrefs.putUChar("epf", pinFailTotal);
 }
 
+void persistLearnedCrank() {
+  if (!nvsStorageReady) return;
+  autoraPrefs.putUShort("lcrk", learnedCrankMs);
+  autoraPrefs.putUChar("lcrkn", learnedCrankCount);
+}
+
 void flushConfigNow() {
   if (!eepromDirty && !vibSensitivityDirty && !antiBegalKeyDirty && !emergencyPinDirty && !rfAllowNoPhoneDirty && !batOffsetMvDirty) return;
   cfg.magic = EEPROM_MAGIC;
@@ -523,6 +529,12 @@ void loadConfig() {
     ownerPaired      = (autoraPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
     theftLockPending = (autoraPrefs.getUChar("thp", 0) == 1);
     pinFailTotal     = autoraPrefs.getUChar("epf", 0);
+    learnedCrankMs    = autoraPrefs.getUShort("lcrk", 0);
+    learnedCrankCount = autoraPrefs.getUChar("lcrkn", 0);
+    if (learnedCrankMs < STARTER_CRANK_MIN_MS || learnedCrankMs > STARTER_CRANK_MAX_MS) {
+      learnedCrankMs = 0;
+      learnedCrankCount = 0;
+    }
     persistGuardState();
   }
 

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Schedule
@@ -22,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,10 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sarama.autora.data.DiagnosticAction
+import id.sarama.autora.data.DiagnosticItem
+import id.sarama.autora.data.DiagnosticSeverity
 import id.sarama.autora.network.ModuleTelemetryParser
 import id.sarama.autora.network.RemoteAccess
 import id.sarama.autora.viewmodel.FirmwareCapabilities
@@ -170,8 +177,11 @@ internal fun SettingsSecurityDiagnosticsSection(
     lastAlarmReason: String?,
     moduleResetReason: String? = null,
     moduleBootCount: Int? = null,
-    isLive: Boolean = true
+    isLive: Boolean = true,
+    diagnosticItems: List<DiagnosticItem> = emptyList(),
+    onOpenScanNetwork: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val showTempWarning = capabilities.hasTempSensor && moduleTempHigh
     val lastAlarmLabel = if (capabilities.hasLastAlarmReason) {
         ModuleTelemetryParser.formatLastAlarmReason(lastAlarmReason)
@@ -180,16 +190,103 @@ internal fun SettingsSecurityDiagnosticsSection(
     }
     val resetLabel = ModuleTelemetryParser.formatResetReason(moduleResetReason)
     val isWarningReset = ModuleTelemetryParser.isWarningResetReason(moduleResetReason)
-    if (!showTempWarning && lastAlarmLabel == null && resetLabel == null) return
+    if (!showTempWarning && lastAlarmLabel == null && resetLabel == null && diagnosticItems.isEmpty()) return
 
     val neutralCardBg = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
     val mutedFg = MaterialTheme.colorScheme.onSurfaceVariant
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     Column(
-        modifier = Modifier.alpha(if (isLive) 1f else 0.56f),
+        modifier = Modifier.alpha(if (isLive || diagnosticItems.isNotEmpty()) 1f else 0.56f),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        if (diagnosticItems.isNotEmpty()) {
+            Text(
+                text = "Diagnosis Pintar",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            diagnosticItems.forEach { item ->
+                val bgColor = when (item.severity) {
+                    DiagnosticSeverity.CRITICAL -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f)
+                    DiagnosticSeverity.WARNING -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.42f)
+                    DiagnosticSeverity.INFO -> neutralCardBg
+                    DiagnosticSeverity.OK -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                }
+                val fgColor = when (item.severity) {
+                    DiagnosticSeverity.CRITICAL -> MaterialTheme.colorScheme.error
+                    DiagnosticSeverity.WARNING -> MaterialTheme.colorScheme.tertiary
+                    DiagnosticSeverity.INFO -> mutedFg
+                    DiagnosticSeverity.OK -> MaterialTheme.colorScheme.primary
+                }
+                val icon = when (item.severity) {
+                    DiagnosticSeverity.CRITICAL, DiagnosticSeverity.WARNING -> Icons.Filled.WarningAmber
+                    DiagnosticSeverity.INFO -> Icons.Filled.Info
+                    DiagnosticSeverity.OK -> Icons.Filled.CheckCircle
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = bgColor,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = fgColor,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(16.dp)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (item.severity == DiagnosticSeverity.INFO) MaterialTheme.colorScheme.onSurface else fgColor
+                                )
+                                Text(
+                                    text = item.detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = mutedFg
+                                )
+                            }
+                        }
+                        val canRunAction = when (item.action) {
+                            DiagnosticAction.OPEN_BATTERY_EXEMPTION -> true
+                            DiagnosticAction.OPEN_SCAN_NETWORK -> onOpenScanNetwork != null
+                            null -> false
+                        }
+                        if (canRunAction && !item.actionLabel.isNullOrBlank()) {
+                            TextButton(
+                                onClick = {
+                                    when (item.action) {
+                                        DiagnosticAction.OPEN_BATTERY_EXEMPTION -> BatteryExemption.request(context)
+                                        DiagnosticAction.OPEN_SCAN_NETWORK -> onOpenScanNetwork?.invoke()
+                                        null -> Unit
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.End)
+                            ) {
+                                Text(item.actionLabel)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (showTempWarning) {
             val tempText = moduleTempC?.let {
                 String.format(Locale.US, " (%.0f°C)", it)

@@ -1371,6 +1371,12 @@ class WifiMotorRepository(
     suspend fun swapModuleSeen(vehicleKey: String, seen: ModuleHealth.Seen) =
         settingsStore.swapModuleSeen(vehicleKey, seen)
 
+    suspend fun readParkedRestVoltage(vehicleKey: String) =
+        settingsStore.readParkedRestVoltage(vehicleKey)
+
+    suspend fun saveParkedRestVoltage(vehicleKey: String, parked: ModuleHealth.ParkedVoltage) =
+        settingsStore.saveParkedRestVoltage(vehicleKey, parked)
+
     suspend fun clearSecurityEventLog() =
         settingsStore.clearSecurityEventLog()
 

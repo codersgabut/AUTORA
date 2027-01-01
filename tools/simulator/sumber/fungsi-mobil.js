@@ -287,6 +287,20 @@ u = baru(); u.pintu = 1; u.maju(500); u.kirim('pintu/kunci', 2000); const tanpaS
   cek('cmdSig mobil: tolak perintah polos, MAC palsu, dan replay seq lama', polosDitolak && palsuDitolak && sahKunci && sahBuka && replayDitolak && lanjutSah, JSON.stringify([polosDitolak, palsuDitolak, sahKunci, sahBuka, replayDitolak, lanjutSah]));
 }
 
+// --- Pintar OEM A4: Starter adaptif belajar sendiri Mobil C3 ---
+{
+  u = baru();
+  u.kirim('startercal/2000/2500');
+  for (let i = 0; i < 3; i++) {
+    u.kirim('mesin/start', 9000);
+    u.kirim('mesin/stop', 1500);
+  }
+  const T1 = JSON.parse(u.teks(u.x.telemetri()));
+  u.kirim('startercal/1200/2500');
+  const T2 = JSON.parse(u.teks(u.x.telemetri()));
+  cek('Mobil C3 starter adaptif belajar setelah 3x start & reset saat startercal', T1.learnedCrankMs > 0 && T2.learnedCrankMs === 0, JSON.stringify([T1.learnedCrankMs, T2.learnedCrankMs]));
+}
+
 require('./remote.js')(baru, cek, 'mobil');
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

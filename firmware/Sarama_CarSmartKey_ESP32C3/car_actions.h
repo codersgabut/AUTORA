@@ -282,6 +282,7 @@ String buildStatusJson(const char* ackId) {
   json += "\"vibrationSensor\":" + String(vibSensorOn ? "true" : "false") + ",";
   json += "\"vibLevel\":"        + String((unsigned int)vibSensitivityLevel) + ",";
   json += "\"starterCrankMs\":"  + String((unsigned int)cfg.durasiCrankMs) + ",";
+  json += "\"learnedCrankMs\":"  + String((unsigned int)((learnedCrankCount >= 3) ? learnedCrankMs : 0U)) + ",";
   json += "\"fuelPumpDelayMs\":" + String((unsigned int)cfg.durasiEcuMs) + ",";
   json += "\"starterCooldownSec\":" + String((unsigned int)getCarStarterCooldownRemainingSec(millis())) + ",";
   json += "\"battV\":"           + String(cachedBatteryVolts, 2) + ",";
@@ -685,6 +686,32 @@ uint8_t getCarStarterCooldownRemainingSec(unsigned long now) {
   return (uint8_t)(sec > 30UL ? 30UL : sec);
 }
 
+unsigned long effectiveCarAutoCrankMs(bool isRetry) {
+  unsigned long cfgCrank = constrain((unsigned long)cfg.durasiCrankMs, 400UL, 2500UL);
+  if (isRetry || learnedCrankCount < 3 || learnedCrankMs < SMART_CRANK_MIN_MS) {
+    return cfgCrank;
+  }
+  unsigned long adaptive = (unsigned long)learnedCrankMs + 350UL;
+  return constrain(adaptive, 700UL, cfgCrank);
+}
+
+void recordCarLearnedCrankMs(uint16_t elapsedMs) {
+  uint16_t maxCfg = (uint16_t)constrain((unsigned long)cfg.durasiCrankMs, 400UL, 2500UL);
+  if (elapsedMs < SMART_CRANK_MIN_MS || elapsedMs > maxCfg) return;
+  static uint16_t lastSavedMs = 0;
+  if (learnedCrankCount == 0) {
+    learnedCrankMs = elapsedMs;
+    learnedCrankCount = 1;
+  } else {
+    learnedCrankMs = (uint16_t)(((unsigned long)learnedCrankMs * 3UL + (unsigned long)elapsedMs + 2UL) / 4UL);
+    if (learnedCrankCount < 255) learnedCrankCount++;
+  }
+  if (learnedCrankCount <= 5 || abs((int)learnedCrankMs - (int)lastSavedMs) >= 40) {
+    lastSavedMs = learnedCrankMs;
+    persistCarLearnedCrank();
+  }
+}
+
 // Satu-satunya jalan menandai mesin hidup: kedua flag wajib selalu naik bersama saat kontak ON
 // agar alarm, anti-begal, tombol Start/Stop & timer remote start melihat status yang sama.
 void tandaiMesinHidup() {
@@ -1023,9 +1050,12 @@ void updateStartMesin() {
         smartCrankRiseSinceMs = 0;
       }
     }
-    unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : cfg.durasiCrankMs;
+    unsigned long maxCrankMs = manualCrankActive ? DURASI_STARTER_MAX : effectiveCarAutoCrankMs(carAutoRetryCount > 0);
     if (engineFiredEarly || crankElapsed >= maxCrankMs) {
       const bool wasManualCrank = manualCrankActive;
+      if (!wasManualCrank && engineFiredEarly) {
+        recordCarLearnedCrankMs((uint16_t)crankElapsed);
+      }
       const float savedBaselineV = crankBaselineVolts;
       const float savedMinV      = lastCrankMinVolts;
       lastCrankEndMs = now;
@@ -1639,6 +1669,9 @@ CarCmdStatus eksekusiPerintah(String cmd, const char* source) {
       int pumpVal  = args.substring(sep + 1).toInt();
       cfg.durasiCrankMs = (uint16_t)constrain(crankVal, 400, 2500);
       cfg.durasiEcuMs   = (uint16_t)constrain(pumpVal, 0, 4000);
+      learnedCrankMs = 0;
+      learnedCrankCount = 0;
+      persistCarLearnedCrank();
       saveConfig();
       flushConfigNow();
       bip(1, 90, 0);

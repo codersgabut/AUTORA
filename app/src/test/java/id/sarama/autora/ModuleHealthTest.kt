@@ -31,4 +31,84 @@ class ModuleHealthTest {
         assertFalse(ModuleHealth.powerLostWhileLocked(locked.copy(locked = false), 5, "power_on"))
         assertFalse(ModuleHealth.powerLostWhileLocked(null, 5, "power_on"))
     }
+
+    @Test
+    fun `parasitic drain requires at least two hours parked and significant drop`() {
+        val t0 = 1_000_000L
+        val parked = ModuleHealth.ParkedVoltage(volts = 12.6f, timestampMs = t0)
+        val oneHour = t0 + 60 * 60 * 1000L
+        val threeHours = t0 + 3 * 60 * 60 * 1000L
+
+        assertEquals(null, ModuleHealth.detectParasiticDrain(null, 11.9f, threeHours))
+        assertEquals(null, ModuleHealth.detectParasiticDrain(parked, 11.9f, oneHour))
+        assertEquals(null, ModuleHealth.detectParasiticDrain(parked, 12.4f, threeHours))
+        val drop = ModuleHealth.detectParasiticDrain(parked, 12.1f, threeHours)
+        assertTrue(drop != null && drop >= 0.49f)
+        assertEquals(null, ModuleHealth.detectParasiticDrain(parked.copy(volts = 10.0f), 9.0f, threeHours))
+    }
+
+    @Test
+    fun `evaluateBatteryHealth maps conditions to healthy weakening or check now`() {
+        val healthy = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 12.6f,
+            crankHistory = listOf(10.8f, 10.7f, 10.6f),
+            chargingWeak = false,
+            overcharge = false,
+            parasiticDrainVolts = null,
+            isCar = false
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.HEALTHY, healthy.level)
+
+        val weakening = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 12.5f,
+            crankHistory = listOf(10.1f, 10.0f, 10.0f),
+            chargingWeak = false,
+            overcharge = false,
+            parasiticDrainVolts = null,
+            isCar = false
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.WEAKENING, weakening.level)
+
+        val drainWarn = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 12.2f,
+            crankHistory = listOf(10.8f, 10.7f, 10.6f),
+            chargingWeak = false,
+            overcharge = false,
+            parasiticDrainVolts = 0.35f,
+            isCar = true
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.WEAKENING, drainWarn.level)
+
+        val checkOvercharge = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 15.1f,
+            crankHistory = emptyList(),
+            chargingWeak = false,
+            overcharge = true,
+            parasiticDrainVolts = null,
+            isCar = false
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.CHECK_NOW, checkOvercharge.level)
+        assertTrue(checkOvercharge.detail.contains("kiprok"))
+
+        val checkWeakCharge = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 12.2f,
+            crankHistory = emptyList(),
+            chargingWeak = true,
+            overcharge = false,
+            parasiticDrainVolts = null,
+            isCar = true
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.CHECK_NOW, checkWeakCharge.level)
+        assertTrue(checkWeakCharge.detail.contains("alternator"))
+
+        val checkDrain = ModuleHealth.evaluateBatteryHealth(
+            currentVolts = 12.0f,
+            crankHistory = emptyList(),
+            chargingWeak = false,
+            overcharge = false,
+            parasiticDrainVolts = 0.50f,
+            isCar = false
+        )
+        assertEquals(ModuleHealth.BatteryHealthLevel.CHECK_NOW, checkDrain.level)
+    }
 }

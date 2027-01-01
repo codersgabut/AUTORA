@@ -63,6 +63,12 @@ void persistGuardState() {
   carPrefs.putUChar("epf", pinFailTotal);
 }
 
+void persistCarLearnedCrank() {
+  if (!carNvsReady) return;
+  carPrefs.putUShort("lcrk", learnedCrankMs);
+  carPrefs.putUChar("lcrkn", learnedCrankCount);
+}
+
 void flushConfigNow() {
   if (!eepromDirty) return;
   if (carNvsReady) {
@@ -244,6 +250,12 @@ void loadConfig() {
     const int16_t boff = carPrefs.getShort("boff", 0);
     batOffsetMv        = (boff >= BATTERY_OFFSET_MV_MIN && boff <= BATTERY_OFFSET_MV_MAX) ? boff : 0;
     pinFailTotal    = carPrefs.getUChar("epf", 0);
+    learnedCrankMs    = carPrefs.getUShort("lcrk", 0);
+    learnedCrankCount = carPrefs.getUChar("lcrkn", 0);
+    if (learnedCrankMs < 400 || learnedCrankMs > 2500) {
+      learnedCrankMs = 0;
+      learnedCrankCount = 0;
+    }
     persistGuardState();
   }
   // Pasca cabut-pasang aki: jika Mode Aman aktif di EEPROM/NVS, pastikan status terkunci & alarm pintu/getar langsung siaga

@@ -55,7 +55,7 @@ void sendBleChallenge() {
 
 static bool bleDisconnectStopStarter = false;
 static unsigned long bleConnectedAtMs = 0;
-static uint8_t       bleAdvPowerLevel  = 0; // 0=aktif 100-200ms, 1=eco 200-300ms (>=15 mnt), 2=sleep 400-600ms (>=2 jam)
+static uint8_t       bleAdvPowerLevel  = 0; // 0=aktif 100-200ms, 1=eco 200-300ms (>=15 mnt), 2=sleep 400-600ms (>=2 jam), 3=deep 800-1200ms (>=24 jam)
 static unsigned long bleLastActivityMs = 0;
 
 static void applyCarBleAdvertisingInterval(uint8_t level) {
@@ -64,8 +64,8 @@ static void applyCarBleAdvertisingInterval(uint8_t level) {
   if (adv->isAdvertising()) {
     adv->stop();
   }
-  uint16_t minInt = (level == 2) ? BLE_ADV_MIN_SLEEP : ((level == 1) ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE);
-  uint16_t maxInt = (level == 2) ? BLE_ADV_MAX_SLEEP : ((level == 1) ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE);
+  uint16_t minInt = (level >= 3) ? BLE_ADV_MIN_DEEP : ((level == 2) ? BLE_ADV_MIN_SLEEP : ((level == 1) ? BLE_ADV_MIN_ECO : BLE_ADV_MIN_ACTIVE));
+  uint16_t maxInt = (level >= 3) ? BLE_ADV_MAX_DEEP : ((level == 2) ? BLE_ADV_MAX_SLEEP : ((level == 1) ? BLE_ADV_MAX_ECO : BLE_ADV_MAX_ACTIVE));
   adv->setMinInterval(minInt);
   adv->setMaxInterval(maxInt);
   adv->start();
@@ -491,7 +491,9 @@ void updateBleService(unsigned long now) {
     }
   } else if (!bleConnectedSnap) {
     const unsigned long idleMs = elapsedSince(now, bleLastActivityMs);
-    const uint8_t targetLevel = (idleMs >= BLE_ADV_SLEEP_IDLE_MS) ? 2 : ((idleMs >= BLE_ADV_ECO_IDLE_MS) ? 1 : 0);
+    const uint8_t targetLevel = (idleMs >= BLE_ADV_DEEP_IDLE_MS) ? 3
+      : ((idleMs >= BLE_ADV_SLEEP_IDLE_MS) ? 2
+      : ((idleMs >= BLE_ADV_ECO_IDLE_MS) ? 1 : 0));
     if (targetLevel != bleAdvPowerLevel) {
       applyCarBleAdvertisingInterval(targetLevel);
     }

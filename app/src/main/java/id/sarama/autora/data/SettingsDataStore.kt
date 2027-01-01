@@ -786,6 +786,24 @@ class SettingsDataStore(private val context: Context) {
         return previous
     }
 
+    /** Baca baseline tegangan aki saat kendaraan terakhir diparkir & dikunci. */
+    suspend fun readParkedRestVoltage(vehicleKey: String): ModuleHealth.ParkedVoltage? {
+        val key = stringPreferencesKey("parked_volt_$vehicleKey")
+        val raw = context.wifiMotorDataStore.data.first()[key] ?: return null
+        val parts = raw.split('|')
+        val volts = parts.getOrNull(0)?.toFloatOrNull() ?: return null
+        val ts = parts.getOrNull(1)?.toLongOrNull() ?: return null
+        return ModuleHealth.ParkedVoltage(volts = volts, timestampMs = ts)
+    }
+
+    /** Simpan baseline tegangan aki saat kendaraan diparkir & dikunci. */
+    suspend fun saveParkedRestVoltage(vehicleKey: String, parked: ModuleHealth.ParkedVoltage) {
+        val key = stringPreferencesKey("parked_volt_$vehicleKey")
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[key] = "${parked.volts}|${parked.timestampMs}"
+        }
+    }
+
     suspend fun clearSecurityEventLog() {
         context.wifiMotorDataStore.edit { prefs ->
             prefs.remove(Keys.SECURITY_EVENT_LOG)

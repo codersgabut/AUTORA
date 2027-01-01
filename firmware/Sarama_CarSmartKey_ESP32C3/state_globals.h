@@ -106,6 +106,8 @@ float    lastCrankMinVolts       = 0.0f;
 float    crankBaselineVolts      = 0.0f;
 uint8_t  smartCrankRiseTicks     = 0;
 unsigned long smartCrankRiseSinceMs = 0;
+uint16_t learnedCrankMs          = 0;
+uint8_t  learnedCrankCount       = 0;
 float    cachedTempC             = 0.0f;
 
 bool     autoLockedByAway        = false; // Terkunci otomatis: hanya jenis ini yang boleh terbuka saat pemilik kembali

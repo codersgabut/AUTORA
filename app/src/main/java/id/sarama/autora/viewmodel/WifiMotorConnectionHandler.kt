@@ -342,7 +342,9 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                 )
             }
             val prevExtras = transientState.value.carExtras
-            if (event.carExtras?.chargingWeak == true && prevExtras?.chargingWeak != true) {
+            val incomingChargingWeak = event.chargingWeak ?: event.carExtras?.chargingWeak
+            val wasChargingWeak = prevSnapshot.moduleChargingWeak || prevExtras?.chargingWeak == true
+            if (incomingChargingWeak == true && !wasChargingWeak) {
                 repository.appendSecurityEvent(vehicleLogLabel, "Pengisian aki lemah saat mesin hidup", "WARN")
             }
             val incomingResetReason = event.resetReason ?: parsed?.resetReason
@@ -363,6 +365,42 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     emitCommandFeedback("Aki melemah. Periksa aki sebelum mogok.", isError = true)
                 }
             }
+            var detectedDrainV: Float? = null
+            var clearDrain = false
+            val nowWallMs = System.currentTimeMillis()
+            if (event.batteryVolts != null && parsed != null && !parsed.alarmHidesState) {
+                if (!parsed.ignitionOn && event.engineOn != true) {
+                    val existingParked = repository.readParkedRestVoltage(vehicleKey)
+                    val drain = id.sarama.autora.data.ModuleHealth.detectParasiticDrain(
+                        existingParked,
+                        event.batteryVolts,
+                        nowWallMs
+                    )
+                    if (drain != null) {
+                        detectedDrainV = drain
+                        if (drain >= id.sarama.autora.data.ModuleHealth.PARASITIC_CRITICAL_DROP_V &&
+                            prevSnapshot.moduleParasiticDrainV == null
+                        ) {
+                            val drainText = String.format(java.util.Locale.US, "%.2f V", drain)
+                            repository.appendSecurityEvent(
+                                vehicleLogLabel,
+                                "Tegangan aki turun $drainText saat parkir (indikasi kebocoran arus)",
+                                "WARN"
+                            )
+                        }
+                    }
+                    if (parsed.lockModeAman &&
+                        (existingParked == null || prevSnapshot.ignitionOn || !prevSnapshot.lockModeAman || drain != null)
+                    ) {
+                        repository.saveParkedRestVoltage(
+                            vehicleKey,
+                            id.sarama.autora.data.ModuleHealth.ParkedVoltage(event.batteryVolts, nowWallMs)
+                        )
+                    }
+                } else {
+                    clearDrain = true
+                }
+            }
             if (incomingBootCount != null && parsed != null && !parsed.alarmHidesState) {
                 val previous = repository.swapModuleSeen(
                     vehicleKey,
@@ -373,6 +411,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     emitCommandFeedback("Daya perangkat sempat terputus saat terkunci. Periksa aki dan kabel.", isError = true)
                 }
             }
+            val isCarChargingMsg = event.carExtras != null || parsed?.vehicleType == "car" || currentSettings.deviceSerial.startsWith("CAR", ignoreCase = true)
             transientState.update { current ->
                 val stableRssi = stabilizeRssiForUi(current.moduleRssi, event.rssi)
                 val stableLatency = current.lastCommandLatencyMs ?: 1L
@@ -391,6 +430,14 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                     starterCooldownSeconds = incomingCooldownSec,
                     moduleResetReason = incomingResetReason ?: current.moduleResetReason,
                     moduleBootCount = incomingBootCount ?: current.moduleBootCount,
+                    moduleChargingWeak = incomingChargingWeak ?: current.moduleChargingWeak,
+                    moduleOvercharge = event.batteryOvercharge ?: current.moduleOvercharge,
+                    moduleParasiticDrainV = when {
+                        clearDrain -> null
+                        detectedDrainV != null -> detectedDrainV
+                        else -> current.moduleParasiticDrainV
+                    },
+                    moduleLearnedCrankMs = event.learnedCrankMs ?: current.moduleLearnedCrankMs,
                     moduleCrankMinVolts = event.crankMinVolts ?: current.moduleCrankMinVolts,
                     moduleTempC = event.moduleTempC ?: current.moduleTempC,
                     moduleTempHigh = event.moduleTempHigh ?: current.moduleTempHigh,
@@ -419,9 +466,13 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                             }.orEmpty()
                             "Tegangan aki rendah$vText — Wi-Fi dihemat otomatis, segera isi/cek aki."
                         }
-                        event.carExtras?.chargingWeak == true ->
-                            "Pengisian aki lemah saat mesin hidup — periksa alternator dan sabuk kipas."
-                        event.batteryOvercharge == false || event.batteryLow == false -> {
+                        incomingChargingWeak == true ->
+                            if (isCarChargingMsg) {
+                                "Pengisian aki lemah saat mesin hidup — periksa alternator dan sabuk kipas."
+                            } else {
+                                "Pengisian aki lemah saat mesin hidup — periksa kiprok dan spul pengisian."
+                            }
+                        event.batteryOvercharge == false || event.batteryLow == false || incomingChargingWeak == false -> {
                             if (current.lowBatteryAlertMessage?.startsWith("Baterai ponsel tersisa") == true) {
                                 current.lowBatteryAlertMessage
                             } else {

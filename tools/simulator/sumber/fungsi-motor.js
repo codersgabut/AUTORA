@@ -136,6 +136,36 @@ cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, Str
   cek('cmdSig motor: tolak perintah polos, MAC palsu, dan replay seq lama', polosDitolak && palsuDitolak && sahOn && sahOff && replayDitolak && lanjutSah, JSON.stringify([polosDitolak, palsuDitolak, sahOn, sahOff, replayDitolak, lanjutSah]));
 }
 
+// --- Pintar OEM A1 (Pengisian lemah Motor C3) & A4 (Starter adaptif belajar sendiri) ---
+{
+  u = baru();
+  u.kirim('mesin/start', 8000);
+  u.jagang = 0;
+  const f = u.fisika.bind(u);
+  u.lemah = 12.2;
+  u.fisika = (ms) => { f(ms); if (u.lemah && u.mesin) u.volt = u.lemah; };
+  u.maju(120000);
+  const belum = !u.tel().isi_lemah;
+  u.maju(120000);
+  const aktif = u.tel().isi_lemah === true;
+  u.lemah = 13.8;
+  u.maju(10000);
+  const pulih = u.tel().isi_lemah === false;
+  cek('Motor C3 pengisian lemah 3 menit & pulih', belum && aktif && pulih, JSON.stringify([belum, aktif, pulih, u.tel().battV]));
+}
+{
+  u = baru();
+  u.kirim('startercal/2000/2000');
+  for (let i = 0; i < 3; i++) {
+    u.kirim('mesin/start', 8000);
+    u.kirim('kontak/off', 1500);
+  }
+  const belajar = u.tel().learnedCrankMs;
+  u.kirim('startercal/1200/2000');
+  const reset = u.tel().learnedCrankMs;
+  cek('Motor C3 starter adaptif belajar setelah 3x start & reset saat startercal', belajar > 0 && reset === 0, JSON.stringify([belajar, reset]));
+}
+
 require('./keyless.js')(baru, cek);
 require('./remote.js')(baru, cek, 'motor');
 

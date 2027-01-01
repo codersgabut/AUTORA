@@ -253,12 +253,22 @@ internal fun computeUpdatedLiveSnapshot(
 internal fun rejectStartIfIgnitionStayedOff(result: MotorCommandResult): MotorCommandResult {
     val status = (result as? MotorCommandResult.Success)?.parsedStatus ?: return result
     if (status.ignitionOn) return result
-    return MotorCommandResult.Failure(
-        message = if (status.vehicleType == "car") {
+    val message = when {
+        status.starterCooldownSec > 0 ->
+            "Dinamo starter sedang pendinginan (${status.starterCooldownSec} detik). Tunggu sebentar lalu coba lagi."
+        status.lockModeAman ->
+            "Starter ditolak karena Mode Aman masih aktif. Buka Mode Normal terlebih dahulu."
+        status.vehicleType == "car" && !status.remoteStartAllowed ->
+            "Start Jarak Jauh sedang dimatikan. Aktifkan di Setelan → Keamanan."
+        status.vehicleType == "car" && !status.handbrakeOn ->
+            "Starter mobil ditolak karena rem tangan belum aktif. Tarik rem tangan terlebih dahulu."
+        status.vehicleType == "car" ->
             "Starter ditolak. Pastikan Mode Normal, rem tangan aktif, dan semua pintu tertutup."
-        } else {
+        else ->
             "Starter ditolak. Pastikan Mode Normal lalu tunggu jeda pendinginan starter."
-        },
+    }
+    return MotorCommandResult.Failure(
+        message = message,
         statusCode = 409,
         latencyMs = result.latencyMs,
         url = result.url

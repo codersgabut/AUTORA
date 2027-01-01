@@ -110,6 +110,12 @@ internal object ModuleTelemetryParser {
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
         val warmupRemSec = (jsonObj["warmupRemSec"] as? Number)?.toInt()?.coerceIn(0, 900)
+        val chargingWeak = when {
+            jsonObj.containsKey("isi_lemah") -> jsonObj["isi_lemah"] as? Boolean
+            carExtras != null -> carExtras.chargingWeak
+            else -> null
+        }
+        val learnedCrankMs = (jsonObj["learnedCrankMs"] as? Number)?.toInt()?.coerceIn(0, 2500)
 
         return ParsedStatusPush(
             statusCode = statusCode,
@@ -155,7 +161,9 @@ internal object ModuleTelemetryParser {
                 protoVer = protoVer,
                 stateSeq = stateSeq,
                 stateSource = stateSource,
-                warmupRemSec = warmupRemSec
+                warmupRemSec = warmupRemSec,
+                chargingWeak = chargingWeak,
+                learnedCrankMs = learnedCrankMs
             )
         )
     }

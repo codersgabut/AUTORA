@@ -293,6 +293,7 @@ void loop() {
     }
 
     if (!kontakOn) {
+      motorHadRunInCycle = false;
       engineRunningDetectedByVolt = false;
       engineStallLowVoltTicks = 0;
       kontakPreCrankBaseV = (cachedBatteryVolts > 5.0f) ? cachedBatteryVolts : 0.0f;
@@ -301,7 +302,15 @@ void loop() {
         batteryOverchargeActive = false;
         broadcastWsStatus();
       }
+      chargingWeakSinceMs = 0;
+      if (chargingWeakActive) {
+        chargingWeakActive = false;
+        broadcastWsStatus();
+      }
     } else {
+      if (engineStartedInCycle || crankAttemptedInCycle || engineRunningDetectedByVolt) {
+        motorHadRunInCycle = true;
+      }
       if (kontakPreCrankBaseV <= 5.0f && !starterOn && dsPhase == DS_IDLE && cachedBatteryVolts > 5.0f) {
         kontakPreCrankBaseV = cachedBatteryVolts;
       }
@@ -349,6 +358,23 @@ void loop() {
         batteryOverchargeSinceMs = 0;
         if (batteryOverchargeActive) {
           batteryOverchargeActive = false;
+          broadcastWsStatus();
+        }
+      }
+      if (!starterOn && dsPhase == DS_IDLE && motorHadRunInCycle &&
+          cachedBatteryVolts > 5.0f && cachedBatteryVolts < BATTERY_ISI_LEMAH_V) {
+        if (chargingWeakSinceMs == 0) {
+          chargingWeakSinceMs = (now == 0) ? 1UL : now;
+        } else if (!chargingWeakActive && elapsedSince(now, chargingWeakSinceMs) >= ISI_LEMAH_HOLD_MS) {
+          chargingWeakActive = true;
+          SARAMA_LOGLN(F("[AKI] Peringatan pengisian aki lemah saat mesin hidup (cek kiprok/spul)!"));
+          forceBeepCount(2);
+          broadcastWsStatus();
+        }
+      } else {
+        chargingWeakSinceMs = 0;
+        if (chargingWeakActive && cachedBatteryVolts >= BATTERY_ISI_PULIH_V) {
+          chargingWeakActive = false;
           broadcastWsStatus();
         }
       }

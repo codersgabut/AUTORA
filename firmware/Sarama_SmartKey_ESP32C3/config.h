@@ -79,6 +79,9 @@ const float OTA_MIN_BATTERY_V        = BATTERY_LOW_WARN_V;       // Blokir OTA s
 const unsigned long BATTERY_LOW_HOLD_MS = 15000UL;               // Tahan 15 dtk di bawah 11.6V agar tidak salah picu saat crank
 const float BATTERY_OVERCHARGE_V     = 14.80f;                   // Ambang kiprok overcharge saat mesin hidup -> peringatan aki/ECU
 const unsigned long BATTERY_OVERCHARGE_HOLD_MS = 6000UL;         // Tahan 6 dtk di atas 14.8V agar tidak salah picu lonjakan sesaat
+const float BATTERY_ISI_LEMAH_V      = 12.50f;                   // Mesin hidup tetapi tegangan di bawah ini terus = kiprok/pengisian lemah
+const float BATTERY_ISI_PULIH_V      = 13.00f;
+const unsigned long ISI_LEMAH_HOLD_MS = 180000UL;                // 3 menit stabil rendah sebelum peringatan
 const float MODULE_TEMP_WARN_C       = 80.0f;                    // Ambang peringatan suhu modul tinggi (warning saja, tidak memutus mesin)
 const unsigned long SMART_CRANK_MIN_MS  = 350UL;                 // Crank minimal 350ms sebelum auto-cutoff voltase aktif
 const uint8_t SMART_CRANK_CONFIRM_TICKS = 2;                     // Minimal 2 pembacaan berturut-turut untuk cutoff smart charging dV
@@ -134,6 +137,8 @@ const unsigned long VIBRATION_PULSE_WINDOW_MS  = 900UL;
 const uint8_t       VIBRATION_REQUIRED_PULSES   = 2;
 const unsigned long VIBRATION_WARNAWAY_WINDOW_MS = 10000UL;   // Jendela 10 dtk: senggolan ke-2 memicu Full Alarm 10 dtk
 const unsigned long VIBRATION_ALARM_COOLDOWN_MS = 3000UL;
+const uint8_t       ALARM_VIB_MAX_CYCLES        = 3;          // Standar OEM: batas maks 3 siklus sirine penuh per sesi parkir (reset 30 mnt tenang / Mode Normal)
+const unsigned long VIBRATION_CYCLE_RESET_MS    = 1800000UL;  // Reset hitungan siklus setelah 30 menit tenang
 const unsigned long PHYSICAL_STARTER_POLL_MS   = 35UL;
 const int           STARTER_A0_PRESS_MAX       = 1400;        // ADC 12-bit (0..4095): ditekan <1400
 const int           STARTER_A0_RELEASE_MIN     = 2600;        // ADC 12-bit (0..4095): dilepas >=2600
@@ -189,6 +194,10 @@ const uint16_t      BLE_ADV_MAX_ECO                  = 480;      // 300 ms saat 
 const uint16_t      BLE_ADV_MIN_SLEEP                = 640;      // 400 ms saat Mode Hemat Daya (tetap responsif <1 dtk)
 const uint16_t      BLE_ADV_MAX_SLEEP                = 960;      // 600 ms saat Mode Hemat Daya
 const unsigned long BLE_ADV_ECO_IDLE_MS              = 900000UL; // 15 menit parkir diam -> hemat aki
+const unsigned long BLE_ADV_SLEEP_IDLE_MS            = 7200000UL;  // 2 jam parkir diam -> hemat aki tahap 2 (400-600 ms)
+const uint16_t      BLE_ADV_MIN_DEEP                 = 1280;       // 800 ms saat parkir panjang >= 24 jam
+const uint16_t      BLE_ADV_MAX_DEEP                 = 1920;       // 1200 ms saat parkir panjang >= 24 jam
+const unsigned long BLE_ADV_DEEP_IDLE_MS             = 86400000UL; // 24 jam parkir diam -> hemat aki tahap 3 (800-1200 ms)
 
 // Guard log debug Serial agar tidak memakan flash / menulis ke UART0 saat USB CDC nonaktif (GPIO20/21 dipakai relay)
 #if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT

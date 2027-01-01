@@ -803,6 +803,32 @@ void actionCariMotor() {
   }
 }
 
+unsigned long effectiveMotorAutoCrankMs(bool isRetry) {
+  unsigned long cfgCrank = constrain((unsigned long)cfg.starterCrankMs, STARTER_CRANK_MIN_MS, STARTER_CRANK_MAX_MS);
+  if (isRetry || learnedCrankCount < 3 || learnedCrankMs < SMART_CRANK_MIN_MS) {
+    return cfgCrank;
+  }
+  unsigned long adaptive = (unsigned long)learnedCrankMs + 350UL;
+  return constrain(adaptive, 700UL, cfgCrank);
+}
+
+void recordMotorLearnedCrankMs(uint16_t elapsedMs) {
+  uint16_t maxCfg = (uint16_t)constrain((unsigned long)cfg.starterCrankMs, STARTER_CRANK_MIN_MS, STARTER_CRANK_MAX_MS);
+  if (elapsedMs < SMART_CRANK_MIN_MS || elapsedMs > maxCfg) return;
+  static uint16_t lastSavedMs = 0;
+  if (learnedCrankCount == 0) {
+    learnedCrankMs = elapsedMs;
+    learnedCrankCount = 1;
+  } else {
+    learnedCrankMs = (uint16_t)(((unsigned long)learnedCrankMs * 3UL + (unsigned long)elapsedMs + 2UL) / 4UL);
+    if (learnedCrankCount < 255) learnedCrankCount++;
+  }
+  if (learnedCrankCount <= 5 || abs((int)learnedCrankMs - (int)lastSavedMs) >= 40) {
+    lastSavedMs = learnedCrankMs;
+    persistLearnedCrank();
+  }
+}
+
 bool actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs) {
   if (starterOn || starterPreDelayActive || dsPhase != DS_IDLE) {
     return false;
@@ -811,6 +837,9 @@ bool actionSetStarterCalibration(uint16_t crankMs, uint16_t pumpDelayMs) {
   uint16_t safePump  = (uint16_t)constrain((unsigned long)pumpDelayMs, FUEL_PUMP_MIN_MS, FUEL_PUMP_MAX_MS);
   cfg.starterCrankMs  = safeCrank;
   cfg.fuelPumpDelayMs = safePump;
+  learnedCrankMs = 0;
+  learnedCrankCount = 0;
+  persistLearnedCrank();
   saveConfig();
   flushConfigNow();
   queueBeep(1);
