@@ -135,7 +135,7 @@ internal val motorGuideCategories = listOf(
         topics = listOf(
             GuideTopic(
                 title = "Aktifkan Mode Hemat Daya",
-                detail = "Ketuk Hemat Daya di Kokpit → Keamanan & Sistem, atau tahan Tombol 1 Remote 2–3 detik saat Kontak OFF. Wi-Fi perangkat dimatikan, alarm tetap berjaga. Setelah lama diparkir, motor juga menghemat aki sendiri."
+                detail = "Pada motor tanpa Bluetooth, ketuk Hemat Daya di Kokpit → Keamanan & Sistem, atau tahan Tombol 1 Remote 2–3 detik saat Kontak OFF. Wi-Fi perangkat dimatikan, alarm tetap berjaga. Setelah lama diparkir, motor juga menghemat aki sendiri."
             ),
             GuideTopic(
                 title = "Bangunkan dari Hemat Daya",
@@ -205,7 +205,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Pengingat Servis, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal, Start Jarak Jauh, dan Alarm Rem Parkir. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 7 Tema Kokpit",
