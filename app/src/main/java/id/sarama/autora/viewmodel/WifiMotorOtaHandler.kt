@@ -174,7 +174,7 @@ internal fun WifiMotorViewModel.performStartOtaFirmwareUpdate(
                         if (!repository.resumeWebSocketAutoReconnect(retryImmediately = true)) {
                             ensureWebSocketConnected()
                         }
-                        quickReconnect(autoFallbackScan = false)
+                        quickReconnect(autoFallbackScan = true)
                         startAutoReconnectLoop(immediate = false)
                     }
                 }
