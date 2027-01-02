@@ -10,7 +10,7 @@ Pinout ESP32-C3 SuperMini 100% sinkron dengan `firmware/Sarama_SmartKey_ESP32C3/
   Pin 4  (GPIO8)  -> NC (strapping / onboard LED)
   Pin 5  (GPIO9)  -> NC (strapping / BOOT)
   Pin 6  (GPIO10) <- JP1 RF 433 MHz DATA (SRX882/RX500, pembagi 2k2/3k3 -> ~3.0V)
-  Pin 7  (GPIO20) -> ULN2003ADR IN4/OUT4        -> Relay K5 SEIN/HAZARD (C=B+, NO=COKLAT via 2 dioda ke sein kiri/kanan, bebas boot-glitch)
+  Pin 7  (GPIO20) -> ULN2003ADR IN4/OUT4        -> Relay K5 SEIN/HAZARD (C=B+, NO=SEIN_NO -> dioda on-board D11/D12 SS310 -> SN-L & SN-R)
   Pin 8  (GPIO21) -> ULN2003ADR IN3/OUT3        -> Relay K6 BEEP (C=B+, NO=TOSKA, Active-HIGH langsung!)
   Pin 9  (GPIO0)  <- J_BTN1 Tombol starter stang 1x KUNING (sisi lain ke GND/massa rangka; M7 + pull-up 10k ke 3V3 + 100nF)
   Pin 10 (GPIO1)  <- Sensor Voltase Aki 12V internal (R17 220k / R18 33k + C12 100nF dr +12V)
@@ -68,7 +68,7 @@ def part(ref, lib, value, fp, pins, pcb, sch, side="bot", lcsc="", mpn="", desc=
 
 
 # ===========================================================================
-# 1. TOP SIDE (Full 6-Relay HKE + ESP32-C3 + C1 + SW2 + JP1 + 13 Pad Kabel)
+# 1. TOP SIDE (Full 6-Relay HKE + ESP32-C3 + C1 + SW2 + JP1 + 14 Pad Kabel)
 #    (Tanpa MOSFET & tanpa pad GND ganda — K1..K6 semua relay mekanis 15A untuk keamanan korsleting maksimal!)
 # ===========================================================================
 part("K4", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
@@ -99,7 +99,7 @@ part("K5", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_SEIN_L", "3": "B_PLUS", "4": "SEIN_NO", "5": "NC"},
      pcb=(50.4, 23.1, 0), sch=(294.64, 134.62), side="top", smt=False,
      lcsc="C125689", mpn="HKE CMA51H-S-DC12V-C (12V SPDT 15A)",
-     desc="Relay SEIN/HAZARD independen (COM=B+ internal, NO=COKLAT via 2 dioda ke sein kiri/kanan)")
+     desc="Relay SEIN/HAZARD independen (COM=B+ internal, NO=SEIN_NO -> dioda on-board D11/D12 SS310 -> SN-L & SN-R)")
 
 part("K6", "Sarama:CMA51H-S-DC12V-C", "CMA51H-S-DC12V-C", FP_RELAY,
      {"1": "+12V", "2": "K_BEEP_L", "3": "B_PLUS", "4": "BEEP_NO", "5": "NC"},
@@ -133,11 +133,11 @@ part("SW2", "Switch:SW_SPST", "SW-420", FP_SW420,
 
 part("JP1", "Connector_Generic:Conn_01x04", "RF433 (RX500 Direct-Plug)", FP_HDR4,
      {"1": "GND", "2": "RF_OUT", "3": "RF_OUT", "4": "+5V"},
-     pcb=(3.5, 19.0, 0), sch=(91.44, 177.80), side="top", smt=False,
+     pcb=(3.0, 10.0, 0), sch=(91.44, 177.80), side="top", smt=False,
      lcsc="C2337", mpn="Pin Header 1x4 2.54mm (Direct Plug-In RX500: 1=GND, 2=DO, 3=DO, 4=+5V)",
-     desc="Slot tancap langsung tanpa kabel modul RF 433 MHz RX500 (23.5x9mm berdiri, tinggi 9mm)")
+     desc="Slot tancap langsung tanpa kabel modul RF 433 MHz RX500 (23.5x9mm berdiri, pin di ujung atas: -=GND di atas, +=5V & ANT menjulur ke bawah)")
 
-# --- 13 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (0 pad GND ganda; -SIR & tombol starter ke GND rangka/aki) ---
+# --- 14 Pad Kabel Harness Motor Zig-Zag di Sisi Kanan (0 pad GND ganda; -SIR & tombol starter ke GND rangka/aki) ---
 part("J_BAT", "Connector_Generic:Conn_01x01", "MERAH (B+12V)", FP_WP1,
      {"1": "B_PLUS"}, pcb=(63.6, 9.0, 0), sch=(30.48, 43.18), side="top", smt=False,
      mpn="Pad kabel 1.6mm (MERAH - +12V Aki via Sekring Luar 15A)",
@@ -163,10 +163,15 @@ part("J_STRT1", "Connector_Generic:Conn_01x01", "ORANGE (STR1)", FP_WP1,
      mpn="Pad kabel 1.6mm (ORANGE 1 - ke Body/Bendik Starter)",
      desc="Kabel ORANGE 1: ke kabel starter arah body/bendik")
 
-part("J_SEIN", "Connector_Generic:Conn_01x01", "COKLAT (SEIN)", FP_WP1,
-     {"1": "SEIN_NO"}, pcb=(63.6, 27.0, 0), sch=(314.96, 134.62), side="top", smt=False,
-     mpn="Pad kabel 1.6mm (COKLAT - Output +12V SEIN/HAZARD via 2 dioda ke sein kiri/kanan)",
-     desc="Kabel COKLAT: output +12V lampu sein/hazard independen (bagi 2 pakai dioda 1N5408/6A10)")
+part("J_SEIN_L", "Connector_Generic:Conn_01x01", "COKLAT-L (SN-L)", FP_WP1,
+     {"1": "SEIN_L"}, pcb=(63.6, 27.0, 0), sch=(320.0, 128.0), side="top", smt=False,
+     mpn="Pad kabel 1.6mm (COKLAT KIRI - Output +12V Sein Kiri terisolasi D11 SS310)",
+     desc="Kabel COKLAT KIRI: langsung ke (+) lampu sein kiri (dioda D11 SS310 sudah on-board)")
+
+part("J_SEIN_R", "Connector_Generic:Conn_01x01", "COKLAT-R (SN-R)", FP_WP1,
+     {"1": "SEIN_R"}, pcb=(67.0, 28.8, 0), sch=(320.0, 142.0), side="top", smt=False,
+     mpn="Pad kabel 1.6mm (COKLAT KANAN - Output +12V Sein Kanan terisolasi D12 SS310)",
+     desc="Kabel COKLAT KANAN: langsung ke (+) lampu sein kanan (dioda D12 SS310 sudah on-board)")
 
 part("J_BEEP", "Connector_Generic:Conn_01x01", "TOSKA (+SIR)", FP_WP1,
      {"1": "BEEP_NO"}, pcb=(63.6, 30.6, 0), sch=(353.06, 134.62), side="top", smt=False,
@@ -478,6 +483,19 @@ part("C6", "Device:C", "100nF", FP_C0805,
      pcb=(18.0, 29.0, 90), sch=(127.00, 144.78), side="bot",
      lcsc="C49678", mpn="100nF 50V X7R 0805 (JLCPCB Basic)")
 
+# --- 2i. Dioda Isolasi Sein Kiri/Kanan On-Board (SS310 3A 100V SMA, anti back-feed) ---
+part("D11", "Device:D", "SS310", FP_SMA,
+     {"1": "SEIN_L", "2": "SEIN_NO"},
+     pcb=(60.0, 27.0, 270), sch=(310.0, 128.0), side="bot",
+     lcsc="C7420364", mpn="SS310 (Schottky 3A 100V SMA)",
+     desc="Dioda isolasi on-board Sein Kiri (SEIN_NO -> SEIN_L, 3A 100V anti back-feed)")
+
+part("D12", "Device:D", "SS310", FP_SMA,
+     {"1": "SEIN_R", "2": "SEIN_NO"},
+     pcb=(60.0, 34.6, 90), sch=(310.0, 142.0), side="bot",
+     lcsc="C7420364", mpn="SS310 (Schottky 3A 100V SMA)",
+     desc="Dioda isolasi on-board Sein Kanan (SEIN_NO -> SEIN_R, 3A 100V anti back-feed)")
+
 # (Full 6-Relay K1..K6 driven directly by ULN2003ADR — 0 MOSFETs!)
 
 # ---------------------------------------------------------------------------
@@ -488,7 +506,7 @@ part("C6", "Device:C", "100nF", FP_C0805,
 NETCLASSES = [
     # Tembaga utama B+/KONTAK/SEIN/BEEP ada di POWER_WIRES + POWER_ZONES; lebar kelas hanya untuk cabang kecil.
     ("HighCurrent", 1.20, 0.18, ["B_PLUS", "KONTAK_NO"]),
-    ("Actuator",    0.80, 0.18, ["SEIN_NO", "BEEP_NO"]),
+    ("Actuator",    0.80, 0.18, ["SEIN_NO", "SEIN_L", "SEIN_R", "BEEP_NO"]),
     ("Starter",     0.70, 0.18, ["STARTER_NO", "STARTER_COM"]),
     ("Rem",         0.70, 0.18, ["REM_NO", "REM_COM"]),
     ("BuckSwitch",  0.55, 0.18, ["BUCK_SW", "+5V_BUCK"]),
@@ -507,7 +525,9 @@ POWER_WIRES = [
     ("B_PLUS", "F", 2.0, [(52.1, 15.1), (45.1, 15.1), (44.03, 16.2), (44.03, 23.1)]),
     ("B_PLUS", "F", 1.6, [(44.03, 23.1), (44.03, 35.8)]),
     ("KONTAK_NO", "F", 2.6, [(57.1, 2.23), (60.5, 5.6), (60.5, 10.4), (62.0, 12.2), (63.6, 12.6)]),
-    ("SEIN_NO", "F", 2.0, [(56.77, 28.1), (60.5, 28.0), (63.6, 27.0)]),
+    ("SEIN_NO", "B", 1.8, [(56.77, 28.1), (59.1, 28.1), (60.0, 29.0), (60.0, 32.6)]),
+    ("SEIN_L",  "B", 1.6, [(60.0, 25.0), (61.6, 25.0), (63.6, 27.0)]),
+    ("SEIN_R",  "B", 1.6, [(60.0, 36.6), (60.6, 37.2), (64.6, 37.2), (67.0, 34.8), (67.0, 28.8)]),
     ("BEEP_NO", "F", 1.6, [(56.77, 40.8), (59.4, 38.2), (59.4, 32.4), (61.2, 30.6), (63.6, 30.6)]),
 ]
 # Lebar maksimum (mm) penebalan otomatis per ruas setelah autoroute.
@@ -516,7 +536,6 @@ WIDEN = {"STARTER_NO": 1.6, "STARTER_COM": 1.6, "REM_NO": 1.2, "REM_COM": 1.2, "
 POWER_ZONES = [
     ("KONTAK_NO", "F", [(55.6, 0.7), (61.6, 0.7), (62.6, 2.2), (62.6, 6.9), (62.0, 7.6), (62.0, 10.6), (64.0, 11.0), (64.9, 11.5), (64.9, 13.9),
                         (60.0, 13.9), (58.7, 12.4), (58.7, 8.0), (55.6, 3.6)]),
-    ("SEIN_NO", "F", [(55.4, 26.7), (62.0, 25.2), (64.9, 25.6), (64.9, 28.4), (60.4, 29.5), (55.4, 29.5)]),
     ("BEEP_NO", "F", [(58.2, 31.8), (60.6, 29.4), (64.8, 29.2), (64.8, 32.0), (62.0, 32.2), (62.0, 39.0), (59.6, 42.2), (55.5, 42.2), (55.5, 39.4), (58.2, 38.0)]),
     ("B_PLUS", "B", [(65.0, 7.6), (65.0, 10.4), (61.9, 11.4), (61.9, 14.2), (58.6, 16.7), (50.7, 16.7), (50.7, 13.7), (58.4, 13.7), (60.4, 10.9), (60.4, 7.6)]),
     ("B_PLUS", "F", [(53.6, 13.5), (53.6, 16.8), (48.0, 16.8), (45.3, 17.4), (45.3, 37.2), (42.5, 37.2), (42.5, 17.0), (45.6, 13.9)]),

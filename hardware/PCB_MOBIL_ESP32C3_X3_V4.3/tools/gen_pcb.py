@@ -471,8 +471,8 @@ def build_placed_board():
         add_silk(board, lbl, x, y, size=0.80, thick=0.15)
     add_silk(board, "AUTORA CAR PRO\nV4.3 X3 FLAGSHIP", 40.0, 44.5, size=0.85, thick=0.15)
 
-    # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 di tepi kiri
-    rf_box = [(2.5, 13.5), (8.2, 13.5), (8.2, 40.5), (2.5, 40.5)]
+    # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 (23.5 x 9 mm berdiri; pin di ujung atas)
+    rf_box = [(3.7, 16.8), (9.1, 16.8), (9.1, 41.0), (3.7, 41.0)]
     for i in range(4):
         x1, y1 = rf_box[i]
         x2, y2 = rf_box[(i + 1) % 4]
@@ -499,7 +499,11 @@ def build_placed_board():
 
     # Label sisi Top (relay/modul)
     add_silk(board, "SW-420", 78.5, 42.5, size=0.80, thick=0.15)
-    add_silk(board, "RX500", 5.3, 36.0, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "-", 2.8, 18.5, size=0.70, thick=0.14)
+    add_silk(board, "DO", 2.8, 22.3, size=0.70, thick=0.14, rot=90)
+    add_silk(board, "+", 2.8, 26.12, size=0.70, thick=0.14)
+    add_silk(board, "RX500", 6.4, 33.0, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "ANT", 6.4, 39.5, size=0.65, thick=0.14)
     add_silk(board, "ESP32-C3\nBLE 5.0", 80.5, 20.5, size=0.80, thick=0.15)
 
     # Label sisi Bottom (SMD, terlihat saat tutup box dibuka)

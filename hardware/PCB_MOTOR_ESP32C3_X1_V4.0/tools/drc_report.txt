@@ -1,19 +1,40 @@
 ** Drc report for Autora_MOTOR_ESP32C3_X1_V4.0.kicad_pcb **
-** Created on 2026-12-28 06:53:14 **
+** Created on 2027-01-02 08:08:18 **
 
-** Found 34 DRC violations **
+** Found 89 DRC violations **
 [silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(28.5000 mm, 35.0000 mm): Reference 'D5'
+    @(29.0000 mm, 35.2600 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; Severity: warning
+    @(28.5000 mm, 35.0000 mm): Reference 'D5'
+    @(29.0000 mm, 35.2600 mm): Line on B.Silkscreen
+[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0655 mm)
     Rule: board setup constraints silk; Severity: warning
     @(58.6000 mm, 11.4000 mm): Reference 'D1'
     @(60.7500 mm, 11.0100 mm): Line on B.Silkscreen
-[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0000 mm)
-    Rule: board setup constraints silk; Severity: warning
-    @(28.5000 mm, 35.0000 mm): Reference 'D5'
-    @(29.0000 mm, 35.2600 mm): Line on B.Silkscreen
-[silk_overlap]: Silkscreen overlap (board setup constraints silk clearance 0.1000 mm; actual 0.0887 mm)
-    Rule: board setup constraints silk; Severity: warning
-    @(28.5000 mm, 35.0000 mm): Reference 'D5'
-    @(29.0000 mm, 35.2600 mm): Line on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(21.4200 mm, 12.4300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(29.2900 mm, 12.4300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(37.0000 mm, 40.0900 mm): Circle on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(47.0200 mm, 12.4300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(54.8900 mm, 12.4300 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(46.5700 mm, 18.0200 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(46.5700 mm, 25.8900 mm): Line on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
     @(46.5700 mm, 30.7200 mm): Line on F.Silkscreen
@@ -28,85 +49,229 @@
     @(42.0900 mm, 12.4300 mm): Line on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
-    @(46.5700 mm, 18.0200 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
-    @(46.5700 mm, 25.8900 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
     @(8.6200 mm, 12.4300 mm): Line on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
     @(16.4900 mm, 12.4300 mm): Line on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
-    @(47.0200 mm, 12.4300 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
-    @(54.8900 mm, 12.4300 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
-    @(21.4200 mm, 12.4300 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
-    @(29.2900 mm, 12.4300 mm): Line on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
-    @(37.0000 mm, 40.0900 mm): Circle on F.Silkscreen
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; Severity: warning
     @(58.6000 mm, 11.4000 mm): Reference 'D1'
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(63.6000 mm, 19.8000 mm): Footprint J_REM1
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(67.0000 mm, 10.8000 mm): Footprint J_GND
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(0.7500 mm, 17.6200 mm): PCB Text '+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(0.7500 mm, 17.6200 mm): PCB Text '+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(0.7500 mm, 13.8000 mm): PCB Text 'DO' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(0.7500 mm, 13.8000 mm): PCB Text 'DO' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(4.0000 mm, 31.0000 mm): PCB Text 'ANT' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.6500 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(4.0000 mm, 31.0000 mm): PCB Text 'ANT' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk text thickness; Severity: warning
+    @(0.7500 mm, 10.0000 mm): PCB Text '-' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)
+    Rule: board setup constraints silk text height; Severity: warning
+    @(0.7500 mm, 10.0000 mm): PCB Text '-' on F.Silkscreen
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
     @(67.0000 mm, 14.4000 mm): Footprint J_IGN
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
-    @(63.6000 mm, 23.4000 mm): Footprint J_STRT1
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(63.6000 mm, 12.6000 mm): Footprint J_KON
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(63.6000 mm, 30.6000 mm): Footprint J_BEEP
-[lib_footprint_mismatch]: Footprint 'MountingHole_3.2mm_M3' does not match copy in library 'MountingHole'.
+    @(67.0000 mm, 10.8000 mm): Footprint J_GND
+[lib_footprint_issues]: Footprint 'MountingHole_3.2mm_M3' not found in library 'MountingHole'.
     Local override; Severity: warning
     @(66.5000 mm, 3.5000 mm): Footprint H2
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
-    @(63.6000 mm, 16.2000 mm): Footprint J_STD1
+    @(63.6000 mm, 30.6000 mm): Footprint J_BEEP
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
-    @(67.0000 mm, 21.6000 mm): Footprint J_REM2
-[lib_footprint_mismatch]: Footprint 'MountingHole_3.2mm_M3' does not match copy in library 'MountingHole'.
-    Local override; Severity: warning
-    @(3.5000 mm, 3.5000 mm): Footprint H1
-[lib_footprint_mismatch]: Footprint 'MountingHole_3.2mm_M3' does not match copy in library 'MountingHole'.
-    Local override; Severity: warning
-    @(66.5000 mm, 41.5000 mm): Footprint H4
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(63.6000 mm, 34.2000 mm): Footprint J_BTN1
-[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
-    Local override; Severity: warning
-    @(67.0000 mm, 25.2000 mm): Footprint J_STRT2
-[lib_footprint_mismatch]: Footprint 'MountingHole_3.2mm_M3' does not match copy in library 'MountingHole'.
-    Local override; Severity: warning
-    @(3.5000 mm, 41.5000 mm): Footprint H3
+    @(67.0000 mm, 28.8000 mm): Footprint J_SEIN_R
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
     @(63.6000 mm, 9.0000 mm): Footprint J_BAT
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
-    @(63.6000 mm, 27.0000 mm): Footprint J_SEIN
+    @(63.6000 mm, 16.2000 mm): Footprint J_STD1
+[lib_footprint_issues]: Footprint 'MountingHole_3.2mm_M3' not found in library 'MountingHole'.
+    Local override; Severity: warning
+    @(3.5000 mm, 3.5000 mm): Footprint H1
+[lib_footprint_issues]: Footprint 'MountingHole_3.2mm_M3' not found in library 'MountingHole'.
+    Local override; Severity: warning
+    @(66.5000 mm, 41.5000 mm): Footprint H4
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(63.6000 mm, 19.8000 mm): Footprint J_REM1
+[lib_footprint_issues]: Footprint 'CP_Radial_D8.0mm_P3.50mm' not found in library 'Capacitor_THT'.
+    Local override; Severity: warning
+    @(12.5000 mm, 25.5000 mm): Footprint C1
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(63.6000 mm, 27.0000 mm): Footprint J_SEIN_L
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(63.6000 mm, 34.2000 mm): Footprint J_BTN1
 [lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
     Local override; Severity: warning
     @(67.0000 mm, 18.0000 mm): Footprint J_STD2
+[lib_footprint_issues]: Footprint 'MountingHole_3.2mm_M3' not found in library 'MountingHole'.
+    Local override; Severity: warning
+    @(3.5000 mm, 41.5000 mm): Footprint H3
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(67.0000 mm, 21.6000 mm): Footprint J_REM2
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(63.6000 mm, 12.6000 mm): Footprint J_KON
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(63.6000 mm, 23.4000 mm): Footprint J_STRT1
+[lib_footprint_issues]: Footprint 'PinHeader_1x04_P2.54mm_Vertical' not found in library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(3.0000 mm, 10.0000 mm): Footprint JP1
+[lib_footprint_mismatch]: Footprint 'WirePad_1x01_D1.6mm' does not match copy in library 'Sarama'.
+    Local override; Severity: warning
+    @(67.0000 mm, 25.2000 mm): Footprint J_STRT2
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(54.5000 mm, 38.4000 mm): Footprint C3C
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(60.0000 mm, 27.0000 mm): Footprint D11
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(23.5000 mm, 35.0000 mm): Footprint R19
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(42.6000 mm, 39.2000 mm): Footprint R11
+[lib_footprint_issues]: Footprint 'SOIC-8_3.9x4.9mm_P1.27mm' not found in library 'Package_SO'.
+    Local override; Severity: warning
+    @(12.2000 mm, 31.8000 mm): Footprint U6
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(6.5000 mm, 28.0000 mm): Footprint C13
+[lib_footprint_issues]: Footprint 'D_SMB' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(58.6000 mm, 7.3500 mm): Footprint D1
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(21.8000 mm, 5.8000 mm): Footprint R2
+[lib_footprint_issues]: Footprint 'TI_SO-PowerPAD-8' not found in library 'Package_SO'.
+    Local override; Severity: warning
+    @(40.8000 mm, 29.2000 mm): Footprint U2
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(54.5000 mm, 35.8000 mm): Footprint C3B
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(27.0000 mm, 5.8000 mm): Footprint R3
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(43.8000 mm, 20.6000 mm): Footprint C8
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(29.6000 mm, 5.8000 mm): Footprint C5
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(18.5000 mm, 42.5000 mm): Footprint R16
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(18.0000 mm, 22.0000 mm): Footprint R4
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(7.8000 mm, 20.5000 mm): Footprint R5
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(42.2000 mm, 43.0000 mm): Footprint R13
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(10.5000 mm, 42.5000 mm): Footprint R14
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(50.6000 mm, 35.8000 mm): Footprint D7
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(39.7000 mm, 34.4000 mm): Footprint C2B
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(28.5000 mm, 37.5000 mm): Footprint D5
+[lib_footprint_issues]: Footprint 'SOIC-16_3.9x9.9mm_P1.27mm' not found in library 'Package_SO'.
+    Local override; Severity: warning
+    @(29.0000 mm, 30.2000 mm): Footprint U3
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(60.0000 mm, 34.6000 mm): Footprint D12
+[lib_footprint_issues]: Footprint 'C_1206_3216Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(39.7000 mm, 37.8000 mm): Footprint C2
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(24.2000 mm, 9.6000 mm): Footprint R17
+[lib_footprint_issues]: Footprint 'SMDIP-4_W9.53mm' not found in library 'Package_DIP'.
+    Local override; Severity: warning
+    @(39.3000 mm, 7.1000 mm): Footprint U4
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(29.0000 mm, 9.6000 mm): Footprint R18
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(52.1000 mm, 9.2000 mm): Footprint D2
+[lib_footprint_issues]: Footprint 'SOT-23' not found in library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(30.2000 mm, 15.8000 mm): Footprint D10
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(14.5000 mm, 42.5000 mm): Footprint C10
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(38.6000 mm, 43.0000 mm): Footprint C9
+[lib_footprint_issues]: Footprint 'Potentiometer_Bourns_TC33X_Vertical' not found in library 'Potentiometer_SMD'.
+    Local override; Severity: warning
+    @(17.2000 mm, 36.6000 mm): Footprint RV1
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(27.2000 mm, 11.8000 mm): Footprint C12
+[lib_footprint_issues]: Footprint 'D_SOD-123' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(24.4000 mm, 6.0000 mm): Footprint D4
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(18.0000 mm, 29.0000 mm): Footprint C6
+[lib_footprint_issues]: Footprint 'D_SMA' not found in library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(39.8000 mm, 21.4000 mm): Footprint D9
+[lib_footprint_issues]: Footprint 'L_Bourns_SRP7028A_7.3x6.6mm' not found in library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(51.5000 mm, 22.8000 mm): Footprint L1
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(45.8000 mm, 43.2000 mm): Footprint R12
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(7.8000 mm, 25.0000 mm): Footprint R6
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(54.5000 mm, 33.2000 mm): Footprint C3A
+[lib_footprint_issues]: Footprint 'LED_0805_2012Metric' not found in library 'LED_SMD'.
+    Local override; Severity: warning
+    @(16.8000 mm, 39.8000 mm): Footprint D8
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(17.8000 mm, 32.6000 mm): Footprint C11
+[lib_footprint_issues]: Footprint 'R_0805_2012Metric' not found in library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(13.2000 mm, 37.8000 mm): Footprint R20
+[lib_footprint_issues]: Footprint 'C_0805_2012Metric' not found in library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(23.4000 mm, 40.1000 mm): Footprint C4
 
 ** Found 0 unconnected pads **
 

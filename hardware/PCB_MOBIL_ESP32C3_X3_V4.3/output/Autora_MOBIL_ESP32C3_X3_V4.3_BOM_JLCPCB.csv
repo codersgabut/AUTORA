@@ -1,7 +1,7 @@
 Comment,Designator,Footprint,LCSC Part #,Qty,Assembly,MPN / Spesifikasi,Keterangan
 CMA51H-S-DC12V-C,"K2, K1, K8, K3, K4, K5, K6, K7",RELAY-TH_CMA51H-S-DCXX-C,,8,Manual (Top THT/Modul),HKE CMA51H-S-DC12V-C (12V SPDT 15A),"Relay 12V SPDT 15A (ON/IG1, ACC, IG2/AC, START, UNLOCK, LOCK, SIRINE, SEIN)"
 ESP32-C3 SuperMini,U1,ESP32C3_SuperMini_2x8,,1,Manual (Top THT/Modul),"ESP32-C3 SuperMini (2x8 2.54mm Female Header, BLE 5.0 + Wi-Fi)",Mikrokontroler Utama Car Smart Key V4.3 True Immobilizer (USB-C menghadap sisi atas)
-RX500 (433MHz),JP1,PinSocket_1x04_P2.54mm_Vertical,,1,Manual (Top THT/Modul),Female Header 1x4 2.54mm (Direct-Plug RX500 433MHz),Soket Tancap Langsung Modul RF 433MHz RX500
+RX500 (433MHz),JP1,PinSocket_1x04_P2.54mm_Vertical,,1,Manual (Top THT/Modul),Female Header 1x4 2.54mm (Direct-Plug RX500 433MHz),"Soket Tancap Langsung Modul RF 433MHz RX500 (23.5x9mm berdiri, pin di ujung atas: -=GND di atas, +=5V & ANT menjulur ke bawah)"
 330uF/35V,C1,CP_Radial_D8.0mm_P3.50mm,,1,Manual (Top THT/Modul),Electrolytic 330uF 35V 105C Radial 8x12mm,Elko Filter Input +12V Aki Mobil
 SW-420 (GETAR),J_VIB,PinHeader_1x03_P2.54mm_Vertical,,1,Manual (Top THT/Modul),Pin Header 1x3 2.54mm (Modul Sensor Getar SW-420),Header Modul Sensor Getar / Alarm SW-420
 VH3.96-7P PWR,J_PWR,JST_VH_S7P-VH_1x07_P3.96mm_Horizontal,,1,Manual (Top THT/Modul),"Wafer Header VH 3.96mm 7P Siku 90° (B+, GND, ACC, IG1, IG2, START, SEIN)","Soket Arus Besar Power, Ignition & Sein (Standar Warna OEM)"

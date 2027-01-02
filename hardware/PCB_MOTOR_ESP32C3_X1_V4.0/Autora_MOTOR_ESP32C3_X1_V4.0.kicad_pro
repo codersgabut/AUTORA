@@ -399,6 +399,22 @@
       },
       {
         "netclass": "Actuator",
+        "pattern": "SEIN_L"
+      },
+      {
+        "netclass": "Actuator",
+        "pattern": "/SEIN_L"
+      },
+      {
+        "netclass": "Actuator",
+        "pattern": "SEIN_R"
+      },
+      {
+        "netclass": "Actuator",
+        "pattern": "/SEIN_R"
+      },
+      {
+        "netclass": "Actuator",
         "pattern": "BEEP_NO"
       },
       {

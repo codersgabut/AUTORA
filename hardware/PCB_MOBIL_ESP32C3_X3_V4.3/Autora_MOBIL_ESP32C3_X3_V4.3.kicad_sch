@@ -2329,7 +2329,7 @@
       (effects (font (size 1.27 1.27)) (justify left) hide))
     (property "MPN" "Female Header 1x4 2.54mm (Direct-Plug RX500 433MHz)" (at 35.56 304.80 0)
       (effects (font (size 1.27 1.27)) (justify left) hide))
-    (property "Keterangan" "Soket Tancap Langsung Modul RF 433MHz RX500" (at 35.56 304.80 0)
+    (property "Keterangan" "Soket Tancap Langsung Modul RF 433MHz RX500 (23.5x9mm berdiri, pin di ujung atas: -=GND di atas, +=5V & ANT menjulur ke bawah)" (at 35.56 304.80 0)
       (effects (font (size 1.27 1.27)) (justify left) hide))
     (pin "1" (uuid b44df884-fbc2-5641-adee-52f3e22693ea))
     (pin "2" (uuid e922c6f9-d5ff-59cc-bb98-984850977f62))

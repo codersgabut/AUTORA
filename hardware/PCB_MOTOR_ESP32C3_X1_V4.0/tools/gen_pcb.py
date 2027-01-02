@@ -413,7 +413,7 @@ def build_placed_board():
             "R1", "R2", "R3", "R4", "R5", "R6", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18",
             "R19", "R20", "R21", "R22",
             "C2", "C2B", "C3A", "C3B", "C3C", "C4", "C5", "C6", "C8", "C9", "C10", "C11", "C12", "C13",
-            "D4", "D3", "D6", "D8", "D9", "D10", "SJ1", "Q2",
+            "D4", "D3", "D6", "D8", "D9", "D10", "D11", "D12", "SJ1", "Q2",
         }
         if ref.startswith(("J_", "JP")) or ref in ("U1", "SW2", "RV1", "U2", "U6") or ref in dense_bot_passives:
             fp.Reference().SetVisible(False)
@@ -473,8 +473,8 @@ def build_placed_board():
         add_silk(board, lbl, x, y, size=0.8, thick=0.15)
     add_silk(board, "AUTORA PRO V1.0 - ESP32-C3", 25.0, 17.5, size=0.80, thick=0.15)
 
-    # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 (23.5..30 x 9 mm, berdiri tegak)
-    rf_box = [(1.4, 8.2), (6.0, 8.2), (6.0, 37.4), (1.4, 37.4)]
+    # Silkscreen kotak panduan tancap langsung modul RF 433MHz RX500 (23.5 x 9 mm berdiri; pin di ujung atas)
+    rf_box = [(1.4, 8.3), (6.6, 8.3), (6.6, 32.5), (1.4, 32.5)]
     for i in range(4):
         x1, y1 = rf_box[i]
         x2, y2 = rf_box[(i + 1) % 4]
@@ -492,15 +492,17 @@ def build_placed_board():
         ("STD1", 61.3, 16.2), ("STD2", 69.1, 18.0),
         ("REM1", 61.3, 19.8), ("REM2", 69.1, 21.6),
         ("STR1", 61.3, 23.4), ("STR2", 69.1, 25.2),
-        ("SEIN", 61.3, 27.0), ("+SIR", 61.3, 30.6),
+        ("SN-L", 61.3, 27.0), ("SN-R", 69.1, 28.8),
+        ("+SIR", 61.3, 30.6),
         ("BTN1", 61.3, 34.2),
     ]:
         add_silk(board, lbl, x, y, size=0.80, thick=0.15, rot=90, layer=pcbnew.F_SilkS)
 
-    add_silk(board, "-", 7.5, 19.0, size=0.80, thick=0.15)
-    add_silk(board, "DO", 7.5, 22.8, size=0.80, thick=0.15, rot=90)
-    add_silk(board, "+", 7.5, 26.62, size=0.80, thick=0.15)
-    add_silk(board, "RX500", 3.7, 33.0, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "-", 0.75, 10.0, size=0.70, thick=0.14)
+    add_silk(board, "DO", 0.75, 13.8, size=0.70, thick=0.14, rot=90)
+    add_silk(board, "+", 0.75, 17.62, size=0.70, thick=0.14)
+    add_silk(board, "RX500", 4.0, 24.5, size=0.80, thick=0.15, rot=90)
+    add_silk(board, "ANT", 4.0, 31.0, size=0.65, thick=0.14)
     add_silk(board, "VIB", 10.5, 42.2, size=0.80, thick=0.15)
     add_silk(board, "ESP32-C3\nBLE 5.0", 28.5, 29.5, size=0.80, thick=0.15)
     add_silk(board, "AUTORA PRO V1.0\nREV 2026-12-28", 13.5, 6.8, size=0.80, thick=0.15, rot=0, layer=pcbnew.B_SilkS)

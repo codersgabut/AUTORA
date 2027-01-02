@@ -1,6 +1,6 @@
 # Daftar Belanja & BOM — Autora PRO V1.0 (`ESP32-C3-X1`, Full 6-Relay, `LMR14020SDDA`, SMD `0805`)
 
-## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 43 Part SMD)
+## A. Komponen SMD Bottom (JLCPCB PCBA Bottom-Only atau Rakit Lokal Shopee/Tokopedia — 45 Part SMD)
 
 | Ref | Nilai / Tipe | Paket | Qty | LCSC | Keterangan |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -12,7 +12,7 @@
 | `RV1` | **`50 kΩ`** Trimpot SMD (`Bourns TC33X-2-503E`, kode `503`) | `TC33X` (3,8×3,6 mm) | 1 | `C913246` | Penyetel sensitivitas sensor getar (`SENS`, `0..1,99 V` via `R20 33k`) |
 | `F1` | Sekring SMD `2A 250V` | `2410` (`6125`) | 1 | `C5220732` | Proteksi arus lebih jalur `+12V` logika/koil |
 | `D1` | TVS **`SMBJ18A`** (600W 18VWM) | SMB | 1 | `C2443378` | Proteksi lonjakan *load-dump* otomotif tepat setelah `D2` (`Vc = 29,2 V < 40 V`) |
-| `D2, D9` | Schottky **`SS310`** (3A 100V) | SMA | 2 | `C7420364` | Anti aki terbalik 100V (`D2`) & *catch diode* 100V `LMR14020` (`D9`, margin ringing tinggi) |
+| `D2, D9, D11, D12` | Schottky **`SS310`** (3A 100V) | SMA | **4** | `C7420364` | Anti aki terbalik 100V (`D2`), *catch diode* `LMR14020` (`D9`), & isolasi *on-board* Sein Kiri/Kanan (`D11`→`SN-L`, `D12`→`SN-R`) |
 | `D7` | Schottky **`SS34`** (3A 40V) | SMA | 1 | `C8678` | Anti arus balik USB-C 5V (`5,30 V → ~4,98 V`) |
 | `D10` | Dual Series Schottky **`BAT54S`** (30V 200mA) | SOT-23 | 1 | `C7420333` | Klem proteksi overvoltage/ESD pin ADC `GPIO1` (`≤ 3,55 V` saat lonjakan 29 V) |
 | `D4` | `1N4148W` | SOD-123 | 1 | `C81598` | Proteksi reverse LED optocoupler `OK-IN` |

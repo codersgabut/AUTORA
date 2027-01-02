@@ -138,9 +138,9 @@ part("U1", "Sarama:ESP32-C3-SuperMini", "ESP32-C3 SuperMini", FP_ESP32C3,
 # --- Direct-Plug RF 433MHz RX500 (Left Edge), C1 Elko, SW-420 ---
 part("JP1", "Connector_Generic:Conn_01x04", "RX500 (433MHz)", FP_RX500_HDR,
      {"1": "GND", "2": "RF_IN", "3": "RF_IN", "4": "+5V"},
-     pcb=(5.5, 22.0, 0), sch=(25.40, 218.44), side="top", smt=False,
+     pcb=(5.5, 18.5, 0), sch=(25.40, 218.44), side="top", smt=False,
      mpn="Female Header 1x4 2.54mm (Direct-Plug RX500 433MHz)",
-     desc="Soket Tancap Langsung Modul RF 433MHz RX500")
+     desc="Soket Tancap Langsung Modul RF 433MHz RX500 (23.5x9mm berdiri, pin di ujung atas: -=GND di atas, +=5V & ANT menjulur ke bawah)")
 
 part("C1", "Device:C_Polarized", "330uF/35V", FP_CAP_RAD,
      {"1": "+12V", "2": "GND"},
