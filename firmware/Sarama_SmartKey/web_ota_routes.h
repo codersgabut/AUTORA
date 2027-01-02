@@ -12,14 +12,13 @@ static void sendHttpText(int code, const __FlashStringHelper* text) {
 
 // Status lengkap yang sama dengan jalur WebSocket dan Bluetooth
 static void kirimStatusHttp() {
-  static char buf[1280];
   lastConnectedActivityMs = millis();
-  if (formatWsStatusJson(buf, sizeof(buf), nullptr, lastWifiRssi()) == 0) {
+  if (formatWsStatusJson(sharedStatusJsonBuf, sizeof(sharedStatusJsonBuf), nullptr, lastWifiRssi()) == 0) {
     sendHttpText(500, F("Status belum tersedia."));
     return;
   }
   server.sendHeader(F("Connection"), F("close"));
-  server.send(200, F("application/json"), buf);
+  server.send(200, F("application/json"), sharedStatusJsonBuf);
   updateBeepTimer(millis());
 #if defined(ESP32)
   updateSeinTimer(millis());

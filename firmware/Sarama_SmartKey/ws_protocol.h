@@ -146,6 +146,9 @@ static uint32_t stateMark() {
   return h;
 }
 
+// Satu buffer status bersama untuk broadcast WebSocket, balasan WebSocket, dan HTTP (menghemat 2.560 byte RAM statis ESP8266)
+static char sharedStatusJsonBuf[1280];
+
 void broadcastWsStatus() {
   bumpStateSeq();
   lastSentStateMark = stateMark();
@@ -158,12 +161,11 @@ void broadcastWsStatus() {
       }
     }
     if (hasVerifiedClient) {
-      static char wsBroadcastBuf[1280];
-      size_t payloadLen = formatWsStatusJson(wsBroadcastBuf, sizeof(wsBroadcastBuf), nullptr, lastWifiRssi());
+      size_t payloadLen = formatWsStatusJson(sharedStatusJsonBuf, sizeof(sharedStatusJsonBuf), nullptr, lastWifiRssi());
       if (payloadLen > 0) {
         for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
           if (wsClientSessionAuthed[i]) {
-            webSocket.sendTXT(i, (const char*)wsBroadcastBuf, payloadLen);
+            webSocket.sendTXT(i, (const char*)sharedStatusJsonBuf, payloadLen);
           }
         }
         lastTelemetryPushMs = millis();
@@ -176,11 +178,10 @@ void broadcastWsStatus() {
 
 void sendWsStatusTo(uint8_t num, const String& ackId) {
   if (!wsServerRunning || num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsClientSessionAuthed[num]) return;
-  static char wsReplyBuf[1280];
   String safeAck = sanitizeAckIdToken(ackId);
-  size_t payloadLen = formatWsStatusJson(wsReplyBuf, sizeof(wsReplyBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr, lastWifiRssi());
+  size_t payloadLen = formatWsStatusJson(sharedStatusJsonBuf, sizeof(sharedStatusJsonBuf), safeAck.length() > 0 ? safeAck.c_str() : nullptr, lastWifiRssi());
   if (payloadLen > 0) {
-    webSocket.sendTXT(num, (const char*)wsReplyBuf, payloadLen);
+    webSocket.sendTXT(num, (const char*)sharedStatusJsonBuf, payloadLen);
   }
 }
 

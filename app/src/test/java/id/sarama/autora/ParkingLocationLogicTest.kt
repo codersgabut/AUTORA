@@ -6,6 +6,7 @@ import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.network.ParkingLocationHelper
 import id.sarama.autora.viewmodel.WifiMotorUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,5 +96,31 @@ class ParkingLocationLogicTest {
             )
         )
         assertEquals(motorSpot, legacyFixtureState.activeParkingSpot)
+    }
+
+    @Test
+    fun activeParkingSpotDoesNotLeakCarSpotIntoMotorMode() {
+        val carSpot = ParkingSpot(-6.21, 106.82, 6f, 2_000L, "Avanza", "Basement B1")
+
+        val detectedMotorState = WifiMotorUiState(
+            settings = AppSettings(
+                vehicleMode = VehicleMode.AUTO,
+                motorParkingSpot = null,
+                carParkingSpot = carSpot,
+                lastParkingSpot = carSpot
+            ),
+            detectedVehicleType = "motor"
+        )
+        assertNull(detectedMotorState.activeParkingSpot)
+
+        val explicitMotorState = WifiMotorUiState(
+            settings = AppSettings(
+                vehicleMode = VehicleMode.MOTOR,
+                motorParkingSpot = null,
+                carParkingSpot = carSpot,
+                lastParkingSpot = carSpot
+            )
+        )
+        assertNull(explicitMotorState.activeParkingSpot)
     }
 }

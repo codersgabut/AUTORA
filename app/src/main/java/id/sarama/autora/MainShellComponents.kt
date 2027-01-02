@@ -96,51 +96,6 @@ import id.sarama.autora.viewmodel.CommandFeedbackToast
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OverlayPermissionDialog(
-    isCarMode: Boolean = false,
-    onOpenSettings: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val vehicleLabel = if (isCarMode) "Mobil" else "Motor"
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Izin Tombol Melayang",
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        text = {
-            Text(
-                text = "Untuk menampilkan tombol cepat Hidup / Mati $vehicleLabel di atas aplikasi lain, izinkan opsi \"Tampilkan di atas aplikasi lain\" untuk Autora.",
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onOpenSettings,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("btn_grant_overlay")
-            ) {
-                Text("Buka Setelan")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.minimumInteractiveComponentSize()
-            ) {
-                Text("Nanti")
-            }
-        }
-    )
-}
-
-
-@Composable
 internal fun CockpitFloatingNavBar(
     currentRoute: String,
     isModuleConnected: Boolean,

@@ -86,8 +86,6 @@ fun PremiumAutomotiveCockpit(
     onOpenWarmUpSheet: () -> Unit,
     onOpenVehiclePicker: () -> Unit,
     onRefreshConnection: () -> Unit,
-    onToggleGloveMode: () -> Unit = {},
-    onToggleFloating: () -> Unit = {},
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
     parkingDock: @Composable () -> Unit = {},
@@ -226,8 +224,6 @@ fun PremiumAutomotiveCockpit(
                     onCycleThemeStyle = onCycleThemeStyle,
                     onOpenVehiclePicker = onOpenVehiclePicker,
                     onRefreshConnection = onRefreshConnection,
-                    onToggleGloveMode = onToggleGloveMode,
-                    onToggleFloating = onToggleFloating,
                     heroHeight = heroStageHeight
                 )
             },

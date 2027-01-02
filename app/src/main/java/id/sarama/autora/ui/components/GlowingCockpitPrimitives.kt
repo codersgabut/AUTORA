@@ -268,8 +268,6 @@ internal fun CockpitHeroStageCard(
     onCycleThemeStyle: () -> Unit,
     onOpenVehiclePicker: () -> Unit,
     onRefreshConnection: () -> Unit,
-    onToggleGloveMode: () -> Unit = {},
-    onToggleFloating: () -> Unit = {},
     heroHeight: androidx.compose.ui.unit.Dp = if (showRadarRing) 156.dp else 146.dp,
     modifier: Modifier = Modifier
 ) {
@@ -326,7 +324,7 @@ internal fun CockpitHeroStageCard(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 2.dp else 5.dp)
     ) {
-        // 1. Top Brand + Mode Stang + Tombol Melayang + Motor/Mobil + Theme Icon Row
+        // 1. Top Brand + Motor/Mobil Switcher Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()

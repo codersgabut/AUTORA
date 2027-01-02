@@ -207,7 +207,6 @@ data class WifiMotorUiState(
     val isPinUnlocked: Boolean = true,
     val lockFailedAttempts: Int = 0,
     val lockoutUntilElapsedMs: Long = 0L,
-    val gloveModeActive: Boolean = false,
     val espHandshakeConfig: EspHandshakeConfig? = null,
     val isSyncingHandshake: Boolean = false,
     val handshakeStatusNote: String? = null,
@@ -285,7 +284,7 @@ data class WifiMotorUiState(
         get() = if (isCarMode) {
             settings.carParkingSpot
         } else {
-            settings.motorParkingSpot ?: settings.lastParkingSpot
+            settings.motorParkingSpot ?: settings.lastParkingSpot?.takeUnless { it == settings.carParkingSpot }
         }
 
     val matchingSelectedMotor: id.sarama.autora.data.MotorEntity?
@@ -510,7 +509,6 @@ internal data class TransientState(
     val pinUnlockedSession: Boolean = false,
     val lockFailedAttempts: Int = 0,
     val lockoutUntilElapsedMs: Long = 0L,
-    val gloveModeActive: Boolean = false,
     val isSyncingHandshake: Boolean = false,
     val handshakeStatusNote: String? = null,
     val dynamicOverrides: Map<String, DynamicFeatureOverride> = emptyMap(),

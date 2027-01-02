@@ -66,7 +66,6 @@ class WifiMotorViewModel(
     @Volatile internal var inFlightSilenceSeq = 0L
     @Volatile internal var inFlightVibrationSensorSeq = 0L
     @Volatile internal var lastFindVehicleClickAtMs = 0L
-    @Volatile private var lastGloveToggleAtMs = 0L
     @Volatile internal var lastHandledAutoEventSeq = -1L
     @Volatile internal var lastAppliedStateSeq = -1L
     @Volatile internal var actionPulseNonce = 0L
@@ -233,7 +232,6 @@ class WifiMotorViewModel(
             isPinUnlocked = !pinRequired,
             lockFailedAttempts = local.lockFailedAttempts,
             lockoutUntilElapsedMs = local.lockoutUntilElapsedMs,
-            gloveModeActive = local.gloveModeActive,
             espHandshakeConfig = mergedHandshake,
             moduleBatteryVolts = if (local.isModuleConnected) {
                 local.moduleBatteryVolts ?: liveSnap.batteryVolts.takeIf { it > 0f }
@@ -1764,18 +1762,6 @@ class WifiMotorViewModel(
 
     fun updateBackgroundDimLevel(level: Float) {
         viewModelScope.launch { repository.updateBackgroundDimLevel(level) }
-    }
-
-    fun toggleGloveMode() {
-        val nowMs = System.currentTimeMillis()
-        if ((nowMs - lastGloveToggleAtMs) < TOGGLE_COOLDOWN_MS) return
-        lastGloveToggleAtMs = nowMs
-        transientState.update { it.copy(gloveModeActive = !it.gloveModeActive) }
-    }
-
-    fun setGloveMode(active: Boolean) {
-        if (transientState.value.gloveModeActive == active) return
-        transientState.update { it.copy(gloveModeActive = active) }
     }
 
     @Volatile

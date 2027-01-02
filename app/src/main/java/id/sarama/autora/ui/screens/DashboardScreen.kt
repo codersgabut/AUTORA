@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
-import id.sarama.autora.ui.components.GloveCockpitView
 import id.sarama.autora.ui.components.InAppUpdateSheet
 import id.sarama.autora.ui.components.LowBatterySafeguardBanner
 import id.sarama.autora.ui.components.QuickMotorPickerSheet
@@ -74,9 +73,6 @@ fun DashboardScreen(
     onToggleVibrationSensor: () -> Unit = {},
     onPromptOffline: () -> Unit = {},
     onRefreshNetwork: () -> Unit,
-    onToggleFloating: () -> Unit,
-    onToggleGloveMode: () -> Unit,
-    onExitGloveMode: () -> Unit,
     onOpenMotorsScreen: () -> Unit,
     onOpenVehicleEditor: () -> Unit,
     onDismissLowBatteryAlert: () -> Unit = {},
@@ -238,57 +234,6 @@ fun DashboardScreen(
         }
     }
 
-    if (uiState.gloveModeActive) {
-        Box(modifier = modifier.fillMaxSize()) {
-            GloveCockpitView(
-                uiState = uiState,
-                onToggleIgnition = guardedToggleIgnition,
-                onStarterPressDown = guardedStarterPressDown,
-                onStarterRelease = onStarterRelease,
-                onExecuteAction = guardedExecuteAction,
-                onQuickReconnect = onQuickReconnect,
-                onExitGloveMode = onExitGloveMode,
-                onOpenGoogleMaps = onOpenMapsWithFloating,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (uiState.lowBatteryAlertMessage != null ||
-                uiState.walkAwayAlertMessage != null ||
-                uiState.alarmVibrationAlert != null
-            ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .widthIn(max = 680.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (uiState.alarmVibrationAlert != null) {
-                        VibrationAlertBanner(
-                            message = uiState.alarmVibrationAlert,
-                            onLockAman = {
-                                onDismissAlarmAlert()
-                                onExecuteAction(if (uiState.isCarMode) MotorAction.CAR_MODE_AMAN else MotorAction.MODE_AMAN)
-                            },
-                            onDismiss = onDismissAlarmAlert
-                        )
-                    }
-                    if (uiState.walkAwayAlertMessage != null) {
-                        WalkAwayAlertBanner(
-                            message = uiState.walkAwayAlertMessage,
-                            onDismiss = onDismissWalkAwayAlert
-                        )
-                    }
-                    if (uiState.lowBatteryAlertMessage != null) {
-                        LowBatterySafeguardBanner(
-                            message = uiState.lowBatteryAlertMessage,
-                            onDismiss = onDismissLowBatteryAlert
-                        )
-                    }
-                }
-            }
-        }
-    } else {
     var showMotorPickerSheet by remember { mutableStateOf(false) }
     var showWarmUpSheet by remember { mutableStateOf(false) }
     var warmUpPopupHidden by remember { mutableStateOf(false) }
@@ -320,14 +265,6 @@ fun DashboardScreen(
             onToggleAutoStart = onToggleAutoStart,
             onToggleSilence = onToggleSilence,
             onToggleVibrationSensor = guardedToggleVibrationSensor,
-            onToggleGloveMode = {
-                if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
-                onToggleGloveMode()
-            },
-            onToggleFloating = {
-                if (!acceptDockUiTap()) return@PremiumAutomotiveCockpit
-                onToggleFloating()
-            },
             onRequestSleepMode = {
                 if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
                 val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -457,7 +394,6 @@ fun DashboardScreen(
         updateReleaseForSheet?.tagName,
         uiState.isPinUnlocked,
         uiState.settings.firstRunSetupCompleted,
-        uiState.gloveModeActive,
         uiState.alarmVibrationAlert,
         uiState.isAppUpdateDismissed
     ) {
@@ -468,7 +404,6 @@ fun DashboardScreen(
         }
         if (uiState.isPinUnlocked &&
             uiState.settings.firstRunSetupCompleted &&
-            !uiState.gloveModeActive &&
             uiState.alarmVibrationAlert == null &&
             !uiState.isAppUpdateDismissed &&
             autoShownAppUpdateTag != rel.tagName
@@ -483,7 +418,6 @@ fun DashboardScreen(
         availableFwUpdate?.let { "${it.variant.name}:${it.targetVersion}" },
         uiState.isPinUnlocked,
         uiState.settings.firstRunSetupCompleted,
-        uiState.gloveModeActive,
         uiState.alarmVibrationAlert,
         uiState.ignitionOn,
         showAppUpdateSheet,
@@ -497,7 +431,6 @@ fun DashboardScreen(
         val key = "${fw.variant.name}:${fw.targetVersion}"
         if (uiState.isPinUnlocked &&
             uiState.settings.firstRunSetupCompleted &&
-            !uiState.gloveModeActive &&
             uiState.alarmVibrationAlert == null &&
             !uiState.ignitionOn &&
             !showAppUpdateSheet &&
@@ -571,7 +504,6 @@ fun DashboardScreen(
                 }
             }
         )
-    }
     }
 
     val manualAction = pendingManualStartAction

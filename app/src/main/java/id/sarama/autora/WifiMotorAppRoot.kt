@@ -87,7 +87,6 @@ import id.sarama.autora.data.AppLockMethod
 import id.sarama.autora.data.LocalPhotoHelper
 import id.sarama.autora.network.ParkingLocationHelper
 import id.sarama.autora.ui.components.ConnectionStatusToastOverlay
-import id.sarama.autora.service.FloatingControlService
 import id.sarama.autora.service.MotorDiscoveryService
 import id.sarama.autora.service.MotorQuickTileService
 import id.sarama.autora.ui.components.CockpitAdaptiveBackground
@@ -115,7 +114,6 @@ internal fun WifiMotorAppRoot(
     val navController = rememberNavController()
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
-    var showOverlayPermissionDialog by remember { mutableStateOf(false) }
     var showOtaDialog by remember { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(ParkingLocationHelper.hasLocationPermission(context))
@@ -145,9 +143,7 @@ internal fun WifiMotorAppRoot(
 
     // Smart instant reconnect + auto-scan on Hotspot subnet change on launch (skip if already connected)
     LaunchedEffect(Unit) {
-        (context.applicationContext as WifiMotorApp).repository.updateFloatingRunning(
-            FloatingControlService.isRunning
-        )
+        (context.applicationContext as WifiMotorApp).repository.updateFloatingRunning(false)
         if (!viewModel.uiState.value.isModuleConnected) {
             viewModel.quickReconnect(autoFallbackScan = true)
         }
@@ -200,7 +196,6 @@ internal fun WifiMotorAppRoot(
                 Lifecycle.Event.ON_RESUME -> {
                     suppressNextBackgroundLock = false
                     hasLocationPermission = ParkingLocationHelper.hasLocationPermission(context)
-                    FloatingControlService.stopIfUserReturnedToFullApp(context)
                     viewModel.onAppForegrounded()
                     viewModel.resumeConnectionOnForeground()
                     viewModel.refreshAppUpdateSilently()
@@ -210,7 +205,7 @@ internal fun WifiMotorAppRoot(
                 }
                 Lifecycle.Event.ON_STOP -> {
                     viewModel.onAppBackgrounded(
-                        keepWebSocketAlive = FloatingControlService.isRunning,
+                        keepWebSocketAlive = false,
                         shouldLockApp = !suppressNextBackgroundLock
                     )
                 }
@@ -220,9 +215,7 @@ internal fun WifiMotorAppRoot(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            if (!FloatingControlService.isRunning) {
-                viewModel.stopAutoReconnectLoop()
-            }
+            viewModel.stopAutoReconnectLoop()
         }
     }
 
@@ -344,24 +337,6 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    val startFloatingServiceNow = {
-        FloatingControlService.start(context)
-        // Close/minimize the main app window so it is replaced cleanly by the floating icon
-        (context as? Activity)?.moveTaskToBack(true)
-    }
-
-    val floatingNotifPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            if (Settings.canDrawOverlays(context)) {
-                startFloatingServiceNow()
-            } else {
-                showOverlayPermissionDialog = true
-            }
-        }
-    }
-
     val alarmNotifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -425,44 +400,6 @@ internal fun WifiMotorAppRoot(
         viewModel.toggleAlarmNotification(true)
     }
 
-    val overlaySettingsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (Settings.canDrawOverlays(context)) {
-            startFloatingServiceNow()
-        }
-    }
-
-    var lastFloatingToggleAtMs by remember { mutableStateOf(0L) }
-    fun handleToggleFloatingControl() {
-        val nowMs = System.currentTimeMillis()
-        if (nowMs - lastFloatingToggleAtMs < 600L) return
-        lastFloatingToggleAtMs = nowMs
-        val actuallyRunning = FloatingControlService.isRunning
-        if (actuallyRunning) {
-            FloatingControlService.stop(context)
-            return
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasNotif = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!hasNotif) {
-                floatingNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                return
-            }
-        }
-
-        if (!Settings.canDrawOverlays(context)) {
-            showOverlayPermissionDialog = true
-            return
-        }
-
-        startFloatingServiceNow()
-    }
-
     fun handleOpenGoogleMapsWithFloating() {
         viewModel.suppressNextBackgroundLock()
 
@@ -508,8 +445,7 @@ internal fun WifiMotorAppRoot(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: WifiMotorRoutes.ROUTE_DASHBOARD
-    val hideNavForGlove = currentRoute == WifiMotorRoutes.ROUTE_DASHBOARD && uiState.gloveModeActive
-    val showTopLevelNav = !hideNavForGlove && topLevelDestinations.any { it.route == currentRoute }
+    val showTopLevelNav = topLevelDestinations.any { it.route == currentRoute }
 
     // Foreground-only fallback sync on Dashboard:
     // ZERO HTTP polling while WebSocket 2-way push is active (keeps UI completely stable with no refreshes).
@@ -704,7 +640,6 @@ internal fun WifiMotorAppRoot(
     val popBack = remember(navController) { { navController.popBackStack(); Unit } }
     val onQuickReconnectAuto = remember(viewModel) { { viewModel.quickReconnect(autoFallbackScan = true) } }
     val onExtendWarmUpOneMin = remember(viewModel) { { viewModel.extendWarmUpTimer(1) } }
-    val onExitGloveMode = remember(viewModel) { { viewModel.setGloveMode(false) } }
     val onScanFromToast = remember(viewModel) {
         {
             viewModel.dismissCommandFeedback()
@@ -719,8 +654,6 @@ internal fun WifiMotorAppRoot(
     }
     val currentCaptureParkingSpot by rememberUpdatedState(::handleCaptureParkingSpot)
     val onCaptureParkingSpotStable = remember { { currentCaptureParkingSpot() } }
-    val currentToggleFloating by rememberUpdatedState(::handleToggleFloatingControl)
-    val onToggleFloatingStable = remember { { currentToggleFloating() } }
     val currentToggleAlarmNotif by rememberUpdatedState(::handleToggleAlarmNotification)
     val onToggleAlarmNotifStable = remember { { enabled: Boolean -> currentToggleAlarmNotif(enabled) } }
     val currentRequestAddQuickTile by rememberUpdatedState(::handleRequestAddQuickTile)
@@ -932,10 +865,7 @@ internal fun WifiMotorAppRoot(
                                 onToggleVibrationSensor = viewModel::toggleVibrationSensor,
                                 onPromptOffline = viewModel::promptConnectDevice,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
-                                onToggleFloating = onToggleFloatingStable,
                                 onOpenMapsWithFloating = ::handleOpenGoogleMapsWithFloating,
-                                onToggleGloveMode = viewModel::toggleGloveMode,
-                                onExitGloveMode = onExitGloveMode,
                                 onOpenVehicleEditor = openVehicleEditorRoute,
                                 onOpenMotorsScreen = openMotorsRoute,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
@@ -1089,35 +1019,7 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    if (showOverlayPermissionDialog) {
-        OverlayPermissionDialog(
-            isCarMode = uiState.isCarMode,
-            onOpenSettings = {
-                showOverlayPermissionDialog = false
-                suppressNextBackgroundLock = true
-                val packageIntent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
-                )
-                try {
-                    overlaySettingsLauncher.launch(packageIntent)
-                } catch (_: ActivityNotFoundException) {
-                    try {
-                        overlaySettingsLauncher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
-                    } catch (_: ActivityNotFoundException) {
-                        suppressNextBackgroundLock = false
-                        viewModel.emitCommandFeedback(
-                            message = "Perangkat ini tidak mendukung izin Tombol Melayang.",
-                            isError = true
-                        )
-                    }
-                }
-            },
-            onDismiss = { showOverlayPermissionDialog = false }
-        )
-    }
-
-    if (uiState.hasLoadedSettings && !uiState.settings.firstRunSetupCompleted && !showOverlayPermissionDialog) {
+    if (uiState.hasLoadedSettings && !uiState.settings.firstRunSetupCompleted) {
         FirstRunSecuritySetupDialog(
             onSaveSetup = viewModel::completeFirstRunSecuritySetup,
             onSkip = viewModel::skipFirstRunSecuritySetup,
