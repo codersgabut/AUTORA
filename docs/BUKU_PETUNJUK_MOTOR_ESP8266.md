@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Motor (Modul Wi-Fi ESP8266)
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor — Koneksi Wi-Fi Hotspot Lokal**  
-*Aplikasi Android `v2.10.9` • Firmware Motor ESP8266 `v3.1.18`*
+*Aplikasi Android `v2.10.10` • Firmware Motor ESP8266 `v3.1.18`*
 
 ---
 
@@ -26,7 +26,7 @@ Terima kasih telah menggunakan **Autora Motor (Modul Wi-Fi ESP8266)**. Perangkat
 ## 1. Persiapan Ponsel Sebelum Memakai
 
 Pastikan setelan ponsel berikut sudah siap:
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.9`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.10`** terpasang.
 - **Pita Hotspot ponsel disetel ke 2,4 GHz** (wajib — pilih *2,4 GHz* / *Maksimalkan Kompatibilitas*, karena modul ini tidak mendukung 5 GHz).
 - Matikan fitur *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* di Setelan ponsel.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"** agar sambungan otomatis & Anti-Begal bekerja normal.
@@ -71,7 +71,7 @@ Aplikasi Autora memiliki 5 tab utama yang seragam dan mudah dipahami:
 
 ### Fitur Kenyamanan Tambahan di Kokpit
 - **3 Gaya Kokpit Motor:** ubah di `Setelan → Tampilan → Gaya Kokpit Motor` (lengkap dengan pilihan tema gelap/terang).
-- **Widget & Pintasan Panel Notifikasi:** kontrol cepat langsung dari layar utama atau panel notifikasi ponsel tanpa membuka aplikasi.
+- **Widget Layar Utama:** kontrol cepat langsung dari layar depan ponsel tanpa membuka aplikasi.
 - **Lokasi Parkir GPS:** simpan titik parkir motor secara terpisah dari mobil dengan 1 ketukan, lalu buka petunjuk arah di Google Maps.
 
 ---
@@ -169,7 +169,7 @@ Agar motor aman mematikan mesin saat ditinggal menjauh atau selesai **Pemanasan 
 - Atur **Jeda Kunci Otomatis** (*Langsung / 15 detik / 30 detik / 1 menit*).
 - Salah memasukkan PIN/Pola **5× berturut-turut** mengunci layar selama **30 detik**.
 - Tersedia juga **Hidupkan Motor via Sidik Jari** di bagian `KUNCI APLIKASI` (tombol kontak & mesin disembunyikan saat mesin mati hingga sidik jari cocok).
-- Saat Kunci Aplikasi aktif, Widget dan Panel Notifikasi tidak bisa menghidupkan motor atau membuka kunci (hanya tombol darurat kunci/matikan yang bisa).
+- Saat Kunci Aplikasi aktif, Widget Layar Utama tidak bisa menghidupkan motor atau membuka kunci (hanya tombol darurat kunci/matikan yang bisa).
 
 ### B. Kunci Ponsel (Anti-Kloning)
 - Modul otomatis mengunci ke **Ponsel Utama** saat pemasangan pertama (**maksimal 2 ponsel: Utama & Cadangan**).

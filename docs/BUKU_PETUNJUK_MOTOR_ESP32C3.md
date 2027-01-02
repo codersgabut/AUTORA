@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Motor (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor — Koneksi Ganda Bluetooth 5.0 & Wi-Fi**  
-*Aplikasi Android `v2.10.9` • Firmware Motor ESP32-C3 `v3.0.52`*
+*Aplikasi Android `v2.10.10` • Firmware Motor ESP32-C3 `v3.0.52`*
 
 ---
 
@@ -27,7 +27,7 @@ Terima kasih telah menggunakan **Autora Motor (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 ## 1. Persiapan Ponsel Sebelum Memakai
 
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.9`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.10`** terpasang.
 - Aktifkan **Bluetooth** (wajib untuk koneksi harian hemat baterai). Aktifkan **Hotspot 2,4 GHz** bila diperlukan untuk pemasangan awal atau pembaruan perangkat lunak.
 - Izinkan **Lokasi / Perangkat di Sekitar** agar Android bisa menemukan Bluetooth **`Autora_XXXX`**.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"**.
@@ -68,7 +68,7 @@ Untuk pemakaian harian selanjutnya, cukup aktifkan **Bluetooth ponsel** di dekat
 
 ### Tampilan & Pintasan
 - **3 Gaya Kokpit Motor:** ubah di `Setelan → Tampilan → Gaya Kokpit Motor` (lengkap dengan pilihan tema gelap/terang).
-- **Widget & Panel Notifikasi:** kontrol cepat langsung dari layar utama atau panel notifikasi ponsel tanpa membuka aplikasi.
+- **Widget Layar Utama:** kontrol cepat langsung dari layar depan ponsel tanpa membuka aplikasi.
 - **Lokasi Parkir GPS:** simpan titik parkir motor secara terpisah dari mobil dan buka navigasi langsung lewat Google Maps.
 
 ---

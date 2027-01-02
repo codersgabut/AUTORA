@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Mobil (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 **Sistem Keamanan, Kunci Sentral & Kendali Pintar Mobil — 100% Offline**  
-*Aplikasi Android `v2.10.9` • Firmware Mobil ESP32-C3 `v3.0.45`*
+*Aplikasi Android `v2.10.10` • Firmware Mobil ESP32-C3 `v3.0.45`*
 
 ---
 
@@ -19,7 +19,7 @@ Terima kasih telah menggunakan **Autora Mobil (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 ## 1. Persiapan Ponsel Sebelum Memakai
 
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.9`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.10`** terpasang.
 - Aktifkan **Bluetooth** (dan izin *Perangkat di Sekitar* / *Lokasi*). Siapkan juga **Hotspot 2,4 GHz** untuk pemasangan awal atau pembaruan perangkat lunak.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"** agar sambungan otomatis & Anti-Begal bekerja penuh.
 

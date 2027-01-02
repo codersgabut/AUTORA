@@ -2,7 +2,7 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot ponsel / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.10.9`**)
+- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.10.10`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.52`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.45`**, PCB V4.3 X3)
 - Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.1.18`**)
@@ -19,7 +19,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 │       ├── main/java/id/sarama/autora/
 │       │   ├── data/                     # Room DB, DataStore terenkripsi, PBKDF2 LocalCryptoHelper
 │       │   ├── network/                  # BLE 5.0 GATT (MotorBleClient), WebSocket HMAC, HTTP/OTA MD5, mDNS/UDP/ARP
-│       │   ├── service/                  # MotorDiscoveryService, QuickTile, WarmUp
+│       │   ├── service/                  # MotorDiscoveryService, WarmUp
 │       │   ├── ui/                       # Kokpit Motor & Mobil (3+3 tema), Profil Kendaraan, Jaringan, Setelan
 │       │   ├── viewmodel/                # State management & modular action/connection/OTA handlers
 │       │   └── widget/                   # Widget layar utama
@@ -39,14 +39,14 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.10.9`)
+## Fitur Utama (`v2.10.10`)
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
-- **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif (3 gaya kokpit Motor + 3 gaya kokpit Mobil), dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
-- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Keyless Motor (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirene, Mode Aman/Normal, Mode Bengkel, Pemanasan Mesin (maks. 10 menit Motor / 15 menit Mobil), Riwayat Kesehatan Aki, dan Catatan Lokasi Parkir terpisah Motor & Mobil (presisi GPS `<5m`, tersimpan otomatis saat dikunci, hapus catatan lama bila parkir di lokasi baru > 50 m).
+- **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, pindah kendaraan otomatis (BLE + Wi-Fi dengan penyelarasan mode Motor/Mobil otomatis), tema adaptif (3 gaya kokpit Motor + 3 gaya kokpit Mobil), dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
+- **Kokpit & Kontrol Cepat:** Kontak ON/OFF, Starter, Langsung Hidup, Keyless Motor (khusus Motor), Central Lock/Unlock, ACC/IG1/IG2, Hazard/Sirene, Mode Aman/Normal, Mode Bengkel, Pemanasan Mesin (maks. 10 menit Motor / 15 menit Mobil), Riwayat Kesehatan Aki, Pil Kesehatan Kendaraan proaktif di kokpit (termasuk deteksi baterai remote terenkripsi lemah), Mode Senyap Malam Otomatis (22.00–06.00, default mati), dan Catatan Lokasi Parkir terpisah Motor & Mobil (presisi GPS `<5m`, durasi parkir live, Bagikan Lokasi Google Maps, tersimpan otomatis saat dikunci, hapus catatan lama bila parkir di lokasi baru > 50 m).
 - **Keselamatan Transmisi Universal:** Pemilih transmisi **Matic / Manual** dengan konfirmasi posisi Netral pada remote start.
 - **Auto Discovery Zero-Touch:** BLE 5.0 Direct (UUID Nordic UART seragam untuk Motor & Mobil), UDP Broadcast (`4210`), mDNS, dan pemindaian subnet/ARP lokal dengan validasi ketat IP privat RFC1918.
-- **Akses Cepat:** Quick Settings Tile dan Widget Layar Utama.
+- **Akses Cepat:** Widget Layar Utama dan Notifikasi Interaktif (`+1 Menit` pemanasan mesin & `Kunci / Mode Aman` pada pengingat lupa kunci).
 - **Keamanan Berlapis:**
   - PIN 4-digit & Pola 3×3 disimpan dalam bentuk **salted PBKDF2-HMAC-SHA256** (`LocalCryptoHelper`).
   - `deviceSerial` dienkripsi menggunakan **Android Keystore AES-256-GCM** dan selalu disamarkan (`••••XXXX`) di tampilan.
