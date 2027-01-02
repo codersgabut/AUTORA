@@ -324,7 +324,7 @@ internal fun SettingsSecurityDiagnosticsSection(
             }
         }
         if (resetLabel != null) {
-            val bootSuffix = if (moduleBootCount != null && moduleBootCount > 0) " (Boot #$moduleBootCount)" else ""
+            val bootSuffix = if (moduleBootCount != null && moduleBootCount > 0) " ($moduleBootCount× nyala)" else ""
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = if (isLive && isWarningReset) {
@@ -346,7 +346,7 @@ internal fun SettingsSecurityDiagnosticsSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Reset terakhir: $resetLabel$bootSuffix",
+                        text = "Riwayat nyala ulang: $resetLabel$bootSuffix",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (isWarningReset) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (isLive && isWarningReset) MaterialTheme.colorScheme.error else mutedFg

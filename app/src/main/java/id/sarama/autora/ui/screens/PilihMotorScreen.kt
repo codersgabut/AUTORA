@@ -554,7 +554,7 @@ private fun PaddockActiveCommandBar(
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
-                                text = if (uiState.isBleActive) "BLE" else "Wi-Fi",
+                                text = if (uiState.isBleActive) "Bluetooth" else "Wi-Fi",
                                 fontFamily = JetBrainsMonoFamily,
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                 fontWeight = FontWeight.Bold,

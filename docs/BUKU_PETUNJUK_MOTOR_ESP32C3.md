@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Motor (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor — Koneksi Ganda Bluetooth 5.0 & Wi-Fi**  
-*Aplikasi Android `v2.10.1` • Firmware Motor ESP32-C3 `v3.0.46`*
+*Aplikasi Android `v2.10.8` • Firmware Motor ESP32-C3 `v3.0.52`*
 
 ---
 
@@ -27,7 +27,7 @@ Terima kasih telah menggunakan **Autora Motor (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 ## 1. Persiapan Ponsel Sebelum Memakai
 
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.1`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.8`** terpasang.
 - Aktifkan **Bluetooth** (wajib untuk koneksi harian hemat baterai). Aktifkan **Hotspot 2,4 GHz** bila diperlukan untuk pemasangan awal atau pembaruan perangkat lunak.
 - Izinkan **Lokasi / Perangkat di Sekitar** agar Android bisa menemukan Bluetooth **`Autora_XXXX`**.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"**.
@@ -43,7 +43,7 @@ Langkah ini cukup dilakukan **1 kali** saat pemasangan unit baru.
    - Masukkan **sandi dari stiker/kartu** (atau **Kode Perangkat / Serial Number** unit).
    - Jika muncul pesan *"Wi-Fi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
 3. Buka aplikasi **Autora** → tab **Jaringan** → **Pasangkan Perangkat**.
-4. Ketuk **Cek Perangkat** agar Kode Perangkat terisi otomatis (atau atur sendiri 6–20 huruf/angka tanpa spasi). **Catat dan simpan kode ini di tempat aman di rumah.**
+4. Ketuk **Cek Perangkat** agar Kode Perangkat terisi otomatis (atau atur sendiri 8–20 huruf/angka tanpa spasi; minimal 6 karakter untuk unit lama). **Catat dan simpan kode ini di tempat aman di rumah.**
 5. Masukkan **Nama Hotspot Ponsel** dan **Sandi Hotspot Ponsel** (opsional namun sangat disarankan untuk jalur cadangan & pembaruan perangkat lunak), lalu ketuk **Simpan ke Perangkat**.
 6. Perangkat berbunyi **2× pendek** tanda berhasil disimpan.
 7. Aktifkan **Bluetooth** ponsel (dan/atau Hotspot ponsel), tunggu **3–5 detik**, lalu ketuk **Cari & Hubungkan** di tab **Jaringan**.
@@ -56,9 +56,9 @@ Untuk pemakaian harian selanjutnya, cukup aktifkan **Bluetooth ponsel** di dekat
 
 | Tab | Fungsi Utama |
 | :--- | :--- |
-| **Kokpit** | Kendali utama motor (tombol tengah 1-tombol, `MODE AMAN`, `MODE NORMAL`, `CARI MOTOR`, `PANASKAN`, `KEYLESS`), pantauan **Tegangan Aki & Suhu**, kartu **Lokasi Parkir GPS**, bar **`KEAMANAN & SISTEM`**, serta **7 Gaya Kokpit Motor**. |
+| **Kokpit** | Kendali utama motor (tombol tengah 1-tombol, `MODE AMAN`, `MODE NORMAL`, `CARI MOTOR`, `PANASKAN`, `KEYLESS`), pantauan **Tegangan Aki & Suhu**, kartu **Lokasi Parkir GPS** (tersimpan otomatis saat dikunci & terpisah dari mobil), bar **`KEAMANAN & SISTEM`**, serta **3 Gaya Kokpit Motor**. |
 | **Garasi** | Kelola multi-kendaraan, foto profil, pelat nomor, dan **Kode Perangkat**. |
-| **Jaringan** | Status koneksi **Bluetooth & Wi-Fi**, tombol **Cari & Hubungkan**, **Bangunkan Wi-Fi** (3 menit untuk Hotspot/pembaruan), **Matikan Wi-Fi**, **Pasangkan Perangkat**, dan **Atur Ulang Koneksi**. |
+| **Jaringan** | Status koneksi **Bluetooth & Wi-Fi**, tombol **Cari & Hubungkan**, **Bangunkan Wi-Fi** (3 menit untuk Hotspot/pembaruan), **Pasangkan Perangkat**, dan **Atur Ulang Koneksi**. |
 | **Setelan** | 3 bagian: **Perangkat**, **Keamanan**, dan **Tampilan**. |
 | **Panduan** | **Panduan** pemakaian dan **Tentang** (versi aplikasi, **Periksa Pembaruan**, **Perbarui Perangkat Lunak Kendaraan**, kontak resmi). |
 
@@ -67,9 +67,9 @@ Untuk pemakaian harian selanjutnya, cukup aktifkan **Bluetooth ponsel** di dekat
 > **Setelan Ponsel** (tab **Tampilan**, **Kunci Aplikasi**, **Sidik Jari**, **Catatan Kejadian**, **Garasi**, **Cari & Hubungkan**, dan **Perbarui Aplikasi**) **tetap aktif normal**.
 
 ### Tampilan & Pintasan
-- **7 Gaya Kokpit Motor:** ubah di ikon palet kokpit atau `Setelan → Tampilan → Gaya Kokpit Motor`, lengkap dengan pilihan foto latar galeri ponsel.
-- **Mode Stang, Tombol Melayang, Widget & Panel Notifikasi:** kontrol cepat ramah satu tangan & sarung tangan.
-- **Lokasi Parkir GPS:** simpan titik parkir dan navigasi langsung lewat Google Maps.
+- **3 Gaya Kokpit Motor:** ubah di `Setelan → Tampilan → Gaya Kokpit Motor` (lengkap dengan pilihan tema gelap/terang).
+- **Widget & Panel Notifikasi:** kontrol cepat langsung dari layar utama atau panel notifikasi ponsel tanpa membuka aplikasi.
+- **Lokasi Parkir GPS:** simpan titik parkir motor secara terpisah dari mobil dan buka navigasi langsung lewat Google Maps.
 
 ---
 
@@ -108,16 +108,16 @@ Buka **`Setelan → Perangkat → Keyless Motor → Mode Keyless`**:
 
 | Pilihan | Saat Ponsel Mendekat | Saat Ponsel Menjauh |
 | :--- | :--- | :--- |
-| **Nonaktif** | Tidak ada reaksi | Tidak ada reaksi |
-| **Buka Kunci Saja** | Motor membuka ke Mode Normal (mesin tetap mati) | Motor mengunci ke Mode Aman |
-| **Buka & Hidupkan Mesin** | Motor membuka kunci **lalu menyalakan mesin** (1× tiap kedatangan) | Peringatan 5 detik → mesin mati *(bila standar samping turun)* & terkunci |
+| **Mati** | Tidak ada reaksi (manual lewat aplikasi, remote, atau kunci fisik) | Tidak ada reaksi |
+| **Buka Mode Aman** | Motor membuka Mode Aman saja (mesin tetap mati) | Motor mengunci kembali ke Mode Aman |
+| **Buka dan Nyalakan** | Motor langsung membuka & **menyalakan mesin** | Buzzer **4 detik** → melepas bypass standar samping (mesin mati & terkunci jika standar samping turun; tetap hidup saat melaju) |
 
-- Mengunci manual membuat kedatangan berikutnya **hanya membuka kunci** (mesin tidak ikut menyala).
+- Pada pilihan **Buka dan Nyalakan**, bila motor sebelumnya dikunci manual, saat ponsel kembali motor **tetap langsung membuka dan menyalakan mesin**.
 - **Standar samping naik** (saat melaju) = mesin **tidak pernah dimatikan karena jarak**.
 - **Standar tengah:** mesin tetap menyala & aplikasi memberi pemberitahuan.
 - **Terbuka tapi tidak dipakai:** mengunci kembali setelah **45 detik**.
-- **Jarak Keyless:** atur di `Setelan → Perangkat → Jarak Keyless` (tampil saat aktif) → berdiri di titik ideal membawa ponsel → ketuk **Kalibrasi** (atau geser *Lebih Dekat* / *Lebih Jauh*).
-- **Jangan** aktifkan *Buka & Hidupkan Mesin* di garasi tertutup atau di dalam rumah.
+- **Jarak Keyless:** atur di `Setelan → Perangkat → Jarak Keyless` (tampil saat aktif) → berdiri di titik ideal membawa ponsel → ketuk **Kalibrasi Otomatis (3 dtk)** (atau geser *Lebih Dekat* / *Lebih Jauh*).
+- **Jangan** aktifkan **Buka dan Nyalakan** di garasi tertutup atau di dalam rumah.
 
 ### Uji Standar Samping (Otomatis Terbaca Tegangan Aki)
 1. Parkir di tempat terbuka, gigi netral, **turunkan standar samping**.
@@ -142,8 +142,10 @@ Buka **`Setelan → Perangkat → Keyless Motor → Mode Keyless`**:
 - **Remote Biasa** (mis. Sonoff): tanpa kartu kunci; setelah **PIN Darurat** dibuat, wajib bersama ponsel kecuali Anda mengubah izinnya.
 - Masing-masing jenis menampung **2 remote** (**Utama** & **Cadangan**).
 - Daftarkan atau hapus di **`Setelan → Perangkat → Remote`** (syarat: terhubung, Mode Normal, kontak OFF).
-- Opsi **Boleh tanpa ponsel**: *Tanpa ponsel, selalu*, *Tanpa ponsel sementara* (6 jam / 1 hari / 3 hari — setelah PIN Darurat dibuat), atau *Wajib dengan ponsel*.
-- Matikan sakelar **Remote Fisik** untuk memblokir sementara semua remote.
+- Opsi **Boleh tanpa ponsel** hanya memiliki **2 pilihan** (tanpa opsi waktu):
+  - **`Wajib ponsel`**: tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat (Kunci dan Cari selalu bekerja).
+  - **`Tanpa ponsel`**: remote bekerja mandiri untuk membuka, menghidupkan, dan membawa kendaraan tanpa ponsel Anda di dekatnya.
+- Matikan sakelar **Remote Fisik** untuk memblokir semua remote.
 
 ---
 
@@ -158,21 +160,17 @@ Buka **`Setelan → Perangkat → Keyless Motor → Mode Keyless`**:
 - Ganti Ponsel Utama / tambah Cadangan lewat **`Setelan → Keamanan → Kunci Ponsel (Anti-Kloning)`** dari Ponsel Utama (**60 detik**), atau via **PIN Darurat Tombol Starter** di motor (**3 menit**).
 
 ### C. Anti-Begal & Kunci Tertinggal (`Setelan → Keamanan`)
-- Koneksi Bluetooth/Wi-Fi hilang saat mesin hidup (**10 / 15 / 20 detik**, bawaan **15 detik**) → peringatan cepat, lalu **sirene + lampu hazard** menyala dan motor terkunci saat kontak dimatikan.
-- Opsi **Matikan Mesin Saat Dirampas** (bawaan **Mati**; 30 detik / 1 / 2 / 3 menit setelah sirene). *Uji dulu di tempat sepi.*
+- Koneksi Bluetooth/Wi-Fi hilang saat mesin hidup (**10 / 15 / 20 detik**, bawaan **15 detik**) → peringatan cepat, lalu **sirene + lampu hazard** menyala dan motor langsung terkunci permanen begitu kontak dimatikan.
+- **Mesin tidak pernah diputus di tengah jalan** demi keselamatan berkendara.
 - Bila sirene berbunyi saat Anda berkendara, **segera menepi** lalu hubungkan ponsel atau masukkan PIN Darurat.
 - Motor ditinggal tanpa dikunci di Mode Normal otomatis mengunci dalam **1 menit**.
 
-### D. Mode Peminjaman & PIN Tamu
-- **Mode Peminjaman** (6 jam / 1 hari / 3 hari): mencegah Anti-Begal aktif saat motor dibawa orang lain.
-- **PIN Tamu** (6 jam / 1 hari / 3 hari): kode akses sementara yang hangus otomatis.
-
-### E. PIN Darurat Tombol Starter
+### D. PIN Darurat Tombol Starter
 1. Atur **4 digit (angka 1–5)** di **`Setelan → Keamanan → PIN Darurat Tombol Starter`**.
 2. Darurat (Mode Aman & kontak OFF): tahan tombol starter stang **4 detik** (1× bunyi panjang) → ketuk 4 digit PIN Anda.
 3. Salah 3× → terkunci **5 menit → 15 menit → 60 menit** (tetap tersimpan walau aki dicabut).
 
-### F. Sensor Getar & Starter Fisik 3× Klik
+### E. Sensor Getar & Starter Fisik 3× Klik
 - **Sensor Getar:** jeda siaga 2,5 detik, filter 2 tahap anti-angin; nyala/mati di `Kokpit → KEAMANAN & SISTEM`, sensitivitas di `Setelan → Keamanan`.
 - **Starter Fisik 3× Klik:** saat ponsel dekat (±1–4 m) di Mode Aman → tekan starter **3× cepat** (2× bip, kontak ON) → tunggu ±1 detik → **tahan starter** untuk menghidupkan mesin. Matikan & kunci: **2× ketuk lalu tahan ±1 detik** (auto-lock 60 detik bila tidak distarter).
 
@@ -195,7 +193,7 @@ Modul ESP32-C3 memantau kondisi kelistrikan secara otomatis:
 
 ### C. Setelan Starter & Pompa + Diagnostik
 - **Setelan Starter & Pompa** (`Setelan → Perangkat → Opsi Teknisi & Diagnostik`): jeda pompa `0–4 detik` (bawaan 2,5 detik), durasi starter `0,4–2,5 detik` (bawaan 1,0 detik), pendinginan dinamo **5 detik** setelah 3× starter beruntun.
-- **Diagnostik:** lihat kejadian alarm terakhir, penyebab reset terakhir, dan jumlah boot perangkat.
+- **Diagnostik:** lihat **Diagnosis Pintar** (rangkuman kondisi aki, pembatasan baterai ponsel, saran perbaikan), kejadian alarm terakhir, dan riwayat nyala ulang perangkat.
 
 ### D. Pembaruan Nirkabel & Proteksi Aki
 - Buka **`Panduan → Tentang → Periksa Pembaruan`** (internet diperlukan untuk mengunduh pembaruan aplikasi).
@@ -222,7 +220,7 @@ Modul ESP32-C3 memantau kondisi kelistrikan secara otomatis:
 | **1× panjang** | Koneksi terputus / Mati & kunci (2× ketuk tahan) / Bangun Wi-Fi / Semua remote dihapus |
 | **3×3 pendek + sein** | Cari Motor |
 | **4× pendek** | Masuk Mode Setelan Awal (`Autora_Setup_XXXX`) |
-| **Bip cepat (4–5 detik)** | Peringatan ponsel terputus atau menjauh saat kontak/mesin ON |
+| **Bip cepat (4 detik)** | Peringatan ponsel terputus atau menjauh saat kontak/mesin ON |
 | **Sirene 10 detik + hazard** | **ALARM!** Kunci kontak dipaksa ON atau getaran terdeteksi |
 
 ---
@@ -237,16 +235,15 @@ Modul ESP32-C3 memantau kondisi kelistrikan secara otomatis:
 | **Angka voltase beda tipis dari avometer** | Atur offset di `Setelan → Perangkat → Opsi Teknisi & Diagnostik → Kalibrasi Tegangan Aki`. |
 | **Menu di Setelan tampil abu-abu** | Motor belum terhubung. Semua setelan milik motor otomatis dikunci abu-abu saat offline; **Setelan Ponsel** tetap normal. |
 | **3× klik starter stang bunyi 3× pendek** | Ponsel pemilik terlalu jauh (> 4 m) atau Bluetooth/Hotspot ponsel belum aktif. |
-| **Sensor getar terlalu sensitif** | Turunkan **Sensitivitas Sensor Getar** di `Setelan → Keamanan` atau matikan sementara di `Kokpit → KEAMANAN & SISTEM`. |
+| **Sensor getar terlalu sensitif** | Turunkan **Sensitivitas Sensor Getar** di `Setelan → Keamanan` atau matikan di `Kokpit → KEAMANAN & SISTEM`. |
 
 ---
 
 ## 12. Peringatan Keselamatan
 
 - **Jangan** melepas aki, mematikan ponsel, atau menutup aplikasi saat pembaruan perangkat lunak berlangsung.
-- **Jangan** memakai *Keyless Buka & Hidupkan Mesin* di garasi tertutup atau di dalam rumah.
+- **Jangan** memakai **Mode Keyless: Buka dan Nyalakan** di garasi tertutup atau di dalam rumah.
 - **Jangan** menahan **Tombol 4 Remote** saat motor sedang melaju.
-- Gunakan **Mode Stang** saat berkendara dengan ponsel terpasang di stang.
 - Simpan **Kode Perangkat** dan **Remote Fisik** di tempat aman terpisah dari kendaraan.
 
 ---

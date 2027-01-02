@@ -382,13 +382,12 @@ private fun KeylessRangeRow(
     val isCalibrating = calibratingSec > 0
     fun formatSignalProximity(rssi: Int?, fallback: String): String {
         val valid = rssi?.takeIf { it < 0 && it > -120 } ?: return fallback
-        val label = when {
+        return when {
             valid >= -55 -> "Sangat Dekat"
             valid >= -70 -> "Dekat"
             valid >= -82 -> "Sedang"
             else -> "Jauh"
         }
-        return "$label ($valid dBm)"
     }
     SettingsSheetRow(
         title = if (isCar) "Jarak Auto Buka" else "Jarak Keyless",
@@ -413,8 +412,8 @@ private fun KeylessRangeRow(
             modifier = Modifier.fillMaxWidth().testTag("range_calibrate")
         ) {
             val calibrateLabel = if (isCalibrating) {
-                val rssiSuffix = currentRssi?.takeIf { it < 0 && it > -120 }?.let { " ($it dBm)" }.orEmpty()
-                "Tahan posisi $calibratingSec dtk…$rssiSuffix"
+                val proximitySuffix = formatSignalProximity(currentRssi, "").takeIf { it.isNotEmpty() }?.let { " • $it" }.orEmpty()
+                "Tahan posisi $calibratingSec dtk…$proximitySuffix"
             } else {
                 "Kalibrasi Otomatis (3 dtk)"
             }

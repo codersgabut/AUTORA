@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Motor (Modul Wi-Fi ESP8266)
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor — Koneksi Wi-Fi Hotspot Lokal**  
-*Aplikasi Android `v2.10.1` • Firmware Motor ESP8266 `v3.1.11`*
+*Aplikasi Android `v2.10.8` • Firmware Motor ESP8266 `v3.1.17`*
 
 ---
 
@@ -26,7 +26,7 @@ Terima kasih telah menggunakan **Autora Motor (Modul Wi-Fi ESP8266)**. Perangkat
 ## 1. Persiapan Ponsel Sebelum Memakai
 
 Pastikan setelan ponsel berikut sudah siap:
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.1`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.8`** terpasang.
 - **Pita Hotspot ponsel disetel ke 2,4 GHz** (wajib — pilih *2,4 GHz* / *Maksimalkan Kompatibilitas*, karena modul ini tidak mendukung 5 GHz).
 - Matikan fitur *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* di Setelan ponsel.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"** agar sambungan otomatis & Anti-Begal bekerja normal.
@@ -44,7 +44,7 @@ Langkah ini cukup dilakukan **1 kali** saat pertama kali memakai unit baru (atau
    - Masukkan **sandi dari stiker/kartu** (atau **Kode Perangkat / Serial Number** unit). Pada unit tanpa stiker terkunci, sandi bawaannya tertera pada panduan kotak.
    - Jika muncul pemberitahuan *"Wi-Fi tidak memiliki akses internet"*, pilih **Tetap Terhubung**.
 3. Buka aplikasi **Autora** → ketuk tab **Jaringan** → **Pasangkan Perangkat**.
-4. Ketuk **Cek Perangkat** agar Kode Perangkat terdeteksi otomatis. Anda boleh memakai kode bawaan atau mengubahnya (6–20 huruf/angka tanpa spasi). **Catat dan simpan kode ini di rumah, jangan di motor.**
+4. Ketuk **Cek Perangkat** agar Kode Perangkat terdeteksi otomatis. Anda boleh memakai kode bawaan atau mengubahnya (8–20 huruf/angka tanpa spasi; minimal 6 karakter untuk unit lama). **Catat dan simpan kode ini di rumah, jangan di motor.**
 5. Masukkan **Nama Hotspot Ponsel** dan **Sandi Hotspot Ponsel** (minimal 8 karakter, perhatikan huruf besar/kecil), lalu ketuk **Simpan ke Perangkat**.
 6. Perangkat berbunyi **2× pendek** tanda berhasil disimpan.
 7. Matikan Wi-Fi ponsel, nyalakan **Hotspot ponsel**, tunggu **3–5 detik**, lalu ketuk **Cari & Hubungkan** di tab **Jaringan**.
@@ -59,7 +59,7 @@ Aplikasi Autora memiliki 5 tab utama yang seragam dan mudah dipahami:
 
 | Tab | Fungsi Utama |
 | :--- | :--- |
-| **Kokpit** | Layar utama kendali motor: tombol tengah 1-tombol, `MODE AMAN`, `MODE NORMAL`, `CARI MOTOR`, `PANASKAN`, `KEYLESS`, kartu **Lokasi Parkir GPS**, bar **`KEAMANAN & SISTEM`**, serta pilihan **7 Gaya Kokpit Motor**. |
+| **Kokpit** | Layar utama kendali motor: tombol tengah 1-tombol, `MODE AMAN`, `MODE NORMAL`, `CARI MOTOR`, `PANASKAN`, `KEYLESS`, kartu **Lokasi Parkir GPS** (tersimpan otomatis saat dikunci & terpisah dari mobil), bar **`KEAMANAN & SISTEM`**, serta pilihan **3 Gaya Kokpit Motor**. |
 | **Garasi** | Kelola satu atau beberapa kendaraan: tambah/ubah profil, foto, pelat nomor, dan **Kode Perangkat**. Kode Perangkat hanya diisi atau diubah di sini. |
 | **Jaringan** | Status sambungan Hotspot ponsel, tombol **Cari & Hubungkan**, **Pasangkan Perangkat**, dan **Atur Ulang Koneksi**. |
 | **Setelan** | Dibagi 3 bagian: **Perangkat**, **Keamanan**, dan **Tampilan**. |
@@ -70,10 +70,9 @@ Aplikasi Autora memiliki 5 tab utama yang seragam dan mudah dipahami:
 > Sementara itu, **Setelan Ponsel** (tab **Tampilan**, **Kunci Aplikasi**, **Sidik Jari**, **Catatan Kejadian**, **Garasi**, **Cari & Hubungkan**, dan **Perbarui Aplikasi**) **tetap aktif dan normal**.
 
 ### Fitur Kenyamanan Tambahan di Kokpit
-- **7 Gaya Kokpit Motor:** Ketuk ikon palet di kokpit atau buka `Setelan → Tampilan → Gaya Kokpit Motor`. Anda juga bisa memasang foto latar dari galeri ponsel.
-- **Mode Stang:** Tampilan tombol ekstra besar untuk dipakai saat ponsel di stang atau memakai sarung tangan (layar tetap menyala, tombol penting dilindungi tahan 1 detik).
-- **Tombol Melayang, Widget & Pintasan Panel Notifikasi:** Kontrol cepat dari luar aplikasi (aktif dari ikon header kokpit atau `Setelan → Tampilan`).
-- **Lokasi Parkir GPS:** Simpan titik parkir dengan 1 ketukan, lalu buka petunjuk arah di Google Maps.
+- **3 Gaya Kokpit Motor:** ubah di `Setelan → Tampilan → Gaya Kokpit Motor` (lengkap dengan pilihan tema gelap/terang).
+- **Widget & Pintasan Panel Notifikasi:** kontrol cepat langsung dari layar utama atau panel notifikasi ponsel tanpa membuka aplikasi.
+- **Lokasi Parkir GPS:** simpan titik parkir motor secara terpisah dari mobil dengan 1 ketukan, lalu buka petunjuk arah di Google Maps.
 
 ---
 
@@ -114,16 +113,16 @@ Buka **`Setelan → Perangkat → Keyless Motor → Mode Keyless`** dan pilih sa
 
 | Pilihan | Saat Ponsel Mendekat | Saat Ponsel Menjauh |
 | :--- | :--- | :--- |
-| **Nonaktif** | Tidak ada reaksi otomatis | Tidak ada reaksi otomatis |
-| **Buka Kunci Saja** | Motor membuka ke Mode Normal (mesin tetap mati) | Motor mengunci ke Mode Aman |
-| **Buka & Hidupkan Mesin** | Motor membuka kunci **lalu menyalakan mesin** (1× tiap kedatangan) | Motor berbunyi 5 detik, lalu mesin mati *(bila standar samping turun)* dan terkunci |
+| **Mati** | Tidak ada reaksi otomatis (manual lewat aplikasi, remote, atau kunci fisik) | Tidak ada reaksi otomatis |
+| **Buka Mode Aman** | Motor membuka Mode Aman saja (mesin tetap mati) | Motor mengunci kembali ke Mode Aman |
+| **Buka dan Nyalakan** | Motor langsung membuka & **menyalakan mesin** | Buzzer **4 detik** → melepas bypass standar samping (mesin mati & terkunci bila standar samping turun; tetap hidup saat melaju) |
 
-- **Jika Anda mengunci motor sendiri** (lewat aplikasi/remote), saat kembali motor **hanya membuka kunci** — mesin tidak ikut menyala.
+- Pada pilihan **Buka dan Nyalakan**, bila motor sebelumnya dikunci manual, saat ponsel kembali motor **tetap langsung membuka dan menyalakan mesin**.
 - **Aman saat berkendara:** selama standar samping **naik** (misalnya sedang melaju), mesin **tidak pernah dimatikan karena jarak**.
 - **Standar tengah:** jika motor sedang di standar tengah (standar samping naik), mesin tetap hidup saat waktu habis dan aplikasi memberi peringatan.
 - **Terbuka tapi tidak dipakai:** terkunci lagi setelah **45 detik**. Supaya tidak buka-tutup sendiri saat ponsel masih di rumah, motor baru terbuka otomatis lagi setelah Anda benar-benar menjauh dan terputus (atau ≥ 5 menit).
-- **Kalibrasi Jarak Keyless:** buka `Setelan → Perangkat → Jarak Keyless` (tampil saat Keyless aktif), berdiri di jarak ideal sambil membawa ponsel di saku/tempat biasa, lalu ketuk **Kalibrasi**. Gunakan **Lebih Dekat** / **Lebih Jauh** bila perlu.
-- **Peringatan Keselamatan:** **jangan** memakai *Buka & Hidupkan Mesin* jika motor diparkir di garasi tertutup atau di dalam rumah.
+- **Kalibrasi Jarak Keyless:** buka `Setelan → Perangkat → Jarak Keyless` (tampil saat Keyless aktif), berdiri di jarak ideal sambil membawa ponsel di saku/tempat biasa, lalu ketuk **Kalibrasi Otomatis (3 dtk)**. Gunakan **Lebih Dekat** / **Lebih Jauh** bila perlu.
+- **Peringatan Keselamatan:** **jangan** memakai **Mode Keyless: Buka dan Nyalakan** jika motor diparkir di garasi tertutup atau di dalam rumah.
 
 ### Uji Standar Samping (Lakukan 1× Setelah Pemasangan)
 Agar motor aman mematikan mesin saat ditinggal menjauh atau selesai **Pemanasan Mesin**:
@@ -156,8 +155,10 @@ Agar motor aman mematikan mesin saat ditinggal menjauh atau selesai **Pemanasan 
 3. Pilih **Remote Terenkripsi** (ketik 16 karakter dari kartu) atau **Remote Biasa**, lalu pilih slot **Utama** atau **Cadangan**.
 4. Tekan ke-4 tombol remote sesuai panduan di layar (1× bip = tombol terbaca, 2× pendek = tersimpan).
 5. **Remote hilang?** Ketuk slot remote tersebut → **Hapus remote ini** (remote satunya tetap aktif).
-6. **Blokir sementara semua remote:** matikan sakelar **Remote Fisik** di `Setelan → Perangkat → Remote`.
-7. **Atur izin tanpa ponsel:** pilih *Tanpa ponsel, selalu*, *Tanpa ponsel sementara* (6 jam / 1 hari / 3 hari — tampil setelah PIN Darurat aktif), atau *Wajib dengan ponsel* (paling aman).
+6. **Blokir semua remote:** matikan sakelar **Remote Fisik** di `Setelan → Perangkat → Remote`.
+7. **Atur izin tanpa ponsel** (hanya **2 pilihan**, tanpa opsi waktu):
+   - **`Wajib ponsel`** (paling aman): tombol Buka dan Mesin hanya bekerja saat ponsel Anda dekat (Kunci dan Cari selalu bekerja).
+   - **`Tanpa ponsel`**: remote bekerja mandiri untuk membuka, menghidupkan, dan membawa kendaraan tanpa ponsel Anda di dekatnya.
 
 ---
 
@@ -168,7 +169,7 @@ Agar motor aman mematikan mesin saat ditinggal menjauh atau selesai **Pemanasan 
 - Atur **Jeda Kunci Otomatis** (*Langsung / 15 detik / 30 detik / 1 menit*).
 - Salah memasukkan PIN/Pola **5× berturut-turut** mengunci layar selama **30 detik**.
 - Tersedia juga **Hidupkan Motor via Sidik Jari** di bagian `KUNCI APLIKASI` (tombol kontak & mesin disembunyikan saat mesin mati hingga sidik jari cocok).
-- Saat Kunci Aplikasi aktif, Widget, Panel Notifikasi, dan Tombol Melayang tidak bisa menghidupkan motor atau membuka kunci (hanya tombol darurat kunci/matikan yang bisa).
+- Saat Kunci Aplikasi aktif, Widget dan Panel Notifikasi tidak bisa menghidupkan motor atau membuka kunci (hanya tombol darurat kunci/matikan yang bisa).
 
 ### B. Kunci Ponsel (Anti-Kloning)
 - Modul otomatis mengunci ke **Ponsel Utama** saat pemasangan pertama (**maksimal 2 ponsel: Utama & Cadangan**).
@@ -177,29 +178,25 @@ Agar motor aman mematikan mesin saat ditinggal menjauh atau selesai **Pemanasan 
 - Bila Ponsel Utama hilang, masukkan **PIN Darurat Tombol Starter** di motor untuk membuka jendela ganti ponsel selama **3 menit**.
 
 ### C. Anti-Begal & Kunci Tertinggal (`Setelan → Keamanan`)
-- Jika koneksi ponsel hilang saat mesin hidup (**10 / 15 / 20 detik**, bawaan **15 detik**): peringatan bunyi cepat 4 detik terakhir, lalu sirene menyala dan motor terkunci begitu kontak dimatikan.
-- **Matikan Mesin Saat Dirampas** (bawaan **Mati**): bila diaktifkan (30 detik / 1 / 2 / 3 menit setelah sirene), mesin otomatis diputus. *Uji dulu di tempat sepi.*
+- Jika koneksi ponsel hilang saat mesin hidup (**10 / 15 / 20 detik**, bawaan **15 detik**): peringatan bunyi cepat 4 detik terakhir, lalu sirene menyala dan motor langsung terkunci permanen begitu kontak dimatikan.
+- **Mesin tidak pernah diputus di tengah jalan** demi keselamatan berkendara.
 - **Jika sirene berbunyi saat Anda sendiri yang berkendara, segera menepi.** Sambungkan kembali ponsel atau matikan kontak lalu masukkan **PIN Darurat**.
 - Motor yang ditinggal tanpa dikunci di Mode Normal otomatis mengunci kembali setelah **1 menit** tanpa ponsel.
 - *Catatan keselamatan:* bila terjadi perampasan, utamakan keselamatan jiwa Anda — jangan melawan.
 
-### D. Mode Peminjaman & PIN Tamu (`Setelan → Keamanan`)
-- **Mode Peminjaman** (6 jam / 1 hari / 3 hari): aktifkan saat motor dipinjam orang lain agar Anti-Begal tidak menyala saat peminjam menjauh dari Anda.
-- **PIN Tamu** (6 jam / 1 hari / 3 hari): buat PIN sementara agar peminjam bisa membuka kunci; hangus otomatis saat waktunya habis.
-
-### E. PIN Darurat Tombol Starter (`Setelan → Keamanan`)
+### D. PIN Darurat Tombol Starter (`Setelan → Keamanan`)
 Berguna jika ponsel mati baterai atau tertinggal saat motor di **Mode Aman**:
 1. Atur PIN **4 digit (angka 1–5)** sejak awal di `Setelan → Keamanan → PIN Darurat Tombol Starter`.
 2. Cara pakai darurat: pastikan kontak OFF, **tahan tombol starter stang 4 detik** hingga terdengar **1× bunyi panjang**.
 3. Ketuk 4 digit PIN Anda satu per satu (misal digit `3` = ketuk 3× lalu tunggu sebentar).
 4. **Salah 3× berturut-turut** mengunci input PIN selama **5 menit → 15 menit → 60 menit** (tidak terhapus walau aki dicabut).
 
-### F. Sensor Getar Anti-Maling
+### E. Sensor Getar Anti-Maling
 - Siaga otomatis **2,5 detik** setelah masuk Mode Aman (tetap aktif saat Mode Hemat Daya).
 - Menggunakan filter anti-angin & anti-senggolan ringan (butuh getaran berulang sebelum membunyikan sirene 10 detik + notifikasi).
-- Nyalakan/matikan sementara di **`Kokpit → KEAMANAN & SISTEM → Sensor Getar`** (mematikan perlu verifikasi pemilik). Atur kepekaannya di **`Setelan → Keamanan → Sensitivitas Sensor Getar`**.
+- Nyalakan/matikan di **`Kokpit → KEAMANAN & SISTEM → Sensor Getar`** (mematikan perlu verifikasi pemilik). Atur kepekaannya di **`Setelan → Keamanan → Sensitivitas Sensor Getar`**.
 
-### G. Starter Fisik 3× Klik (Tanpa Buka Ponsel)
+### F. Starter Fisik 3× Klik (Tanpa Buka Ponsel)
 Saat motor di **Mode Aman** dan ponsel (dengan Hotspot aktif) ada di dekat motor (±1–4 meter):
 1. Tekan tombol starter stang **3× cepat** → terdengar **2× bip pendek**, kontak menyala. *(Ditolak 3× bip pendek jika ponsel jauh.)*
 2. Tunggu ±1 detik hingga pompa injeksi siap, lalu **tahan tombol starter** sampai mesin hidup.
@@ -256,7 +253,7 @@ Gunakan saat motor akan diparkir lama agar aki tetap awet. Saat aktif, **Wi-Fi m
 | **1× panjang** | Hotspot terputus / Mati & kunci (2× ketuk tahan) / Bangun dari Mode Hemat / Semua kode remote dihapus |
 | **3×3 pendek** *(jeda 3 dtk)* | Cari Motor |
 | **4× pendek** | Masuk Mode Setelan Awal (`Autora_Setup_XXXX` aktif) |
-| **Bip cepat (4–5 detik)** | Peringatan ponsel terputus atau Anda menjauh saat kontak/mesin ON |
+| **Bip cepat (4 detik)** | Peringatan ponsel terputus atau Anda menjauh saat kontak/mesin ON |
 | **Sirene 10 detik** | **ALARM!** Kunci kontak dipaksa ON atau getaran terdeteksi di Mode Aman |
 
 ---
@@ -269,7 +266,7 @@ Gunakan saat motor akan diparkir lama agar aki tetap awet. Saat aktif, **Wi-Fi m
 | **Wi-Fi `Autora_Setup_XXXX` tidak muncul** | Mode Setelan Awal menutup otomatis setelah 10 menit. Lepas-pasang daya (unit baru) atau tekan Tombol 4 Remote 3× cepat + tahan ke-4 (Mode Normal & kontak OFF). |
 | **Menu di Setelan tampil abu-abu** | Motor belum terhubung. Semua setelan milik motor otomatis dikunci abu-abu saat offline; **Setelan Ponsel** tetap aktif normal. |
 | **3× klik starter stang berbunyi 3× pendek** | Ponsel pemilik di luar jangkauan (> 4 m) atau Hotspot belum aktif. Dekatkan ponsel lalu ulangi 3× klik cepat. |
-| **Sensor getar terlalu sensitif** | Turunkan **Sensitivitas Sensor Getar** di `Setelan → Keamanan`, atau matikan sementara di `Kokpit → KEAMANAN & SISTEM`. Untuk setelan mekanis, teknisi dapat memutar trimpot biru pada sensor getar perlahan. |
+| **Sensor getar terlalu sensitif** | Turunkan **Sensitivitas Sensor Getar** di `Setelan → Keamanan`, atau matikan di `Kokpit → KEAMANAN & SISTEM`. Untuk setelan mekanis, teknisi dapat memutar trimpot biru pada sensor getar perlahan. |
 | **Tombol Hemat Daya ditolak** | Matikan kontak dan mesin terlebih dahulu. |
 | **Muncul *"Terkunci sementara 20 detik"*** | Kode Perangkat salah dimasukkan 6× berturut-turut. Tunggu 20 detik lalu periksa ulang kodenya di tab **Garasi**. |
 | **Baterai ponsel habis di jalan** | Putar kunci kontak asli ke ON (*Handover Aman*) agar mesin tetap hidup. |
@@ -279,9 +276,8 @@ Gunakan saat motor akan diparkir lama agar aki tetap awet. Saat aktif, **Wi-Fi m
 ## 13. Peringatan Keselamatan
 
 - **Jangan** melepas aki, mematikan ponsel, atau menutup aplikasi saat pembaruan perangkat lunak berlangsung.
-- **Jangan** mengaktifkan *Keyless Buka & Hidupkan Mesin* di garasi tertutup atau di dalam rumah.
+- **Jangan** mengaktifkan **Mode Keyless: Buka dan Nyalakan** di garasi tertutup atau di dalam rumah.
 - **Jangan** menahan **Tombol 4 Remote** saat motor sedang melaju.
-- Gunakan **Mode Stang** saat berkendara dengan ponsel terpasang di stang.
 - Simpan **Kode Perangkat** dan **Remote Fisik** di tempat aman terpisah dari kendaraan.
 
 ---

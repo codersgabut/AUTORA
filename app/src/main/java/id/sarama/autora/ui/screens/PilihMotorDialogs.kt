@@ -559,11 +559,11 @@ internal fun MotorEditorDialog(
                         val err = when {
                             cleanName.isEmpty() -> "Nama profil kendaraan wajib diisi."
                             !NetworkValidator.isPrivateLanIp(cleanIp) ->
-                                "Alamat koneksi tidak valid (contoh: 192.168.43.100)."
+                                "Alamat koneksi jaringan lokal tidak valid."
                             parsedPort == null || !NetworkValidator.isValidPort(parsedPort) ->
-                                "Nomor jalur harus antara 1 hingga 65535."
+                                "Nomor jalur koneksi tidak valid."
                             cleanSerial.isNotEmpty() && cleanSerial.length < 6 ->
-                                "Kode Perangkat minimal 6 karakter (atau kosongkan untuk memakai kode utama)."
+                                "Kode Perangkat minimal 8 karakter (min. 6 untuk unit lama), atau kosongkan untuk memakai kode utama."
                             else -> null
                         }
                         if (err != null) {

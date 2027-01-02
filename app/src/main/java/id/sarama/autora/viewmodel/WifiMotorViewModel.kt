@@ -1263,21 +1263,21 @@ class WifiMotorViewModel(
         val parsedPort = portText.trim().toIntOrNull()
         if (!NetworkValidator.isValidIpv4(cleanIp)) {
             emitCommandFeedback(
-                message = "Alamat koneksi tidak valid (contoh: 192.168.43.10).",
+                message = "Alamat koneksi tidak valid. Periksa kembali lalu coba lagi.",
                 isError = true
             )
             return
         }
         if (!NetworkValidator.isPrivateLanIp(cleanIp)) {
             emitCommandFeedback(
-                message = "Gunakan alamat IP jaringan lokal (192.168.x.x / 10.x.x.x / 172.16-31.x.x).",
+                message = "Gunakan alamat koneksi jaringan lokal kendaraan.",
                 isError = true
             )
             return
         }
         if (parsedPort == null || !NetworkValidator.isValidPort(parsedPort)) {
             emitCommandFeedback(
-                message = "Port tidak valid (gunakan angka 1–65535, bawaan 80).",
+                message = "Nomor jalur koneksi tidak valid (bawaan 80).",
                 isError = true
             )
             return

@@ -47,9 +47,9 @@ Maksimal 2 remote, dan masing-masing bisa dihapus sendiri. Bunyi 1x panjang bera
 
 ## 4. Fungsi tombol
 
-Bawaan rolling code: **Tanpa ponsel, selalu**, jadi remote menggantikan ponsel. Ubah di *Setelan -> Perangkat -> Remote -> Remote Terenkripsi -> Boleh tanpa ponsel*.
+Bawaan rolling code: **Tanpa ponsel**, jadi remote menggantikan ponsel. Ubah di *Setelan -> Perangkat -> Remote -> Remote Terenkripsi -> Boleh tanpa ponsel* (hanya ada 2 pilihan tanpa opsi waktu: **Wajib ponsel** / **Tanpa ponsel**).
 
-| Tombol | Fungsi | Tanpa ponsel (selalu, atau 6 jam, 1 hari, 3 hari) | Wajib dengan ponsel |
+| Tombol | Fungsi | Tanpa ponsel | Wajib ponsel |
 | :--- | :--- | :--- | :--- |
 | 1 | Kunci | Selalu bisa | Selalu bisa |
 | 2 | Buka | Bisa | Ponsel harus dekat |
@@ -59,20 +59,18 @@ Bawaan rolling code: **Tanpa ponsel, selalu**, jadi remote menggantikan ponsel. 
 | 4, tahan | Matikan mesin, **mobil** | Hanya saat rem tangan aktif | Hanya saat rem tangan aktif |
 | 4, tahan | Matikan mesin, **motor** | Bisa | Bisa |
 
-**Remote biasa** punya tombol *Boleh tanpa ponsel* sendiri. Bawaannya mati pada unit baru, karena sinyalnya bisa direkam lalu diputar ulang orang lain: kolom *Wajib dengan ponsel* yang berlaku. Batas ini baru bekerja setelah **PIN Darurat dibuat**. Bila dinyalakan, remote biasa mengikuti pilihan rolling code.
+**Remote biasa** punya tombol *Boleh tanpa ponsel* sendiri. Bawaannya mati pada unit baru, karena sinyalnya bisa direkam lalu diputar ulang orang lain: kolom *Wajib ponsel* yang berlaku. Batas ini baru bekerja setelah **PIN Darurat dibuat**. Bila dinyalakan, remote biasa mengikuti pilihan rolling code.
 
-**Kapan memilih Wajib dengan ponsel:** bila remote pernah hilang, atau kendaraan sering diparkir di tempat rawan. Pilihan ini berlaku untuk kedua jenis remote dan butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati.
+**Kapan memilih Wajib ponsel:** bila remote pernah hilang, atau kendaraan sering diparkir di tempat rawan. Pilihan ini berlaku untuk kedua jenis remote dan butuh PIN Darurat, supaya Anda tidak terkunci di luar saat ponsel mati.
 
-**Ponsel mati saat Wajib dengan ponsel:** masukkan PIN Darurat. Setelah itu semua tombol bekerja sampai kendaraan terkunci lagi.
+**Ponsel mati saat Wajib ponsel:** masukkan PIN Darurat. Setelah itu semua tombol bekerja sampai kendaraan terkunci lagi.
 
 - Motor: tahan tombol starter 4 detik, lalu ketuk 4 angka PIN. Pada ESP8266, setelah PIN benar motor juga bisa dinyalakan tanpa kunci asli: ketuk starter 3 kali cepat, lalu tahan.
 - Mobil: injak rem, tahan tombol start 3 detik, lepas, lalu ketuk 4 angka PIN.
 
-Selama kendaraan dalam **Mode Peminjaman**, remote tetap bisa membuka tanpa ponsel.
-
 **Unit yang diperbarui dari versi lama:** aturan lamanya tetap berlaku sampai Anda mengubahnya. Remote yang sudah terdaftar menjadi remote Utama.
 
-**Mobil:** mesin yang dihidupkan dengan tombol 4 tidak mati sendiri. Jangan menghidupkannya di garasi tertutup. Bila ingin mati sendiri, pakai *Panaskan* di aplikasi.
+**Mobil:** mesin yang dihidupkan dengan tombol 4 otomatis mati setelah **15 menit** bila rem tangan masih aktif dan belum ada yang mengemudi. Jangan menghidupkannya di garasi tertutup. Bila ingin timer khusus, pakai *Panaskan* di aplikasi.
 
 Motor tidak punya sensor kecepatan. Pengaman tombol 4 hanya lama tahan 2,4 detik, jadi beri tahu pembeli agar tidak menahannya saat melaju.
 
@@ -81,6 +79,6 @@ Motor tidak punya sensor kecepatan. Pengaman tombol 4 hanya lama tahan 2,4 detik
 - Tidak bisa ditiru dengan perekam biasa. Namun pelaku dengan alat khusus masih mungkin mengacaukan sinyal sambil merekam kode yang belum terpakai.
 - KeeLoq adalah teknologi lama. Kunci yang berbeda tiap set membatasi kerugian bila satu kunci bocor.
 - Remote yang hilang harus dihapus dari aplikasi. Hapus semua, lalu daftarkan kembali yang masih ada.
-- Bila kendaraan dinyalakan dengan remote dan ponsel pemilik tidak pernah tersambung selama perjalanan itu, anti-begal tidak bekerja. Bila ponsel sempat tersambung lalu hilang, anti-begal bekerja; nyalakan **Mode Peminjaman** sebelum memberikan remote kepada peminjam.
+- Bila kendaraan dinyalakan dengan remote dan ponsel pemilik tidak pernah tersambung selama perjalanan itu, anti-begal tidak bekerja. Bila ponsel sempat tersambung lalu hilang, anti-begal bekerja.
 - Setelah anti-begal mengunci kendaraan, remote tidak bisa membukanya (perlu ponsel pemilik atau PIN). Buat PIN Darurat supaya ini aktif.
 - Bila remote ditekan lebih dari 16 kali di luar jangkauan, tekan tombolnya dua kali.
