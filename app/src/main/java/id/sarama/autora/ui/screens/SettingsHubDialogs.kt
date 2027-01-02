@@ -75,23 +75,12 @@ internal fun SettingsIconBadge(
 @Composable
 internal fun GroupedSettingsPanel(content: @Composable () -> Unit) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val containerColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
-    val borderColor = when {
-        hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
-        hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-        isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
-    }
+    val containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
     Surface(
         shape = SaramaDesignTokens.CardShape,
         color = containerColor,
-        tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+        tonalElevation = if (isDark) 1.dp else 0.dp,
         shadowElevation = 0.dp,
         border = BorderStroke(width = 1.dp, color = borderColor),
         modifier = Modifier.fillMaxWidth()

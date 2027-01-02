@@ -88,24 +88,17 @@ data class AppSettings(
     val fingerprintUnlockEnabled: Boolean = false,
     val fingerprintMotorControlEnabled: Boolean = false,
     val autoLockDelay: AutoLockDelay = AutoLockDelay.SECONDS_30,
-    val safeHoldButtonsEnabled: Boolean = true,
-    val alarmNotificationEnabled: Boolean = true,
     val firstRunSetupCompleted: Boolean = false,
     val autoStartEnabled: Boolean = false,
     val silenceMode: Boolean = false,
+    val autoNightSilenceEnabled: Boolean = false,
     val vibrationSensorEnabled: Boolean = true,
     val hapticEnabled: Boolean = true,
     val darkTheme: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val navMenuPosition: NavMenuPosition = NavMenuPosition.BOTTOM,
-    val accentTheme: AccentTheme = AccentTheme.DYNAMIC,
     val motorTheme: id.sarama.autora.ui.theme.MotorCockpitTheme = id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN,
     val carTheme: id.sarama.autora.ui.theme.CarCockpitTheme = id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
     val valetModeEnabled: Boolean = false,
-    val keepScreenOn: Boolean = false,
-    val floatingServiceRunning: Boolean = false,
-    val customBackgroundPath: String = "",
-    val backgroundDimLevel: Float = 0.45f,
     val lastParkingSpot: ParkingSpot? = null,
     val motorParkingSpot: ParkingSpot? = null,
     val carParkingSpot: ParkingSpot? = null,
@@ -214,26 +207,19 @@ class SettingsDataStore(private val context: Context) {
         val REQUIRE_APP_PIN = booleanPreferencesKey("require_app_pin")
         val FINGERPRINT_UNLOCK = booleanPreferencesKey("fingerprint_unlock")
         val AUTO_LOCK_DELAY = stringPreferencesKey("auto_lock_delay")
-        val SAFE_HOLD_BUTTONS = booleanPreferencesKey("safe_hold_buttons")
         val FINGERPRINT_MOTOR_CONTROL_ENABLED = booleanPreferencesKey("fingerprint_motor_control_enabled")
-        val ALARM_NOTIFICATION = booleanPreferencesKey("alarm_notification")
         val FIRST_RUN_SETUP_COMPLETED = booleanPreferencesKey("first_run_setup_completed")
         val AUTO_START_ENABLED = booleanPreferencesKey("auto_start_enabled")
         val SILENCE_MODE = booleanPreferencesKey("silence_mode")
+        val AUTO_NIGHT_SILENCE = booleanPreferencesKey("auto_night_silence")
         val VIBRATION_SENSOR_ENABLED = booleanPreferencesKey("vibration_sensor_enabled")
         val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val NAV_MENU_POSITION = stringPreferencesKey("nav_menu_position")
         val VEHICLE_MODE = stringPreferencesKey("vehicle_mode")
-        val ACCENT_THEME = stringPreferencesKey("accent_theme")
         val MOTOR_THEME = stringPreferencesKey("motor_cockpit_theme")
         val CAR_THEME = stringPreferencesKey("car_cockpit_theme")
         val VALET_MODE_ENABLED = booleanPreferencesKey("valet_mode_enabled")
-        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
-        val FLOATING_RUNNING = booleanPreferencesKey("floating_running")
-        val CUSTOM_BACKGROUND_PATH = stringPreferencesKey("custom_background_path")
-        val BACKGROUND_DIM_LEVEL = floatPreferencesKey("background_dim_level")
         val PARKING_LAT = doublePreferencesKey("parking_lat")
         val PARKING_LNG = doublePreferencesKey("parking_lng")
         val PARKING_ACCURACY = floatPreferencesKey("parking_accuracy")
@@ -320,12 +306,11 @@ class SettingsDataStore(private val context: Context) {
             fingerprintUnlockEnabled = fingerprintEnabled,
             fingerprintMotorControlEnabled = prefs[Keys.FINGERPRINT_MOTOR_CONTROL_ENABLED] ?: false,
             autoLockDelay = AutoLockDelay.fromStored(prefs[Keys.AUTO_LOCK_DELAY]),
-            safeHoldButtonsEnabled = true, // Wajib aktif otomatis di Mode Stang (OEM safety)
-            alarmNotificationEnabled = true, // Wajib aktif otomatis saat kontak dipaksa ON di Mode Aman
             firstRunSetupCompleted = prefs[Keys.FIRST_RUN_SETUP_COMPLETED]
                 ?: (storedSerial.length >= 6 || hasPinCredential || hasPatternCredential || fingerprintEnabled),
             autoStartEnabled = prefs[Keys.AUTO_START_ENABLED] ?: false,
             silenceMode = prefs[Keys.SILENCE_MODE] ?: false,
+            autoNightSilenceEnabled = prefs[Keys.AUTO_NIGHT_SILENCE] ?: false,
             vibrationSensorEnabled = prefs[Keys.VIBRATION_SENSOR_ENABLED] ?: true,
             hapticEnabled = prefs[Keys.HAPTIC_ENABLED] ?: true,
             darkTheme = prefs[Keys.DARK_THEME] ?: true,
@@ -335,18 +320,12 @@ class SettingsDataStore(private val context: Context) {
                     false -> AppThemeMode.LIGHT
                     null -> AppThemeMode.SYSTEM
                 },
-            navMenuPosition = NavMenuPosition.fromStored(prefs[Keys.NAV_MENU_POSITION]),
             vehicleMode = VehicleMode.fromStored(prefs[Keys.VEHICLE_MODE]),
-            accentTheme = AccentTheme.fromStored(prefs[Keys.ACCENT_THEME]),
             motorTheme = prefs[Keys.MOTOR_THEME]?.let { id.sarama.autora.ui.theme.MotorCockpitTheme.fromStored(it) }
                 ?: id.sarama.autora.ui.theme.MotorCockpitTheme.MOTOSPORT_CYAN,
             carTheme = prefs[Keys.CAR_THEME]?.let { id.sarama.autora.ui.theme.CarCockpitTheme.fromStored(it) }
                 ?: id.sarama.autora.ui.theme.CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
             valetModeEnabled = prefs[Keys.VALET_MODE_ENABLED] ?: false,
-            keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
-            floatingServiceRunning = prefs[Keys.FLOATING_RUNNING] ?: false,
-            customBackgroundPath = prefs[Keys.CUSTOM_BACKGROUND_PATH] ?: "",
-            backgroundDimLevel = (prefs[Keys.BACKGROUND_DIM_LEVEL] ?: 0.45f).coerceIn(0.15f, 0.85f),
             lastParkingSpot = parkingSpot,
             motorParkingSpot = motorParkingSpot,
             carParkingSpot = carParkingSpot,
@@ -486,18 +465,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateSafeHoldButtons(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.SAFE_HOLD_BUTTONS] = enabled
-        }
-    }
-
-    suspend fun updateAlarmNotificationEnabled(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.ALARM_NOTIFICATION] = enabled
-        }
-    }
-
     suspend fun updateFingerprintMotorControlEnabled(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.FINGERPRINT_MOTOR_CONTROL_ENABLED] = enabled
@@ -519,6 +486,12 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateSilenceMode(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.SILENCE_MODE] = enabled
+        }
+    }
+
+    suspend fun updateAutoNightSilenceEnabled(enabled: Boolean) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.AUTO_NIGHT_SILENCE] = enabled
         }
     }
 
@@ -545,13 +518,6 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateNavMenuPosition(position: NavMenuPosition) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.NAV_MENU_POSITION] = position.name
-        }
-    }
-
-
     suspend fun updateVehicleMode(mode: VehicleMode) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.VEHICLE_MODE] = mode.name
@@ -572,44 +538,18 @@ class SettingsDataStore(private val context: Context) {
     suspend fun updateMotorTheme(theme: id.sarama.autora.ui.theme.MotorCockpitTheme) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.MOTOR_THEME] = theme.name
-            prefs[Keys.ACCENT_THEME] = AccentTheme.DYNAMIC.name
         }
     }
 
     suspend fun updateCarTheme(theme: id.sarama.autora.ui.theme.CarCockpitTheme) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.CAR_THEME] = theme.name
-            prefs[Keys.ACCENT_THEME] = AccentTheme.DYNAMIC.name
         }
     }
 
     suspend fun updateValetModeEnabled(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.VALET_MODE_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateKeepScreenOn(enabled: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.KEEP_SCREEN_ON] = enabled
-        }
-    }
-
-    suspend fun updateFloatingServiceRunning(running: Boolean) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.FLOATING_RUNNING] = running
-        }
-    }
-
-    suspend fun updateCustomBackgroundPath(path: String) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.CUSTOM_BACKGROUND_PATH] = path.trim()
-        }
-    }
-
-    suspend fun updateBackgroundDimLevel(level: Float) {
-        context.wifiMotorDataStore.edit { prefs ->
-            prefs[Keys.BACKGROUND_DIM_LEVEL] = level.coerceIn(0.15f, 0.85f)
         }
     }
 

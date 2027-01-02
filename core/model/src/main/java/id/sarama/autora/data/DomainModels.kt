@@ -2,21 +2,6 @@ package id.sarama.autora.data
 
 import androidx.compose.runtime.Immutable
 
-/** Pilihan warna dari versi lama; hanya dibaca untuk memindahkan pengguna lama ke tema kokpit yang sepadan. */
-enum class AccentTheme {
-    DYNAMIC,
-    AMBER,
-    RED,
-    BLUE,
-    GREEN,
-    CYAN;
-
-    companion object {
-        fun fromStored(value: String?): AccentTheme =
-            entries.firstOrNull { it.name == value } ?: DYNAMIC
-    }
-}
-
 @Immutable
 data class ParkingSpot(
     val latitude: Double,
@@ -73,19 +58,5 @@ enum class AppThemeMode(
     companion object {
         fun fromStored(value: String?): AppThemeMode =
             entries.firstOrNull { it.name == value } ?: SYSTEM
-    }
-}
-
-enum class NavMenuPosition(
-    val label: String,
-    val description: String
-) {
-    BOTTOM("Bawah", "Menu navigasi di bawah layar, nyaman untuk satu tangan"),
-    TOP("Atas", "Menu ringkas di atas layar agar area kontrol bawah lebih lega"),
-    SIDE_RAIL("Samping", "Rel navigasi di sisi kiri layar untuk akses cepat");
-
-    companion object {
-        fun fromStored(value: String?): NavMenuPosition =
-            entries.firstOrNull { it.name == value } ?: BOTTOM
     }
 }

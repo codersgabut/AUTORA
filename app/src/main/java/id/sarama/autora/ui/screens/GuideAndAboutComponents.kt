@@ -57,7 +57,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.sarama.autora.ui.components.LocalHasCustomBackground
 import id.sarama.autora.ui.theme.JetBrainsMonoFamily
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 
@@ -73,7 +72,6 @@ internal fun GuideCategoryAccordionCard(
     onActionClick: (() -> Unit)? = null
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -128,9 +126,6 @@ internal fun GuideCategoryAccordionCard(
     )
     val cardColor by animateColorAsState(
         targetValue = when {
-            hasCustomBg && isDark && (isExpanded || isPressed) -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f)
-            hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.54f)
-            hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isExpanded || isPressed) 0.82f else 0.68f)
             isDark && (isExpanded || isPressed) -> MaterialTheme.colorScheme.surfaceContainerHigh
             isDark -> MaterialTheme.colorScheme.surfaceContainer
             isPressed -> MaterialTheme.colorScheme.surfaceContainerLow
@@ -150,8 +145,6 @@ internal fun GuideCategoryAccordionCard(
         targetValue = when {
             isPressed -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.78f else 0.68f)
             isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.45f)
-            hasCustomBg && isDark -> Color.White.copy(alpha = 0.22f)
-            hasCustomBg -> Color.White.copy(alpha = 0.55f)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
         },
         label = "guide_border_${category.id}"
@@ -170,7 +163,7 @@ internal fun GuideCategoryAccordionCard(
     Surface(
         shape = GuideCategoryShape,
         color = cardColor,
-        tonalElevation = if (isDark && !hasCustomBg) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
+        tonalElevation = if (isDark) (if (isExpanded) 2.dp else 1.dp) else 0.dp,
         shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             width = if (isExpanded || isPressed) 1.5.dp else 1.dp,

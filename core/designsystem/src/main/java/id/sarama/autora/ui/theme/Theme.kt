@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import id.sarama.autora.core.designsystem.R
-import id.sarama.autora.data.AccentTheme
 
 // ============================================================================
 // COMPOSITION LOCAL DESIGN TOKENS
@@ -99,20 +98,8 @@ val LocalCockpitDesignTokens = staticCompositionLocalOf {
 }
 
 // ============================================================================
-// LEGACY ACCENT MIGRATION HELPER & MAIN COMPOSE THEME ENTRY POINT
+// MAIN COMPOSE THEME ENTRY POINT
 // ============================================================================
-fun AccentTheme.toMotorCockpitTheme(): MotorCockpitTheme = when (this) {
-    AccentTheme.CYAN, AccentTheme.DYNAMIC, AccentTheme.AMBER -> MotorCockpitTheme.MOTOSPORT_CYAN
-    AccentTheme.BLUE -> MotorCockpitTheme.NMAX_TOURING_SLATE
-    AccentTheme.GREEN, AccentTheme.RED -> MotorCockpitTheme.STEALTH_NIGHT_OPS
-}
-
-fun AccentTheme.toCarCockpitTheme(): CarCockpitTheme = when (this) {
-    AccentTheme.AMBER, AccentTheme.DYNAMIC -> CarCockpitTheme.EXECUTIVE_CHAMPAGNE
-    AccentTheme.GREEN -> CarCockpitTheme.GT_GRAND_TOURER
-    AccentTheme.BLUE, AccentTheme.RED, AccentTheme.CYAN -> CarCockpitTheme.MIDNIGHT_LOUNGE
-}
-
 fun resolveCockpitColorScheme(
     isCarMode: Boolean,
     darkTheme: Boolean,
@@ -129,35 +116,23 @@ fun WifiMotorTheme(
     isCarMode: Boolean = false,
     motorTheme: MotorCockpitTheme = MotorCockpitTheme.MOTOSPORT_CYAN,
     carTheme: CarCockpitTheme = CarCockpitTheme.EXECUTIVE_CHAMPAGNE,
-    accentTheme: AccentTheme? = null,
     content: @Composable () -> Unit
 ) {
-    val resolvedMotorTheme = if (accentTheme != null && motorTheme == MotorCockpitTheme.MOTOSPORT_CYAN && accentTheme != AccentTheme.DYNAMIC) {
-        accentTheme.toMotorCockpitTheme()
-    } else {
-        motorTheme
-    }
-    val resolvedCarTheme = if (accentTheme != null && carTheme == CarCockpitTheme.EXECUTIVE_CHAMPAGNE && accentTheme != AccentTheme.DYNAMIC) {
-        accentTheme.toCarCockpitTheme()
-    } else {
-        carTheme
-    }
-
-    val colorScheme = remember(isCarMode, darkTheme, resolvedMotorTheme, resolvedCarTheme) {
+    val colorScheme = remember(isCarMode, darkTheme, motorTheme, carTheme) {
         resolveCockpitColorScheme(
             isCarMode = isCarMode,
             darkTheme = darkTheme,
-            motorTheme = resolvedMotorTheme,
-            carTheme = resolvedCarTheme
+            motorTheme = motorTheme,
+            carTheme = carTheme
         )
     }
 
-    val tokens = remember(isCarMode, darkTheme, resolvedMotorTheme, resolvedCarTheme) {
+    val tokens = remember(isCarMode, darkTheme, motorTheme, carTheme) {
         buildCockpitDesignTokens(
             isCarMode = isCarMode,
             darkTheme = darkTheme,
-            motorTheme = resolvedMotorTheme,
-            carTheme = resolvedCarTheme
+            motorTheme = motorTheme,
+            carTheme = carTheme
         )
     }
 

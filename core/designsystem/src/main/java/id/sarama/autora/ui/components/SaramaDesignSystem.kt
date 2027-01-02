@@ -183,8 +183,6 @@ object SaramaDesignTokens {
  * Unified day/night adaptive card container with subtle hairline border
  * so every menu screen matches the flagship cockpit visual language.
  */
-val LocalHasCustomBackground = androidx.compose.runtime.compositionLocalOf { false }
-
 @Composable
 fun SaramaSurfaceCard(
     modifier: Modifier = Modifier,
@@ -197,16 +195,13 @@ fun SaramaSurfaceCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val useTransparentLight = !isDark && transparentInLightMode
     val resolvedAccent = highlightAccent ?: MaterialTheme.colorScheme.primary
     val containerColor = when {
         useTransparentLight -> Color.Transparent
-        highlighted && highlightAccent != null && isDark -> highlightAccent.copy(alpha = if (hasCustomBg) 0.14f else 0.11f)
+        highlighted && highlightAccent != null && isDark -> highlightAccent.copy(alpha = 0.11f)
         highlighted && highlightAccent != null -> highlightAccent.copy(alpha = 0.08f)
-        highlighted && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (hasCustomBg) 0.42f else 0.36f)
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
+        highlighted && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
         isDark -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
@@ -215,8 +210,6 @@ fun SaramaSurfaceCard(
     } else {
         val borderColor = when {
             highlighted -> resolvedAccent.copy(alpha = if (isDark) 0.50f else 0.55f)
-            hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
-            hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
         }
@@ -227,7 +220,7 @@ fun SaramaSurfaceCard(
         shape = shape,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+        tonalElevation = if (isDark) 1.dp else 0.dp,
         shadowElevation = 0.dp,
         border = borderStroke,
         modifier = modifier.fillMaxWidth()

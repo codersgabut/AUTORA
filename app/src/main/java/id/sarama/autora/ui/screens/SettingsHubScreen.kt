@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.AutoLockDelay
-import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.BiometricAuthHelper
 import id.sarama.autora.network.LendingStatus
@@ -214,14 +213,10 @@ private enum class AfterPin { REQUIRE_PHONE, REQUIRE_PHONE_FOR_BASIC, REGISTER_B
 @Composable
 fun SettingsHubScreen(
     uiState: WifiMotorUiState,
-    onRequestAddQuickTile: () -> Unit,
     onToggleRequirePin: (Boolean) -> Unit,
     onToggleFingerprintUnlock: (Boolean) -> Unit = {},
     onToggleFingerprintMotorControl: (Boolean) -> Unit = {},
     onSelectAutoLockDelay: (AutoLockDelay) -> Unit = {},
-    onLockAppNow: () -> Unit = {},
-    onToggleSafeHoldButtons: (Boolean) -> Unit = {},
-    onToggleAlarmNotification: (Boolean) -> Unit = {},
     onToggleRemoteFisik: () -> Unit = {},
     onSelectVibrationLevel: (Int) -> Unit = {},
     onSelectAntiBegalKeySec: (Int) -> Unit = {},
@@ -232,14 +227,10 @@ fun SettingsHubScreen(
     onDisableEmergencyPin: () -> Unit = {},
     onClearSecurityEventLog: () -> Unit = {},
     onToggleHaptic: (Boolean) -> Unit,
+    onToggleAutoNightSilence: (Boolean) -> Unit = {},
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onSelectMotorTheme: (id.sarama.autora.ui.theme.MotorCockpitTheme) -> Unit = {},
     onSelectCarTheme: (id.sarama.autora.ui.theme.CarCockpitTheme) -> Unit = {},
-    onSelectNavMenuPosition: (NavMenuPosition) -> Unit = {},
-    onToggleKeepScreenOn: (Boolean) -> Unit,
-    onPickCustomBackground: () -> Unit = {},
-    onResetCustomBackground: () -> Unit = {},
-    onBackgroundDimChange: (Float) -> Unit = {},
     onOpenPasswordScreen: () -> Unit,
     onOpenPatternScreen: () -> Unit = onOpenPasswordScreen,
     onRefreshRfPairingState: (Boolean) -> Unit = {},
@@ -1089,7 +1080,7 @@ fun SettingsHubScreen(
 
                     item(key = "cat_appearance_interaction") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SettingsSectionHeader("INTERAKSI & PINTASAN · SETELAN PONSEL")
+                            SettingsSectionHeader("INTERAKSI · SETELAN PONSEL")
                             GroupedSettingsPanel {
                                 SettingsInteractionControlsSection(
                                     settings = settings,
@@ -1097,18 +1088,15 @@ fun SettingsHubScreen(
                                     appearanceTint = appearanceTint,
                                     onToggleHaptic = onToggleHaptic
                                 )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                SettingsNavRow(
-                                    title = "Tombol Pintas Panel Notifikasi",
-                                    subtitle = if (isCar) {
-                                        "Tambahkan pintasan kontrol mobil di panel cepat ponsel"
-                                    } else {
-                                        "Tambahkan pintasan kontrol motor di panel cepat ponsel"
-                                    },
-                                    icon = SettingsIcons.quickTile,
-                                    iconTint = appearanceTint,
-                                    testTag = "tile_add_quick_settings",
-                                    onClick = onRequestAddQuickTile
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                SettingsSwitchRow(
+                                    title = "Senyap Otomatis Malam",
+                                    subtitle = "Otomatis aktifkan Mode Senyap pukul 22.00–06.00 saat terhubung, lalu kembali normal pagi hari (sirene alarm tetap aktif)",
+                                    icon = SettingsIcons.nightSilence,
+                                    iconTint = if (settings.autoNightSilenceEnabled) appearanceTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checked = settings.autoNightSilenceEnabled,
+                                    testTag = "switch_auto_night_silence",
+                                    onCheckedChange = onToggleAutoNightSilence
                                 )
                             }
                         }

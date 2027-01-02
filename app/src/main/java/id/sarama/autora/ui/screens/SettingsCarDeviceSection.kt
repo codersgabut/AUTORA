@@ -824,7 +824,8 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             autoStartEnabled = settings.autoStartEnabled,
                             isBatteryExempt = isBatteryExempt,
                             moduleTempHigh = uiState.moduleTempHigh,
-                            moduleResetReason = uiState.moduleResetReason
+                            moduleResetReason = uiState.moduleResetReason,
+                            rollingRemoteBatteryLow = uiState.lending?.rollBattLow == true
                         )
                     )
                     SettingsSecurityDiagnosticsSection(

@@ -30,9 +30,7 @@ private data class RootShellGate(
     val isCarMode: Boolean,
     val themeMode: AppThemeMode,
     val motorTheme: MotorCockpitTheme,
-    val carTheme: CarCockpitTheme,
-    val customBackgroundPath: String,
-    val backgroundDimLevel: Float
+    val carTheme: CarCockpitTheme
 )
 
 @Immutable
@@ -72,9 +70,7 @@ class MainActivity : ComponentActivity() {
                             isCarMode = s.isCarMode,
                             themeMode = s.settings.themeMode,
                             motorTheme = s.settings.motorTheme,
-                            carTheme = s.settings.carTheme,
-                            customBackgroundPath = s.settings.customBackgroundPath,
-                            backgroundDimLevel = s.settings.backgroundDimLevel
+                            carTheme = s.settings.carTheme
                         )
                     }
                     .distinctUntilChanged()
@@ -87,9 +83,7 @@ class MainActivity : ComponentActivity() {
                     isCarMode = s.isCarMode,
                     themeMode = s.settings.themeMode,
                     motorTheme = s.settings.motorTheme,
-                    carTheme = s.settings.carTheme,
-                    customBackgroundPath = s.settings.customBackgroundPath,
-                    backgroundDimLevel = s.settings.backgroundDimLevel
+                    carTheme = s.settings.carTheme
                 )
             }
             val gate by gateFlow.collectAsStateWithLifecycle(initialValue = initialGate)
@@ -105,9 +99,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 if (!gate.hasLoadedSettings) {
                     CockpitAdaptiveBackground(
-                        darkTheme = effectiveDarkTheme,
-                        customBackgroundPath = "",
-                        backgroundDimLevel = gate.backgroundDimLevel
+                        darkTheme = effectiveDarkTheme
                     )
                 } else if (!gate.isPinUnlocked) {
                     val lockFlow = remember(viewModel) {
@@ -143,8 +135,6 @@ class MainActivity : ComponentActivity() {
                     SecureScreenEffect(enabled = true)
                     PinLockOverlay(
                         darkTheme = effectiveDarkTheme,
-                        customBackgroundPath = "",
-                        backgroundDimLevel = gate.backgroundDimLevel,
                         activeMotorName = lockState.activeMotorName,
                         isCarMode = lockState.isCarMode,
                         hasPin = lockState.hasPin,

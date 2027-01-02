@@ -513,14 +513,11 @@ class MotorDiscoveryService : Service() {
                     lastKnownAlarmTriggered = parsed.triggerAlertVibration
 
                     if (parsed.triggerAlertVibration && !wasAlarm) {
-                        val settings = repository.getSettingsOnce()
-                        if (settings.alarmNotificationEnabled) {
-                            val motorName = repository.getSelectedMotorOnce()?.name ?: "Autora"
-                            id.sarama.autora.network.MotorAlertNotifier.notifyVibrationAlert(
-                                context = applicationContext,
-                                motorName = motorName
-                            )
-                        }
+                        val motorName = repository.getSelectedMotorOnce()?.name ?: "Autora"
+                        id.sarama.autora.network.MotorAlertNotifier.notifyVibrationAlert(
+                            context = applicationContext,
+                            motorName = motorName
+                        )
                     }
 
                     if (!parsed.alarmHidesState) {
@@ -1108,7 +1105,8 @@ class MotorDiscoveryService : Service() {
         requireIdentityPrecheck: Boolean = false
     ): Boolean {
         val currentSettings = repository.getSettingsOnce()
-        val activeSerial = repository.getSelectedMotorOnce()?.serialNumber?.takeIf { it.isNotBlank() }
+        val selectedMotor = repository.getSelectedMotorOnce()
+        val activeSerial = selectedMotor?.serialNumber?.takeIf { it.isNotBlank() }
             ?: currentSettings.deviceSerial
         if (activeSerial.trim().length < 6) {
             updateState(
@@ -1128,6 +1126,42 @@ class MotorDiscoveryService : Service() {
         val result = repository.verifyModuleStatus(ip, port, timeoutMs = 1100, isBackgroundPoll = true)
         if (result is MotorCommandResult.Failure) {
             if (result.statusCode == 401 || result.statusCode == 404) {
+                if (!isModuleReachable && !repository.isBleConnectedAndAuthed()) {
+                    val info = repository.probeModuleIdentityInfo(ip, port, timeoutMs = 650)
+                    val allMotors = runCatching { repository.getAllMotorsOnce() }.getOrDefault(emptyList())
+                    val altMatch = id.sarama.autora.data.GarageAutoSelector.findProfileMatchingModuleHint(
+                        motors = allMotors,
+                        currentSelectedId = selectedMotor?.id,
+                        serialHint = info?.serialHint,
+                        apSsid = info?.apSsid
+                    )
+                    if (altMatch != null) {
+                        val altSerial = altMatch.serialNumber.trim()
+                        val altVerify = repository.verifyModuleStatusWithSerial(
+                            ip = ip,
+                            port = port,
+                            serialNumber = altSerial,
+                            timeoutMs = 1100
+                        )
+                        if (altVerify is MotorCommandResult.Success) {
+                            repository.selectMotorAutoMatchedOverWifi(altMatch, ip, port)
+                            repository.connectWebSocket(ip = ip, serialNumber = altSerial)
+                            lastVerifiedIp = ip
+                            lastVerifiedPort = port
+                            isModuleReachable = true
+                            updateState(
+                                isRunning = true,
+                                phase = DiscoveryPhase.CONNECTED,
+                                statusText = "Terhubung ke ${altMatch.name}",
+                                lastDiscoveredIp = ip,
+                                lastDiscoveredPort = port,
+                                lastDiscoveryMethod = method,
+                                lastVerifiedAtMs = System.currentTimeMillis()
+                            )
+                            return true
+                        }
+                    }
+                }
                 isModuleReachable = false
                 updateState(
                     isRunning = true,

@@ -36,7 +36,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +97,6 @@ fun ThemedCockpitUtilityDock(
     }
     val ctaEndColor = lerp(dockAccent, if (palette.isDark) Color(0xFF0A192F) else Color(0xFF0F172A), 0.28f)
     val ctaContentColor = if (dockAccent.luminance() > 0.45f) Color(0xFF06101B) else Color.White
-    val hasCustomBg = false
     val savedSpot = uiState.activeParkingSpot
     val statusDotColor = if (palette.isDark) Color(0xFF10E88A) else Color(0xFF059669)
 
@@ -103,24 +104,18 @@ fun ThemedCockpitUtilityDock(
         modifier = modifier
             .fillMaxWidth()
             .fillMaxHeight()
-            .then(
-                if (hasCustomBg) {
-                    Modifier
-                } else {
-                    Modifier.border(
-                        width = if (isCarArmorDock) 1.4.dp else 1.dp,
-                        color = when {
-                            isChampagneDock -> if (palette.isDark) Color(0xFF8C6F3E).copy(alpha = 0.72f) else Color(0xFFCBB48A)
-                            isCopperArmorDock -> if (palette.isDark) Color(0xFF6B5342) else Color(0xFFBBA896)
-                            isCarArmorDock -> if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097)
-                            else -> liveAuraColor.copy(alpha = if (palette.isDark) 0.42f else 0.30f)
-                        },
-                        shape = shellShape
-                    )
-                }
+            .border(
+                width = if (isCarArmorDock) 1.4.dp else 1.dp,
+                color = when {
+                    isChampagneDock -> if (palette.isDark) Color(0xFF8C6F3E).copy(alpha = 0.72f) else Color(0xFFCBB48A)
+                    isCopperArmorDock -> if (palette.isDark) Color(0xFF6B5342) else Color(0xFFBBA896)
+                    isCarArmorDock -> if (palette.isDark) Color(0xFF45534D) else Color(0xFF8CA097)
+                    else -> liveAuraColor.copy(alpha = if (palette.isDark) 0.42f else 0.30f)
+                },
+                shape = shellShape
             ),
         shape = shellShape,
-        color = if (hasCustomBg) Color.Transparent else palette.shellBgTop,
+        color = palette.shellBgTop,
         shadowElevation = 0.dp
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -129,56 +124,61 @@ fun ThemedCockpitUtilityDock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .then(
-                        if (hasCustomBg) {
-                            Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-                        } else {
-                            Modifier
-                                .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
-                                .drawBehind {
-                                    // Subtle ambient glow anchored under the radar panel
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                dockAccent.copy(alpha = if (palette.isDark) 0.14f else 0.08f),
-                                                Color.Transparent
-                                            ),
-                                            center = Offset(size.width * 0.22f, size.height * 0.50f),
-                                            radius = size.height * 1.15f
-                                        ),
-                                        radius = size.height * 1.15f,
-                                        center = Offset(size.width * 0.22f, size.height * 0.50f)
-                                    )
-                                    // Crisp top specular hairline synced to Live Ambient Aura
-                                    drawLine(
-                                        brush = Brush.horizontalGradient(
-                                            colors = listOf(
-                                                Color.Transparent,
-                                                liveAuraColor.copy(alpha = if (palette.isDark) 0.62f else 0.46f),
-                                                Color.White.copy(alpha = if (palette.isDark) 0.32f else 0.65f),
-                                                liveAuraColor.copy(alpha = if (palette.isDark) 0.46f else 0.34f),
-                                                Color.Transparent
-                                            )
-                                        ),
-                                        start = Offset(0f, 1.dp.toPx()),
-                                        end = Offset(size.width, 1.dp.toPx()),
-                                        strokeWidth = 1.2.dp.toPx()
-                                    )
-                                    if (isCarArmorDock) {
-                                        drawTopographicContours(accent = dockAccent, isDark = palette.isDark)
-                                        drawArmorCornerRivets(palette.isDark, insetDp = 5.5f, radiusDp = 1.9f, accent = dockAccent)
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = if (isCompactDock) 5.dp else 7.dp)
+                    .background(Brush.verticalGradient(listOf(palette.shellBgTop, palette.shellBgBottom)))
+                    .drawBehind {
+                        // Subtle ambient glow anchored under the radar panel
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    dockAccent.copy(alpha = if (palette.isDark) 0.14f else 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.22f, size.height * 0.50f),
+                                radius = size.height * 1.15f
+                            ),
+                            radius = size.height * 1.15f,
+                            center = Offset(size.width * 0.22f, size.height * 0.50f)
+                        )
+                        // Crisp top specular hairline synced to Live Ambient Aura
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    liveAuraColor.copy(alpha = if (palette.isDark) 0.62f else 0.46f),
+                                    Color.White.copy(alpha = if (palette.isDark) 0.32f else 0.65f),
+                                    liveAuraColor.copy(alpha = if (palette.isDark) 0.46f else 0.34f),
+                                    Color.Transparent
+                                )
+                            ),
+                            start = Offset(0f, 1.dp.toPx()),
+                            end = Offset(size.width, 1.dp.toPx()),
+                            strokeWidth = 1.2.dp.toPx()
+                        )
+                        if (isCarArmorDock) {
+                            drawTopographicContours(accent = dockAccent, isDark = palette.isDark)
+                            drawArmorCornerRivets(palette.isDark, insetDp = 5.5f, radiusDp = 1.9f, accent = dockAccent)
                         }
-                    ),
+                    }
+                    .padding(horizontal = 8.dp, vertical = if (isCompactDock) 5.dp else 7.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isCompactDock) 4.dp else 6.dp)
             ) {
             if (savedSpot != null) {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val idLocale = remember { Locale.forLanguageTag("id-ID") }
+                var nowTickMs by androidx.compose.runtime.remember(savedSpot.savedAtMs) {
+                    androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis())
+                }
+                androidx.compose.runtime.LaunchedEffect(savedSpot.savedAtMs) {
+                    while (true) {
+                        kotlinx.coroutines.delay(60_000L)
+                        nowTickMs = System.currentTimeMillis()
+                    }
+                }
+                val durationLabel = remember(savedSpot.savedAtMs, nowTickMs) {
+                    id.sarama.autora.network.ParkingLocationHelper.formatParkingDuration(savedSpot.savedAtMs, nowTickMs)
+                }
                 val dayDateLabel = remember(savedSpot.savedAtMs) {
-                    SimpleDateFormat("EEEE, dd MMM", idLocale).format(Date(savedSpot.savedAtMs))
+                    SimpleDateFormat("EEE, dd MMM", idLocale).format(Date(savedSpot.savedAtMs))
                 }
                 val timeOnlyLabel = remember(savedSpot.savedAtMs) {
                     SimpleDateFormat("HH:mm", idLocale).format(Date(savedSpot.savedAtMs))
@@ -202,19 +202,7 @@ fun ThemedCockpitUtilityDock(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .then(
-                            if (hasCustomBg) {
-                                val glassShape = RoundedCornerShape(18.dp)
-                                Modifier
-                                    .clip(glassShape)
-                                    .background(if (palette.isDark) Color(0x8809111C) else Color(0xACFFFFFF))
-                                    .border(1.dp, dockAccent.copy(alpha = 0.48f), glassShape)
-                                    .padding(horizontal = 7.dp, vertical = 6.dp)
-                            } else {
-                                Modifier
-                            }
-                        ),
+                        .weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -306,7 +294,7 @@ fun ThemedCockpitUtilityDock(
                         // Baris 2: Tanggal & catatan (atau koordinat GPS monospaced)
                         Column(verticalArrangement = Arrangement.spacedBy(if (isCompactDock) 1.dp else 2.dp)) {
                             Text(
-                                text = dayDateLabel,
+                                text = "$dayDateLabel • $durationLabel",
                                 fontFamily = ChakraPetchFamily,
                                 fontSize = if (isCompactDock) 11.5.sp else 12.5.sp,
                                 lineHeight = if (isCompactDock) 13.5.sp else 15.sp,
@@ -418,17 +406,6 @@ fun ThemedCockpitUtilityDock(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .then(
-                            if (hasCustomBg) {
-                                val glassShape = RoundedCornerShape(18.dp)
-                                Modifier
-                                    .clip(glassShape)
-                                    .background(if (palette.isDark) Color(0x8809111C) else Color(0xACFFFFFF))
-                                    .border(1.dp, dockAccent.copy(alpha = 0.48f), glassShape)
-                            } else {
-                                Modifier
-                            }
-                        )
                         .clickable(
                             interactionSource = saveInteraction,
                             indication = LocalIndication.current,

@@ -61,4 +61,43 @@ object GarageAutoSelector {
             alreadyMatched = false
         )
     }
+
+    /**
+     * Extracts the last 4 alphanumeric characters from `/setup/info` (`serialHint` or `apSsid`).
+     * Never returns a raw secret serial; used only for candidate lookup before authenticated verify.
+     */
+    fun extractHintSuffix4(serialHint: String?, apSsid: String?): String? {
+        val cleanedHint = serialHint.orEmpty().filter { it.isLetterOrDigit() }
+        if (cleanedHint.length >= 4) {
+            return cleanedHint.takeLast(4).uppercase()
+        }
+        val ssid = apSsid.orEmpty().trim()
+        val sep = ssid.lastIndexOf('_')
+        if (sep >= 0 && sep + 1 < ssid.length) {
+            val tail = ssid.substring(sep + 1)
+            if (tail.length == 4 && tail.all { it.isLetterOrDigit() }) {
+                return tail.uppercase()
+            }
+        }
+        return null
+    }
+
+    /**
+     * Returns the single non-active Garage profile whose saved serial ends with the same 4-char hint.
+     * Returns null when 0 or multiple profiles match so the app never guesses the wrong vehicle.
+     */
+    fun findProfileMatchingModuleHint(
+        motors: List<MotorEntity>,
+        currentSelectedId: Long?,
+        serialHint: String?,
+        apSsid: String?
+    ): MotorEntity? {
+        val suffix = extractHintSuffix4(serialHint, apSsid) ?: return null
+        val matches = motors.filter { motor ->
+            motor.id != currentSelectedId &&
+                motor.serialNumber.trim().length >= 6 &&
+                motor.serialNumber.trim().takeLast(4).equals(suffix, ignoreCase = true)
+        }
+        return matches.singleOrNull()
+    }
 }

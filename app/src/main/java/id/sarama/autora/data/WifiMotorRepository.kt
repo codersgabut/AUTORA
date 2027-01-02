@@ -79,6 +79,9 @@ class WifiMotorRepository(
     private val _commandEvents = MutableSharedFlow<MotorCommandEvent>(extraBufferCapacity = 32)
     val commandEvents: SharedFlow<MotorCommandEvent> = _commandEvents.asSharedFlow()
 
+    private val _autoSwitchedVehicleEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val autoSwitchedVehicleEvents: SharedFlow<String> = _autoSwitchedVehicleEvents.asSharedFlow()
+
     private val _liveSnapshot = MutableStateFlow(LiveMotorButtonSnapshot())
     val liveSnapshot: StateFlow<LiveMotorButtonSnapshot> = _liveSnapshot.asStateFlow()
 
@@ -359,10 +362,31 @@ class WifiMotorRepository(
      * Beralih ke profil kendaraan yang baru saja tersambung lewat BLE tanpa memutus sambungan BLE tersebut.
      */
     suspend fun selectMotorKeepBle(motor: MotorEntity) {
-        selectMotorInternal(motor, disconnectBleLink = false)
+        selectMotorInternal(motor, disconnectBleLink = false, alignVehicleMode = true)
+        _autoSwitchedVehicleEvents.tryEmit(motor.name)
     }
 
-    private suspend fun selectMotorInternal(motor: MotorEntity, disconnectBleLink: Boolean) {
+    /**
+     * Beralih ke profil kendaraan yang terverifikasi otomatis lewat Wi-Fi/Hotspot tanpa campur tangan pengguna.
+     */
+    suspend fun selectMotorAutoMatchedOverWifi(motor: MotorEntity, ip: String, port: Int) {
+        val cleanIp = ip.trim()
+        val updated = if (motor.ipAddress != cleanIp || motor.port != port) {
+            val copy = motor.copy(ipAddress = cleanIp, port = port)
+            dao.updateMotor(copy.withEncryptedSerial())
+            copy
+        } else {
+            motor
+        }
+        selectMotorInternal(updated, disconnectBleLink = true, alignVehicleMode = true)
+        _autoSwitchedVehicleEvents.tryEmit(updated.name)
+    }
+
+    private suspend fun selectMotorInternal(
+        motor: MotorEntity,
+        disconnectBleLink: Boolean,
+        alignVehicleMode: Boolean = false
+    ) {
         val cleanIp = motor.ipAddress.trim()
         val cleanSerial = motor.serialNumber.trim()
         val updatedMotor = motor.copy(isSelected = true, ipAddress = cleanIp, serialNumber = cleanSerial)
@@ -376,11 +400,20 @@ class WifiMotorRepository(
             serial = cleanSerial
         )
         settingsStore.updateLastVehicleProfileId(isCar = isCar, vehicleId = motor.id)
+        val currentMode = (cachedSettings ?: settingsStore.getSettingsOnce()).vehicleMode
+        val alignedMode = if (alignVehicleMode && currentMode != VehicleMode.AUTO && (currentMode == VehicleMode.CAR) != isCar) {
+            val targetMode = if (isCar) VehicleMode.CAR else VehicleMode.MOTOR
+            settingsStore.updateVehicleMode(targetMode)
+            targetMode
+        } else {
+            currentMode
+        }
         cachedSettings = cachedSettings?.let { prev ->
             val withConn = prev.copy(
                 activeIp = cleanIp,
                 activePort = motor.port,
-                deviceSerial = cleanSerial
+                deviceSerial = cleanSerial,
+                vehicleMode = alignedMode
             )
             if (isCar) withConn.copy(lastCarProfileId = motor.id) else withConn.copy(lastMotorProfileId = motor.id)
         }
@@ -596,16 +629,6 @@ class WifiMotorRepository(
         settingsStore.updateAutoLockDelay(delay)
     }
 
-    suspend fun updateSafeHoldButtons(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(safeHoldButtonsEnabled = enabled)
-        settingsStore.updateSafeHoldButtons(enabled)
-    }
-
-    suspend fun updateAlarmNotificationEnabled(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(alarmNotificationEnabled = enabled)
-        settingsStore.updateAlarmNotificationEnabled(enabled)
-    }
-
     suspend fun updateFirstRunSetupCompleted(completed: Boolean) {
         cachedSettings = cachedSettings?.copy(firstRunSetupCompleted = completed)
         settingsStore.updateFirstRunSetupCompleted(completed)
@@ -621,6 +644,12 @@ class WifiMotorRepository(
         if (cachedSettings?.silenceMode == enabled) return
         cachedSettings = cachedSettings?.copy(silenceMode = enabled)
         settingsStore.updateSilenceMode(enabled)
+    }
+
+    suspend fun updateAutoNightSilenceEnabled(enabled: Boolean) {
+        if (cachedSettings?.autoNightSilenceEnabled == enabled) return
+        cachedSettings = cachedSettings?.copy(autoNightSilenceEnabled = enabled)
+        settingsStore.updateAutoNightSilenceEnabled(enabled)
     }
 
     suspend fun updateVibrationSensorEnabled(enabled: Boolean) {
@@ -656,12 +685,6 @@ class WifiMotorRepository(
         )
         settingsStore.updateThemeMode(mode)
     }
-
-    suspend fun updateNavMenuPosition(position: NavMenuPosition) {
-        cachedSettings = cachedSettings?.copy(navMenuPosition = position)
-        settingsStore.updateNavMenuPosition(position)
-    }
-
 
     suspend fun updateVehicleMode(mode: VehicleMode): VehicleModeSwitchOutcome {
         val currentSelected = getSelectedMotorOnce()
@@ -699,12 +722,12 @@ class WifiMotorRepository(
     }
 
     suspend fun updateMotorTheme(theme: id.sarama.autora.ui.theme.MotorCockpitTheme) {
-        cachedSettings = cachedSettings?.copy(motorTheme = theme, accentTheme = AccentTheme.DYNAMIC)
+        cachedSettings = cachedSettings?.copy(motorTheme = theme)
         settingsStore.updateMotorTheme(theme)
     }
 
     suspend fun updateCarTheme(theme: id.sarama.autora.ui.theme.CarCockpitTheme) {
-        cachedSettings = cachedSettings?.copy(carTheme = theme, accentTheme = AccentTheme.DYNAMIC)
+        cachedSettings = cachedSettings?.copy(carTheme = theme)
         settingsStore.updateCarTheme(theme)
     }
 
@@ -727,40 +750,6 @@ class WifiMotorRepository(
     suspend fun updateValetModeEnabled(enabled: Boolean) {
         cachedSettings = cachedSettings?.copy(valetModeEnabled = enabled)
         settingsStore.updateValetModeEnabled(enabled)
-    }
-
-    suspend fun updateKeepScreenOn(enabled: Boolean) {
-        cachedSettings = cachedSettings?.copy(keepScreenOn = enabled)
-        settingsStore.updateKeepScreenOn(enabled)
-    }
-
-    suspend fun updateFloatingRunning(running: Boolean) {
-        cachedSettings = cachedSettings?.copy(floatingServiceRunning = running)
-        settingsStore.updateFloatingServiceRunning(running)
-    }
-
-    suspend fun updateCustomBackgroundPath(newPath: String) {
-        val prev = settingsStore.getSettingsOnce().customBackgroundPath
-        cachedSettings = cachedSettings?.copy(customBackgroundPath = newPath)
-        settingsStore.updateCustomBackgroundPath(newPath)
-        if (prev.isNotBlank() && prev != newPath) {
-            LocalPhotoHelper.deletePhotoFile(prev)
-        }
-    }
-
-    suspend fun resetCustomBackground() {
-        val prev = settingsStore.getSettingsOnce().customBackgroundPath
-        cachedSettings = cachedSettings?.copy(customBackgroundPath = "")
-        settingsStore.updateCustomBackgroundPath("")
-        if (prev.isNotBlank()) {
-            LocalPhotoHelper.deletePhotoFile(prev)
-        }
-    }
-
-    suspend fun updateBackgroundDimLevel(level: Float) {
-        val clamped = level.coerceIn(0.15f, 0.85f)
-        cachedSettings = cachedSettings?.copy(backgroundDimLevel = clamped)
-        settingsStore.updateBackgroundDimLevel(clamped)
     }
 
     fun hasLocationPermission(): Boolean = ParkingLocationHelper.hasLocationPermission(context)
@@ -1036,26 +1025,14 @@ class WifiMotorRepository(
         return webSocketClient.isConnectedTo(ip, wsPort)
     }
 
-    private val lastHapticAlertMs = AtomicLong(0L)
-
     fun triggerVibrationAlertNotification(
         settings: AppSettings,
         motorName: String
     ) {
-        if (settings.alarmNotificationEnabled) {
-            MotorAlertNotifier.notifyVibrationAlert(
-                context = context,
-                motorName = motorName
-            )
-        } else {
-            val now = System.currentTimeMillis()
-            val prev = lastHapticAlertMs.get()
-            if (prev == 0L || (now - prev) >= 5000L) {
-                if (lastHapticAlertMs.compareAndSet(prev, now)) {
-                    HapticHelper.vibrateAlertPattern(context)
-                }
-            }
-        }
+        MotorAlertNotifier.notifyVibrationAlert(
+            context = context,
+            motorName = motorName
+        )
     }
 
     suspend fun performEspHandshake(): EspHandshakeFetchResult {
@@ -1206,6 +1183,29 @@ class WifiMotorRepository(
         timeoutMs: Int = 750
     ): Boolean {
         return httpClient.fetchProvisioningInfo(ip = ip, port = port, timeoutMs = timeoutMs).isSuccess
+    }
+
+    suspend fun probeModuleIdentityInfo(
+        ip: String,
+        port: Int = 80,
+        timeoutMs: Int = 750
+    ): ProvisioningApInfo? {
+        return httpClient.fetchProvisioningInfo(ip = ip, port = port, timeoutMs = timeoutMs).getOrNull()
+    }
+
+    suspend fun verifyModuleStatusWithSerial(
+        ip: String,
+        port: Int,
+        serialNumber: String,
+        timeoutMs: Int = 1100
+    ): MotorCommandResult {
+        return httpClient.sendModuleCommand(
+            ip = ip,
+            port = port,
+            serialNumber = serialNumber,
+            encodedCommand = MotorAction.STATUS.encodedCommand,
+            timeoutMs = timeoutMs
+        )
     }
 
     suspend fun provisionModuleWifi(

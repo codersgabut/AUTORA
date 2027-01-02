@@ -255,7 +255,7 @@ internal fun resolveLiveCockpitAuraColor(
 }
 
 /**
- * Hero vehicle stage card with integrated top bar, 7-theme cycle chip, vehicle mode toggle,
+ * Hero vehicle stage card with integrated top bar, vehicle mode toggle,
  * Live Ambient Aura, Welcome Puddle Light, and Instrument Telemetry Bar.
  */
 @Composable
@@ -265,7 +265,6 @@ internal fun CockpitHeroStageCard(
     showRadarRing: Boolean,
     motorTheme: MotorCockpitTheme? = null,
     onSelectVehicleMode: (VehicleMode) -> Unit,
-    onCycleThemeStyle: () -> Unit,
     onOpenVehiclePicker: () -> Unit,
     onRefreshConnection: () -> Unit,
     heroHeight: androidx.compose.ui.unit.Dp = if (showRadarRing) 156.dp else 146.dp,

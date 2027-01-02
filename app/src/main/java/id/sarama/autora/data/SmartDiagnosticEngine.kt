@@ -32,7 +32,8 @@ data class DiagnosticInput(
     val autoStartEnabled: Boolean,
     val isBatteryExempt: Boolean,
     val moduleTempHigh: Boolean,
-    val moduleResetReason: String?
+    val moduleResetReason: String?,
+    val rollingRemoteBatteryLow: Boolean = false
 )
 
 /** Penjelas masalah otomatis berbasis telemetri lokal (100% offline, murni tanpa dependensi Android). */
@@ -70,6 +71,13 @@ object SmartDiagnosticEngine {
             items += DiagnosticItem(
                 title = "Aki Melemah Saat Starter",
                 detail = "Rata-rata 3 starter terakhir turun di bawah 9,6 V. Pertimbangkan mengisi atau mengganti aki.",
+                severity = DiagnosticSeverity.WARNING
+            )
+        }
+        if (input.rollingRemoteBatteryLow) {
+            items += DiagnosticItem(
+                title = "Baterai Remote Terenkripsi Lemah",
+                detail = "Segera ganti baterai remote terenkripsi agar tombol tetap responsif.",
                 severity = DiagnosticSeverity.WARNING
             )
         }
@@ -130,4 +138,8 @@ object SmartDiagnosticEngine {
         }
         return items
     }
+
+    /** Item yang layak tampil proaktif sebagai lencana halus di Kokpit (hanya WARNING & CRITICAL). */
+    fun proactiveCockpitAlerts(items: List<DiagnosticItem>): List<DiagnosticItem> =
+        items.filter { it.severity == DiagnosticSeverity.CRITICAL || it.severity == DiagnosticSeverity.WARNING }
 }

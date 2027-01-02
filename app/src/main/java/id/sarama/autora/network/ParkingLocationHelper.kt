@@ -363,4 +363,84 @@ object ParkingLocationHelper {
         }
         return openedWeb
     }
+
+    /** Formats elapsed parking duration in concise Indonesian copy (pure, unit-testable). */
+    fun formatParkingDuration(savedAtMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        val elapsedMs = (nowMs - savedAtMs).coerceAtLeast(0L)
+        val totalMinutes = elapsedMs / 60_000L
+        return when {
+            totalMinutes < 1L -> "Baru saja"
+            totalMinutes < 60L -> "$totalMinutes mnt"
+            totalMinutes < 24L * 60L -> {
+                val hours = totalMinutes / 60L
+                val remMinutes = totalMinutes % 60L
+                if (remMinutes == 0L) "$hours jam" else "$hours jam $remMinutes mnt"
+            }
+            else -> {
+                val days = totalMinutes / (24L * 60L)
+                val remHours = (totalMinutes % (24L * 60L)) / 60L
+                if (remHours == 0L) "$days hari" else "$days hari $remHours jam"
+            }
+        }
+    }
+
+    /** Builds plain-text share payload with Google Maps link (pure, unit-testable). */
+    fun buildParkingShareText(
+        label: String,
+        latitude: Double,
+        longitude: Double,
+        note: String = "",
+        durationLabel: String = ""
+    ): String {
+        val cleanLabel = label.trim().ifBlank { "Kendaraan" }
+        val coords = String.format(java.util.Locale.US, "%.6f,%.6f", latitude, longitude)
+        return buildString {
+            append("Lokasi parkir ")
+            append(cleanLabel)
+            if (durationLabel.isNotBlank()) {
+                append(" (")
+                append(durationLabel.trim())
+                append(")")
+            }
+            if (note.isNotBlank()) {
+                append("\nCatatan: ")
+                append(note.trim())
+            }
+            append("\nhttps://maps.google.com/?q=")
+            append(coords)
+        }
+    }
+
+    fun shareParkingLocation(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        label: String,
+        note: String = "",
+        durationLabel: String = ""
+    ): Boolean {
+        val shareText = buildParkingShareText(
+            label = label,
+            latitude = latitude,
+            longitude = longitude,
+            note = note,
+            durationLabel = durationLabel
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+        val chooser = Intent.createChooser(sendIntent, "Bagikan Lokasi Parkir").apply {
+            if (context !is android.app.Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        return runCatching {
+            context.startActivity(chooser)
+            true
+        }.getOrElse {
+            Toast.makeText(context, "Tidak ada aplikasi untuk membagikan lokasi", Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
 }

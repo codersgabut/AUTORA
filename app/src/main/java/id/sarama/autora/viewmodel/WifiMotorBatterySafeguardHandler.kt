@@ -49,12 +49,9 @@ internal suspend fun WifiMotorViewModel.startBatterySafeguardLoop() {
 
             val alertText = repository.lastModuleSafety.lowBatteryAdvice(batteryPct, isIgnition)
 
-            val ttsText = "Peringatan! Baterai ponsel tersisa $batteryPct persen. Siapkan PIN Darurat untuk membuka kendaraan bila ponsel padam."
-
             transientState.update {
                 it.copy(
-                    lowBatteryAlertMessage = alertText,
-                    pendingTtsAnnouncement = ttsText
+                    lowBatteryAlertMessage = alertText
                 )
             }
 

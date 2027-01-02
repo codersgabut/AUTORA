@@ -97,8 +97,6 @@ fun PinLockOverlay(
     onVerifyPattern: (String, (Boolean) -> Unit) -> Unit,
     onBiometricUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
-    customBackgroundPath: String = "",
-    backgroundDimLevel: Float = 0.45f,
     activeMotorName: String? = null,
     isCarMode: Boolean = false
 ) {
@@ -301,9 +299,7 @@ fun PinLockOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         CockpitAdaptiveBackground(
-            darkTheme = darkTheme,
-            customBackgroundPath = customBackgroundPath,
-            backgroundDimLevel = backgroundDimLevel
+            darkTheme = darkTheme
         )
         val viewportHeight = maxHeight
         val compactHeight = viewportHeight < 640.dp

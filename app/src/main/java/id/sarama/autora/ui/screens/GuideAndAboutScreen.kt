@@ -132,21 +132,10 @@ fun GuideAndAboutScreen(
         connectedVariant?.let { otaHistoryPrefs.getString("installed_release_tag_${it.name}", null) }
     }
 
-    val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val cardBg = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.84f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
     val cardBorder = androidx.compose.foundation.BorderStroke(
         width = 1.dp,
-        color = when {
-            hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
-            hasCustomBg -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-            isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
-        }
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.34f else 0.52f)
     )
     val creatorName = "SaramaByteCraft"
     val creatorEmail = "codersgabut@gmail.com"
@@ -224,7 +213,7 @@ fun GuideAndAboutScreen(
                             Surface(
                                 shape = GuideHeroShape,
                                 color = cardBg,
-                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -321,7 +310,7 @@ fun GuideAndAboutScreen(
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
                                 color = cardBg,
-                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -419,7 +408,7 @@ fun GuideAndAboutScreen(
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
                                 color = cardBg,
-                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()
@@ -813,7 +802,7 @@ fun GuideAndAboutScreen(
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
                                 color = cardBg,
-                                tonalElevation = if (hasCustomBg) 0.dp else if (isDark) 1.dp else 0.dp,
+                                tonalElevation = if (isDark) 1.dp else 0.dp,
                                 shadowElevation = 0.dp,
                                 border = cardBorder,
                                 modifier = Modifier.fillMaxWidth()

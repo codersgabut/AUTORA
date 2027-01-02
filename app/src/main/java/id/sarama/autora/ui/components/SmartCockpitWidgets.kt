@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -261,6 +262,7 @@ fun SmartParkingCard(
     onCaptureParkingSpot: () -> Unit,
     onUpdateParkingNote: (String) -> Unit,
     onClearParkingSpot: () -> Unit,
+    onSuppressNextBackgroundLock: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -269,6 +271,19 @@ fun SmartParkingCard(
     val dateTimeFormatter = remember { SimpleDateFormat("dd MMM HH:mm", Locale.forLanguageTag("id-ID")) }
     val savedTimeLabel = remember(parkingSpot?.savedAtMs) {
         parkingSpot?.savedAtMs?.let { formatParkingTime(it, timeFormatter, dateTimeFormatter) } ?: ""
+    }
+    var nowTickMs by remember(parkingSpot?.savedAtMs) {
+        androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis())
+    }
+    androidx.compose.runtime.LaunchedEffect(parkingSpot?.savedAtMs) {
+        if (parkingSpot == null) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            nowTickMs = System.currentTimeMillis()
+        }
+    }
+    val durationLabel = remember(parkingSpot?.savedAtMs, nowTickMs) {
+        parkingSpot?.savedAtMs?.let { ParkingLocationHelper.formatParkingDuration(it, nowTickMs) }.orEmpty()
     }
 
     val isDark = isCockpitDarkTheme()
@@ -340,6 +355,7 @@ fun SmartParkingCard(
                         Text(
                             text = when {
                                 isCapturingParking -> "Mencari Lokasi GPS"
+                                parkingSpot != null && durationLabel.isNotBlank() -> "Parkir $durationLabel • $savedTimeLabel"
                                 parkingSpot != null -> "Parkir • $savedTimeLabel"
                                 else -> "Lokasi Parkir"
                             },
@@ -551,7 +567,8 @@ fun SmartParkingCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "${sanitizeLegacyVehicleName(parkingSpot.motorName)} • $savedTimeLabel",
+                        text = "${sanitizeLegacyVehicleName(parkingSpot.motorName)} • $savedTimeLabel" +
+                            if (durationLabel.isNotBlank()) " ($durationLabel)" else "",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -581,6 +598,32 @@ fun SmartParkingCard(
                             .fillMaxWidth()
                             .testTag("input_parking_note")
                     )
+                    FilledTonalButton(
+                        onClick = {
+                            onSuppressNextBackgroundLock()
+                            ParkingLocationHelper.shareParkingLocation(
+                                context = context,
+                                latitude = parkingSpot.latitude,
+                                longitude = parkingSpot.longitude,
+                                label = sanitizeLegacyVehicleName(parkingSpot.motorName),
+                                note = noteDraft,
+                                durationLabel = durationLabel
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_share_parking")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = "Bagikan lokasi parkir",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Bagikan Lokasi")
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TextButton(
                         onClick = {

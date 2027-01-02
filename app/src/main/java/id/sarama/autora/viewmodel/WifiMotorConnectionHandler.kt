@@ -680,10 +680,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 isError = false
                             )
                             transientState.update {
-                                it.copy(
-                                    engineStartedInCycle = true,
-                                    pendingTtsAnnouncement = "$motorName dihidupkan karena Anda mendekat."
-                                )
+                                it.copy(engineStartedInCycle = true)
                             }
                         }
                         "auto_off" -> {
@@ -696,10 +693,7 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 isError = false
                             )
                             transientState.update {
-                                it.copy(
-                                    engineStartedInCycle = false,
-                                    pendingTtsAnnouncement = "$motorName dimatikan dan dikunci karena Anda menjauh."
-                                )
+                                it.copy(engineStartedInCycle = false)
                             }
                             if (repository.hasLocationPermission() && repository.claimAutoParkingSave()) {
                                 captureParkingSpotNow(silent = true)
@@ -714,11 +708,6 @@ internal suspend fun WifiMotorViewModel.handleWsEvent(event: WsModuleEvent) {
                                 message = "Keyless: $motorName dikunci otomatis karena Anda menjauh",
                                 isError = false
                             )
-                            transientState.update {
-                                it.copy(
-                                    pendingTtsAnnouncement = "$motorName dikunci otomatis karena Anda menjauh."
-                                )
-                            }
                             if (repository.hasLocationPermission() && repository.claimAutoParkingSave()) {
                                 captureParkingSpotNow(silent = true)
                                 parkingSavedThisPush = true

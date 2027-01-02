@@ -75,7 +75,6 @@ import id.sarama.autora.viewmodel.WifiMotorUiState
 fun PremiumAutomotiveCockpit(
     uiState: WifiMotorUiState,
     onSelectVehicleMode: (VehicleMode) -> Unit,
-    onCycleThemeStyle: () -> Unit,
     onExecuteAction: (MotorAction) -> Unit,
     onToggleIgnition: () -> Unit,
     onStarterPressDown: () -> Unit = {},
@@ -123,14 +122,13 @@ fun PremiumAutomotiveCockpit(
             186.dp
         }
     }
-    val hasCustomBg = false
     val activeMotorTheme = if (!uiState.isCarMode) tokens.motorTheme else null
     val fillAvailableHeight = viewportHeight.isSpecified && viewportHeight >= COCKPIT_THREE_ZONE_PIN_MIN_HEIGHT
     Box(
         modifier = modifier
             .fillMaxWidth()
             .drawBehind {
-                if (uiState.isCarMode && !hasCustomBg && palette.isDark) {
+                if (uiState.isCarMode && palette.isDark) {
                     when (tokens.carTheme) {
                         id.sarama.autora.ui.theme.CarCockpitTheme.GT_GRAND_TOURER -> {
                             drawTopographicContours(accent = palette.themeAccent, isDark = true)
@@ -221,7 +219,6 @@ fun PremiumAutomotiveCockpit(
                     showRadarRing = false,
                     motorTheme = activeMotorTheme,
                     onSelectVehicleMode = onSelectVehicleMode,
-                    onCycleThemeStyle = onCycleThemeStyle,
                     onOpenVehiclePicker = onOpenVehiclePicker,
                     onRefreshConnection = onRefreshConnection,
                     heroHeight = heroStageHeight
@@ -289,8 +286,7 @@ fun PremiumAutomotiveCockpit(
                                             neonAmber = palette.neonAmber,
                                             neonGreen = palette.neonGreen,
                                             neonRed = palette.neonRed,
-                                            neonGold = palette.neonGold,
-                                            isGlassMode = hasCustomBg
+                                            neonGold = palette.neonGold
                                         ),
                                         callbacks = motorCallbacks
                                     )
@@ -337,8 +333,7 @@ fun PremiumAutomotiveCockpit(
                                             neonAmber = palette.neonAmber,
                                             neonGreen = palette.neonGreen,
                                             neonRed = palette.neonRed,
-                                            neonGold = palette.neonGold,
-                                            isGlassMode = hasCustomBg
+                                            neonGold = palette.neonGold
                                         ),
                                         callbacks = carCallbacks
                                     )

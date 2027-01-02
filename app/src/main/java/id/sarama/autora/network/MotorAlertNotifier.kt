@@ -283,6 +283,16 @@ object MotorAlertNotifier {
         ensureWalkAwayChannel(context)
         val reminderUri = AutoraBuiltinSoundPlayer.getSoundUri(context, R.raw.bikora_reminder)
 
+        val lockIntent = Intent(context, id.sarama.autora.service.NotificationQuickActionReceiver::class.java).apply {
+            action = id.sarama.autora.service.NotificationQuickActionReceiver.ACTION_LOCK_VEHICLE
+        }
+        val lockPending = PendingIntent.getBroadcast(
+            context,
+            WALKAWAY_NOTIFICATION_ID + 100,
+            lockIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, WALKAWAY_CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
             .setContentTitle("Pengingat Kendaraan: $motorName")
@@ -294,6 +304,7 @@ object MotorAlertNotifier {
             .setAutoCancel(true)
             .setSound(reminderUri)
             .setContentIntent(buildOpenAppPendingIntent(context, WALKAWAY_NOTIFICATION_ID))
+            .addAction(0, "Kunci / Mode Aman", lockPending)
             .build()
 
         try {

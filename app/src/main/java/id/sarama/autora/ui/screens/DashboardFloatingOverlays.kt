@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalButton
@@ -113,6 +114,9 @@ internal fun CockpitFloatingOverlayStack(
     onDismissWalkAwayAlert: () -> Unit,
     onDismissAlarmAlert: () -> Unit,
     onExecuteAction: (MotorAction) -> Unit,
+    proactiveHealthAlerts: List<id.sarama.autora.data.DiagnosticItem> = emptyList(),
+    onOpenHealthSheet: () -> Unit = {},
+    onDismissHealthAlerts: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val showWarmUp = uiState.warmUpTimer.isRunning && !warmUpPopupHidden
@@ -123,6 +127,9 @@ internal fun CockpitFloatingOverlayStack(
     val showAlarmVibration = uiState.alarmVibrationAlert != null
     val showPhysicalKeyLeftOn = !uiState.isCarMode && uiState.isModuleConnected && uiState.physicalKeyOn && !uiState.ignitionOn
     val showMissingSerial = !showMissingProfile && !uiState.settings.isSerialConfigured // Belum ada profil: satu ajakan saja
+    val showProactiveHealth = proactiveHealthAlerts.isNotEmpty() &&
+        !showAlarmVibration && !showHardwareMismatch && !showMissingProfile &&
+        !showMissingSerial && !showPhysicalKeyLeftOn && !showWalkAway && !showLowBattery
 
     var lastAlarmAlert by remember { mutableStateOf("") }
     if (uiState.alarmVibrationAlert != null) lastAlarmAlert = uiState.alarmVibrationAlert
@@ -132,7 +139,7 @@ internal fun CockpitFloatingOverlayStack(
     if (uiState.walkAwayAlertMessage != null) lastWalkAwayAlert = uiState.walkAwayAlertMessage
 
     val hasAnyOverlayVisible = showAlarmVibration || showPhysicalKeyLeftOn || showWarmUp || showHardwareMismatch ||
-        showMissingProfile || showLowBattery || showWalkAway || showMissingSerial
+        showMissingProfile || showLowBattery || showWalkAway || showMissingSerial || showProactiveHealth
 
     Column(
         modifier = modifier
@@ -250,6 +257,104 @@ internal fun CockpitFloatingOverlayStack(
                 isCarMode = uiState.isCarMode,
                 onOpenVehicleEditor = onOpenVehicleEditor
             )
+        }
+
+        AnimatedVisibility(
+            visible = showProactiveHealth,
+            enter = overlayEnterTransition(),
+            exit = overlayExitTransition(),
+            label = "overlay_proactive_health"
+        ) {
+            val topAlert = proactiveHealthAlerts.firstOrNull()
+            if (topAlert != null) {
+                ProactiveHealthPillBanner(
+                    topAlert = topAlert,
+                    totalCount = proactiveHealthAlerts.size,
+                    onClick = onOpenHealthSheet,
+                    onDismiss = onDismissHealthAlerts
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ProactiveHealthPillBanner(
+    topAlert: id.sarama.autora.data.DiagnosticItem,
+    totalCount: Int,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = isCockpitDarkTheme()
+    val isCritical = topAlert.severity == id.sarama.autora.data.DiagnosticSeverity.CRITICAL
+    val accent = when {
+        isCritical && isDark -> Color(0xFFF43F5E)
+        isCritical -> Color(0xFFDC2626)
+        isDark -> Color(0xFFF59E0B)
+        else -> Color(0xFFB45309)
+    }
+    val container = if (isDark) {
+        if (isCritical) Color(0xEE2B0E17) else Color(0xEE261A06)
+    } else {
+        if (isCritical) Color(0xFFFFF1F2) else Color(0xFFFFFBEB)
+    }
+    val suffix = if (totalCount > 1) " (+${totalCount - 1})" else ""
+
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = container,
+        border = BorderStroke(1.dp, accent.copy(alpha = if (isDark) 0.55f else 0.45f)),
+        shadowElevation = 4.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .testTag("pill_proactive_health")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "${topAlert.title}$suffix",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Lihat detail",
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss)
+                    .testTag("btn_dismiss_proactive_health"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.Close,
+                    contentDescription = "Tutup peringatan",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
         }
     }
 }

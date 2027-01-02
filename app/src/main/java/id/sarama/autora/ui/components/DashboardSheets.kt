@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -399,6 +400,7 @@ fun QuickParkingSheet(
     onCaptureParkingSpot: () -> Unit,
     onUpdateParkingNote: (String) -> Unit,
     onClearParkingSpot: () -> Unit,
+    onSuppressNextBackgroundLock: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -466,7 +468,8 @@ fun QuickParkingSheet(
                 parkingCaptureStatus = parkingCaptureStatus,
                 onCaptureParkingSpot = onCaptureParkingSpot,
                 onUpdateParkingNote = onUpdateParkingNote,
-                onClearParkingSpot = onClearParkingSpot
+                onClearParkingSpot = onClearParkingSpot,
+                onSuppressNextBackgroundLock = onSuppressNextBackgroundLock
             )
         }
     }
@@ -675,6 +678,142 @@ fun InAppUpdateSheet(
                 enabled = !isDownloading
             ) {
                 Text("Nanti")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SmartHealthSummarySheet(
+    alerts: List<id.sarama.autora.data.DiagnosticItem>,
+    onOpenBatteryExemption: () -> Unit,
+    onOpenNetwork: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Perhatian Kendaraan",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${alerts.size} hal perlu diperhatikan berdasarkan pantauan otomatis.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            alerts.forEach { item ->
+                val isCritical = item.severity == id.sarama.autora.data.DiagnosticSeverity.CRITICAL
+                val badgeBg = if (isCritical) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                }
+                val badgeInk = if (isCritical) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(color = badgeBg, shape = CircleShape) {
+                                Text(
+                                    text = if (isCritical) "PENTING" else "SARAN",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = badgeInk,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Text(
+                            text = item.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val action = item.action
+                        val label = item.actionLabel
+                        if (action != null && !label.isNullOrBlank()) {
+                            FilledTonalButton(
+                                onClick = {
+                                    onDismiss()
+                                    when (action) {
+                                        id.sarama.autora.data.DiagnosticAction.OPEN_BATTERY_EXEMPTION ->
+                                            onOpenBatteryExemption()
+                                        id.sarama.autora.data.DiagnosticAction.OPEN_SCAN_NETWORK ->
+                                            onOpenNetwork()
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text(label)
+                            }
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+            ) {
+                Text("Tutup")
             }
         }
     }

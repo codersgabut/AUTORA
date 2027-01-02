@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -48,9 +47,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -102,42 +98,20 @@ internal fun CockpitFloatingNavBar(
     isAutoReconnecting: Boolean,
     isSerialConfigured: Boolean,
     isCarMode: Boolean = false,
-    hasCustomBg: Boolean = false,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
     val isDark = isCockpitDarkTheme()
     val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
 
-    val navShape = if (hasCustomBg) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (hasCustomBg) {
-                    Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                } else {
-                    Modifier
-                }
-            ),
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            color = when {
-                hasCustomBg && isDark -> Color(0x7A09101A)
-                hasCustomBg -> Color(0xA6FFFFFF)
-                else -> MaterialTheme.colorScheme.surfaceContainer
-            },
-            shape = navShape,
-            border = if (hasCustomBg) {
-                androidx.compose.foundation.BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.42f else 0.32f)
-                )
-            } else null,
-            tonalElevation = if (hasCustomBg) 0.dp else 3.dp,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(0.dp),
+            tonalElevation = 3.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
@@ -146,8 +120,8 @@ internal fun CockpitFloatingNavBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (hasCustomBg) Modifier else Modifier.navigationBarsPadding())
-                    .padding(horizontal = 8.dp, vertical = if (hasCustomBg) 5.dp else 8.dp),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -253,217 +227,6 @@ internal fun CockpitFloatingNavBar(
             }
         }
     }
-    }
-}
-
-@Composable
-internal fun CockpitTopNavBar(
-    currentRoute: String,
-    isModuleConnected: Boolean,
-    isAutoReconnecting: Boolean,
-    isSerialConfigured: Boolean,
-    isCarMode: Boolean = false,
-    onNavigate: (String) -> Unit
-) {
-    val context = LocalContext.current
-    val isDark = isCockpitDarkTheme()
-    val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
-    val navSurfaceColor = when {
-        hasCustomBg && isDark -> Color(0x7A09101A)
-        hasCustomBg -> Color(0xA6FFFFFF)
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .testTag("top_cockpit_nav_bar"),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            color = navSurfaceColor,
-            shape = RoundedCornerShape(24.dp),
-            tonalElevation = 3.dp,
-            shadowElevation = 2.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 560.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                destinations.forEach { dest ->
-                    val selected = currentRoute == dest.route
-                    val onItemClick = remember(onNavigate, dest.route, context) {
-                        {
-                            HapticHelper.vibrateTick(context, strong = false)
-                            onNavigate(dest.route)
-                        }
-                    }
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
-                        label = "top_nav_pill_${dest.route}"
-                    )
-                    val iconTint by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(160, easing = FastOutSlowInEasing),
-                        label = "top_nav_icon_${dest.route}"
-                    )
-                    val labelColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(160, easing = FastOutSlowInEasing),
-                        label = "top_nav_label_${dest.route}"
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = true),
-                                onClick = onItemClick
-                            )
-                            .padding(vertical = 3.dp)
-                            .testTag(dest.testTag),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(56.dp)
-                                .height(28.dp)
-                                .clip(CircleShape)
-                                .background(pillColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            NavIconWithStatusDot(
-                                route = dest.route,
-                                icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                contentDescription = dest.label,
-                                tint = iconTint,
-                                isModuleConnected = isModuleConnected,
-                                isAutoReconnecting = isAutoReconnecting,
-                                isSerialConfigured = isSerialConfigured,
-                                isDark = isDark
-                            )
-                        }
-                        Text(
-                            text = dest.label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp
-                            ),
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = labelColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun CockpitSideNavRail(
-    currentRoute: String,
-    isModuleConnected: Boolean,
-    isAutoReconnecting: Boolean,
-    isSerialConfigured: Boolean,
-    isCarMode: Boolean = false,
-    onNavigate: (String) -> Unit
-) {
-    val context = LocalContext.current
-    val isDark = isCockpitDarkTheme()
-    val hasCustomBg = id.sarama.autora.ui.components.LocalHasCustomBackground.current
-    val destinations = remember(isCarMode) { destinationsFor(isCarMode) }
-    Surface(
-        color = when {
-            hasCustomBg && isDark -> Color(0x7A09101A)
-            hasCustomBg -> Color(0xA6FFFFFF)
-            else -> MaterialTheme.colorScheme.surfaceContainer
-        },
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = if (hasCustomBg) 0.dp else 3.dp,
-        modifier = Modifier
-            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
-            .widthIn(min = 72.dp, max = 80.dp)
-            .testTag("side_cockpit_nav_rail")
-    ) {
-        NavigationRail(
-            containerColor = Color.Transparent,
-            windowInsets = WindowInsets(0, 0, 0, 0)
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            destinations.forEach { dest ->
-                val selected = currentRoute == dest.route
-                NavigationRailItem(
-                    selected = selected,
-                    onClick = {
-                        HapticHelper.vibrateTick(context, strong = false)
-                        onNavigate(dest.route)
-                    },
-                    colors = NavigationRailItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    icon = {
-                        NavIconWithStatusDot(
-                            route = dest.route,
-                            icon = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                            contentDescription = dest.label,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            isModuleConnected = isModuleConnected,
-                            isAutoReconnecting = isAutoReconnecting,
-                            isSerialConfigured = isSerialConfigured,
-                            isDark = isDark
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = dest.label,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag(dest.testTag)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-        }
     }
 }
 

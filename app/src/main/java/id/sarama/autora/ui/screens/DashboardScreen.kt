@@ -77,7 +77,6 @@ fun DashboardScreen(
     onOpenVehicleEditor: () -> Unit,
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (id.sarama.autora.data.VehicleMode) -> Unit = {},
-    onCycleThemeStyle: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
@@ -86,7 +85,7 @@ fun DashboardScreen(
     onDismissAppUpdate: () -> Unit = {},
     onOpenFirmwareUpdate: () -> Unit = {},
     onDismissFirmwareUpdate: () -> Unit = {},
-    onOpenMapsWithFloating: () -> Unit = {},
+    onOpenNetworkScreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -257,7 +256,6 @@ fun DashboardScreen(
         id.sarama.autora.ui.components.PremiumAutomotiveCockpit(
             uiState = uiState,
             onSelectVehicleMode = onUpdateVehicleMode,
-            onCycleThemeStyle = onCycleThemeStyle,
             onExecuteAction = guardedExecuteAction,
             onToggleIgnition = guardedToggleIgnition,
             onStarterPressDown = guardedStarterPressDown,
@@ -325,6 +323,74 @@ fun DashboardScreen(
                 .padding(horizontal = 8.dp)
         )
 
+        val healthContext = LocalContext.current
+        val healthLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        var isBatteryExempt by remember(healthContext, isLiveConnected) {
+            mutableStateOf(BatteryExemption.isExempt(healthContext))
+        }
+        androidx.compose.runtime.DisposableEffect(healthLifecycle, healthContext) {
+            val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    isBatteryExempt = BatteryExemption.isExempt(healthContext)
+                }
+            }
+            healthLifecycle.lifecycle.addObserver(obs)
+            onDispose { healthLifecycle.lifecycle.removeObserver(obs) }
+        }
+        var showHealthSheet by remember { mutableStateOf(false) }
+        var dismissedHealthSignature by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        val diagnosticItems = remember(
+            uiState.isCarMode,
+            isLiveConnected,
+            uiState.firmwareCapabilities.hasBatteryAdc,
+            uiState.moduleBatteryVolts,
+            uiState.moduleCrankHistory,
+            uiState.moduleChargingWeak,
+            uiState.carExtras?.chargingWeak,
+            uiState.moduleOvercharge,
+            uiState.moduleParasiticDrainV,
+            uiState.starterCooldownSeconds,
+            uiState.carHandbrakeOn,
+            uiState.carRemoteStartAllowed,
+            uiState.settings.autoStartEnabled,
+            isBatteryExempt,
+            uiState.moduleTempHigh,
+            uiState.moduleResetReason,
+            uiState.lending?.rollBattLow
+        ) {
+            id.sarama.autora.data.SmartDiagnosticEngine.diagnose(
+                id.sarama.autora.data.DiagnosticInput(
+                    isCar = uiState.isCarMode,
+                    isLive = isLiveConnected,
+                    hasBatteryAdc = uiState.firmwareCapabilities.hasBatteryAdc,
+                    batteryVolts = uiState.moduleBatteryVolts,
+                    crankHistory = uiState.moduleCrankHistory,
+                    chargingWeak = uiState.moduleChargingWeak || uiState.carExtras?.chargingWeak == true,
+                    overcharge = uiState.moduleOvercharge,
+                    parasiticDrainVolts = uiState.moduleParasiticDrainV,
+                    starterCooldownSeconds = uiState.starterCooldownSeconds,
+                    carHandbrakeOn = uiState.carHandbrakeOn,
+                    carRemoteStartAllowed = uiState.carRemoteStartAllowed,
+                    autoStartEnabled = uiState.settings.autoStartEnabled,
+                    isBatteryExempt = isBatteryExempt,
+                    moduleTempHigh = uiState.moduleTempHigh,
+                    moduleResetReason = uiState.moduleResetReason,
+                    rollingRemoteBatteryLow = uiState.lending?.rollBattLow == true
+                )
+            )
+        }
+        val proactiveAlerts = remember(diagnosticItems) {
+            id.sarama.autora.data.SmartDiagnosticEngine.proactiveCockpitAlerts(diagnosticItems)
+        }
+        val currentHealthSignature = remember(proactiveAlerts) {
+            proactiveAlerts.joinToString("|") { "${it.severity}:${it.title}" }
+        }
+        val visibleHealthAlerts = if (currentHealthSignature.isNotEmpty() && currentHealthSignature != dismissedHealthSignature) {
+            proactiveAlerts
+        } else {
+            emptyList()
+        }
+
         CockpitFloatingOverlayStack(
             uiState = uiState,
             warmUpPopupHidden = warmUpPopupHidden,
@@ -338,10 +404,25 @@ fun DashboardScreen(
             onDismissWalkAwayAlert = onDismissWalkAwayAlert,
             onDismissAlarmAlert = onDismissAlarmAlert,
             onExecuteAction = onExecuteAction,
+            proactiveHealthAlerts = visibleHealthAlerts,
+            onOpenHealthSheet = { showHealthSheet = true },
+            onDismissHealthAlerts = { dismissedHealthSignature = currentHealthSignature },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .zIndex(50f)
         )
+
+        if (showHealthSheet && proactiveAlerts.isNotEmpty()) {
+            id.sarama.autora.ui.components.SmartHealthSummarySheet(
+                alerts = proactiveAlerts,
+                onOpenBatteryExemption = {
+                    onSuppressNextBackgroundLock()
+                    BatteryExemption.request(healthContext)
+                },
+                onOpenNetwork = onOpenNetworkScreen,
+                onDismiss = { showHealthSheet = false }
+            )
+        }
     }
 
     if (showMotorPickerSheet) {
@@ -377,6 +458,7 @@ fun DashboardScreen(
             onCaptureParkingSpot = onCaptureParkingSpot,
             onUpdateParkingNote = onUpdateParkingNote,
             onClearParkingSpot = onClearParkingSpot,
+            onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = { showParkingSheet = false }
         )
     }

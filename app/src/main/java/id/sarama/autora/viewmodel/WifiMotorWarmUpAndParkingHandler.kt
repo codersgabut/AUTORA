@@ -114,12 +114,7 @@ internal fun WifiMotorViewModel.performStartWarmUpTimer(durationMinutes: Int) {
                         totalSeconds = totalSeconds,
                         motorName = motorName,
                         isCarMode = isCarMode,
-                        moduleTimed = !isLegacyModule,
-                        announcement = if (alreadyRunning) {
-                            "Mesin sudah menyala, timer pemanasan $safeMinutes menit diaktifkan."
-                        } else {
-                            "Pemanasan mesin dimulai selama $safeMinutes menit."
-                        }
+                        moduleTimed = !isLegacyModule
                     )
                 }
             }
@@ -134,8 +129,7 @@ private fun WifiMotorViewModel.startWarmUpCountdown(
     totalSeconds: Int,
     motorName: String,
     isCarMode: Boolean,
-    moduleTimed: Boolean,
-    announcement: String
+    moduleTimed: Boolean
 ) {
     transientState.update {
         it.copy(
@@ -144,8 +138,7 @@ private fun WifiMotorViewModel.startWarmUpCountdown(
                 totalSeconds = totalSeconds,
                 remainingSeconds = totalSeconds,
                 motorName = motorName
-            ),
-            pendingTtsAnnouncement = announcement
+            )
         )
     }
     val started = WarmUpTimerService.start(
@@ -157,7 +150,7 @@ private fun WifiMotorViewModel.startWarmUpCountdown(
     )
     // Tanpa service, modul tetap menghitung sendiri dan sisa waktunya tampil dari status modul. Firmware lama tidak.
     if (!started && !moduleTimed) {
-        transientState.update { it.copy(warmUpTimer = WarmUpTimerState(), pendingTtsAnnouncement = null) }
+        transientState.update { it.copy(warmUpTimer = WarmUpTimerState()) }
         emitCommandFeedback(
             message = "Timer pemanasan gagal berjalan. Mesin tidak akan mati otomatis, matikan secara manual.",
             isError = true

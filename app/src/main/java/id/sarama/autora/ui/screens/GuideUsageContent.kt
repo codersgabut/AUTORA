@@ -73,19 +73,19 @@ internal val motorGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Mode Senyap & Cari Motor",
-                detail = "Mode Senyap hanya mematikan bunyi bip konfirmasi agar tidak mengganggu lingkungan parkir. Kedip lampu sein dan sirene alarm darurat tetap menyala otomatis. Cari Motor memicu isyarat lokasi di parkiran."
+                detail = "Mode Senyap hanya mematikan bunyi bip konfirmasi agar tidak mengganggu lingkungan parkir. Kedip lampu sein dan sirene alarm darurat tetap menyala otomatis. Aktifkan Senyap Otomatis Malam (22.00–06.00) di Setelan → Tampilan bila perlu. Cari Motor memicu isyarat lokasi di parkiran."
             ),
             GuideTopic(
                 title = "Mode Bengkel",
                 detail = "Aktifkan saat servis atau cuci motor agar kendaraan bisa dinyalakan dengan kunci fisik tanpa meninggalkan ponsel atau remote (mati otomatis setelah 4 jam kontak OFF)."
             ),
             GuideTopic(
-                title = "Widget & Panel Notifikasi",
-                detail = "Gunakan Widget Layar Utama atau tambahkan Tombol Pintas di Panel Notifikasi Ponsel lewat Setelan → Tampilan untuk kontrol cepat tanpa membuka aplikasi."
+                title = "Widget Layar Utama",
+                detail = "Gunakan Widget Layar Utama di layar depan ponsel untuk kontrol cepat tanpa membuka aplikasi."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 3 Gaya Kokpit",
-                detail = "Simpan titik parkir dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat motor dikunci (aplikasi, remote, maupun Keyless) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Atur tema gelap/terang dan 3 gaya kokpit di Setelan → Tampilan."
+                detail = "Simpan titik parkir, pantau lama parkir, bagikan lokasi, dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat motor dikunci selama izin lokasi aktif. Saat Anda punya lebih dari satu kendaraan di Garasi, Autora otomatis berpindah ke profil yang terdeteksi. Atur tema gelap/terang dan 3 gaya kokpit di Setelan → Tampilan."
             )
         )
     ),
@@ -212,12 +212,12 @@ internal val carGuideCategories = listOf(
                 detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal dan Start Jarak Jauh. Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
-                title = "Widget & Panel Notifikasi",
-                detail = "Gunakan Widget Layar Utama atau tambahkan Tombol Pintas di Panel Notifikasi Ponsel lewat Setelan → Tampilan untuk kontrol cepat tanpa membuka aplikasi."
+                title = "Widget Layar Utama",
+                detail = "Gunakan Widget Layar Utama di layar depan ponsel untuk kontrol cepat tanpa membuka aplikasi."
             ),
             GuideTopic(
                 title = "Lokasi Parkir & 3 Gaya Kokpit",
-                detail = "Simpan titik parkir mobil terpisah dari motor dengan navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat mobil dikunci (aplikasi, remote, maupun Auto Buka / Kunci) selama izin lokasi aktif. Saat offline, kartu koneksi menampilkan ringkasan status terakhir. Semua tombol utama berada di bagian bawah agar nyaman dijangkau satu tangan. Atur tema gelap/terang dan 3 gaya kokpit di Setelan → Tampilan."
+                detail = "Simpan titik parkir mobil terpisah dari motor, pantau lama parkir, bagikan lokasi, dan buka navigasi Google Maps dari kartu Lokasi Parkir di tengah kokpit; titik parkir juga tersimpan otomatis saat mobil dikunci selama izin lokasi aktif. Saat Anda punya lebih dari satu kendaraan di Garasi, Autora otomatis berpindah ke profil yang terdeteksi. Atur tema gelap/terang, Senyap Otomatis Malam, dan 3 gaya kokpit di Setelan → Tampilan."
             )
         )
     ),

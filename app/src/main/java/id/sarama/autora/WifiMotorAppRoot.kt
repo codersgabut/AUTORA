@@ -2,35 +2,20 @@ package id.sarama.autora
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import id.sarama.autora.R
-import id.sarama.autora.ui.theme.CarCockpitTheme
-import id.sarama.autora.ui.theme.MotorCockpitTheme
 
 import android.Manifest
 import android.app.Activity
-import android.app.StatusBarManager
-import android.content.ActivityNotFoundException
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Icon as AndroidIcon
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
-import android.provider.Settings
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -64,7 +49,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,11 +68,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.sarama.autora.data.AppLockMethod
-import id.sarama.autora.data.LocalPhotoHelper
 import id.sarama.autora.network.ParkingLocationHelper
 import id.sarama.autora.ui.components.ConnectionStatusToastOverlay
 import id.sarama.autora.service.MotorDiscoveryService
-import id.sarama.autora.service.MotorQuickTileService
 import id.sarama.autora.ui.components.CockpitAdaptiveBackground
 import id.sarama.autora.ui.components.FirstRunSecuritySetupDialog
 import id.sarama.autora.ui.navigation.WifiMotorRoutes
@@ -103,8 +85,6 @@ import id.sarama.autora.ui.screens.SettingsHubScreen
 import id.sarama.autora.ui.screens.rememberOwnerVerification
 import id.sarama.autora.viewmodel.WifiMotorViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.Locale
 
 @Composable
 internal fun WifiMotorAppRoot(
@@ -113,37 +93,16 @@ internal fun WifiMotorAppRoot(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
-    val uiScope = rememberCoroutineScope()
     var showOtaDialog by remember { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(ParkingLocationHelper.hasLocationPermission(context))
     }
-    var isTtsSpeaking by remember { mutableStateOf(false) }
     var pendingParkingCapture by remember { mutableStateOf(false) }
     var passwordInitialTab by remember { mutableStateOf(AppLockMethod.PIN) }
     var suppressNextBackgroundLock by remember { mutableStateOf(false) }
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-
-    val backgroundPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            uiScope.launch {
-                val savedPath = LocalPhotoHelper.saveBackgroundPhotoToInternal(
-                    context = context,
-                    uri = uri,
-                    previousPath = uiState.settings.customBackgroundPath
-                )
-                if (!savedPath.isNullOrBlank()) {
-                    viewModel.updateCustomBackgroundPath(savedPath)
-                }
-            }
-        }
-    }
 
     // Smart instant reconnect + auto-scan on Hotspot subnet change on launch (skip if already connected)
     LaunchedEffect(Unit) {
-        (context.applicationContext as WifiMotorApp).repository.updateFloatingRunning(false)
         if (!viewModel.uiState.value.isModuleConnected) {
             viewModel.quickReconnect(autoFallbackScan = true)
         }
@@ -219,131 +178,9 @@ internal fun WifiMotorAppRoot(
         }
     }
 
-    // TextToSpeech (Indonesian, initialized lazily on first voice announcement to save startup RAM/IPC)
-    val ttsHolder = remember {
-        object {
-            var engine: TextToSpeech? = null
-            var isReady: Boolean = false
-            var pendingSpeech: String? = null
-        }
-    }
-    DisposableEffect(context) {
-        onDispose {
-            synchronized(ttsHolder) {
-                ttsHolder.engine?.stop()
-                ttsHolder.engine?.shutdown()
-                ttsHolder.engine = null
-                ttsHolder.isReady = false
-                ttsHolder.pendingSpeech = null
-            }
-        }
-    }
-
-    fun speakIndonesian(text: String) {
-        if (text.isBlank()) return
-        isTtsSpeaking = true
-        synchronized(ttsHolder) {
-            val existing = ttsHolder.engine
-            if (existing != null) {
-                if (ttsHolder.isReady) {
-                    existing.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wifi_motor_tts")
-                } else {
-                    ttsHolder.pendingSpeech = text
-                }
-                return
-            }
-            ttsHolder.pendingSpeech = text
-            var created: TextToSpeech? = null
-            var initStatus: Int? = null
-            val utteranceListener = object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {
-                    mainHandler.post { isTtsSpeaking = true }
-                }
-
-                override fun onDone(utteranceId: String?) {
-                    mainHandler.postDelayed({ isTtsSpeaking = false }, 260L)
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                    mainHandler.post { isTtsSpeaking = false }
-                }
-
-                override fun onError(utteranceId: String?, errorCode: Int) {
-                    mainHandler.post { isTtsSpeaking = false }
-                }
-            }
-            fun configureAndSpeak(engine: TextToSpeech) {
-                engine.language = Locale.forLanguageTag("id-ID")
-                engine.setPitch(1.0f)
-                engine.setSpeechRate(1.0f)
-                engine.setOnUtteranceProgressListener(utteranceListener)
-                ttsHolder.isReady = true
-                val queued = ttsHolder.pendingSpeech
-                ttsHolder.pendingSpeech = null
-                if (!queued.isNullOrBlank()) {
-                    engine.speak(queued, TextToSpeech.QUEUE_FLUSH, null, "wifi_motor_tts")
-                } else {
-                    mainHandler.post { isTtsSpeaking = false }
-                }
-            }
-            val tts = TextToSpeech(context.applicationContext) { status ->
-                synchronized(ttsHolder) {
-                    initStatus = status
-                    val target = created
-                    if (target == null) {
-                        // Synchronous callback before constructor returned; handled immediately below.
-                        return@synchronized
-                    }
-                    if (status == TextToSpeech.SUCCESS && ttsHolder.engine === target) {
-                        configureAndSpeak(target)
-                    } else {
-                        if (ttsHolder.engine === target) {
-                            ttsHolder.engine = null
-                        }
-                        ttsHolder.isReady = false
-                        ttsHolder.pendingSpeech = null
-                        runCatching { target.stop() }
-                        runCatching { target.shutdown() }
-                        mainHandler.post { isTtsSpeaking = false }
-                    }
-                }
-            }
-            created = tts
-            when (initStatus) {
-                TextToSpeech.SUCCESS -> {
-                    ttsHolder.engine = tts
-                    configureAndSpeak(tts)
-                }
-                null -> {
-                    ttsHolder.engine = tts
-                }
-                else -> {
-                    ttsHolder.engine = null
-                    ttsHolder.isReady = false
-                    ttsHolder.pendingSpeech = null
-                    runCatching { tts.stop() }
-                    runCatching { tts.shutdown() }
-                    mainHandler.post { isTtsSpeaking = false }
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(isTtsSpeaking) {
-        if (isTtsSpeaking) {
-            delay(16000L)
-            isTtsSpeaking = false
-        }
-    }
-
     val alarmNotifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            viewModel.toggleAlarmNotification(true)
-        }
-    }
+    ) { _ -> }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -380,67 +217,6 @@ internal fun WifiMotorAppRoot(
         } else {
             requestLocationPermission(captureParkingAfter = true)
         }
-    }
-
-    fun handleToggleAlarmNotification(enabled: Boolean) {
-        if (!enabled) {
-            viewModel.toggleAlarmNotification(false)
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasNotif = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!hasNotif) {
-                alarmNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                return
-            }
-        }
-        viewModel.toggleAlarmNotification(true)
-    }
-
-    fun handleOpenGoogleMapsWithFloating() {
-        viewModel.suppressNextBackgroundLock()
-
-        val pm = context.packageManager
-        val mapsIntent = pm.getLaunchIntentForPackage("com.google.android.apps.maps")?.apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")).apply {
-            setPackage("com.google.android.apps.maps")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val launched = runCatching { context.startActivity(mapsIntent) }.isSuccess
-        if (!launched) {
-            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching { context.startActivity(fallback) }.onFailure {
-                android.widget.Toast.makeText(
-                    context,
-                    "Aplikasi Google Maps tidak ditemukan di perangkat ini.",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
-    fun handleRequestAddQuickTile() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val statusBarManager = context.getSystemService(StatusBarManager::class.java)
-            statusBarManager?.requestAddTileService(
-                ComponentName(context, MotorQuickTileService::class.java),
-                context.getString(R.string.app_name),
-                AndroidIcon.createWithResource(context, id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif),
-                ContextCompat.getMainExecutor(context)
-            ) { _ -> }
-        }
-    }
-
-    LaunchedEffect(uiState.pendingTtsAnnouncement) {
-        val announcement = uiState.pendingTtsAnnouncement ?: return@LaunchedEffect
-        speakIndonesian(announcement)
-        viewModel.consumeTtsAnnouncement()
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -654,30 +430,12 @@ internal fun WifiMotorAppRoot(
     }
     val currentCaptureParkingSpot by rememberUpdatedState(::handleCaptureParkingSpot)
     val onCaptureParkingSpotStable = remember { { currentCaptureParkingSpot() } }
-    val currentToggleAlarmNotif by rememberUpdatedState(::handleToggleAlarmNotification)
-    val onToggleAlarmNotifStable = remember { { enabled: Boolean -> currentToggleAlarmNotif(enabled) } }
-    val currentRequestAddQuickTile by rememberUpdatedState(::handleRequestAddQuickTile)
-    val onRequestAddQuickTileStable = remember { { currentRequestAddQuickTile() } }
-    val onPickCustomBackgroundStable = remember(backgroundPickerLauncher) {
-        {
-            suppressNextBackgroundLock = true
-            backgroundPickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-        }
-    }
-
     val systemInDark = isSystemInDarkTheme()
     val effectiveDarkTheme = uiState.settings.resolvedDarkTheme(systemInDark)
 
-    androidx.compose.runtime.CompositionLocalProvider(
-        id.sarama.autora.ui.components.LocalHasCustomBackground provides false
-    ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         CockpitAdaptiveBackground(
-            darkTheme = effectiveDarkTheme,
-            customBackgroundPath = "",
-            backgroundDimLevel = uiState.settings.backgroundDimLevel
+            darkTheme = effectiveDarkTheme
         )
 
         Scaffold(
@@ -700,7 +458,6 @@ internal fun WifiMotorAppRoot(
                         isAutoReconnecting = uiState.isAutoReconnecting,
                         isSerialConfigured = uiState.settings.isSerialConfigured,
                         isCarMode = uiState.isCarMode,
-                        hasCustomBg = false,
                         onNavigate = navigateTopLevel
                     )
                 }
@@ -722,20 +479,6 @@ internal fun WifiMotorAppRoot(
                         )
                     }
                     val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
-                    val onCycleThemeStyleStable = remember(viewModel) {
-                        {
-                            val latest = viewModel.uiState.value
-                            if (latest.isCarMode) {
-                                val allCar = CarCockpitTheme.entries
-                                val nextIndex = (allCar.indexOf(latest.settings.carTheme) + 1) % allCar.size
-                                viewModel.setCarTheme(allCar[nextIndex])
-                            } else {
-                                val allMotor = MotorCockpitTheme.entries
-                                val nextIndex = (allMotor.indexOf(latest.settings.motorTheme) + 1) % allMotor.size
-                                viewModel.setMotorTheme(allMotor[nextIndex])
-                            }
-                        }
-                    }
                     NavHost(
                         navController = navController,
                         startDestination = WifiMotorRoutes.ROUTE_DASHBOARD,
@@ -845,7 +588,6 @@ internal fun WifiMotorAppRoot(
                                 hasLocationPermission = hasLocationPermission,
                                 onSelectMotor = viewModel::selectMotor,
                                 onUpdateVehicleMode = viewModel::setVehicleMode,
-                                onCycleThemeStyle = onCycleThemeStyleStable,
                                 onToggleIgnition = viewModel::toggleIgnition,
                                 onStarterPressDown = viewModel::onStarterPressDown,
                                 onStarterRelease = viewModel::onStarterRelease,
@@ -865,7 +607,6 @@ internal fun WifiMotorAppRoot(
                                 onToggleVibrationSensor = viewModel::toggleVibrationSensor,
                                 onPromptOffline = viewModel::promptConnectDevice,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
-                                onOpenMapsWithFloating = ::handleOpenGoogleMapsWithFloating,
                                 onOpenVehicleEditor = openVehicleEditorRoute,
                                 onOpenMotorsScreen = openMotorsRoute,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
@@ -876,7 +617,8 @@ internal fun WifiMotorAppRoot(
                                 onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock,
                                 onDismissAppUpdate = viewModel::dismissAppUpdate,
                                 onOpenFirmwareUpdate = openFirmwareUpdate,
-                                onDismissFirmwareUpdate = viewModel::dismissFirmwareUpdate
+                                onDismissFirmwareUpdate = viewModel::dismissFirmwareUpdate,
+                                onOpenNetworkScreen = openNetworkRoute
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {
@@ -921,14 +663,10 @@ internal fun WifiMotorAppRoot(
                             }
                             SettingsHubScreen(
                                 uiState = uiState,
-                                onRequestAddQuickTile = onRequestAddQuickTileStable,
                                 onToggleRequirePin = viewModel::toggleRequireAppPin,
                                 onToggleFingerprintUnlock = viewModel::toggleFingerprintUnlock,
                                 onToggleFingerprintMotorControl = viewModel::toggleFingerprintMotorControl,
                                 onSelectAutoLockDelay = viewModel::setAutoLockDelay,
-                                onLockAppNow = viewModel::lockAppIfProtected,
-                                onToggleSafeHoldButtons = viewModel::toggleSafeHoldButtons,
-                                onToggleAlarmNotification = onToggleAlarmNotifStable,
                                 onSelectVibrationLevel = viewModel::setVibrationSensitivityLevel,
                                 onSelectAntiBegalKeySec = viewModel::setAntiBegalKeySec,
                                 onSelectRfAllowNoPhone = viewModel::setRfAllowNoPhone,
@@ -938,14 +676,10 @@ internal fun WifiMotorAppRoot(
                                 onDisableEmergencyPin = viewModel::disableEmergencyPin,
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,
                                 onToggleHaptic = viewModel::toggleHaptic,
+                                onToggleAutoNightSilence = viewModel::toggleAutoNightSilence,
                                 onSelectThemeMode = viewModel::setThemeMode,
                                 onSelectMotorTheme = viewModel::setMotorTheme,
                                 onSelectCarTheme = viewModel::setCarTheme,
-                                onSelectNavMenuPosition = viewModel::setNavMenuPosition,
-                                onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
-                                onPickCustomBackground = onPickCustomBackgroundStable,
-                                onResetCustomBackground = viewModel::resetCustomBackground,
-                                onBackgroundDimChange = viewModel::updateBackgroundDimLevel,
                                 onOpenPasswordScreen = openPasswordRoute,
                                 onOpenPatternScreen = openPatternRoute,
                                 onRefreshRfPairingState = viewModel::refreshRfPairingState,
@@ -1072,6 +806,5 @@ internal fun WifiMotorAppRoot(
                 }
             }
         )
-    }
     }
 }

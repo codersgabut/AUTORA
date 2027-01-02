@@ -99,9 +99,6 @@ object LocalPhotoHelper {
     suspend fun savePickedPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
         savePhoto(context, uri, previousPath, maxDim = 1280, folder = "motor_photos", filePrefix = "motor", jpegQuality = 86)
 
-    suspend fun saveBackgroundPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
-        savePhoto(context, uri, previousPath, maxDim = 1920, folder = "backgrounds", filePrefix = "bg", jpegQuality = 88)
-
     private suspend fun savePhoto(
         context: Context,
         uri: Uri,

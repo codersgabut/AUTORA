@@ -104,6 +104,38 @@ class WarmUpTimerService : Service() {
                     stopForegroundAndSelf()
                 }
             }
+            ACTION_EXTEND_ONE_MIN -> {
+                val current = tracker ?: return START_NOT_STICKY
+                val snap = current.snapshot(SystemClock.elapsedRealtime())
+                if (current.step == WarmUpTracker.Step.COUNTING &&
+                    id.sarama.autora.viewmodel.canExtendWarmUp(snap.remainingSeconds)
+                ) {
+                    val maxTotalSec = if (isCarMode) 900 else 600
+                    val target = (snap.remainingSeconds + 60).coerceAtMost(maxTotalSec)
+                    if (target > snap.remainingSeconds) {
+                        if (!current.moduleTimed) {
+                            setRemaining(target)
+                        } else {
+                            serviceScope.launch {
+                                when (val res = repository.sendRawCommand("mesin/pemanasan/$target")) {
+                                    is MotorCommandResult.Success -> {
+                                        val status = res.parsedStatus
+                                        val confirmedSec = if (status?.warmupOn != null) status.warmupRemSec ?: target else target
+                                        if (status?.warmupOn != false && confirmedSec > 0) {
+                                            notice = null
+                                            setRemaining(confirmedSec)
+                                        }
+                                    }
+                                    is MotorCommandResult.Failure -> {
+                                        notice = "Waktu pemanasan belum bertambah. Coba lagi."
+                                        updateNotification(current)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             else -> {
                 if (tracker == null) {
                     stopForegroundAndSelf()
@@ -383,6 +415,16 @@ class WarmUpTimerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val extendIntent = Intent(this, WarmUpTimerService::class.java).apply {
+            action = ACTION_EXTEND_ONE_MIN
+        }
+        val extendPending = PendingIntent.getService(
+            this,
+            REQ_EXTEND,
+            extendIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val waitingResult = current.step == WarmUpTracker.Step.WAITING_RESULT
         val title = if (waitingResult) {
             "Waktu pemanasan ${current.motorName} habis"
@@ -395,7 +437,7 @@ class WarmUpTimerService : Service() {
             "Ketuk Lanjut Tanpa Timer sebelum kendaraan dipakai."
         }
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(id.sarama.autora.core.designsystem.R.drawable.ic_motor_notif)
             .setContentTitle(title)
             .setContentText(text)
@@ -405,6 +447,10 @@ class WarmUpTimerService : Service() {
             .setProgress(timerState.totalSeconds.coerceAtLeast(1), timerState.remainingSeconds, false)
             .setContentIntent(openPending)
             .addAction(0, "Matikan Mesin", shutdownPending)
+        if (!waitingResult) {
+            builder.addAction(0, "+1 Menit", extendPending)
+        }
+        return builder
             .addAction(0, "Lanjut Tanpa Timer", keepRunningPending)
             .build()
     }
@@ -415,10 +461,12 @@ class WarmUpTimerService : Service() {
         private const val REQ_OPEN_APP = 42031
         private const val REQ_SHUTDOWN = 42032
         private const val REQ_KEEP_RUNNING = 42033
+        private const val REQ_EXTEND = 42034
 
         private const val ACTION_START = "id.sarama.autora.action.WARMUP_START"
         private const val ACTION_CANCEL_KEEP_RUNNING = "id.sarama.autora.action.WARMUP_CANCEL_KEEP"
         private const val ACTION_STOP_AND_SHUTDOWN = "id.sarama.autora.action.WARMUP_STOP_SHUTDOWN"
+        private const val ACTION_EXTEND_ONE_MIN = "id.sarama.autora.action.WARMUP_EXTEND_ONE_MIN"
 
         private const val EXTRA_DURATION_SECONDS = "extra_duration_seconds"
         private const val EXTRA_MOTOR_NAME = "extra_motor_name"

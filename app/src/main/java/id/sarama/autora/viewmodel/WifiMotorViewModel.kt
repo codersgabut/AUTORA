@@ -8,7 +8,6 @@ import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.AutoLockDelay
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
-import id.sarama.autora.data.NavMenuPosition
 import id.sarama.autora.data.WifiMotorRepository
 import id.sarama.autora.network.EspHandshakeConfig
 import id.sarama.autora.network.EspHandshakeParser
@@ -227,7 +226,6 @@ class WifiMotorViewModel(
             hotspotProvisionState = local.hotspotProvisionState,
             openWifiProvisioningPrompt = local.openWifiProvisioningPrompt,
             warmUpTimer = local.warmUpTimer,
-            pendingTtsAnnouncement = local.pendingTtsAnnouncement,
             scanState = local.scanState,
             isPinUnlocked = !pinRequired,
             lockFailedAttempts = local.lockFailedAttempts,
@@ -400,20 +398,30 @@ class WifiMotorViewModel(
                     }
                 }
                 transientState.update {
-                    it.copy(
-                        warmUpTimer = WarmUpTimerState(),
-                        pendingTtsAnnouncement = when (event.outcome) {
-                            id.sarama.autora.service.WarmUpOutcome.ENGINE_OFF ->
-                                "Pemanasan mesin selesai, kendaraan sudah dimatikan otomatis."
-                            id.sarama.autora.service.WarmUpOutcome.STILL_RUNNING -> null
-                            id.sarama.autora.service.WarmUpOutcome.TIMER_NOT_ACTIVE ->
-                                "Timer pemanasan tidak aktif. Mesin tidak akan mati otomatis."
-                            id.sarama.autora.service.WarmUpOutcome.UNKNOWN ->
-                                "Waktu pemanasan habis, tetapi kondisi mesin belum terbaca. Mohon periksa kendaraan Anda."
-                            id.sarama.autora.service.WarmUpOutcome.SHUTDOWN_FAILED ->
-                                "Pemanasan selesai, namun gagal mematikan mesin. Mohon periksa kendaraan Anda."
-                        }
-                    )
+                    it.copy(warmUpTimer = WarmUpTimerState())
+                }
+                when (event.outcome) {
+                    id.sarama.autora.service.WarmUpOutcome.ENGINE_OFF ->
+                        emitCommandFeedback(
+                            message = "Pemanasan selesai, kendaraan dimatikan otomatis.",
+                            isError = false
+                        )
+                    id.sarama.autora.service.WarmUpOutcome.STILL_RUNNING -> Unit
+                    id.sarama.autora.service.WarmUpOutcome.TIMER_NOT_ACTIVE ->
+                        emitCommandFeedback(
+                            message = "Timer pemanasan tidak aktif. Mesin tidak akan mati otomatis.",
+                            isError = true
+                        )
+                    id.sarama.autora.service.WarmUpOutcome.UNKNOWN ->
+                        emitCommandFeedback(
+                            message = "Waktu pemanasan habis, kondisi mesin belum terbaca. Periksa kendaraan Anda.",
+                            isError = true
+                        )
+                    id.sarama.autora.service.WarmUpOutcome.SHUTDOWN_FAILED ->
+                        emitCommandFeedback(
+                            message = "Pemanasan selesai, namun gagal mematikan mesin. Periksa kendaraan Anda.",
+                            isError = true
+                        )
                 }
             }
         }
@@ -448,6 +456,7 @@ class WifiMotorViewModel(
                     )
                     if (connected && !wasConnectedBefore) {
                         repository.triggerLightHaptic()
+                        evaluateAutoNightSilenceIfNeeded()
                     }
                     if (toast != null) {
                         transientState.update { it.copy(connectionToast = toast) }
@@ -455,6 +464,17 @@ class WifiMotorViewModel(
                     wasConnectedBefore = connected
                     isInitialEmission = false
                 }
+        }
+        viewModelScope.launch {
+            repository.autoSwitchedVehicleEvents.collect { vehicleName ->
+                emitCommandFeedback("Otomatis terhubung ke $vehicleName", isError = false)
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000L)
+                evaluateAutoNightSilenceIfNeeded()
+            }
         }
         viewModelScope.launch {
             MotorDiscoveryService.state.collect { discovery ->
@@ -779,9 +799,17 @@ class WifiMotorViewModel(
         )
     }
 
+    @Volatile
+    private var manualSilenceOverrideWindowKey: String? = null
+
+    @Volatile
+    private var autoNightSilenceAppliedWindowKey: String? = null
+
     fun toggleSilenceMode() {
         val effectiveSilence = transientState.value.optimisticSilenceMode ?: uiState.value.settings.silenceMode
         val isCar = uiState.value.isCarMode
+        manualSilenceOverrideWindowKey = id.sarama.autora.data.QuietHoursPolicy.currentWindowKey()
+        autoNightSilenceAppliedWindowKey = null
         executeAction(
             when {
                 isCar && !effectiveSilence -> MotorAction.CAR_SILENT_ON
@@ -790,6 +818,48 @@ class WifiMotorViewModel(
                 else -> MotorAction.SOUND
             }
         )
+    }
+
+    fun toggleAutoNightSilence(enabled: Boolean) {
+        if (!enabled) {
+            manualSilenceOverrideWindowKey = null
+            autoNightSilenceAppliedWindowKey = null
+        }
+        viewModelScope.launch {
+            repository.updateAutoNightSilenceEnabled(enabled)
+            if (enabled) {
+                evaluateAutoNightSilenceIfNeeded()
+            }
+        }
+    }
+
+    private fun evaluateAutoNightSilenceIfNeeded() {
+        val snap = uiState.value
+        val cal = java.util.Calendar.getInstance()
+        val windowKey = id.sarama.autora.data.QuietHoursPolicy.currentWindowKey(cal)
+        val currentSilence = transientState.value.optimisticSilenceMode ?: snap.settings.silenceMode
+        val decision = id.sarama.autora.data.QuietHoursPolicy.evaluate(
+            enabled = snap.settings.autoNightSilenceEnabled,
+            isConnected = snap.isModuleConnected || snap.isWebSocketConnected,
+            isHardwareMismatch = snap.isVehicleModeHardwareMismatch,
+            isValetMode = snap.settings.valetModeEnabled,
+            currentSilenceOn = currentSilence,
+            hourOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY),
+            currentWindowKey = windowKey,
+            manualOverrideWindowKey = manualSilenceOverrideWindowKey,
+            autoActivatedNightWindowKey = autoNightSilenceAppliedWindowKey
+        )
+        when (decision) {
+            id.sarama.autora.data.QuietHoursPolicy.QuietHoursAction.ENABLE_SILENCE -> {
+                autoNightSilenceAppliedWindowKey = windowKey
+                executeAction(if (snap.isCarMode) MotorAction.CAR_SILENT_ON else MotorAction.SILENCE)
+            }
+            id.sarama.autora.data.QuietHoursPolicy.QuietHoursAction.DISABLE_SILENCE -> {
+                autoNightSilenceAppliedWindowKey = null
+                executeAction(if (snap.isCarMode) MotorAction.CAR_SILENT_OFF else MotorAction.SOUND)
+            }
+            id.sarama.autora.data.QuietHoursPolicy.QuietHoursAction.NONE -> Unit
+        }
     }
 
     fun toggleRemoteFisik() {
@@ -1077,10 +1147,6 @@ class WifiMotorViewModel(
 
     fun dismissAlarmAlert() {
         transientState.update { it.copy(alarmVibrationAlert = null) }
-    }
-
-    fun consumeTtsAnnouncement() {
-        transientState.update { it.copy(pendingTtsAnnouncement = null) }
     }
 
     fun dismissCommandFeedback() {
@@ -1443,16 +1509,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateAutoLockDelay(delay) }
     }
 
-    fun toggleSafeHoldButtons(enabled: Boolean) {
-        if (uiState.value.settings.safeHoldButtonsEnabled == enabled) return
-        viewModelScope.launch { repository.updateSafeHoldButtons(enabled) }
-    }
-
-    fun toggleAlarmNotification(enabled: Boolean) {
-        if (uiState.value.settings.alarmNotificationEnabled == enabled) return
-        viewModelScope.launch { repository.updateAlarmNotificationEnabled(enabled) }
-    }
-
     private fun isCurrentlyLockedOut(): Boolean {
         val nowElapsed = SystemClock.elapsedRealtime()
         if (nowElapsed < transientState.value.lockoutUntilElapsedMs) return true
@@ -1643,12 +1699,6 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateThemeMode(mode) }
     }
 
-    fun setNavMenuPosition(position: NavMenuPosition) {
-        if (uiState.value.settings.navMenuPosition == position) return
-        viewModelScope.launch { repository.updateNavMenuPosition(position) }
-    }
-
-
     fun setVehicleMode(mode: id.sarama.autora.data.VehicleMode) {
         val currentPreferred = uiState.value.settings.vehicleMode
         val effectiveAlreadyMatches = currentPreferred == mode
@@ -1745,23 +1795,6 @@ class WifiMotorViewModel(
                 }
             }
         }
-    }
-
-    fun toggleKeepScreenOn(enabled: Boolean) {
-        if (uiState.value.settings.keepScreenOn == enabled) return
-        viewModelScope.launch { repository.updateKeepScreenOn(enabled) }
-    }
-
-    fun updateCustomBackgroundPath(path: String) {
-        viewModelScope.launch { repository.updateCustomBackgroundPath(path) }
-    }
-
-    fun resetCustomBackground() {
-        viewModelScope.launch { repository.resetCustomBackground() }
-    }
-
-    fun updateBackgroundDimLevel(level: Float) {
-        viewModelScope.launch { repository.updateBackgroundDimLevel(level) }
     }
 
     @Volatile

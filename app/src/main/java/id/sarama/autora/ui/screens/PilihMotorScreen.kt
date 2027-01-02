@@ -87,7 +87,6 @@ import id.sarama.autora.data.MotorEntity
 import id.sarama.autora.data.VehicleMode
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.NetworkValidator
-import id.sarama.autora.ui.components.LocalHasCustomBackground
 import id.sarama.autora.ui.components.SaramaCarFilledIcon
 import id.sarama.autora.ui.components.SaramaDesignTokens
 import id.sarama.autora.ui.components.SaramaPageHeader
@@ -447,7 +446,6 @@ private fun PaddockActiveCommandBar(
     onOpenCockpit: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val haptic = LocalHapticFeedback.current
     val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
     val warningTint = if (isDark) StatusWarning else StatusWarningLight
@@ -486,12 +484,7 @@ private fun PaddockActiveCommandBar(
         }
     }
 
-    val containerColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.80f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.88f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
 
     Surface(
         shape = PaddockBarShape,
@@ -605,14 +598,8 @@ private fun PaddockFilterPill(
     onClick: () -> Unit
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val haptic = LocalHapticFeedback.current
-    val bgColor = when {
-        selected -> MaterialTheme.colorScheme.primary
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.86f)
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
+    val bgColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     val contentColor = if (selected) {
         MaterialTheme.colorScheme.onPrimary
     } else {
@@ -658,22 +645,15 @@ private fun PaddockVehicleTile(
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val haptic = LocalHapticFeedback.current
     val isCar = remember(motor.category, motor.serialNumber) { isCarProfile(motor) }
     val primaryColor = MaterialTheme.colorScheme.primary
     val onlineTint = if (isDark) StatusOnline else StatusOnlineLight
     val warningTint = if (isDark) StatusWarning else StatusWarningLight
 
-    val targetContainerColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.80f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.88f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val targetContainerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
     val targetBorderColor = when {
         motor.isSelected -> primaryColor.copy(alpha = if (isDark) 0.90f else 0.85f)
-        hasCustomBg && isDark -> Color.White.copy(alpha = 0.16f)
         isDark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
     }
@@ -1038,15 +1018,9 @@ private fun PaddockAddSlotTile(
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val haptic = LocalHapticFeedback.current
     val dashColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.58f else 0.78f)
-    val bgColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.56f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerLow
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val bgColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
 
     Box(
         modifier = modifier
@@ -1104,15 +1078,9 @@ private fun PaddockAddSlotBanner(
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val haptic = LocalHapticFeedback.current
     val dashColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.58f else 0.78f)
-    val bgColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.56f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerLow
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val bgColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
 
     Row(
         modifier = modifier
@@ -1164,7 +1132,6 @@ private fun PaddockEmptyBayCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = isCockpitDarkTheme()
-    val hasCustomBg = LocalHasCustomBackground.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val dashColor = primaryColor.copy(alpha = if (isDark) 0.45f else 0.52f)
     val gridLineColor = if (isDark) {
@@ -1172,12 +1139,7 @@ private fun PaddockEmptyBayCard(
     } else {
         Color(0xFF0F172A).copy(alpha = 0.06f)
     }
-    val bgColor = when {
-        hasCustomBg && isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f)
-        hasCustomBg -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.86f)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerLow
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val bgColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
 
     Box(
         modifier = modifier
