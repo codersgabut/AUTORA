@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
-#define FIRMWARE_VERSION            "3.0.45"
+#define FIRMWARE_VERSION            "3.0.46"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -114,6 +114,7 @@ static const unsigned long DEBOUNCE_INPUT_MS   = 45UL;
 static const unsigned long DOOR_UNLOCKED_HOLD_MS = 500UL; // Sakelar pintu yang bergetar di jalan rusak tidak dianggap pintu dibuka
 static const unsigned long RESET_HOLD_MS       = 5000UL;
 static const unsigned long RF_HOLD_START_MS    = 2000UL;
+static const unsigned long RF_FINDER_PANIC_HOLD_MS = 2800UL;     // Tahan Tombol 3 (Cari) ~2,8 detik -> Panic Alarm 30 dtk
 static const unsigned long RF_PACKET_GAP_MS    = 450UL;
 static const unsigned long RF_LEARN_TIMEOUT_MS = 15000UL;
 static const unsigned long AUTH_LOCKOUT_MS      = 20000UL;
@@ -122,6 +123,7 @@ static const uint8_t       AUTH_MAX_FAILS       = 6;
 static const unsigned long FINDER_BURST_GAP_MS       = 3000UL;   // Cari Mobil sama dengan Cari Motor: 3 bunyi pendek, jeda 3 dtk, diulang 3 kali
 static const uint8_t       FINDER_TOTAL_BURSTS       = 3;
 static const unsigned long ALARM_MAX_DURATION_MS     = 35000UL;  // Standar OEM: alarm pintu/getar auto-stop 35 dtk (tetap re-armed) agar aki tidak tekor
+static const unsigned long PANIC_ALARM_MS            = 30000UL;  // Mode Panic: sirine + hazard penuh 30 detik
 static const uint8_t       ALARM_VIB_MAX_CYCLES      = 3;        // Batas maks 3 siklus pemicu sensor getar per sesi kunci (pintu paksa tetap selalu bunyi)
 static const unsigned long PUSH_EMERGENCY_STOP_HOLD_MS = 2000UL; // Saat rem tangan turun (melaju), matikan mesin via tombol wajib tahan 2 dtk
 static const unsigned long HIJACK_WARN_MS            = 30000UL;  // Anti-Begal Tahap 1: 0..30 dtk beep peringatan di kabin

@@ -1,6 +1,0 @@
-{
-  "name": "Autora",
-  "description": "Aplikasi kontrol dan diagnostik modul IoT kendaraan (Motor & Mobil) berbasis Hotspot HP, WebSocket 2-arah, dan BLE 5.0 dengan Auto Scan IP otomatis, profil garasi, kontrol melayang, dan widget layar utama.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
-}

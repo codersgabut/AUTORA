@@ -20,7 +20,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, BLE 5.0, Mode Setup AP & Port ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.0.52"
+#define FIRMWARE_VERSION         "3.0.53"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP32C3_V3"
 const char*    DEVICE_NAME       = "Sarama_SmartKey_C3";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKeyC3";
@@ -125,6 +125,7 @@ const unsigned long SEIN_BLINK_MS              = 450UL;       // Kedip hazard in
 const unsigned long SEIN_FLASH_MS              = 180UL;       // Kedip answer-back sein saat LOCK/UNLOCK/Finder/Mode Senyap
 const unsigned long SEIN_GAP_MS                = 180UL;
 const unsigned long MODE_AMAN_ALARM_MS         = 10000UL;
+const unsigned long PANIC_ALARM_MS             = 30000UL;     // Mode Panic: sirine + hazard penuh 30 detik
 const unsigned long ALARM_ON_MS                = 180UL;
 const unsigned long ALARM_OFF_MS               = 140UL;
 const unsigned long PHYSICAL_KEY_DEBOUNCE_MS   = 60UL;
@@ -153,6 +154,7 @@ const unsigned long RF_DEBOUNCE_MS             = 900UL;
 const unsigned long RF_LOCK_SLEEP_HOLD_MS      = 2400UL;
 const unsigned long RF_LOCK_PANIC_WINDOW_MS    = 2500UL;      // Jendela 2,5 dtk untuk 2x tekan cepat Tombol 1 (LOCK) dari posisi mesin ON -> Sirine Panic Anti-Begal 10 dtk
 const unsigned long RF_UNLOCK_WAKE_HOLD_MS     = 2400UL;
+const unsigned long RF_FINDER_PANIC_HOLD_MS    = 2800UL;      // Tahan Tombol 3 (Cari) ~2,8 detik -> Panic Alarm 30 dtk
 const unsigned long RF_STARTSTOP_HOLD_MS       = 2400UL;
 const unsigned long RF_HOLD_PACKET_GAP_MS      = 900UL;
 const unsigned long RF_BTN4_PRESS_GAP_MS       = 320UL;

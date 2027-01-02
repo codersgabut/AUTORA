@@ -24,7 +24,7 @@ const uint32_t RF_CODE_STARTSTOP = 0;           // Tombol 4: Start / Stop Mesin 
 
 // --- Identitas Perangkat, Keamanan, Mode Setup AP & Port (Permanen) ---
 #define REQUIRE_SERIAL_LOCK      true
-#define FIRMWARE_VERSION         "3.1.18"
+#define FIRMWARE_VERSION         "3.1.19"
 #define BIKORA_OTA_MAGIC_MARKER  "BIKORA_SMARTKEY_ESP8266_V2"
 const char*    DEVICE_NAME       = "Sarama_SmartKey";
 const char*    DEVICE_HOSTNAME   = "SaramaSmartKey";
@@ -127,6 +127,8 @@ const unsigned long RF_DEBOUNCE_MS             = 500UL;       // Anti-dobel teka
 const unsigned long RF_LOCK_SLEEP_HOLD_MS      = 2400UL;      // Tahan Tombol 1 (LOCK) ~2,4 detik saat Kontak OFF -> Kunci Mode Aman + Masuk Mode Hemat Daya (WiFi OFF)
 const unsigned long RF_LOCK_PANIC_WINDOW_MS    = 2500UL;      // Jendela 2,5 dtk untuk 2x tekan cepat Tombol 1 (LOCK) dari posisi mesin ON -> Sirine Panic Anti-Begal 10 dtk
 const unsigned long RF_UNLOCK_WAKE_HOLD_MS     = 2400UL;      // Tahan Tombol 2 (UNLOCK) ~2,4 detik -> Buka Mode Normal + Bangunkan WiFi dari Mode Hemat Daya (WiFi ON)
+const unsigned long RF_FINDER_PANIC_HOLD_MS    = 2800UL;      // Tahan Tombol 3 (Cari) ~2,8 detik -> Panic Alarm 30 dtk
+const unsigned long PANIC_ALARM_MS             = 30000UL;     // Mode Panic: sirine penuh 30 detik (ESP8266 tanpa relay sein)
 const unsigned long RF_STARTSTOP_HOLD_MS       = 2400UL;      // Tombol 4 wajib ditahan ~2,4 detik (2-3 dtk): 1x tahan = Start/Stop, 3x cepat + 1x tahan = Reset WiFi Setup AP
 const unsigned long RF_HOLD_PACKET_GAP_MS      = 900UL;       // Batas jeda antar paket RF 433MHz saat tombol ditahan (tahan 1-2 paket drop di jarak jauh)
 const unsigned long RF_BTN4_PRESS_GAP_MS       = 320UL;       // Batas lepas tombol antar pencetan cepat Tombol 4
