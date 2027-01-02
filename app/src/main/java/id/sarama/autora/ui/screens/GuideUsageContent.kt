@@ -213,7 +213,7 @@ internal val carGuideCategories = listOf(
             ),
             GuideTopic(
                 title = "Fitur Harian & Setelan Mobil (OEM)",
-                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Hazard Otomatis Pintu, dan Remote Fisik. Buka Kunci Saat Rem Tangan ada di Opsi Teknisi & Diagnostik. Setelan → Keamanan: Anti-Begal dan Start Jarak Jauh. Ketuk singkat Cari Mobil untuk isyarat lokasi; tahan ±2,5 detik untuk Mode Panic 30 detik (mesin tetap hidup, hentikan lewat Kunci/Buka). Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
+                detail = "Kokpit → Keamanan & Sistem: Sensor Getar, Mode Senyap, dan Mode Bengkel. Setelan → Perangkat: Auto Buka / Kunci, Jarak Auto Buka (tampil saat aktif), Kunci Otomatis Rem, ACC Tetap Hidup, Hazard Otomatis Pintu, dan Remote Fisik. Setelan → Keamanan: Anti-Begal dan Start Jarak Jauh. Ketuk singkat Cari Mobil untuk isyarat lokasi; tahan ±2,5 detik untuk Mode Panic 30 detik (mesin tetap hidup, hentikan lewat Kunci/Buka). Mode Bengkel mati otomatis setelah 4 jam mesin OFF."
             ),
             GuideTopic(
                 title = "Widget Layar Utama",

@@ -1,7 +1,7 @@
 # Buku Petunjuk Penggunaan — Autora SmartKey
 
 **Pilih Buku Petunjuk Sesuai Kendaraan & Modul Anda**  
-*Aplikasi Android `v2.10.11` • Motor Wi-Fi (ESP8266) `v3.1.19` • Motor Bluetooth + Wi-Fi (ESP32-C3) `v3.0.53` • Mobil Bluetooth + Wi-Fi (ESP32-C3) `v3.0.46`*
+*Aplikasi Android `v2.10.12` • Motor Wi-Fi (ESP8266) `v3.1.20` • Motor Bluetooth + Wi-Fi (ESP32-C3) `v3.0.54` • Mobil Bluetooth + Wi-Fi (ESP32-C3) `v3.0.47`*
 
 Agar mudah dibaca dan tidak tercampur, buku petunjuk Autora sekarang dipisahkan per jenis kendaraan dan modul perangkat:
 
@@ -21,7 +21,7 @@ Cocokkan label stiker kotak / menu **Panduan → Tentang** di aplikasi dengan ta
 | Fitur / Ciri | Motor Wi-Fi (ESP8266) | Motor Bluetooth + Wi-Fi (ESP32-C3) | Mobil Bluetooth + Wi-Fi (ESP32-C3) |
 | :--- | :--- | :--- | :--- |
 | **Kendaraan** | Motor | Motor | Mobil |
-| **Versi Perangkat Lunak** | `v3.1.19` | `v3.0.53` | `v3.0.46` |
+| **Versi Perangkat Lunak** | `v3.1.20` | `v3.0.54` | `v3.0.47` |
 | **Wi-Fi Mode Setelan Awal** | `Autora_Setup_XXXX` *(lama: `Bikora_Setup_XXXX`)* | `Autora_Setup_XXXX` | `Car_Setup_XXXX` |
 | **Koneksi Harian** | Hotspot ponsel (Wi-Fi 2,4 GHz) | **Bluetooth 5.0** + Hotspot Wi-Fi | **Bluetooth 5.0** + Hotspot Wi-Fi |
 | **Bangun dari Mode Hemat Daya** | Putar kunci kontak ON / 1× starter / tahan Tombol 2 Remote | Cukup mendekat (Bluetooth) / tahan Tombol 2 Remote | Hemat aki otomatis (tanpa tombol) |
@@ -34,7 +34,7 @@ Cocokkan label stiker kotak / menu **Panduan → Tentang** di aplikasi dengan ta
 
 ---
 
-## Catatan Singkat Aplikasi Autora `v2.10.11`
+## Catatan Singkat Aplikasi Autora `v2.10.12`
 - **5 Tab Seragam:** **Kokpit** • **Garasi** • **Jaringan** • **Setelan** • **Panduan**.
 - **Aturan Warna Abu-Abu Saat Offline:** semua setelan yang memerlukan koneksi ke perangkat kendaraan otomatis tampil **abu-abu & nonaktif** saat belum terhubung, sedangkan **Setelan Ponsel** (Tema, 3 Gaya Kokpit, Kunci Aplikasi, Sidik Jari, Catatan Kejadian, Garasi, Cari & Hubungkan, dan Perbarui Aplikasi) tetap aktif normal.
 - **100% Offline Tanpa Biaya Langganan:** koneksi kendaraan berjalan langsung antara ponsel dan perangkat tanpa server luar. Internet hanya dibutuhkan saat mengecek pembaruan di **`Panduan → Tentang → Periksa Pembaruan`**.

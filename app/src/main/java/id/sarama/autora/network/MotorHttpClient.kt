@@ -32,12 +32,8 @@ data class ModuleStatusBits(
     val vehicleType: String = "motor",
     val acOn: Boolean = false,
     val doorsLocked: Boolean = false,
-    val hazardOn: Boolean = false,
-    val hasHazardField: Boolean = false,
     val engineRunning: Boolean = false,
     val alarmDoor: Boolean = false,
-    val alarmBrake: Boolean = false,
-    val alarmBrakeRinging: Boolean = false,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
     val antiBegalOn: Boolean = true,
@@ -1514,8 +1510,6 @@ class MotorHttpClient(
                             optStr("device").contains("Car", ignoreCase = true) ||
                             map.containsKey("terkunci") || map.containsKey("ac")
                         val alarmDoor = optBool("alarm_pintu", false)
-                        val alarmBrakeArmed = optBool("alarm_rem", false)
-                        val alarmBrakeTriggered = optBool("alarm_rem_bunyi", false)
                         val ignTamper = optBool("ign_tamper", false)
                         val hijackStage = (map["hijack_stage"] as? Number)?.toInt()
                             ?: (map["hijack_stage"] as? String)?.toIntOrNull()
@@ -1528,17 +1522,13 @@ class MotorHttpClient(
                             hasExtendedRemote = true,
                             remoteOn = optBoolOr("rf_aktif", "remot", "remoteOn", default = true),
                             autoStartOn = optBoolOr("proximity", "autoStart", default = false),
-                            triggerAlertVibration = alarmDoor || alarmBrakeTriggered || ignTamper || hijackStage > 0 || motorAlert,
+                            triggerAlertVibration = alarmDoor || ignTamper || hijackStage > 0 || motorAlert,
                             vehicleType = if (isCar) "car" else "motor",
                             acOn = optBool("ac", false),
                             doorsLocked = optBool("terkunci", false),
-                            hazardOn = optBool("sein", false),
-                            hasHazardField = map.containsKey("sein"),
                             engineRunning = optBoolOr("mesin", "engineOn", default = false),
                             hasEngineField = map.containsKey("mesin") || map.containsKey("engineOn"),
                             alarmDoor = alarmDoor,
-                            alarmBrake = alarmBrakeArmed,
-                            alarmBrakeRinging = alarmBrakeTriggered,
                             handbrakeOn = optBool("handbrake", false),
                             autoLockRemOn = optBool("auto_lock_rem", false),
                             antiBegalOn = optBool("anti_begal", true),

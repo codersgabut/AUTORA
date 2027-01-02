@@ -387,7 +387,7 @@ void loop() {
   // Optimasi OEM: turunkan CPU ke 80 MHz saat parkir diam (tetap mendukung penuh WiFi, BLE 5.0 & RF433) dan naik ke 160 MHz saat aktif
   {
     bool needFullCpu = kontakHidup || mesinHidup || (startState != START_IDLE) ||
-                       alarmPintuAktif || alarmRemBunyi ||
+                       alarmPintuAktif ||
                        inSetupApMode || otaUpdateAuth || otaUploadSeen ||
                        (rfLearnSlot != RF_LEARN_NONE) || (webSocket.connectedClients() > 0) ||
                        (carWifiCpuBoostUntilMs != 0 && (long)(carWifiCpuBoostUntilMs - now) > 0 && !wifiRadioParkedOff && !wifiCutoffByLowBatt && WiFi.status() != WL_CONNECTED);
@@ -504,7 +504,6 @@ void loop() {
       !mesinHidup &&
       startState == START_IDLE &&
       !alarmPintuAktif &&
-      !alarmRemBunyi &&
       !bengkelModeActive &&
       !otaUpdateAuth &&
       !otaUploadSeen &&
@@ -753,7 +752,7 @@ void loop() {
     flushConfigNow();
   }
 
-  if (!kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif && !alarmRemBunyi &&
+  if (!kontakHidup && !mesinHidup && startState == START_IDLE && !alarmPintuAktif &&
       !bleClientConnected && (wifiRadioParkedOff || wifiCutoffByLowBatt)) {
     delay(10);
   }

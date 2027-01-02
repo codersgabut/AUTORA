@@ -41,7 +41,6 @@ static void writeCarAllToNvs() {
   carPrefs.putUChar("ab", antiBegalAktif ? 1 : 0);
   carPrefs.putUChar("vib", vibSensitivityLevel);
   carPrefs.putUChar("vibon", vibSensorOn ? 1 : 0);
-  carPrefs.putUChar("arem", alarmRemAktif ? 1 : 0);
   carPrefs.putUChar("rfnp", rfAllowNoPhone ? 1 : 0);
   carPrefs.putUChar("rsok", remoteStartAllowed ? 1 : 0);
   carPrefs.putUChar("epen", emergencyPinEnabled ? 1 : 0);
@@ -50,7 +49,6 @@ static void writeCarAllToNvs() {
     obf[i] = (uint8_t)(emergencyPin[i] ^ emergPinMaskByte(i));
   }
   carPrefs.putBytes("epin", obf, sizeof(obf));
-  carPrefs.putUChar("bukart", bukaRemTanganAktif ? 1 : 0);
   carPrefs.putUChar("accth", accTahanAktif ? 1 : 0);
   carPrefs.putUChar("hzpnt", hazardPintuAktif ? 1 : 0);
   carPrefs.putShort("boff", batOffsetMv);
@@ -243,10 +241,8 @@ void loadConfig() {
   if (carNvsReady) {
     remoteStartAllowed = (carPrefs.getUChar("rsok", 1) == 1);
     vibSensorOn     = (carPrefs.getUChar("vibon", 1) == 1);
-    alarmRemAktif   = (carPrefs.getUChar("arem", 0) == 1);
     ownerPaired     = (carPrefs.getUChar("own", usedBefore ? 1 : 0) == 1);
     hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
-    bukaRemTanganAktif = (carPrefs.getUChar("bukart", 0) == 1);
     accTahanAktif      = (carPrefs.getUChar("accth", 0) == 1);
     hazardPintuAktif   = (carPrefs.getUChar("hzpnt", 0) == 1);
     const int16_t boff = carPrefs.getShort("boff", 0);

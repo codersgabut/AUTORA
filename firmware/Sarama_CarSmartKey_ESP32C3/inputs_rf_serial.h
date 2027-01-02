@@ -84,8 +84,6 @@ static bool pengemudiMengambilAlih(unsigned long now) {
   return false;
 }
 
-static unsigned long remTanganDitarikMs = 0;
-
 void prosesInputFisikMobil(unsigned long now) {
   // 0. Tombol RESET Fisik (SW1 di GPIO9, tahan 5 detik = Reset Wi-Fi & masuk Setup AP)
   //    Keamanan: Ditolak saat Mode Aman atau saat kontak/mesin/AC/starter aktif agar aman saat berkendara.
@@ -121,19 +119,8 @@ void prosesInputFisikMobil(unsigned long now) {
   }
   if (elapsedSince(now, handbrakeChangedMs) >= DEBOUNCE_INPUT_MS && rawHandbrake != handbrakeStable) {
     handbrakeStable = rawHandbrake;
-    remTanganDitarikMs = !handbrakeStable ? 0 : (now == 0 ? 1 : now);
     broadcastStatusAll();
     if (!handbrakeStable && startState != START_WAIT_ECU && !pengemudiMengambilAlih(now)) return; // Mobil manual bisa berangkat tanpa menginjak rem
-  }
-
-  // Opsional: rem tangan ditarik selagi mesin hidup = kunci yang dipasang dari dalam dibuka (seperti posisi P pada matik)
-  if (remTanganDitarikMs != 0 && elapsedSince(now, remTanganDitarikMs) >= REM_TANGAN_BUKA_HOLD_MS) {
-    remTanganDitarikMs = 0;
-    if (bukaRemTanganAktif && mesinMungkinHidup() && startState == START_IDLE && pintuTerkunci && bukaSaatMatiPerlu &&
-        !remoteStartActive && !cfg.modeAman && !bengkelModeActive && hijackStage == HIJACK_IDLE) {
-      aksiBukaPintu();
-      bip(1, 200, 0);
-    }
   }
 
   if (rawIgnSense != ignSenseLastRaw) {
@@ -202,9 +189,6 @@ void prosesInputFisikMobil(unsigned long now) {
     kontakOnSinceMs = kontakHidup ? now : 0; // Pedal rem bergerak = ada pengemudi -> mulai ulang hitungan auto-OFF kontak
     if (remStable) {
       if (!pengemudiMengambilAlih(now)) return;
-      if (alarmRemAktif && (cfg.modeAman || pintuTerkunci) && !kontakHidup && !mesinHidup && startState == START_IDLE && !bengkelModeActive) {
-        remDiinjakTerkunciMs = (now == 0) ? 1 : now;
-      }
       // Pintu belum rapat saat mesin hidup: bunyi sekali, seperti peringatan pintu pabrikan
       if (mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && startState != START_RETRY_WAIT && digitalRead(PIN_SENSOR) == LOW &&
           !peringatanPintuSudah && !bengkelModeActive && hijackStage == HIJACK_IDLE) {
@@ -215,27 +199,12 @@ void prosesInputFisikMobil(unsigned long now) {
       // supaya orang di dalam tidak terkurung.
       if (cfg.autoLockRem && mesinMungkinHidup() && startState != START_WAIT_ECU && startState != START_CRANKING && startState != START_RETRY_WAIT &&
           !pintuTerkunci && digitalRead(PIN_SENSOR) != LOW && !tundaKunciOtomatis && !bengkelModeActive &&
-          hijackStage == HIJACK_IDLE && !(bukaRemTanganAktif && handbrakeStable)) {
+          hijackStage == HIJACK_IDLE) {
         remSejakPintu = true; // Ada kaki di pedal: pengemudi di dalam, jadi dibuka lagi saat mesin dimatikan
         aksiKunciPintu();
       }
     }
   }
-
-  // Alarm Rem Parkir: rem diinjak saat mobil terkunci. Ditahan sebentar supaya pemilik yang akan mengetuk PIN Darurat tidak kena alarm.
-  if (remDiinjakTerkunciMs != 0) {
-    if (!alarmRemAktif || tombolStable || emergPinEntryActive || alarmPintuAktif || kontakHidup || bengkelModeActive || !(cfg.modeAman || pintuTerkunci)) {
-      remDiinjakTerkunciMs = 0;
-    } else if (elapsedSince(now, remDiinjakTerkunciMs) >= BRAKE_ALARM_DELAY_MS) {
-      remDiinjakTerkunciMs = 0;
-      alarmRemBunyi = true;
-      setCarLastAlarmReason("brake");
-      bip(30, 100, 150, true);
-      kedipSein(8);
-      broadcastStatusAll();
-    }
-  }
-  if (alarmRemBunyi && buzSisaBip <= 0) alarmRemBunyi = false;
 
   // 2. Debounce Tombol Push Start/Stop (GPIO1 ADC1_CH1, Active-LOW ke GND)
   //    Keselamatan OEM:
@@ -457,7 +426,7 @@ void prosesInputFisikMobil(unsigned long now) {
       else if (elapsedSince(now, doorHazardDebounceMs) >= DEBOUNCE_INPUT_MS) {
         doorHazardDebounceMs = 0;
         doorHazardBlinking = true;
-        if (!hazardAktif && !alarmPintuAktif && hijackStage < HIJACK_SIREN) {
+        if (!alarmPintuAktif && hijackStage < HIJACK_SIREN) {
           seinSisaKedip = 0;
           seinSedangNyala = true;
           seinTimer = now;
@@ -469,7 +438,7 @@ void prosesInputFisikMobil(unsigned long now) {
     doorHazardDebounceMs = 0;
     if (doorHazardBlinking) {
       doorHazardBlinking = false;
-      if (!hazardAktif && !alarmPintuAktif && hijackStage < HIJACK_SIREN && seinSisaKedip <= 0) {
+      if (!alarmPintuAktif && hijackStage < HIJACK_SIREN && seinSisaKedip <= 0) {
         seinSedangNyala = false;
         setRelayPin(PIN_SEIN, false);
       }

@@ -154,7 +154,6 @@ void allRelaysOffSafe(bool preserveRestoredKontak = false, bool preserveRestored
   emergPinWaitEnterRelease   = false;
   emergPinDigitIdx           = 0;
   emergPinCurrentClicks      = 0;
-  hazardActive               = false;
   seinPulseIsHigh            = false;
   seinPulseRemaining         = 0;
   dsPhase                    = DS_IDLE;
@@ -827,7 +826,7 @@ void updateBeepTimer(unsigned long now) {
 }
 
 void queueSeinFlash(uint8_t count, unsigned long onMs, unsigned long gapMs) {
-  if (count == 0 || alarmTriggered || hazardActive) return;
+  if (count == 0 || alarmTriggered) return;
   unsigned long now = millis();
   seinActiveOnMs = (onMs > 1000UL) ? 1000UL : ((onMs < 40UL) ? 40UL : onMs);
   seinActiveGapMs = (gapMs > 1000UL) ? 1000UL : ((gapMs < 40UL) ? 40UL : gapMs);
@@ -841,14 +840,6 @@ void updateSeinTimer(unsigned long now) {
   if (alarmTriggered) {
     // Saat alarm tamper/getar aktif, lampu sein ikut berkedip tegas mengikuti alarmHornPulse
     setRelay(PIN_RELAY_SEIN, alarmHornPulse);
-    return;
-  }
-  if (hazardActive) {
-    if (elapsedSince(now, seinTimerMs) >= SEIN_BLINK_MS) {
-      seinTimerMs = now;
-      seinPulseIsHigh = !seinPulseIsHigh;
-      setRelay(PIN_RELAY_SEIN, seinPulseIsHigh);
-    }
     return;
   }
   if (seinPulseRemaining == 0) {

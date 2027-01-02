@@ -61,7 +61,6 @@ import kotlinx.coroutines.delay
 private fun carExtrasForDisplay(uiState: WifiMotorUiState): CarExtras? {
     if (uiState.carExtras != null || uiState.isModuleConnected || uiState.isWebSocketConnected) return uiState.carExtras
     return CarExtras(
-        unlockOnHandbrake = false,
         retainedAcc = false,
         chargingWeak = false,
         doorOpenHazard = false
@@ -647,7 +646,6 @@ internal fun TechnicianDiagnosticsSettingsCard(
     onToggleBatteryCalExpanded: () -> Unit,
     onSaveBatteryOffsetMv: (Int) -> Unit,
     onOpenStarterCalibration: () -> Unit,
-    onExecuteCarAction: (MotorAction) -> Unit,
     onOpenScanNetwork: (() -> Unit)? = null
 ) {
     val settings = uiState.settings
@@ -689,10 +687,10 @@ internal fun TechnicianDiagnosticsSettingsCard(
                             color = if (isLive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = when {
-                                isCar -> "Starter & pompa, rem tangan, kalibrasi aki, dan diagnostik perangkat"
-                                capabilities.hasBatteryAdc -> "Starter & pompa, kalibrasi aki, dan diagnostik perangkat"
-                                else -> "Starter & pompa dan diagnostik perangkat"
+                            text = if (isCar || capabilities.hasBatteryAdc) {
+                                "Starter & pompa, kalibrasi aki, dan diagnostik perangkat"
+                            } else {
+                                "Starter & pompa dan diagnostik perangkat"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -726,26 +724,6 @@ internal fun TechnicianDiagnosticsSettingsCard(
                         dimmed = !isLive,
                         onClick = if (isLive) onOpenStarterCalibration else null
                     )
-                    if (isCar) {
-                        carExtrasForDisplay(uiState)?.let { extras ->
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            SettingsSwitchRow(
-                                title = "Buka Kunci Saat Rem Tangan",
-                                subtitle = "Rem tangan ditarik membuka kunci. Jangan aktifkan bila kabelnya terhubung ke posisi Netral",
-                                icon = SettingsIcons.handbrakeUnlock,
-                                iconTint = if (isLive && extras.unlockOnHandbrake) connectionTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                                checked = extras.unlockOnHandbrake,
-                                hardwareLocked = !isLive,
-                                testTag = "switch_car_handbrake_unlock",
-                                onCheckedChange = { enabled ->
-                                    onExecuteCarAction(
-                                        if (enabled) MotorAction.CAR_HANDBRAKE_UNLOCK_ON
-                                        else MotorAction.CAR_HANDBRAKE_UNLOCK_OFF
-                                    )
-                                }
-                            )
-                        }
-                    }
                     val canCalibrateBattery = !isCar || carExtrasForDisplay(uiState)?.batteryCalibration == true
                     if (capabilities.hasBatteryAdc && canCalibrateBattery) {
                         BatteryCalibrationSettingsSection(

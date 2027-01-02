@@ -75,14 +75,16 @@ class CarTelemetryTest {
 
         assertEquals(null, extras(mapOf("type" to "status", "vehicleType" to "car")))
 
-        val base = mapOf("type" to "status", "vehicleType" to "car", "buka_rem_tangan" to true, "acc_tahan" to false)
+        val base = mapOf("type" to "status", "vehicleType" to "car", "acc_tahan" to false)
         val quiet = requireNotNull(extras(base))
-        assertTrue(quiet.unlockOnHandbrake)
         assertFalse(quiet.retainedAcc)
         assertFalse(quiet.chargingWeak)
 
         val busy = requireNotNull(extras(base + mapOf("isi_lemah" to true)))
         assertTrue(busy.chargingWeak)
+
+        val legacy = requireNotNull(extras(mapOf("type" to "status", "vehicleType" to "car", "buka_rem_tangan" to true)))
+        assertFalse(legacy.retainedAcc)
     }
 
     @Test
@@ -180,18 +182,6 @@ class CarTelemetryTest {
     }
 
     @Test
-    fun `armed brake alarm is not reported as ringing`() {
-        fun parse(ringing: Boolean) = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(
-            """{"type":"status","vehicleType":"car","kontak":false,"terkunci":true,"alarm_rem":true,"alarm_rem_bunyi":$ringing,"vibrationSensor":false}"""
-        )!!
-        assertTrue(parse(false).alarmBrake)
-        assertFalse(parse(false).alarmBrakeRinging)
-        assertFalse(parse(false).triggerAlertVibration)
-        assertTrue(parse(true).alarmBrakeRinging)
-        assertTrue(parse(true).triggerAlertVibration)
-    }
-
-    @Test
     fun `remote pairing state is read from the Bluetooth status`() {
         val motor = id.sarama.autora.network.RfRemoteStateSnapshot.fromStatusJson(
             """{"type":"status","kontak":false,"modeAman":true,"remot":false,"rfMask":10,"rfLearn":3,"rfSaveSeq":4}"""
@@ -271,7 +261,7 @@ class CarTelemetryTest {
     @Test
     fun `battery calibration is offered only when the car reports its offset`() {
         fun extras(vararg more: Pair<String, Any>) = id.sarama.autora.network.ModuleTelemetryParser.parseStatusPush(
-            jsonObj = mapOf("type" to "status", "vehicleType" to "car", "code" to "00000", "buka_rem_tangan" to false) + more,
+            jsonObj = mapOf("type" to "status", "vehicleType" to "car", "code" to "00000", "acc_tahan" to false) + more,
             rawPayload = "{}",
             ip = "192.168.43.50",
             wsPort = 81

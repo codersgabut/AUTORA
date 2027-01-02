@@ -305,7 +305,7 @@ fun PremiumAutomotiveCockpit(
                                             lockModeAman = uiState.lockModeAman,
                                             handbrakeOn = uiState.carHandbrakeOn,
                                             autoLockRemOn = uiState.carAutoLockRemOn,
-                                            sirenActive = uiState.carAlarmDoor || uiState.carAlarmBrakeRinging,
+                                            sirenActive = uiState.carAlarmDoor,
                                             antiBegalOn = uiState.carAntiBegalOn,
                                             hijackStage = uiState.carHijackStage,
                                             immoCutActive = uiState.carImmoCutActive,

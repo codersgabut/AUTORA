@@ -81,15 +81,17 @@ internal object ModuleTelemetryParser {
                 rollMask = (jsonObj["rollMask"] as? Number)?.toInt()
             )
         }
-        // Hanya modul mobil 3.0.38+ yang mengirim ini; kolom pengisian dikirim bila berarti saja
-        val carExtras = (jsonObj["buka_rem_tangan"] as? Boolean)?.let { bukaRemTangan ->
+        // Hanya modul mobil 3.0.38+ yang mengirim acc_tahan (atau buka_rem_tangan pada 3.0.38–3.0.46); kolom pengisian dikirim bila berarti saja
+        val hasCarExtras = jsonObj["acc_tahan"] is Boolean || jsonObj["buka_rem_tangan"] is Boolean
+        val carExtras = if (hasCarExtras) {
             CarExtras(
-                unlockOnHandbrake = bukaRemTangan,
                 retainedAcc = jsonObj["acc_tahan"] as? Boolean ?: false,
                 chargingWeak = jsonObj["isi_lemah"] as? Boolean ?: false,
                 batteryCalibration = jsonObj["batOffsetMv"] is Number,
                 doorOpenHazard = jsonObj["hazard_pintu"] as? Boolean
             )
+        } else {
+            null
         }
         val keylessStart = jsonObj["keylessStart"] as? Boolean
         val standTest = (jsonObj["standTest"] as? Number)?.toInt()?.let { StandTest.entries.getOrNull(it) }
@@ -189,7 +191,6 @@ internal object ModuleTelemetryParser {
 
     fun formatLastAlarmReason(raw: String?): String? = when (raw?.trim()?.lowercase()) {
         "door" -> "Pintu dibuka paksa"
-        "brake" -> "Pedal rem diinjak saat terkunci"
         "vibration" -> "Getaran berulang"
         "tamper_ig1" -> "Jumper paksa +12V IG1"
         "tamper_key" -> "Paksa kunci fisik"
@@ -211,7 +212,6 @@ internal object ModuleTelemetryParser {
  * [basicMask] = tombol remote biasa yang terdaftar: bit 0..3 Utama, bit 4..7 Cadangan. [rollMask] = bit 0 Utama, bit 1 Cadangan.
  */
 data class CarExtras(
-    val unlockOnHandbrake: Boolean,
     val retainedAcc: Boolean,
     val chargingWeak: Boolean,
     /** Firmware mobil yang mengenal kalibrasi tegangan aki. */

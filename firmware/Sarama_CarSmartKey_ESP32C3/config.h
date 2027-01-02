@@ -9,7 +9,7 @@
 #define COMMERCIAL_LOCKED_SETUP_AP  true
 #define HTTP_HMAC_REQUIRED          true    // Strict HTTP HMAC-SHA256 anti-replay untuk semua perintah kontrol
 #define RF_STATIC_ALLOW_UNLOCK_START false  // true = remote apa pun selalu boleh Buka/Start, termasuk dalam mode "Wajib dengan HP"
-#define FIRMWARE_VERSION            "3.0.46"
+#define FIRMWARE_VERSION            "3.0.47"
 #define OTA_MAGIC_MARKER            "SARAMA_CAR_SMARTKEY_ESP32C3_V4"
 #define VEHICLE_TYPE                "car"
 
@@ -105,7 +105,6 @@ static const unsigned long STARTER_COOLDOWN_LOCK_MS    = 5000UL;
 static const unsigned long DURASI_AC_JEDA_MS   = 2500UL;
 static const unsigned long PULSA_PINTU_MS      = 350UL;
 static const unsigned long BUKA_SETELAH_MATI_MS = 1000UL; // Jeda buka kunci otomatis sesudah mesin dimatikan
-static const unsigned long REM_TANGAN_BUKA_HOLD_MS = 1000UL;   // Rem tangan harus bertahan ditarik sebelum kunci dibuka (opsional)
 static const unsigned long ACC_TAHAN_MS            = 600000UL; // ACC bertahan sesudah mesin dimatikan, paling lama 10 menit (opsional)
 static const float         BATTERY_ISI_LEMAH_V     = 12.50f;   // Mesin hidup tetapi tegangan di bawah ini terus = pengisian lemah (belum dikalibrasi di mobil)
 static const float         BATTERY_ISI_PULIH_V     = 13.00f;
@@ -143,7 +142,6 @@ static const unsigned long VIBRATION_POST_QUIET_MS      = 1200UL;    // Jeda ten
 static const unsigned long VIBRATION_IDLE_SETTLE_MS     = 350UL;     // Sensor wajib diam dulu sebelum siaga (cegah alarm terus bila trimpot terlalu peka)
 static const unsigned long VIBRATION_PULSE_WINDOW_MS    = 900UL;     // Sentakan dihitung dalam jendela ini
 static const uint32_t      VIBRATION_MIN_PULSE_US       = 1000UL;    // Pulsa lebih pendek dianggap derau kabel
-static const unsigned long BRAKE_ALARM_DELAY_MS         = 1500UL;    // Beri waktu menekan tombol start untuk PIN Darurat sebelum alarm rem berbunyi
 static const unsigned long RF_HOLD_RELEASE_MS           = 1000UL;    // Setelah aksi tahan, tombol mesin baru dianggap dilepas bila sinyal hilang selama ini
 static const unsigned long VIBRATION_CYCLE_RESET_MS     = 1800000UL; // Reset batas siklus alarm getar setelah 30 menit tenang
 static const unsigned long RF_WIFI_RESET_SEQ_GAP_MS     = 2200UL;    // Jeda antar klik cepat tombol mesin RF (3x klik + tahan 2 dtk -> Setup AP)

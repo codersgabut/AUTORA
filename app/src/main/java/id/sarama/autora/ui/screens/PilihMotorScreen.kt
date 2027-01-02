@@ -454,8 +454,7 @@ private fun PaddockActiveCommandBar(
     val isActiveCar = isCarProfile(activeMotor)
 
     val alarmActive = uiState.alarmVibrationAlert != null ||
-        uiState.carAlarmDoor ||
-        uiState.carAlarmBrakeRinging
+        uiState.carAlarmDoor
     val lockedActive = (isActiveCar && uiState.carDoorsLocked) ||
         (!isActiveCar && uiState.lockModeAman)
 

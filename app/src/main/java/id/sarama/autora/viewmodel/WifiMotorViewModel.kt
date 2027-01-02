@@ -246,10 +246,7 @@ class WifiMotorViewModel(
             backgroundDiscoveryState = discoveryState,
             carAcOn = liveSnap.acOn,
             carDoorsLocked = liveSnap.doorsLocked,
-            carHazardOn = liveSnap.hazardOn,
             carAlarmDoor = liveSnap.alarmDoor,
-            carAlarmBrake = liveSnap.alarmBrake,
-            carAlarmBrakeRinging = liveSnap.alarmBrakeRinging,
             carHandbrakeOn = liveSnap.handbrakeOn,
             carAutoLockRemOn = liveSnap.autoLockRemOn,
             carAntiBegalOn = liveSnap.antiBegalOn,
@@ -895,12 +892,7 @@ class WifiMotorViewModel(
         viewModelScope.launch {
             repository.updateAntiBegalKeySec(safeSec)
         }
-        val action = when (safeSec) {
-            10 -> MotorAction.ANTI_BEGAL_KEY_10S
-            15 -> MotorAction.ANTI_BEGAL_KEY_15S
-            20 -> MotorAction.ANTI_BEGAL_KEY_20S
-            else -> MotorAction.ANTI_BEGAL_KEY_OFF
-        }
+        val action = if (safeSec > 0) MotorAction.ANTI_BEGAL_KEY_15S else MotorAction.ANTI_BEGAL_KEY_OFF
         executeAction(action)
     }
 

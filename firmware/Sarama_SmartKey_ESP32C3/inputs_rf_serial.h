@@ -1258,7 +1258,7 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
       if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !bleAntiBegalWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);
       }
-      if (!hazardActive && seinPulseRemaining == 0) {
+      if (seinPulseRemaining == 0) {
         setRelay(PIN_RELAY_SEIN, false);
       }
       if (!sleepModeActive) {

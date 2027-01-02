@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Motor (Modul Wi-Fi ESP8266)
 
 **Sistem Keamanan & Kendali Pintar Sepeda Motor — Koneksi Wi-Fi Hotspot Lokal**  
-*Aplikasi Android `v2.10.11` • Firmware Motor ESP8266 `v3.1.19`*
+*Aplikasi Android `v2.10.12` • Firmware Motor ESP8266 `v3.1.20`*
 
 ---
 
@@ -26,7 +26,7 @@ Terima kasih telah menggunakan **Autora Motor (Modul Wi-Fi ESP8266)**. Perangkat
 ## 1. Persiapan Ponsel Sebelum Memakai
 
 Pastikan setelan ponsel berikut sudah siap:
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.11`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.12`** terpasang.
 - **Pita Hotspot ponsel disetel ke 2,4 GHz** (wajib — pilih *2,4 GHz* / *Maksimalkan Kompatibilitas*, karena modul ini tidak mendukung 5 GHz).
 - Matikan fitur *"Matikan Hotspot otomatis saat tidak ada perangkat terhubung"* di Setelan ponsel.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"** agar sambungan otomatis & Anti-Begal bekerja normal.

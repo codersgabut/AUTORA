@@ -18,7 +18,7 @@ static inline bool clearActiveAlarmIfAny() {
   bleAntiBegalWarnActive = false;
   if (wasAlarmActive || wasWarnActive) {
     setRelay(PIN_RELAY_BEEP, false);
-    if (!hazardActive && seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, false);
+    if (seinPulseRemaining == 0) setRelay(PIN_RELAY_SEIN, false);
   }
   return wasAlarmActive;
 }
@@ -406,30 +406,6 @@ void wakeFromPowerSaveSleep() {
   }
   forceBeepCount(2); // 2x beep pendek paksa tanda WiFi menyala kembali dari Mode Hemat Daya
   broadcastWsStatus();
-}
-
-void actionSeinOn() {
-  hazardActive = true;
-  seinPulseIsHigh = true;
-  seinPulseRemaining = 0;
-  seinTimerMs = millis();
-  setRelay(PIN_RELAY_SEIN, true);
-  broadcastWsStatus();
-}
-
-void actionSeinOff() {
-  hazardActive = false;
-  seinPulseIsHigh = false;
-  seinPulseRemaining = 0;
-  if (!alarmTriggered) {
-    setRelay(PIN_RELAY_SEIN, false);
-  }
-  broadcastWsStatus();
-}
-
-void actionHazardToggle() {
-  if (hazardActive) actionSeinOff();
-  else actionSeinOn();
 }
 
 void stopStarterOutputKeepKontak() {

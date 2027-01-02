@@ -244,9 +244,6 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
 
   // --- Khusus papan tertentu ---
 #if defined(ESP32)
-  if (cmd.equalsIgnoreCase("lampu/sein/on"))          { actionSeinOn(); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("lampu/sein/off"))         { actionSeinOff(); return MOTOR_CMD_OK; }
-  if (cmd.equalsIgnoreCase("lampu/hazard"))           { actionHazardToggle(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("wifi/on"))                { wifiParkPending = false; wakeWifiRadioOnDemand(millis()); return MOTOR_CMD_STATUS; }
   if (startsWithIgnoreCase(cmd, "fitur/kalibrasi_aki/")) {
     const long mv = cmd.substring(20).toInt();

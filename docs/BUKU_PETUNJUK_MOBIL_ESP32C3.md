@@ -1,7 +1,7 @@
 # Buku Petunjuk Pengguna — Autora Mobil (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 **Sistem Keamanan, Kunci Sentral & Kendali Pintar Mobil — 100% Offline**  
-*Aplikasi Android `v2.10.11` • Firmware Mobil ESP32-C3 `v3.0.46`*
+*Aplikasi Android `v2.10.12` • Firmware Mobil ESP32-C3 `v3.0.47`*
 
 ---
 
@@ -19,7 +19,7 @@ Terima kasih telah menggunakan **Autora Mobil (Modul Bluetooth + Wi-Fi ESP32-C3)
 
 ## 1. Persiapan Ponsel Sebelum Memakai
 
-- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.11`** terpasang.
+- Ponsel Android minimal **Android 8.0 (Oreo)** dengan aplikasi **Autora `v2.10.12`** terpasang.
 - Aktifkan **Bluetooth** (dan izin *Perangkat di Sekitar* / *Lokasi*). Siapkan juga **Hotspot 2,4 GHz** untuk pemasangan awal atau pembaruan perangkat lunak.
 - **Kecualikan Autora dari Penghemat Baterai** (izinkan berjalan di latar belakang) dan **jangan menekan "Paksa berhenti"** agar sambungan otomatis & Anti-Begal bekerja penuh.
 
@@ -55,7 +55,7 @@ Untuk pemakaian harian selanjutnya, cukup aktifkan **Bluetooth ponsel** saat men
 | **Panduan** | **Panduan** pemakaian dan **Tentang** (versi aplikasi, **Periksa Pembaruan**, **Perbarui Perangkat Lunak Kendaraan**, kontak resmi). |
 
 > **Arti Warna Abu-Abu Saat Belum Terhubung:**  
-> Saat mobil **belum terhubung**, semua setelan yang membutuhkan koneksi ke modul mobil (*Auto Buka / Kunci*, *Jarak Auto Buka*, *Kunci Otomatis Rem*, *ACC Tetap Hidup*, *Remote*, *Anti-Begal*, *Start Jarak Jauh*, *Alarm Rem Parkir*, *PIN Darurat*, *Kunci Ponsel*, *Starter & Pompa*, *Kalibrasi Tegangan Aki*, tombol Wi-Fi di **Jaringan**, dan **Perbarui Perangkat Lunak Kendaraan**) otomatis tampil **abu-abu dan nonaktif**. Sakelar perangkat juga tampil posisi mati.  
+> Saat mobil **belum terhubung**, semua setelan yang membutuhkan koneksi ke modul mobil (*Auto Buka / Kunci*, *Jarak Auto Buka*, *Kunci Otomatis Rem*, *ACC Tetap Hidup*, *Remote*, *Anti-Begal*, *Start Jarak Jauh*, *PIN Darurat*, *Kunci Ponsel*, *Starter & Pompa*, *Kalibrasi Tegangan Aki*, tombol Wi-Fi di **Jaringan**, dan **Perbarui Perangkat Lunak Kendaraan**) otomatis tampil **abu-abu dan nonaktif**. Sakelar perangkat juga tampil posisi mati.  
 > **Setelan Ponsel** (tab **Tampilan**, **Kunci Aplikasi**, **Sidik Jari**, **Catatan Kejadian**, **Garasi**, **Cari & Hubungkan**, dan **Perbarui Aplikasi**) **tetap aktif normal**.
 
 ---
@@ -100,10 +100,6 @@ Untuk pemakaian harian selanjutnya, cukup aktifkan **Bluetooth ponsel** saat men
 ### C. ACC Tetap Hidup
 - Setelah mesin dimatikan oleh pengemudi, radio/audio tetap menyala hingga **pintu dibuka** (paling lama **10 menit**).
 
-### D. Buka Kunci Saat Rem Tangan *(di `Opsi Teknisi & Diagnostik`)*
-- Bawaan **Mati**. Jika aktif, menarik rem tangan selama **1 detik** akan membuka kunci pintu sementara mesin tetap hidup.
-- **Peringatan:** **jangan** aktifkan bila kabel rem tangan disambungkan ke switch posisi **Netral** pada mobil matik.
-
 ---
 
 ## 6. Remote Fisik 4 Tombol (433 MHz)
@@ -141,9 +137,8 @@ Aktif bila **pintu dibuka saat mesin hidup, lalu ponsel pemilik hilang**:
 - **Tahap 3:** mobil terkunci saat berhenti (rem tangan/Netral aktif **≥ 3 detik**) atau setelah kontak dimatikan. **Mesin tidak diputus saat mobil sedang melaju** demi keselamatan kemudi dan pengereman.
 - *Catatan:* ponsel yang sudah mati lebih dari 2 menit sebelum pintu dibuka tidak memicu Anti-Begal. Utamakan keselamatan jiwa — jangan melawan bila terjadi perampasan.
 
-### C. Start Jarak Jauh & Alarm Rem Parkir (`Setelan → Keamanan`)
+### C. Start Jarak Jauh (`Setelan → Keamanan`)
 - **Start Jarak Jauh:** izin menghidupkan mesin dari aplikasi atau remote *(rem tangan wajib aktif)*. **Khusus mobil manual:** matikan fitur ini bila kabel rem tangan belum diseri dengan switch **Netral**, agar mobil tidak melompat saat gigi masuk.
-- **Alarm Rem Parkir** *(opsional)*: membunyikan sirene jika pedal rem diinjak saat mobil terkunci *(ada jeda **1,5 detik** agar Anda tetap sempat masuk mode PIN Darurat)*.
 
 ### D. Sensor Pintu & Sensor Getar
 - **Pintu dibuka paksa saat terkunci:** langsung membunyikan **sirene 35 detik** + hazard + notifikasi ke ponsel.

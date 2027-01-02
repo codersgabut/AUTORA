@@ -265,7 +265,6 @@ class OemFeaturesExpansionTest {
         val withTrue = ModuleTelemetryParser.parseStatusPush(
             jsonObj = mapOf(
                 "code" to "000000",
-                "buka_rem_tangan" to false,
                 "acc_tahan" to true,
                 "isi_lemah" to false,
                 "batOffsetMv" to 0,
@@ -280,7 +279,7 @@ class OemFeaturesExpansionTest {
         val withFalse = ModuleTelemetryParser.parseStatusPush(
             jsonObj = mapOf(
                 "code" to "000000",
-                "buka_rem_tangan" to false,
+                "acc_tahan" to false,
                 "hazard_pintu" to false
             ),
             rawPayload = "{}",
@@ -292,7 +291,7 @@ class OemFeaturesExpansionTest {
         val legacyFirmware = ModuleTelemetryParser.parseStatusPush(
             jsonObj = mapOf(
                 "code" to "000000",
-                "buka_rem_tangan" to false
+                "acc_tahan" to false
             ),
             rawPayload = "{}",
             ip = "192.168.43.1",

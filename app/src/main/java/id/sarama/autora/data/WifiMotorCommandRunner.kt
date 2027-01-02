@@ -26,10 +26,7 @@ data class LiveMotorButtonSnapshot(
     val engineStartedInCycle: Boolean = false,
     val acOn: Boolean = false,
     val doorsLocked: Boolean = false,
-    val hazardOn: Boolean = false,
     val alarmDoor: Boolean = false,
-    val alarmBrake: Boolean = false,
-    val alarmBrakeRinging: Boolean = false,
     val handbrakeOn: Boolean = false,
     val autoLockRemOn: Boolean = false,
     val antiBegalOn: Boolean = true,
@@ -68,9 +65,7 @@ enum class MotorAction(
     VIBRATION_LEVEL_NORMAL("Getar Normal", "fitur/getar/level/2"),
     VIBRATION_LEVEL_HIGH("Getar Tinggi", "fitur/getar/level/3"),
     ANTI_BEGAL_KEY_OFF("Anti-Begal Kunci OFF", "fitur/anti_begal_kunci/0"),
-    ANTI_BEGAL_KEY_10S("Anti-Begal Kunci 10 detik", "fitur/anti_begal_kunci/10"),
     ANTI_BEGAL_KEY_15S("Anti-Begal Kunci 15 detik", "fitur/anti_begal_kunci/15"),
-    ANTI_BEGAL_KEY_20S("Anti-Begal Kunci 20 detik", "fitur/anti_begal_kunci/20"),
     RF_ALLOW_NO_PHONE_ON("Remote Fisik Tanpa Ponsel", "fitur/rf_tanpa_hp/on"),
     RF_ALLOW_NO_PHONE_OFF("Remote Fisik Wajib Ponsel", "fitur/rf_tanpa_hp/off"),
     VALET_ON("Mode Bengkel ON", "fitur/bengkel/on"),
@@ -109,14 +104,10 @@ enum class MotorAction(
     CAR_RANGE_FAR("Jarak Lebih Jauh", "fitur/proximity/jauh"),
     CAR_RANGE_CALIBRATE("Kalibrasi Jarak", "fitur/proximity/kalibrasi"),
     CAR_RANGE_RESET("Reset Jarak Bawaan", "fitur/proximity/reset"),
-    CAR_HANDBRAKE_UNLOCK_ON("Buka Saat Rem Tangan ON", "fitur/buka_rem_tangan/on"),
-    CAR_HANDBRAKE_UNLOCK_OFF("Buka Saat Rem Tangan OFF", "fitur/buka_rem_tangan/off"),
     CAR_RETAINED_ACC_ON("ACC Tetap Hidup ON", "fitur/acc_tahan/on"),
     CAR_RETAINED_ACC_OFF("ACC Tetap Hidup OFF", "fitur/acc_tahan/off"),
     CAR_DOOR_HAZARD_ON("Hazard Pintu ON", "fitur/hazard_pintu/on"),
     CAR_DOOR_HAZARD_OFF("Hazard Pintu OFF", "fitur/hazard_pintu/off"),
-    CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
-    CAR_ALARM_REM_OFF("Alarm Rem OFF", "fitur/alarm_rem/off"),
     CAR_PROXIMITY_ON("Auto Buka / Kunci ON", "fitur/proximity/on"),
     CAR_PROXIMITY_OFF("Auto Buka / Kunci OFF", "fitur/proximity/off"),
     CAR_SILENT_ON("Senyap Mobil ON", "fitur/senyap/on"),
@@ -144,9 +135,7 @@ enum class MotorAction(
             this == SILENCE ||
             this == SOUND ||
             this == ANTI_BEGAL_KEY_OFF ||
-            this == ANTI_BEGAL_KEY_10S ||
             this == ANTI_BEGAL_KEY_15S ||
-            this == ANTI_BEGAL_KEY_20S ||
             this == VALET_ON ||
             this == VALET_OFF ||
             this == WARMUP_CANCEL
@@ -210,16 +199,6 @@ internal fun computeUpdatedLiveSnapshot(
         action == MotorAction.CAR_UNLOCK || action == MotorAction.CAR_MODE_NORMAL -> false
         else -> prev.doorsLocked
     }
-    val nextHazard = when {
-        parsed != null && (parsed.vehicleType == "car" || parsed.hasHazardField) -> parsed.hazardOn
-        else -> prev.hazardOn
-    }
-    val nextAlarmBrake = when {
-        parsed != null -> parsed.alarmBrake
-        action == MotorAction.CAR_ALARM_REM_ON -> true
-        action == MotorAction.CAR_ALARM_REM_OFF -> false
-        else -> prev.alarmBrake
-    }
     val nextAutoLockRem = when {
         parsed != null -> parsed.autoLockRemOn
         action == MotorAction.CAR_AUTOLOCK_ON -> true
@@ -233,10 +212,7 @@ internal fun computeUpdatedLiveSnapshot(
         engineStartedInCycle = nextEngineStarted,
         acOn = nextAcOn,
         doorsLocked = nextDoorsLocked,
-        hazardOn = nextHazard,
         alarmDoor = parsed?.alarmDoor ?: prev.alarmDoor,
-        alarmBrake = nextAlarmBrake,
-        alarmBrakeRinging = parsed?.alarmBrakeRinging ?: (prev.alarmBrakeRinging && action != MotorAction.CAR_ALARM_STOP),
         handbrakeOn = parsed?.handbrakeOn ?: prev.handbrakeOn,
         autoLockRemOn = nextAutoLockRem,
         antiBegalOn = parsed?.antiBegalOn ?: prev.antiBegalOn,

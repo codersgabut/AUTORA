@@ -93,7 +93,6 @@ unsigned long pintuTutupDebounceMs = 0;
 bool     kontakHidup             = false;
 bool     acHidup                 = false;
 bool     mesinHidup              = false;
-bool     hazardAktif             = false;
 bool     hazardPintuAktif        = false; // Setelan: Hazard Otomatis Saat Pintu Dibuka (default OFF)
 bool     doorHazardBlinking      = false; // Status runtime hazard pintu otomatis
 bool     engineDetectedByVolt    = false;
@@ -123,9 +122,6 @@ uint8_t  alarmVibCycleCount         = 0;
 unsigned long vibWarnAwayAtMs       = 0;
 unsigned long vibLastFullAlarmMs    = 0;
 unsigned long vibLastAudioOrRelayMs = 0;
-bool     alarmRemAktif           = false; // Setelan "Alarm Rem Parkir", tersimpan di NVS
-bool     alarmRemBunyi           = false;
-unsigned long remDiinjakTerkunciMs = 0;   // Rem diinjak selagi mobil terkunci: alarm rem berbunyi setelah jeda singkat
 bool     vibSensorOn             = true;  // Sakelar Sensor Getar dari aplikasi, tersimpan di NVS
 bool     bengkelModeActive       = false;
 unsigned long bengkelModeStartedMs = 0;
@@ -167,7 +163,6 @@ bool     remSejakPintu           = false; // Rem diinjak sejak pintu terakhir di
 bool     kunciDariDalam          = false; // Pintu terkunci selagi pengemudi di dalam: dibuka lagi saat kontak dimatikan
 bool     bukaSaatMatiPerlu       = false; // Pernah terkunci dari dalam di perjalanan ini (tetap berlaku walau satu pintu sudah dibuka)
 bool     tundaKunciOtomatis      = false; // Pintu sengaja dibuka saat mesin hidup: jangan dikunci lagi sebelum ada pintu dibuka
-bool          bukaRemTanganAktif  = false; // Setelan: rem tangan ditarik = kunci dibuka
 bool          accTahanAktif       = false; // Setelan: ACC bertahan sesudah mesin dimatikan
 unsigned long accTahanSampaiMs    = 0;     // 0 = ACC tidak sedang ditahan
 bool          peringatanPintuSudah = false; // Satu peringatan per pintu terbuka

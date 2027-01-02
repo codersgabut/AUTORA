@@ -141,7 +141,6 @@ class AutoraVoiceCommandEngineTest {
         assertEquals(MotorAction.CAR_DOOR_HAZARD_OFF, (AutoraVoiceCommandEngine.interpret("matikan hazard pintu", ctx) as VoiceCommandOutcome.ExecuteMotorAction).action)
         assertEquals(MotorAction.CAR_AUTOLOCK_ON, (AutoraVoiceCommandEngine.interpret("aktifkan kunci otomatis", ctx) as VoiceCommandOutcome.ExecuteMotorAction).action)
         assertEquals(MotorAction.CAR_RETAINED_ACC_ON, (AutoraVoiceCommandEngine.interpret("acc tetap hidup on", ctx) as VoiceCommandOutcome.ExecuteMotorAction).action)
-        assertEquals(MotorAction.CAR_HANDBRAKE_UNLOCK_ON, (AutoraVoiceCommandEngine.interpret("buka rem tangan on", ctx) as VoiceCommandOutcome.ExecuteMotorAction).action)
         assertEquals(MotorAction.CAR_ALARM_STOP, (AutoraVoiceCommandEngine.interpret("hentikan alarm", ctx) as VoiceCommandOutcome.ExecuteMotorAction).action)
     }
 

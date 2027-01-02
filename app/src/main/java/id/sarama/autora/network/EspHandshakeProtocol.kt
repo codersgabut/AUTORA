@@ -735,7 +735,6 @@ object EspHandshakeParser {
         return when (rawKey.lowercase().replace("_", "").replace("-", "")) {
             "ignition", "kontak" -> current.copy(ignition = enabled)
             "starter" -> current.copy(starter = enabled)
-            "seat", "jok", "bagasi" -> current
             "autostart" -> current.copy(autoStart = enabled)
             "sleep", "hematdaya" -> current.copy(sleep = enabled)
             "silence", "senyap" -> current.copy(silence = enabled)

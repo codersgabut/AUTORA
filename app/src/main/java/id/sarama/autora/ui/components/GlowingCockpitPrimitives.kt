@@ -245,7 +245,6 @@ internal fun resolveLiveCockpitAuraColor(
 ): Color = when {
     uiState.alarmVibrationAlert != null ||
         uiState.carAlarmDoor ||
-        uiState.carAlarmBrakeRinging ||
         uiState.carHijackStage > 0 -> palette.neonRed
     uiState.engineStartedInCycle || uiState.warmUpTimer.isRunning -> palette.neonGreen
     uiState.ignitionOn -> palette.neonCyan
@@ -474,7 +473,6 @@ internal fun CockpitHeroStageCard(
         )
         val hasAlarmAlert = uiState.alarmVibrationAlert != null ||
             uiState.carAlarmDoor ||
-            uiState.carAlarmBrakeRinging ||
             uiState.carHijackStage > 0
         val shouldPulseAura = isOnline && (isEngineRunning || hasAlarmAlert)
         val shouldScanSecurity = isOnline && uiState.lockModeAman && !isEngineRunning && !hasAlarmAlert

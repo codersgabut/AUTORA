@@ -254,18 +254,17 @@ class BugFixRegressionTest {
     }
 
     @Test
-    fun `Car status alarm_rem brake pedal press does not trigger false alarm vibration unless alarm_rem_bunyi is true`() {
-        val normalBrakeJson = """
+    fun `Car status JSON does not trigger false alarm vibration unless real alarm is active`() {
+        val normalCarJson = """
             {"type":"status","wsAck":true,"vehicleType":"car","device":"Sarama_CarSmartKey","firmware":"2.6.18",
-            "kontak":true,"ac":true,"mesin":true,"terkunci":true,"sein":false,"mode_aman":false,"silent":false,
-            "proximity":false,"auto_lock_rem":true,"rf_aktif":true,"alarm_pintu":false,"alarm_rem":true,
-            "alarm_rem_bunyi":false,"handbrake":true,"battV":14.12,"crankMinV":10.45,
+            "kontak":true,"ac":true,"mesin":true,"terkunci":true,"mode_aman":false,"silent":false,
+            "proximity":false,"auto_lock_rem":true,"rf_aktif":true,"alarm_pintu":false,
+            "handbrake":true,"battV":14.12,"crankMinV":10.45,
             "tempC":38.5,"battLow":false,"battHigh":false,"ble":false,"sta_terhubung":true,"rssi":-58}
         """.trimIndent()
-        val normalBits = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(normalBrakeJson)
+        val normalBits = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(normalCarJson)
         assertNotNull(normalBits)
-        assertTrue(normalBits!!.alarmBrake)
-        assertFalse("Normal brake pedal press must NOT trigger alarm vibration", normalBits.triggerAlertVibration)
+        assertFalse("Normal car status must NOT trigger alarm vibration", normalBits!!.triggerAlertVibration)
         assertTrue(normalBits.handbrakeOn)
         assertTrue(normalBits.engineRunning)
         assertTrue(normalBits.acOn)
@@ -273,11 +272,10 @@ class BugFixRegressionTest {
         assertTrue(normalBits.autoLockRemOn)
         assertEquals("car", normalBits.vehicleType)
 
-        val realAlarmJson = normalBrakeJson.replace("\"alarm_rem_bunyi\":false", "\"alarm_rem_bunyi\":true")
+        val realAlarmJson = normalCarJson.replace("\"alarm_pintu\":false", "\"alarm_pintu\":true")
         val alarmBits = id.sarama.autora.network.MotorHttpClient.parseModuleResponse(realAlarmJson)
         assertNotNull(alarmBits)
-        assertTrue(alarmBits!!.alarmBrake)
-        assertTrue("Real brake intrusion alarm must trigger alert vibration", alarmBits.triggerAlertVibration)
+        assertTrue("Door intrusion alarm must trigger alert vibration", alarmBits!!.triggerAlertVibration)
     }
 
     @Test

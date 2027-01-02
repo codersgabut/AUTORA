@@ -693,7 +693,6 @@ fun SettingsHubScreen(
                                 onOpenStarterCalibration = {
                                     requestProtectedAccess(ProtectedSettingsAction.STARTER_CALIBRATION)
                                 },
-                                onExecuteCarAction = onExecuteCarAction,
                                 onOpenScanNetwork = onOpenScanNetwork
                         )
                     }

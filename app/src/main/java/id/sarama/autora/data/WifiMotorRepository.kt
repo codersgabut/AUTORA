@@ -236,14 +236,7 @@ class WifiMotorRepository(
         val carPayload = parsedStatus?.takeIf { it.vehicleType == "car" }
         val nextAcOn = carPayload?.acOn ?: prev.acOn
         val nextDoorsLocked = carPayload?.doorsLocked ?: prev.doorsLocked
-        val nextHazardOn = if (parsedStatus != null && (parsedStatus.vehicleType == "car" || parsedStatus.hasHazardField)) {
-            parsedStatus.hazardOn
-        } else {
-            prev.hazardOn
-        }
         val nextAlarmDoor = carPayload?.alarmDoor ?: prev.alarmDoor
-        val nextAlarmBrake = carPayload?.alarmBrake ?: prev.alarmBrake
-        val nextAlarmBrakeRinging = carPayload?.alarmBrakeRinging ?: prev.alarmBrakeRinging
         val nextHandbrakeOn = carPayload?.handbrakeOn ?: prev.handbrakeOn
         val nextAutoLockRemOn = carPayload?.autoLockRemOn ?: prev.autoLockRemOn
         val nextAntiBegalOn = carPayload?.antiBegalOn ?: prev.antiBegalOn
@@ -262,10 +255,7 @@ class WifiMotorRepository(
             prev.lastAction == lastAction &&
             prev.acOn == nextAcOn &&
             prev.doorsLocked == nextDoorsLocked &&
-            prev.hazardOn == nextHazardOn &&
             prev.alarmDoor == nextAlarmDoor &&
-            prev.alarmBrake == nextAlarmBrake &&
-            prev.alarmBrakeRinging == nextAlarmBrakeRinging &&
             prev.handbrakeOn == nextHandbrakeOn &&
             prev.autoLockRemOn == nextAutoLockRemOn &&
             prev.antiBegalOn == nextAntiBegalOn &&
@@ -285,10 +275,7 @@ class WifiMotorRepository(
             engineStartedInCycle = normalizedEngine,
             acOn = nextAcOn,
             doorsLocked = nextDoorsLocked,
-            hazardOn = nextHazardOn,
             alarmDoor = nextAlarmDoor,
-            alarmBrake = nextAlarmBrake,
-            alarmBrakeRinging = nextAlarmBrakeRinging,
             handbrakeOn = nextHandbrakeOn,
             autoLockRemOn = nextAutoLockRemOn,
             antiBegalOn = nextAntiBegalOn,

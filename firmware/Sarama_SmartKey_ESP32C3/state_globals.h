@@ -98,7 +98,6 @@ bool engineStartedInCycle       = false;
 bool crankAttemptedInCycle      = false; // Starter pernah berputar sejak kontak ON: mesin MUNGKIN hidup walau voltase tidak membuktikannya
 bool starterOn                  = false;
 bool starterPreDelayActive      = false;
-bool hazardActive               = false;
 bool seinPulseIsHigh            = false;
 uint8_t seinPulseRemaining      = 0;
 bool sleepModeActive            = false;

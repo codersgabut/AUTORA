@@ -1235,24 +1235,6 @@ object AutoraVoiceCommandEngine {
             )
         }
 
-        // 5. Buka Kunci Saat Rem Tangan
-        if (hasAnyPhrase(padded, "buka rem tangan", "rem tangan otomatis", "unlock rem tangan")) {
-            if (!ctx.isCarMode) {
-                return motorDoesNotHaveFeatureOutcome("Buka Kunci Saat Rem Tangan", name)
-            }
-            val on = resolveOnOffTarget(words, defaultWhenAmbiguous = true)
-            return VoiceCommandOutcome.ExecuteMotorAction(
-                action = if (on) MotorAction.CAR_HANDBRAKE_UNLOCK_ON else MotorAction.CAR_HANDBRAKE_UNLOCK_OFF,
-                displayTitle = if (on) "Buka Rem Tangan ON" else "Buka Rem Tangan OFF",
-                displaySubtitle = if (on) "Pintu terbuka saat rem tangan ditarik" else "Buka otomatis rem tangan dimatikan",
-                spokenReply = if (on) {
-                    "Siap, buka kunci otomatis saat rem tangan ditarik diaktifkan untuk $name."
-                } else {
-                    "Siap, buka kunci otomatis saat rem tangan dimatikan untuk $name."
-                }
-            )
-        }
-
         return null
     }
 

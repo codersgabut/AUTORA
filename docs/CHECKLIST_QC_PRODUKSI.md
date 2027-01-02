@@ -4,9 +4,9 @@ Berlaku untuk firmware berikut. Cocokkan versinya dengan `FIRMWARE_VERSION` di `
 
 | Produk | Sketch | Versi | Hotspot Setup |
 | :--- | :--- | :---: | :--- |
-| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.53` | `Autora_Setup_XXXX` |
-| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.46` | `Car_Setup_XXXX` |
-| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.19` | `Autora_Setup_XXXX` |
+| Motor ESP32-C3 (Box X1) | `Sarama_SmartKey_ESP32C3` | `v3.0.54` | `Autora_Setup_XXXX` |
+| Mobil ESP32-C3 (Box X3) | `Sarama_CarSmartKey_ESP32C3` | `v3.0.47` | `Car_Setup_XXXX` |
+| Motor ESP8266 (pemeliharaan) | `Sarama_SmartKey` | `v3.1.20` | `Autora_Setup_XXXX` |
 
 ---
 
@@ -157,11 +157,10 @@ Firmware mobil tidak punya perintah Serial. Serial Monitor hanya menampilkan log
 ## Uji fitur tambahan mobil
 
 - [ ] Mesin hidup, satu pintu terbuka, rem diinjak: 3x bip pendek, sekali saja sampai pintu ditutup.
-- [ ] Aktifkan Buka Kunci Saat Rem Tangan: tarik rem tangan, kunci terbuka setelah 1 detik. Lepas rem tangan, injak rem: terkunci lagi.
 - [ ] Aktifkan ACC Tetap Hidup: matikan mesin, radio tetap hidup; buka pintu, radio mati.
 - [ ] Ukur tegangan aki saat mesin idle dengan beban penuh. Harus di atas 12,5 V; bila tidak, peringatan pengisian akan salah bunyi.
 
-## Uji keyless, jarak, dan batas mesin (motor v3.0.53 / v3.1.19, mobil v3.0.46)
+## Uji keyless, jarak, dan batas mesin (motor v3.0.54 / v3.1.20, mobil v3.0.47)
 
 - [ ] Motor pilihan **Buka Mode Aman**: pergi lalu kembali, motor terbuka tanpa mesin menyala.
 - [ ] Motor pilihan **Buka dan Nyalakan**: pergi minimal 30 detik lalu kembali (termasuk bila dikunci manual), mesin menyala (netral atau matic).
