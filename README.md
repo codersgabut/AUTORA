@@ -2,10 +2,10 @@
 
 Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lokal / offline) berbasis **BLE 5.0 Direct (tanpa Hotspot), Hotspot ponsel / Wi-Fi, WebSocket 2-arah (Port 81), HTTP REST HMAC-SHA256 (Port 80), dan Remote RF 433MHz**, terdiri dari:
 
-- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.10.8`**)
+- Aplikasi Android **Autora** (`id.sarama.autora`, **`v2.10.9`**)
 - Firmware **Motor ESP32-C3 SuperMini** (`firmware/Sarama_SmartKey_ESP32C3`, **`v3.0.52`**)
 - Firmware **Mobil CAR PRO ESP32-C3** (`firmware/Sarama_CarSmartKey_ESP32C3`, **`v3.0.45`**, PCB V4.3 X3)
-- Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.1.17`**)
+- Firmware **Motor ESP8266 WeMos D1 Mini (Legacy / Maintenance)** (`firmware/Sarama_SmartKey`, **`v3.1.18`**)
 - Desain **PCB KiCad produksi JLCPCB PCBA** (`PCB_MOTOR_ESP8266_X1_V3.1`, `PCB_MOTOR_ESP32C3_X1_V4.0`, dan `PCB_MOBIL_ESP32C3_X3_V4.3`)
 
 ---
@@ -27,7 +27,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 ├── firmware/
 │   ├── Sarama_SmartKey_ESP32C3/          # Firmware Motor V4.0 ESP32-C3 SuperMini (BLE 5.0 + Wi-Fi + VBAT + Smart Crank)
 │   ├── Sarama_CarSmartKey_ESP32C3/       # Firmware Mobil V4.3 X3 ESP32-C3 (8-Relay 74HC595 + IMMO_CUT/IGN_SENSE + VBAT)
-│   ├── Sarama_SmartKey/                  # Firmware Motor Legacy ESP8266 Wemos D1 Mini (PCB V3.0 / V3.1, maintenance v3.1.17)
+│   ├── Sarama_SmartKey/                  # Firmware Motor Legacy ESP8266 Wemos D1 Mini (PCB V3.0 / V3.1, maintenance v3.1.18)
 │   └── verify_protocol_sync.sh           # Skrip verifikasi otomatis sinkronisasi protokol & flag produksi ESP8266/ESP32-C3
 ├── hardware/
 │   ├── PCB_MOBIL_ESP32C3_X3_V4.3/        # Flagship Mobil V4.3 Box X3 (8-Relay 15A + True Immobilizer + VBAT, JLCPCB PCBA)
@@ -39,7 +39,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 
 ---
 
-## Fitur Utama (`v2.10.8`)
+## Fitur Utama (`v2.10.9`)
 
 ### 1. Aplikasi Android (`Autora` — `id.sarama.autora`)
 - **Multi-Kendaraan (Motor & Mobil):** Profil kendaraan terpisah, tema adaptif (3 gaya kokpit Motor + 3 gaya kokpit Mobil), dan isolasi penuh fitur khusus Motor maupun khusus Mobil.
@@ -68,7 +68,7 @@ Ekosistem kontrol dan diagnostik **Smart Key IoT sepeda motor & mobil** (100% lo
 - **Kunci Otomatis Rem:** terkunci pada injakan rem pertama sesudah starter (bila semua pintu tertutup), terbuka ±1 detik sesudah mesin dimatikan, menghormati buka kunci manual, dan tidak mengunci saat anti-begal berjalan.
 - **Remote (2 pilihan izin tanpa opsi waktu):** `Wajib ponsel` atau `Tanpa ponsel`. Tombol 4 menghidupkan dan mematikan mesin hanya saat rem tangan aktif. Remote biasa punya izin sendiri (`rfBiasaTanpaHp`).
 
-### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.1.17`, Maintenance)
+### 4. Firmware Motor ESP8266 Legacy (`Sarama_SmartKey` — `v3.1.18`, Maintenance)
 - Branch pemeliharaan untuk PCB lama **Wemos D1 Mini (`PCB_V3.0` / `PCB_V3.1`)** tanpa BLE 5.0, dengan paritas protokol HTTP HMAC-SHA256, WebSocket `protoVer:2`, dan fitur keamanan yang sama dengan Motor ESP32-C3.
 - **Fitur setara ESP32-C3:** remote rolling code HCS301, 2 pilihan izin remote (`Wajib ponsel` / `Tanpa ponsel`), Keyless 3 mode (`Mati`, `Buka Mode Aman`, `Buka dan Nyalakan`), dan tombol 4 untuk menghidupkan serta mematikan. Yang tidak ada: Bluetooth, sensor aki, dan sensor suhu.
 - **Dua remote per jenis (ketiga firmware):** Utama dan Cadangan untuk remote biasa (`remote_biasa.h`) dan rolling code (`rolling_remote.h`), dihapus satu per satu.
@@ -131,7 +131,7 @@ arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min
 arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware/Sarama_CarSmartKey_ESP32C3
 ```
 
-### 4. Firmware ESP8266 Legacy (`v3.1.17`)
+### 4. Firmware ESP8266 Legacy (`v3.1.18`)
 ```bash
 arduino-cli core install esp8266:esp8266@3.1.2 --additional-urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
 arduino-cli lib install "WebSockets@2.7.2" "rc-switch@2.6.4"
