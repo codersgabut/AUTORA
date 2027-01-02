@@ -77,6 +77,7 @@ enum class MotorAction(
     VALET_OFF("Mode Bengkel OFF", "fitur/bengkel/off"),
     WARMUP_CANCEL("Batal Pemanasan", "mesin/pemanasan/batal"),
     FIND_VEHICLE("Cari Kendaraan", "pencarian/bunyi"),
+    PANIC_ALARM("Panic Alarm", "keamanan/panic"),
     // Aksi Khusus Modul Mobil (BIKORA CAR PRO V4.3 Box X3 — True Immobilizer Opsi 1)
     CAR_LOCK("Kunci Pintu", "pintu/kunci"),
     CAR_UNLOCK("Buka Pintu", "pintu/buka"),
@@ -112,6 +113,8 @@ enum class MotorAction(
     CAR_HANDBRAKE_UNLOCK_OFF("Buka Saat Rem Tangan OFF", "fitur/buka_rem_tangan/off"),
     CAR_RETAINED_ACC_ON("ACC Tetap Hidup ON", "fitur/acc_tahan/on"),
     CAR_RETAINED_ACC_OFF("ACC Tetap Hidup OFF", "fitur/acc_tahan/off"),
+    CAR_DOOR_HAZARD_ON("Hazard Pintu ON", "fitur/hazard_pintu/on"),
+    CAR_DOOR_HAZARD_OFF("Hazard Pintu OFF", "fitur/hazard_pintu/off"),
     CAR_ALARM_REM_ON("Alarm Rem ON", "fitur/alarm_rem/on"),
     CAR_ALARM_REM_OFF("Alarm Rem OFF", "fitur/alarm_rem/off"),
     CAR_PROXIMITY_ON("Auto Buka / Kunci ON", "fitur/proximity/on"),
@@ -462,6 +465,7 @@ internal class WifiMotorCommandRunner(
             action == MotorAction.STARTER_RELEASE ||
             action == MotorAction.IGNITION_OFF ||
             action == MotorAction.MODE_AMAN ||
+            action == MotorAction.PANIC_ALARM ||
             action == MotorAction.CAR_ENGINE_STOP ||
             action == MotorAction.CAR_KONTAK_OFF ||
             action == MotorAction.CAR_MODE_AMAN
@@ -476,13 +480,14 @@ internal class WifiMotorCommandRunner(
             val (initialResult, usedWs) = sendWithWsFallback(
                 target = effectiveTarget,
                 encodedCommand = wireCommand,
-                isRepeatSafe = action != MotorAction.FIND_VEHICLE,
+                isRepeatSafe = action != MotorAction.FIND_VEHICLE && action != MotorAction.PANIC_ALARM,
                 allowWebSocket = overrideIp == null,
                 timeoutMs = overrideTimeoutMs ?: MotorHttpClient.DEFAULT_TIMEOUT_MS
             )
             var result = initialResult
 
             val isIdempotentRetryable = action != MotorAction.FIND_VEHICLE &&
+                action != MotorAction.PANIC_ALARM &&
                 action != MotorAction.STARTER_PRESS &&
                 action != MotorAction.STARTER_RELEASE
 

@@ -116,7 +116,9 @@ data class AppSettings(
     val antiBegalKeySec: Int = 0,
     val rfAllowNoPhone: Boolean = false,
     val emergencyPinSet: Boolean = false,
-    val securityEventLog: List<SecurityEventEntry> = emptyList()
+    val securityEventLog: List<SecurityEventEntry> = emptyList(),
+    val voiceCommandEnabled: Boolean = true,
+    val voiceReplyTtsEnabled: Boolean = true
 ) {
     val hasValidSerial: Boolean
         get() = deviceSerial.length >= 6
@@ -226,12 +228,14 @@ class SettingsDataStore(private val context: Context) {
         val PARKING_SAVED_AT = longPreferencesKey("parking_saved_at")
         val PARKING_MOTOR_NAME = stringPreferencesKey("parking_motor_name")
         val PARKING_NOTE = stringPreferencesKey("parking_note")
+        val PARKING_PHOTO_PATH = stringPreferencesKey("parking_photo_path")
         val CAR_PARKING_LAT = doublePreferencesKey("car_parking_lat")
         val CAR_PARKING_LNG = doublePreferencesKey("car_parking_lng")
         val CAR_PARKING_ACCURACY = floatPreferencesKey("car_parking_accuracy")
         val CAR_PARKING_SAVED_AT = longPreferencesKey("car_parking_saved_at")
         val CAR_PARKING_VEHICLE_NAME = stringPreferencesKey("car_parking_vehicle_name")
         val CAR_PARKING_NOTE = stringPreferencesKey("car_parking_note")
+        val CAR_PARKING_PHOTO_PATH = stringPreferencesKey("car_parking_photo_path")
         val LAST_MOTOR_PROFILE_ID = longPreferencesKey("last_motor_profile_id")
         val LAST_CAR_PROFILE_ID = longPreferencesKey("last_car_profile_id")
         val STARTER_CRANK_MS = intPreferencesKey("starter_crank_ms")
@@ -246,6 +250,8 @@ class SettingsDataStore(private val context: Context) {
         val RF_ALLOW_NO_PHONE = booleanPreferencesKey("rf_allow_no_phone")
         val EMERGENCY_PIN_SET = booleanPreferencesKey("emergency_pin_set")
         val SECURITY_EVENT_LOG = stringPreferencesKey("security_event_log")
+        val VOICE_COMMAND_ENABLED = booleanPreferencesKey("voice_command_enabled")
+        val VOICE_REPLY_TTS_ENABLED = booleanPreferencesKey("voice_reply_tts_enabled")
     }
 
     val settingsFlow: Flow<AppSettings> = context.wifiMotorDataStore.data
@@ -264,7 +270,8 @@ class SettingsDataStore(private val context: Context) {
                 accuracyMeters = prefs[Keys.PARKING_ACCURACY] ?: 0f,
                 savedAtMs = pTime,
                 motorName = prefs[Keys.PARKING_MOTOR_NAME] ?: "Autora",
-                note = prefs[Keys.PARKING_NOTE] ?: ""
+                note = prefs[Keys.PARKING_NOTE] ?: "",
+                photoPath = prefs[Keys.PARKING_PHOTO_PATH] ?: ""
             )
         } else null
 
@@ -278,7 +285,8 @@ class SettingsDataStore(private val context: Context) {
                 accuracyMeters = prefs[Keys.CAR_PARKING_ACCURACY] ?: 0f,
                 savedAtMs = cTime,
                 motorName = prefs[Keys.CAR_PARKING_VEHICLE_NAME] ?: "Autora",
-                note = prefs[Keys.CAR_PARKING_NOTE] ?: ""
+                note = prefs[Keys.CAR_PARKING_NOTE] ?: "",
+                photoPath = prefs[Keys.CAR_PARKING_PHOTO_PATH] ?: ""
             )
         } else null
 
@@ -345,7 +353,9 @@ class SettingsDataStore(private val context: Context) {
             antiBegalKeySec = normalizeAntiBegalKeySec(prefs[Keys.ANTI_BEGAL_KEY_SEC] ?: 0),
             rfAllowNoPhone = prefs[Keys.RF_ALLOW_NO_PHONE] ?: false,
             emergencyPinSet = prefs[Keys.EMERGENCY_PIN_SET] ?: false,
-            securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG])
+            securityEventLog = SecurityEventEntry.parseList(prefs[Keys.SECURITY_EVENT_LOG]),
+            voiceCommandEnabled = prefs[Keys.VOICE_COMMAND_ENABLED] ?: true,
+            voiceReplyTtsEnabled = prefs[Keys.VOICE_REPLY_TTS_ENABLED] ?: true
         )
     }
 
@@ -495,6 +505,18 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun updateVoiceCommandEnabled(enabled: Boolean) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.VOICE_COMMAND_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateVoiceReplyTtsEnabled(enabled: Boolean) {
+        context.wifiMotorDataStore.edit { prefs ->
+            prefs[Keys.VOICE_REPLY_TTS_ENABLED] = enabled
+        }
+    }
+
     suspend fun updateVibrationSensorEnabled(enabled: Boolean) {
         context.wifiMotorDataStore.edit { prefs ->
             prefs[Keys.VIBRATION_SENSOR_ENABLED] = enabled
@@ -563,6 +585,7 @@ class SettingsDataStore(private val context: Context) {
                 prefs[Keys.CAR_PARKING_SAVED_AT] = spot.savedAtMs
                 prefs[Keys.CAR_PARKING_VEHICLE_NAME] = spot.motorName
                 prefs[Keys.CAR_PARKING_NOTE] = spot.note.trim()
+                prefs[Keys.CAR_PARKING_PHOTO_PATH] = spot.photoPath.trim()
             } else {
                 prefs[Keys.PARKING_LAT] = spot.latitude
                 prefs[Keys.PARKING_LNG] = spot.longitude
@@ -570,6 +593,7 @@ class SettingsDataStore(private val context: Context) {
                 prefs[Keys.PARKING_SAVED_AT] = spot.savedAtMs
                 prefs[Keys.PARKING_MOTOR_NAME] = spot.motorName
                 prefs[Keys.PARKING_NOTE] = spot.note.trim()
+                prefs[Keys.PARKING_PHOTO_PATH] = spot.photoPath.trim()
             }
         }
     }
@@ -585,6 +609,20 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun updateParkingPhoto(photoPath: String, isCarMode: Boolean? = null) {
+        context.wifiMotorDataStore.edit { prefs ->
+            val useCar = isCarMode ?: (VehicleMode.fromStored(prefs[Keys.VEHICLE_MODE]) == VehicleMode.CAR)
+            val clean = photoPath.trim()
+            if (useCar) {
+                if (clean.isEmpty()) prefs.remove(Keys.CAR_PARKING_PHOTO_PATH)
+                else prefs[Keys.CAR_PARKING_PHOTO_PATH] = clean
+            } else {
+                if (clean.isEmpty()) prefs.remove(Keys.PARKING_PHOTO_PATH)
+                else prefs[Keys.PARKING_PHOTO_PATH] = clean
+            }
+        }
+    }
+
     suspend fun clearParkingSpot(isCarMode: Boolean? = null) {
         context.wifiMotorDataStore.edit { prefs ->
             val useCar = isCarMode ?: (VehicleMode.fromStored(prefs[Keys.VEHICLE_MODE]) == VehicleMode.CAR)
@@ -595,6 +633,7 @@ class SettingsDataStore(private val context: Context) {
                 prefs.remove(Keys.CAR_PARKING_SAVED_AT)
                 prefs.remove(Keys.CAR_PARKING_VEHICLE_NAME)
                 prefs.remove(Keys.CAR_PARKING_NOTE)
+                prefs.remove(Keys.CAR_PARKING_PHOTO_PATH)
             } else {
                 prefs.remove(Keys.PARKING_LAT)
                 prefs.remove(Keys.PARKING_LNG)
@@ -602,6 +641,7 @@ class SettingsDataStore(private val context: Context) {
                 prefs.remove(Keys.PARKING_SAVED_AT)
                 prefs.remove(Keys.PARKING_MOTOR_NAME)
                 prefs.remove(Keys.PARKING_NOTE)
+                prefs.remove(Keys.PARKING_PHOTO_PATH)
             }
         }
     }

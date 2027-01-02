@@ -278,47 +278,6 @@ val Icons.Filled.DarkMode: ImageVector
         return built
     }
 
-private var _dashboardCustomize: ImageVector? = null
-
-val Icons.Filled.DashboardCustomize: ImageVector
-    get() {
-        _dashboardCustomize?.let { return it }
-        val built = materialIcon(name = "Filled.DashboardCustomize") {
-            materialPath {
-                moveTo(3.0f, 3.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(8.0f)
-                lineTo(3.0f, 11.0f)
-                close()
-                moveTo(13.0f, 3.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(8.0f)
-                horizontalLineToRelative(-8.0f)
-                close()
-                moveTo(3.0f, 13.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(8.0f)
-                lineTo(3.0f, 21.0f)
-                close()
-                moveTo(18.0f, 13.0f)
-                horizontalLineToRelative(-2.0f)
-                verticalLineToRelative(3.0f)
-                horizontalLineToRelative(-3.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(3.0f)
-                horizontalLineToRelative(2.0f)
-                verticalLineToRelative(-3.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(-2.0f)
-                horizontalLineToRelative(-3.0f)
-                close()
-            }
-        }
-        _dashboardCustomize = built
-        return built
-    }
-
 private var _deleteOutline: ImageVector? = null
 
 val Icons.Filled.DeleteOutline: ImageVector
@@ -398,37 +357,6 @@ val Icons.Filled.EditNote: ImageVector
             }
         }
         _editNote = built
-        return built
-    }
-
-private var _explore: ImageVector? = null
-
-val Icons.Filled.Explore: ImageVector
-    get() {
-        _explore?.let { return it }
-        val built = materialIcon(name = "Filled.Explore") {
-            materialPath {
-                moveTo(12.0f, 10.9f)
-                curveToRelative(-0.61f, 0.0f, -1.1f, 0.49f, -1.1f, 1.1f)
-                reflectiveCurveToRelative(0.49f, 1.1f, 1.1f, 1.1f)
-                curveToRelative(0.61f, 0.0f, 1.1f, -0.49f, 1.1f, -1.1f)
-                reflectiveCurveToRelative(-0.49f, -1.1f, -1.1f, -1.1f)
-                close()
-                moveTo(12.0f, 2.0f)
-                curveTo(6.48f, 2.0f, 2.0f, 6.48f, 2.0f, 12.0f)
-                reflectiveCurveToRelative(4.48f, 10.0f, 10.0f, 10.0f)
-                reflectiveCurveToRelative(10.0f, -4.48f, 10.0f, -10.0f)
-                reflectiveCurveTo(17.52f, 2.0f, 12.0f, 2.0f)
-                close()
-                moveTo(14.19f, 14.19f)
-                lineTo(6.0f, 18.0f)
-                lineToRelative(3.81f, -8.19f)
-                lineTo(18.0f, 6.0f)
-                lineToRelative(-3.81f, 8.19f)
-                close()
-            }
-        }
-        _explore = built
         return built
     }
 
@@ -523,51 +451,6 @@ val Icons.Filled.Fingerprint: ImageVector
         return built
     }
 
-private var _fullscreenExit: ImageVector? = null
-
-val Icons.Filled.FullscreenExit: ImageVector
-    get() {
-        _fullscreenExit?.let { return it }
-        val built = materialIcon(name = "Filled.FullscreenExit") {
-            materialPath {
-                moveTo(5.0f, 16.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(3.0f)
-                horizontalLineToRelative(2.0f)
-                verticalLineToRelative(-5.0f)
-                lineTo(5.0f, 14.0f)
-                verticalLineToRelative(2.0f)
-                close()
-                moveTo(8.0f, 8.0f)
-                lineTo(5.0f, 8.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(5.0f)
-                lineTo(10.0f, 5.0f)
-                lineTo(8.0f, 5.0f)
-                verticalLineToRelative(3.0f)
-                close()
-                moveTo(14.0f, 19.0f)
-                horizontalLineToRelative(2.0f)
-                verticalLineToRelative(-3.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(-2.0f)
-                horizontalLineToRelative(-5.0f)
-                verticalLineToRelative(5.0f)
-                close()
-                moveTo(16.0f, 8.0f)
-                lineTo(16.0f, 5.0f)
-                horizontalLineToRelative(-2.0f)
-                verticalLineToRelative(5.0f)
-                horizontalLineToRelative(5.0f)
-                lineTo(19.0f, 8.0f)
-                horizontalLineToRelative(-3.0f)
-                close()
-            }
-        }
-        _fullscreenExit = built
-        return built
-    }
-
 private var _key: ImageVector? = null
 
 val Icons.Filled.Key: ImageVector
@@ -597,87 +480,6 @@ val Icons.Filled.Key: ImageVector
             }
         }
         _key = built
-        return built
-    }
-
-private var _localFireDepartment: ImageVector? = null
-
-val Icons.Filled.LocalFireDepartment: ImageVector
-    get() {
-        _localFireDepartment?.let { return it }
-        val built = materialIcon(name = "Filled.LocalFireDepartment") {
-            materialPath {
-                moveTo(12.0f, 12.9f)
-                lineToRelative(-2.13f, 2.09f)
-                curveTo(9.31f, 15.55f, 9.0f, 16.28f, 9.0f, 17.06f)
-                curveTo(9.0f, 18.68f, 10.35f, 20.0f, 12.0f, 20.0f)
-                reflectiveCurveToRelative(3.0f, -1.32f, 3.0f, -2.94f)
-                curveToRelative(0.0f, -0.78f, -0.31f, -1.52f, -0.87f, -2.07f)
-                lineTo(12.0f, 12.9f)
-                close()
-            }
-            materialPath {
-                moveTo(16.0f, 6.0f)
-                lineToRelative(-0.44f, 0.55f)
-                curveTo(14.38f, 8.02f, 12.0f, 7.19f, 12.0f, 5.3f)
-                verticalLineTo(2.0f)
-                curveToRelative(0.0f, 0.0f, -8.0f, 4.0f, -8.0f, 11.0f)
-                curveToRelative(0.0f, 2.92f, 1.56f, 5.47f, 3.89f, 6.86f)
-                curveTo(7.33f, 19.07f, 7.0f, 18.1f, 7.0f, 17.06f)
-                curveToRelative(0.0f, -1.32f, 0.52f, -2.56f, 1.47f, -3.5f)
-                lineTo(12.0f, 10.1f)
-                lineToRelative(3.53f, 3.47f)
-                curveToRelative(0.95f, 0.93f, 1.47f, 2.17f, 1.47f, 3.5f)
-                curveToRelative(0.0f, 1.02f, -0.31f, 1.96f, -0.85f, 2.75f)
-                curveToRelative(1.89f, -1.15f, 3.29f, -3.06f, 3.71f, -5.3f)
-                curveTo(20.52f, 10.97f, 18.79f, 7.62f, 16.0f, 6.0f)
-                close()
-            }
-        }
-        _localFireDepartment = built
-        return built
-    }
-
-private var _lockOpen: ImageVector? = null
-
-val Icons.Filled.LockOpen: ImageVector
-    get() {
-        _lockOpen?.let { return it }
-        val built = materialIcon(name = "Filled.LockOpen") {
-            materialPath {
-                moveTo(12.0f, 17.0f)
-                curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
-                reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
-                reflectiveCurveToRelative(-2.0f, 0.9f, -2.0f, 2.0f)
-                reflectiveCurveToRelative(0.9f, 2.0f, 2.0f, 2.0f)
-                close()
-                moveTo(18.0f, 8.0f)
-                horizontalLineToRelative(-1.0f)
-                lineTo(17.0f, 6.0f)
-                curveToRelative(0.0f, -2.76f, -2.24f, -5.0f, -5.0f, -5.0f)
-                reflectiveCurveTo(7.0f, 3.24f, 7.0f, 6.0f)
-                horizontalLineToRelative(1.9f)
-                curveToRelative(0.0f, -1.71f, 1.39f, -3.1f, 3.1f, -3.1f)
-                curveToRelative(1.71f, 0.0f, 3.1f, 1.39f, 3.1f, 3.1f)
-                verticalLineToRelative(2.0f)
-                lineTo(6.0f, 8.0f)
-                curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
-                verticalLineToRelative(10.0f)
-                curveToRelative(0.0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
-                horizontalLineToRelative(12.0f)
-                curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
-                lineTo(20.0f, 10.0f)
-                curveToRelative(0.0f, -1.1f, -0.9f, -2.0f, -2.0f, -2.0f)
-                close()
-                moveTo(18.0f, 20.0f)
-                lineTo(6.0f, 20.0f)
-                lineTo(6.0f, 10.0f)
-                horizontalLineToRelative(12.0f)
-                verticalLineToRelative(10.0f)
-                close()
-            }
-        }
-        _lockOpen = built
         return built
     }
 
@@ -1669,59 +1471,6 @@ val Icons.Filled.TwoWheeler: ImageVector
         return built
     }
 
-private var _vibration: ImageVector? = null
-
-val Icons.Filled.Vibration: ImageVector
-    get() {
-        _vibration?.let { return it }
-        val built = materialIcon(name = "Filled.Vibration") {
-            materialPath {
-                moveTo(0.0f, 15.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(2.0f, 9.0f)
-                lineTo(0.0f, 9.0f)
-                verticalLineToRelative(6.0f)
-                close()
-                moveTo(3.0f, 17.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(5.0f, 7.0f)
-                lineTo(3.0f, 7.0f)
-                verticalLineToRelative(10.0f)
-                close()
-                moveTo(22.0f, 9.0f)
-                verticalLineToRelative(6.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(24.0f, 9.0f)
-                horizontalLineToRelative(-2.0f)
-                close()
-                moveTo(19.0f, 17.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(21.0f, 7.0f)
-                horizontalLineToRelative(-2.0f)
-                verticalLineToRelative(10.0f)
-                close()
-                moveTo(16.5f, 3.0f)
-                horizontalLineToRelative(-9.0f)
-                curveTo(6.67f, 3.0f, 6.0f, 3.67f, 6.0f, 4.5f)
-                verticalLineToRelative(15.0f)
-                curveToRelative(0.0f, 0.83f, 0.67f, 1.5f, 1.5f, 1.5f)
-                horizontalLineToRelative(9.0f)
-                curveToRelative(0.83f, 0.0f, 1.5f, -0.67f, 1.5f, -1.5f)
-                verticalLineToRelative(-15.0f)
-                curveToRelative(0.0f, -0.83f, -0.67f, -1.5f, -1.5f, -1.5f)
-                close()
-                moveTo(16.0f, 19.0f)
-                lineTo(8.0f, 19.0f)
-                lineTo(8.0f, 5.0f)
-                horizontalLineToRelative(8.0f)
-                verticalLineToRelative(14.0f)
-                close()
-            }
-        }
-        _vibration = built
-        return built
-    }
-
 private var _visibility: ImageVector? = null
 
 val Icons.Filled.Visibility: ImageVector
@@ -1804,68 +1553,6 @@ val Icons.Filled.VisibilityOff: ImageVector
         return built
     }
 
-private var _wallpaper: ImageVector? = null
-
-val Icons.Filled.Wallpaper: ImageVector
-    get() {
-        _wallpaper?.let { return it }
-        val built = materialIcon(name = "Filled.Wallpaper") {
-            materialPath {
-                moveTo(4.0f, 4.0f)
-                horizontalLineToRelative(7.0f)
-                lineTo(11.0f, 2.0f)
-                lineTo(4.0f, 2.0f)
-                curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
-                verticalLineToRelative(7.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(4.0f, 4.0f)
-                close()
-                moveTo(10.0f, 13.0f)
-                lineToRelative(-4.0f, 5.0f)
-                horizontalLineToRelative(12.0f)
-                lineToRelative(-3.0f, -4.0f)
-                lineToRelative(-2.03f, 2.71f)
-                lineTo(10.0f, 13.0f)
-                close()
-                moveTo(17.0f, 8.5f)
-                curveToRelative(0.0f, -0.83f, -0.67f, -1.5f, -1.5f, -1.5f)
-                reflectiveCurveTo(14.0f, 7.67f, 14.0f, 8.5f)
-                reflectiveCurveToRelative(0.67f, 1.5f, 1.5f, 1.5f)
-                reflectiveCurveTo(17.0f, 9.33f, 17.0f, 8.5f)
-                close()
-                moveTo(20.0f, 2.0f)
-                horizontalLineToRelative(-7.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(7.0f)
-                verticalLineToRelative(7.0f)
-                horizontalLineToRelative(2.0f)
-                lineTo(22.0f, 4.0f)
-                curveToRelative(0.0f, -1.1f, -0.9f, -2.0f, -2.0f, -2.0f)
-                close()
-                moveTo(20.0f, 20.0f)
-                horizontalLineToRelative(-7.0f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(7.0f)
-                curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
-                verticalLineToRelative(-7.0f)
-                horizontalLineToRelative(-2.0f)
-                verticalLineToRelative(7.0f)
-                close()
-                moveTo(4.0f, 13.0f)
-                lineTo(2.0f, 13.0f)
-                verticalLineToRelative(7.0f)
-                curveToRelative(0.0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
-                horizontalLineToRelative(7.0f)
-                verticalLineToRelative(-2.0f)
-                lineTo(4.0f, 20.0f)
-                verticalLineToRelative(-7.0f)
-                close()
-            }
-        }
-        _wallpaper = built
-        return built
-    }
-
 private var _warningAmber: ImageVector? = null
 
 val Icons.Filled.WarningAmber: ImageVector
@@ -1900,73 +1587,6 @@ val Icons.Filled.WarningAmber: ImageVector
             }
         }
         _warningAmber = built
-        return built
-    }
-
-private var _wbSunny: ImageVector? = null
-
-val Icons.Filled.WbSunny: ImageVector
-    get() {
-        _wbSunny?.let { return it }
-        val built = materialIcon(name = "Filled.WbSunny") {
-            materialPath {
-                moveTo(6.76f, 4.84f)
-                lineToRelative(-1.8f, -1.79f)
-                lineToRelative(-1.41f, 1.41f)
-                lineToRelative(1.79f, 1.79f)
-                lineToRelative(1.42f, -1.41f)
-                close()
-                moveTo(4.0f, 10.5f)
-                lineTo(1.0f, 10.5f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(-2.0f)
-                close()
-                moveTo(13.0f, 0.55f)
-                horizontalLineToRelative(-2.0f)
-                lineTo(11.0f, 3.5f)
-                horizontalLineToRelative(2.0f)
-                lineTo(13.0f, 0.55f)
-                close()
-                moveTo(20.45f, 4.46f)
-                lineToRelative(-1.41f, -1.41f)
-                lineToRelative(-1.79f, 1.79f)
-                lineToRelative(1.41f, 1.41f)
-                lineToRelative(1.79f, -1.79f)
-                close()
-                moveTo(17.24f, 18.16f)
-                lineToRelative(1.79f, 1.8f)
-                lineToRelative(1.41f, -1.41f)
-                lineToRelative(-1.8f, -1.79f)
-                lineToRelative(-1.4f, 1.4f)
-                close()
-                moveTo(20.0f, 10.5f)
-                verticalLineToRelative(2.0f)
-                horizontalLineToRelative(3.0f)
-                verticalLineToRelative(-2.0f)
-                horizontalLineToRelative(-3.0f)
-                close()
-                moveTo(12.0f, 5.5f)
-                curveToRelative(-3.31f, 0.0f, -6.0f, 2.69f, -6.0f, 6.0f)
-                reflectiveCurveToRelative(2.69f, 6.0f, 6.0f, 6.0f)
-                reflectiveCurveToRelative(6.0f, -2.69f, 6.0f, -6.0f)
-                reflectiveCurveToRelative(-2.69f, -6.0f, -6.0f, -6.0f)
-                close()
-                moveTo(11.0f, 22.45f)
-                horizontalLineToRelative(2.0f)
-                lineTo(13.0f, 19.5f)
-                horizontalLineToRelative(-2.0f)
-                verticalLineToRelative(2.95f)
-                close()
-                moveTo(3.55f, 18.54f)
-                lineToRelative(1.41f, 1.41f)
-                lineToRelative(1.79f, -1.8f)
-                lineToRelative(-1.41f, -1.41f)
-                lineToRelative(-1.79f, 1.8f)
-                close()
-            }
-        }
-        _wbSunny = built
         return built
     }
 

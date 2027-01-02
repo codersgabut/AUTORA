@@ -166,6 +166,36 @@ cek('Status muat dalam satu kiriman', u.teks(u.x.telemetri()).length < 1200, Str
   cek('Motor C3 starter adaptif belajar setelah 3x start & reset saat startercal', belajar > 0 && reset === 0, JSON.stringify([belajar, reset]));
 }
 
+// --- Mode Panic 30 detik (aplikasi & tahan tombol 3 remote) ---
+{
+  u = baru();
+  u.kirim('keamanan/panic', 600);
+  const mulai = u.baca();
+  const adaSein = !!(u.pernah & R.SEIN);
+  const alasan = u.tel().lastAlarm;
+  u.maju(15000);
+  const masih15s = !!u.baca().alarm && u.bunyiMs > 0;
+  u.maju(17000);
+  const mati32s = !u.baca().alarm && !u.sirine;
+  cek('Motor C3 panic 30 dtk: sirine + sein aktif, tetap bunyi di 15 dtk, berhenti sendiri', !!mulai.alarm && adaSein && alasan === 'panic' && masih15s && mati32s, JSON.stringify([mulai.alarm, adaSein, alasan, masih15s, mati32s]));
+
+  u = baru();
+  u.kirim('mesin/start', 8000);
+  u.kirim('keamanan/panic', 1000);
+  const mesinTetap = u.mesin && !!u.baca().alarm;
+  u.kirim('keamanan/normal', 600);
+  const batalNormal = !u.baca().alarm && !u.sirine;
+  u.kirim('keamanan/panic', 600);
+  const aktifLagi = !!u.baca().alarm;
+  u.kirim('keamanan/aman', 600);
+  const batalAman = !u.baca().alarm && !u.sirine;
+  cek('Motor C3 panic tidak mematikan mesin & dibatalkan 1x Kunci/Buka', mesinTetap && batalNormal && aktifLagi && batalAman, JSON.stringify([mesinTetap, batalNormal, aktifLagi, batalAman]));
+
+  u = baru();
+  u.tahan('rolling', 3, 3200, 500);
+  cek('Motor C3 tahan tombol 3 remote ~2,8 dtk memicu Mode Panic', !!u.baca().alarm && u.tel().lastAlarm === 'panic', JSON.stringify([u.baca().alarm, u.tel().lastAlarm]));
+}
+
 require('./keyless.js')(baru, cek);
 require('./remote.js')(baru, cek, 'motor');
 

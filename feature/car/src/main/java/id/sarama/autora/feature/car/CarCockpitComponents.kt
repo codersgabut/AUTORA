@@ -7,7 +7,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -59,12 +58,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -76,7 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.math.PI
@@ -84,16 +82,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // ============================================================================
-// SHARED REFERENCE SHAPES (FAITHFUL TO ALL 6 USER CAR COCKPIT DESIGNS)
+// SHARED REFERENCE SHAPES (FAITHFUL TO ALL 3 FLAGSHIP CAR COCKPIT DESIGNS)
 // ============================================================================
 
 internal enum class CarDialStyle {
     LUXURY_CHRONO_GOLD,   // Tema 1: Brushed champagne gold double-bezel watch dial
-    RADIAL_SPLIT_TICKS,   // Tema 3: Cyan left + Amber right multi-tick radial dial
-    CARBON_TACH_CRIMSON,  // Legacy unused / retained for compatibility
-    CHROME_ICE_RING,      // Tema 4: Brushed chrome bezel + ice-blue ticks & arcs
-    CYAN_QUAD_GLOW,       // Tema 5: Luminous cyan ticks + dual bottom crescent glow
-    ARMOR_GEAR_RING       // Tema 2 & 6: Heavy notched metallic gear bezel + glowing halo ring
+    CYAN_QUAD_GLOW,       // Tema 3: Luminous cyan ticks + dual bottom crescent glow
+    ARMOR_GEAR_RING       // Tema 2: Heavy notched metallic gear bezel + glowing halo ring
 }
 
 internal enum class CarQuadCorner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
@@ -128,33 +123,6 @@ internal fun carConcaveSideShape(isLeft: Boolean, notchFraction: Float = 0.22f):
         }
         close()
     }
-
-/** Tema 4: Inner-curved split pill bar wrapping beneath the central dial. */
-internal fun carSplitCurvedBarShape(isLeft: Boolean): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val r = h * 0.34f
-    if (isLeft) {
-        moveTo(r, 0f)
-        lineTo(w - h * 0.95f, 0f)
-        quadraticTo(w - h * 0.18f, 0f, w, h * 0.56f)
-        quadraticTo(w, h, w - r * 0.5f, h)
-        lineTo(r, h)
-        quadraticTo(0f, h, 0f, h - r)
-        lineTo(0f, r)
-        quadraticTo(0f, 0f, r, 0f)
-    } else {
-        moveTo(h * 0.95f, 0f)
-        lineTo(w - r, 0f)
-        quadraticTo(w, 0f, w, r)
-        lineTo(w, h - r)
-        quadraticTo(w, h, w - r, h)
-        lineTo(r * 0.5f, h)
-        quadraticTo(0f, h, 0f, h * 0.56f)
-        quadraticTo(h * 0.18f, 0f, h * 0.95f, 0f)
-    }
-    close()
-}
 
 /** Tema 5: Rounded quadrant hugging a circular dial at one inner corner. */
 internal fun carQuadrantHugShape(corner: CarQuadCorner): Shape = GenericShape { size, _ ->
@@ -222,64 +190,6 @@ internal fun carOctagonShape(chamferDp: Float = 0.16f): Shape = GenericShape { s
     lineTo(0f, h - c)
     lineTo(0f, c)
     close()
-}
-
-internal fun DrawScope.drawCarCarbonWeave(path: Path, isDark: Boolean, tint: Color = Color(0xFF1A1E24)) {
-    clipPath(path) {
-        drawPath(
-            path = path,
-            brush = Brush.verticalGradient(
-                colors = if (isDark) {
-                    listOf(lerp(tint, Color.White, 0.06f), lerp(tint, Color.Black, 0.35f))
-                } else {
-                    listOf(Color(0xFFE0E5EC), Color(0xFFCFD7E2))
-                }
-            )
-        )
-        val step = 6.dp.toPx()
-        val stripe = if (isDark) Color.White.copy(alpha = 0.065f) else Color.White.copy(alpha = 0.45f)
-        var x = -size.height
-        while (x < size.width + size.height) {
-            drawLine(
-                color = stripe,
-                start = Offset(x, 0f),
-                end = Offset(x + size.height * 0.62f, size.height),
-                strokeWidth = 2.dp.toPx()
-            )
-            x += step
-        }
-    }
-}
-
-/** Tema 2 & 6: 4 corner phillips rivet dots for rugged riveted armor plates. */
-internal fun DrawScope.drawCornerRivets(
-    isDark: Boolean,
-    insetDp: Float = 5.5f,
-    rivetTint: Color? = null
-) {
-    val inset = insetDp.dp.toPx()
-    val r = 2.05.dp.toPx()
-    val baseFill = if (isDark) Color(0xFF4C5552) else Color(0xFF94A39D)
-    val rivetFill = if (rivetTint != null) lerp(baseFill, rivetTint, if (isDark) 0.55f else 0.42f) else baseFill
-    val rivetSlot = if (isDark) Color(0xFF151716) else Color(0xFF4A4E4C)
-    val rivetHighlight = if (isDark) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.72f)
-    val pts = listOf(
-        Offset(inset, inset),
-        Offset(size.width - inset, inset),
-        Offset(inset, size.height - inset),
-        Offset(size.width - inset, size.height - inset)
-    )
-    pts.forEach { p ->
-        drawCircle(color = rivetSlot.copy(alpha = 0.65f), radius = r + 0.6.dp.toPx(), center = Offset(p.x, p.y + 0.5.dp.toPx()))
-        drawCircle(color = rivetFill, radius = r, center = p)
-        drawCircle(color = rivetHighlight, radius = r, center = p, style = Stroke(width = 0.55.dp.toPx()))
-        drawLine(
-            color = rivetSlot,
-            start = Offset(p.x - r * 0.62f, p.y - r * 0.62f),
-            end = Offset(p.x + r * 0.62f, p.y + r * 0.62f),
-            strokeWidth = 0.75.dp.toPx()
-        )
-    }
 }
 
 internal fun formatCarWarmUpLabel(remainingSeconds: Int): String {
@@ -667,132 +577,6 @@ internal fun CarReferenceStarterDial(
                     )
                 }
 
-                CarDialStyle.RADIAL_SPLIT_TICKS -> {
-                    // Tema 1: Split Cyan (left) + Amber (right) multi-tick radial ring
-                    val tickOuter = radius * 0.99f
-                    val tickInner = radius * 0.89f
-                    for (i in 0 until 60) {
-                        val deg = i * 6.0 - 90.0
-                        val rad = deg * PI / 180.0
-                        val isMajor = i % 5 == 0
-                        val isRight = deg in -75.0..105.0
-                        val col = if (isRight) secondaryAccent else primaryAccent
-                        val rIn = if (isMajor) tickInner - 2.dp.toPx() else tickInner
-                        drawLine(
-                            color = col.copy(alpha = if (isMajor) 0.92f else 0.45f),
-                            start = Offset(center.x + (cos(rad) * rIn).toFloat(), center.y + (sin(rad) * rIn).toFloat()),
-                            end = Offset(center.x + (cos(rad) * tickOuter).toFloat(), center.y + (sin(rad) * tickOuter).toFloat()),
-                            strokeWidth = if (isMajor) 1.5.dp.toPx() else 0.85.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    val faceR = radius * 0.78f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            if (isDark) listOf(Color(0xFF10303F), Color(0xFF071620)) else listOf(Color(0xFFFFFFFF), Color(0xFFE6F3F8)),
-                            center = Offset(center.x, center.y - faceR * 0.2f),
-                            radius = faceR * 1.2f
-                        ),
-                        radius = faceR,
-                        center = center
-                    )
-                    val arcR = faceR * 1.04f
-                    val arcRect = Rect(center.x - arcR, center.y - arcR, center.x + arcR, center.y + arcR)
-                    drawArc(primaryAccent, 105f, 165f, false, arcRect.topLeft, Size(arcRect.width, arcRect.height), style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round))
-                    drawArc(secondaryAccent, -75f, 165f, false, arcRect.topLeft, Size(arcRect.width, arcRect.height), style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round))
-                }
-
-                CarDialStyle.CARBON_TACH_CRIMSON -> {
-                    // Tema 2 & 3: Metallic bezel + carbon face + red tach ticks
-                    val bezelW = radius * 0.11f
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            if (isDark) listOf(Color(0xFF6B7280), Color(0xFF1F2937), Color(0xFF9CA3AF), Color(0xFF111827), Color(0xFF6B7280))
-                            else listOf(Color(0xFFE5E7EB), Color(0xFF9CA3AF), Color(0xFFFFFFFF), Color(0xFF9CA3AF), Color(0xFFE5E7EB)),
-                            center = center
-                        ),
-                        radius = outerR - bezelW / 2f,
-                        center = center,
-                        style = Stroke(width = bezelW)
-                    )
-                    val faceR = outerR - bezelW
-                    val facePath = Path().apply { addOval(Rect(center.x - faceR, center.y - faceR, center.x + faceR, center.y + faceR)) }
-                    drawCarCarbonWeave(facePath, isDark, Color(0xFF171316))
-                    drawCircle(
-                        color = primaryAccent.copy(alpha = 0.28f),
-                        radius = faceR,
-                        center = center,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                    val tickOuter = faceR * 0.94f
-                    val tickInner = faceR * 0.80f
-                    for (i in 0 until 40) {
-                        val deg = 135.0 + i * (270.0 / 39.0)
-                        val rad = deg * PI / 180.0
-                        val isMajor = i % 4 == 0
-                        val isRed = i >= 24
-                        val col = if (isRed) primaryAccent else if (isDark) Color(0xFFD1D5DB) else Color(0xFF475569)
-                        drawLine(
-                            color = col.copy(alpha = if (isRed || isMajor) 0.95f else 0.50f),
-                            start = Offset(center.x + (cos(rad) * (if (isMajor) tickInner else tickInner + 3.dp.toPx())).toFloat(), center.y + (sin(rad) * (if (isMajor) tickInner else tickInner + 3.dp.toPx())).toFloat()),
-                            end = Offset(center.x + (cos(rad) * tickOuter).toFloat(), center.y + (sin(rad) * tickOuter).toFloat()),
-                            strokeWidth = if (isMajor) 1.5.dp.toPx() else 0.9.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    val arcR = faceR * 0.96f
-                    drawArc(
-                        primaryAccent, -55f, 110f, false,
-                        Offset(center.x - arcR, center.y - arcR), Size(arcR * 2f, arcR * 2f),
-                        style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                }
-
-                CarDialStyle.CHROME_ICE_RING -> {
-                    // Tema 4: Brushed chrome bezel + ice-blue glowing inner ticks
-                    val bezelW = radius * 0.13f
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            if (isDark) listOf(Color(0xFFCBD5E1), Color(0xFF334155), Color(0xFFF1F5F9), Color(0xFF1E293B), Color(0xFFCBD5E1))
-                            else listOf(Color(0xFFFFFFFF), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFFFFFFFF)),
-                            center = center
-                        ),
-                        radius = outerR - bezelW / 2f,
-                        center = center,
-                        style = Stroke(width = bezelW)
-                    )
-                    val faceR = outerR - bezelW
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            if (isDark) listOf(Color(0xFF172736), Color(0xFF0A141E)) else listOf(Color(0xFFFFFFFF), Color(0xFFE6EEF6)),
-                            center = Offset(center.x, center.y - faceR * 0.25f),
-                            radius = faceR * 1.25f
-                        ),
-                        radius = faceR,
-                        center = center
-                    )
-                    val ringR = faceR * 0.91f
-                    drawCircle(
-                        color = primaryAccent.copy(alpha = 0.85f),
-                        radius = ringR,
-                        center = center,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                    for (i in 0 until 48) {
-                        val rad = (i * 7.5 - 90.0) * PI / 180.0
-                        val major = i % 4 == 0
-                        val rOut = ringR - 2.dp.toPx()
-                        val rIn = if (major) rOut - 6.dp.toPx() else rOut - 3.5.dp.toPx()
-                        drawLine(
-                            color = primaryAccent.copy(alpha = if (major) 0.92f else 0.42f),
-                            start = Offset(center.x + (cos(rad) * rIn).toFloat(), center.y + (sin(rad) * rIn).toFloat()),
-                            end = Offset(center.x + (cos(rad) * rOut).toFloat(), center.y + (sin(rad) * rOut).toFloat()),
-                            strokeWidth = if (major) 1.3.dp.toPx() else 0.8.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
-
                 CarDialStyle.CYAN_QUAD_GLOW -> {
                     // Tema 5: Soft obsidian rim + glowing cyan ticks + lower crescent arcs
                     val faceR = outerR * 0.95f
@@ -1069,6 +853,86 @@ internal fun Modifier.carHoldWhenRunning(
         }
 }
 
+internal const val CAR_PANIC_HOLD_MS = 2500L
+
+/**
+ * Sentuh singkat memanggil [onTap] (misalnya Cari Mobil); tahan selama [holdMs] memanggil
+ * [onLongHold] (misalnya Mode Panic 30 detik). Bar progres merah baru muncul setelah jeda
+ * singkat agar ketukan biasa tetap bersih tanpa kedipan.
+ */
+internal fun Modifier.carTapOrLongHold(
+    accent: Color = Color(0xFFF43F5E),
+    onTap: () -> Unit,
+    onLongHold: () -> Unit,
+    onHoldingChanged: (Boolean) -> Unit = {},
+    holdMs: Long = CAR_PANIC_HOLD_MS
+): Modifier = composed {
+    val haptic = LocalHapticFeedback.current
+    val latestTap by rememberUpdatedState(onTap)
+    val latestLongHold by rememberUpdatedState(onLongHold)
+    val latestHoldingChanged by rememberUpdatedState(onHoldingChanged)
+    val progress = remember { Animatable(0f) }
+    var isHolding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isHolding) {
+        if (isHolding) {
+            progress.snapTo(0f)
+            val graceMs = 220L
+            delay(graceMs)
+            val remainingMs = (holdMs - graceMs).coerceAtLeast(100L)
+            progress.animateTo(1f, tween(remainingMs.toInt(), easing = LinearEasing))
+        } else {
+            progress.snapTo(0f)
+        }
+    }
+
+    this
+        .drawWithContent {
+            drawContent()
+            if (isHolding && progress.value > 0.01f) {
+                val h = 3.dp.toPx()
+                val y = size.height - h
+                drawRect(
+                    color = accent.copy(alpha = 0.24f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, h)
+                )
+                drawRect(
+                    color = accent.copy(alpha = 0.96f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width * progress.value.coerceIn(0f, 1f), h)
+                )
+            }
+        }
+        .pointerInput(holdMs) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                isHolding = true
+                latestHoldingChanged(true)
+                var up: PointerInputChange? = null
+                val finishedEarly = try {
+                    withTimeoutOrNull(holdMs) {
+                        up = waitForUpOrCancellation()
+                        true
+                    } != null
+                } finally {
+                    isHolding = false
+                    latestHoldingChanged(false)
+                }
+                if (finishedEarly) {
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        latestTap()
+                    }
+                } else {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    latestLongHold()
+                    waitForUpOrCancellation()
+                }
+            }
+        }
+}
+
 // ============================================================================
 // RIPPLE-FREE REFERENCE ACTION TILE (SUPPORTS HORIZONTAL, VERTICAL, CARBON,
 // SIDE-PIN ACCENTS, RIVETS, AND TACTILE ROCKER SWITCHES)
@@ -1086,10 +950,7 @@ internal fun CarRefTile(
     borderIdle: Color,
     shape: Shape = RoundedCornerShape(12.dp),
     horizontal: Boolean = false,
-    carbonWeave: Boolean = false,
     sideAccentEdge: Color? = null,
-    skewedEdge: Boolean = false,
-    riveted: Boolean = false,
     activeFillAlpha: Float = 0.28f,
     isGlassMode: Boolean = false,
     iconSize: Dp = 16.dp,
@@ -1097,6 +958,7 @@ internal fun CarRefTile(
     requiresHold: Boolean = false,
     subTitle: String? = null,
     onClick: () -> Unit,
+    onLongHold: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -1180,53 +1042,23 @@ internal fun CarRefTile(
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
             .drawBehind {
-                if (carbonWeave) {
-                    val p = Path().apply { addRect(Rect(0f, 0f, size.width, size.height)) }
-                    drawCarCarbonWeave(p, isDark, surfaceTop)
-                    if (isActive || isPressed) {
-                        val glazeTop = accent.copy(alpha = if (isActive) (if (isDark) activeFillAlpha * 0.92f else activeFillAlpha * 0.55f) else 0.16f)
-                        val glazeBot = accent.copy(alpha = if (isActive) (if (isDark) activeFillAlpha * 0.42f else activeFillAlpha * 0.24f) else 0.08f)
-                        drawRect(brush = Brush.verticalGradient(listOf(glazeTop, glazeBot)))
-                    }
-                }
                 if (sideAccentEdge != null) {
                     val barW = 2.6.dp.toPx()
                     val edgeColor = sideAccentEdge.copy(alpha = if (isActive) 0.96f else 0.72f)
-                    if (skewedEdge) {
-                        val sk = (size.height * 0.34f).coerceAtMost(size.width * 0.08f)
-                        drawLine(
-                            color = edgeColor,
-                            start = Offset(sk + 2.2.dp.toPx(), size.height * 0.18f),
-                            end = Offset(2.8.dp.toPx(), size.height * 0.82f),
-                            strokeWidth = barW,
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = edgeColor,
-                            start = Offset(size.width - 2.8.dp.toPx(), size.height * 0.18f),
-                            end = Offset(size.width - sk - 2.2.dp.toPx(), size.height * 0.82f),
-                            strokeWidth = barW,
-                            cap = StrokeCap.Round
-                        )
-                    } else {
-                        drawLine(
-                            color = edgeColor,
-                            start = Offset(barW * 1.1f, size.height * 0.22f),
-                            end = Offset(barW * 1.1f, size.height * 0.78f),
-                            strokeWidth = barW,
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = edgeColor,
-                            start = Offset(size.width - barW * 1.1f, size.height * 0.22f),
-                            end = Offset(size.width - barW * 1.1f, size.height * 0.78f),
-                            strokeWidth = barW,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
-                if (riveted) {
-                    drawCornerRivets(isDark)
+                    drawLine(
+                        color = edgeColor,
+                        start = Offset(barW * 1.1f, size.height * 0.22f),
+                        end = Offset(barW * 1.1f, size.height * 0.78f),
+                        strokeWidth = barW,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = edgeColor,
+                        start = Offset(size.width - barW * 1.1f, size.height * 0.22f),
+                        end = Offset(size.width - barW * 1.1f, size.height * 0.78f),
+                        strokeWidth = barW,
+                        cap = StrokeCap.Round
+                    )
                 }
                 if (sheen.value < 1f) {
                     val x = -size.width * 0.4f + sheen.value * (size.width * 1.8f)
@@ -1248,6 +1080,13 @@ internal fun CarRefTile(
                         onTrigger = onClick,
                         onHoldingChanged = { holdPressed = it }
                     )
+                } else if (onLongHold != null) {
+                    Modifier.carTapOrLongHold(
+                        accent = Color(0xFFF43F5E),
+                        onTap = onClick,
+                        onLongHold = onLongHold,
+                        onHoldingChanged = { holdPressed = it }
+                    )
                 } else {
                     Modifier.clickable(
                         interactionSource = interactionSource,
@@ -1256,7 +1095,7 @@ internal fun CarRefTile(
                     )
                 }
             )
-            .padding(horizontal = if (riveted) 7.5.dp else 6.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         val textColor = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)

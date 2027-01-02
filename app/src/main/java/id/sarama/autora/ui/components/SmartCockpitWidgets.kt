@@ -4,22 +4,32 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EditNote
@@ -27,6 +37,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -34,6 +45,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,11 +60,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -60,9 +77,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import id.sarama.autora.data.LocalPhotoHelper
 import id.sarama.autora.data.ParkingSpot
+import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.ParkingLocationHelper
 import id.sarama.autora.ui.theme.JetBrainsMonoFamily
+import kotlinx.coroutines.launch
 import id.sarama.autora.ui.theme.StatusInfo
 import id.sarama.autora.ui.theme.StatusInfoLight
 import id.sarama.autora.ui.theme.StatusOnline
@@ -253,6 +274,26 @@ fun LowBatterySafeguardBanner(
  * Commercial Smart GPS Parking Card (<10m accuracy lock).
  * Editorial icon-badge header, precision telemetry chip, and balanced action bar.
  */
+private val ParkingCameraIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ParkingCameraIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = addPathNodes(
+                "M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+            ),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+private val PARKING_NOTE_PRESETS = listOf("Basement B1", "Basement B2", "Lantai 2", "Dekat Lift")
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SmartParkingCard(
     parkingSpot: ParkingSpot?,
@@ -261,12 +302,67 @@ fun SmartParkingCard(
     parkingCaptureStatus: String?,
     onCaptureParkingSpot: () -> Unit,
     onUpdateParkingNote: (String) -> Unit,
+    onUpdateParkingPhoto: (String) -> Unit = {},
     onClearParkingSpot: () -> Unit,
     onSuppressNextBackgroundLock: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showDetailDialog by remember { mutableStateOf(false) }
+    var showPhotoPreviewDialog by remember { mutableStateOf(false) }
+    var isSavingPhoto by remember { mutableStateOf(false) }
+    var pendingCaptureFile by remember { mutableStateOf<java.io.File?>(null) }
+    val parkingPhotoBitmap by rememberMotorPhotoBitmap(
+        photoPath = parkingSpot?.photoPath.orEmpty(),
+        maxDimension = 960
+    )
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val tempFile = pendingCaptureFile
+        pendingCaptureFile = null
+        if (success && tempFile != null && tempFile.exists()) {
+            isSavingPhoto = true
+            scope.launch {
+                val uri = android.net.Uri.fromFile(tempFile)
+                val savedPath = LocalPhotoHelper.saveParkingPhotoToInternal(
+                    context = context,
+                    uri = uri,
+                    previousPath = parkingSpot?.photoPath.orEmpty()
+                )
+                runCatching { tempFile.delete() }
+                if (!savedPath.isNullOrBlank()) {
+                    onUpdateParkingPhoto(savedPath)
+                } else {
+                    android.widget.Toast.makeText(context, "Gagal menyimpan foto parkir.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                isSavingPhoto = false
+            }
+        } else {
+            runCatching { tempFile?.delete() }
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            isSavingPhoto = true
+            scope.launch {
+                val savedPath = LocalPhotoHelper.saveParkingPhotoToInternal(
+                    context = context,
+                    uri = uri,
+                    previousPath = parkingSpot?.photoPath.orEmpty()
+                )
+                if (!savedPath.isNullOrBlank()) {
+                    onUpdateParkingPhoto(savedPath)
+                } else {
+                    android.widget.Toast.makeText(context, "Gagal memuat foto parkir.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                isSavingPhoto = false
+            }
+        }
+    }
     val timeFormatter = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
     val dateTimeFormatter = remember { SimpleDateFormat("dd MMM HH:mm", Locale.forLanguageTag("id-ID")) }
     val savedTimeLabel = remember(parkingSpot?.savedAtMs) {
@@ -409,6 +505,42 @@ fun SmartParkingCard(
                                 color = precisionTint,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
+                        }
+                    }
+                }
+
+                if (parkingSpot != null && parkingPhotoBitmap != null) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(136.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showPhotoPreviewDialog = true }
+                            .testTag("img_parking_photo_thumb")
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Image(
+                                bitmap = parkingPhotoBitmap!!,
+                                contentDescription = "Foto area parkir",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.58f),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    text = "Ketuk untuk perbesar",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -562,7 +694,9 @@ fun SmartParkingCard(
             },
             text = {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -592,12 +726,143 @@ fun SmartParkingCard(
                         value = noteDraft,
                         onValueChange = { noteDraft = it.take(80) },
                         label = { Text("Catatan (Lantai / Blok / Patokan)") },
-                        placeholder = { Text("Contoh: Basement B2 dekat lift timur") },
+                        placeholder = { Text("Contoh: Basement B2 — Tiang C4") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_parking_note")
                     )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        PARKING_NOTE_PRESETS.forEach { preset ->
+                            FilterChip(
+                                selected = noteDraft.trim().equals(preset, ignoreCase = true),
+                                onClick = {
+                                    noteDraft = if (noteDraft.isBlank() || PARKING_NOTE_PRESETS.any { it.equals(noteDraft.trim(), ignoreCase = true) }) {
+                                        preset
+                                    } else {
+                                        "$preset — ${noteDraft.trim()}".take(80)
+                                    }
+                                },
+                                label = { Text(preset, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Text(
+                        text = "Foto Area Parkir (Opsional)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (parkingPhotoBitmap != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { showPhotoPreviewDialog = true }
+                        ) {
+                            Image(
+                                bitmap = parkingPhotoBitmap!!,
+                                contentDescription = "Pratinjau foto area parkir",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                onSuppressNextBackgroundLock()
+                                val tempFile = LocalPhotoHelper.createParkingCaptureTempFile(context)
+                                val uri = runCatching {
+                                    FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        tempFile
+                                    )
+                                }.getOrNull()
+                                if (uri != null) {
+                                    pendingCaptureFile = tempFile
+                                    runCatching { cameraLauncher.launch(uri) }.onFailure {
+                                        pendingCaptureFile = null
+                                        runCatching { tempFile.delete() }
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Aplikasi kamera tidak tersedia.",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            enabled = !isSavingPhoto,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_parking_photo_camera")
+                        ) {
+                            Icon(
+                                imageVector = ParkingCameraIcon,
+                                contentDescription = "Ambil foto parkir",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Kamera", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                onSuppressNextBackgroundLock()
+                                galleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            enabled = !isSavingPhoto,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_parking_photo_gallery")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PhotoLibrary,
+                                contentDescription = "Pilih foto parkir dari galeri",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Galeri", maxLines = 1)
+                        }
+                    }
+                    if (isSavingPhoto) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    if (parkingSpot.photoPath.isNotBlank()) {
+                        TextButton(
+                            onClick = { onUpdateParkingPhoto("") },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("btn_delete_parking_photo")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteOutline,
+                                contentDescription = "Hapus foto parkir",
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Hapus Foto")
+                        }
+                    }
                     FilledTonalButton(
                         onClick = {
                             onSuppressNextBackgroundLock()
@@ -665,6 +930,33 @@ fun SmartParkingCard(
                     onClick = { showDetailDialog = false },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
+                    Text("Tutup")
+                }
+            }
+        )
+    }
+
+    if (showPhotoPreviewDialog && parkingPhotoBitmap != null) {
+        AlertDialog(
+            onDismissRequest = { showPhotoPreviewDialog = false },
+            title = { Text("Foto Area Parkir") },
+            text = {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                ) {
+                    Image(
+                        bitmap = parkingPhotoBitmap!!,
+                        contentDescription = "Foto area parkir ukuran besar",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPhotoPreviewDialog = false }) {
                     Text("Tutup")
                 }
             }

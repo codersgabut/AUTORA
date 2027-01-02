@@ -12,6 +12,7 @@ inline bool isAppWifiControlAllowed() {
 static inline bool clearActiveAlarmIfAny() {
   bool wasAlarmActive = alarmTriggered;
   alarmTriggered = false;
+  panicAlarmActive = false;
   alarmHornPulse = false;
   if (wasAlarmActive) {
     setRelay(PIN_RELAY_BEEP, false);
@@ -707,6 +708,34 @@ void actionCariMotor() {
     autoRelockStartedMs = millis();
   }
   startFinderBeepSequence();
+  if (!sleepModeActive) {
+    broadcastWsStatus();
+  }
+}
+
+void actionPanicAlarm() {
+  if (inSetupApMode) return;
+  unsigned long now = millis();
+  cancelFinderSequence();
+  disarmBeepHardwareCutoff();
+  hotspotCountdownWarnActive = false;
+  hotspotWarnPulse = false;
+  keyAntiBegalWarnActive = false;
+  keyAntiBegalWarnPulse = false;
+  autoOffWarnActive = false;
+  autoOffWarnPulse = false;
+  warmupWarnActive = false;
+  warmupWarnPulse = false;
+  beepRemaining = 0;
+  beepIsHigh = false;
+  setLastAlarmReason("panic");
+  panicAlarmActive = true;
+  alarmTriggered = true;
+  alarmTriggeredMs = now;
+  alarmLastBlinkMs = now;
+  alarmHornPulse = true;
+  setRelay(PIN_RELAY_BEEP, true);
+  Serial.println(F("[PANIC] Mode Panic Alarm AKTIF (30 dtk sirine penuh). Tekan Kunci/Buka untuk berhenti."));
   if (!sleepModeActive) {
     broadcastWsStatus();
   }

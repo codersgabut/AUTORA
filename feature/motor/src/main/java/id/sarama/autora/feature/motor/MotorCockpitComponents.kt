@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -77,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -87,6 +87,7 @@ import kotlin.math.sin
 
 internal const val ENGINE_OFF_HOLD_MS = 900L
 internal const val STARTER_AUTO_HOLD_MS = 450L
+internal const val PANIC_HOLD_MS = 2500L
 
 /** Efek tekan pegas (spring bounce) berbasis GPU graphicsLayer untuk dial utama semua tema Motor. */
 internal fun Modifier.motorDialSpringPress(pressed: Boolean): Modifier = composed {
@@ -171,6 +172,79 @@ internal fun Modifier.motorHoldWhenRunning(
                         latestTrigger()
                         waitForUpOrCancellation()
                     }
+                }
+            }
+        }
+}
+
+/**
+ * Sentuh singkat memanggil [onTap] (misalnya Cari Motor); tahan selama [holdMs] memanggil
+ * [onLongHold] (misalnya Mode Panic 30 detik). Bar progres merah baru muncul setelah jeda
+ * singkat agar ketukan biasa tetap bersih tanpa kedipan.
+ */
+internal fun Modifier.motorTapOrLongHold(
+    onTap: () -> Unit,
+    onLongHold: () -> Unit,
+    holdMs: Long = PANIC_HOLD_MS
+): Modifier = composed {
+    val haptic = LocalHapticFeedback.current
+    val latestTap by rememberUpdatedState(onTap)
+    val latestLongHold by rememberUpdatedState(onLongHold)
+    val progress = remember { Animatable(0f) }
+    var isHolding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isHolding) {
+        if (isHolding) {
+            progress.snapTo(0f)
+            val graceMs = 220L
+            delay(graceMs)
+            val remainingMs = (holdMs - graceMs).coerceAtLeast(100L)
+            progress.animateTo(1f, tween(remainingMs.toInt(), easing = LinearEasing))
+        } else {
+            progress.snapTo(0f)
+        }
+    }
+
+    this
+        .drawWithContent {
+            drawContent()
+            if (isHolding && progress.value > 0.01f) {
+                val h = 3.dp.toPx()
+                val y = size.height - h
+                drawRect(
+                    color = Color(0xFFFF5252).copy(alpha = 0.24f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, h)
+                )
+                drawRect(
+                    color = Color(0xFFFF5252).copy(alpha = 0.96f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width * progress.value.coerceIn(0f, 1f), h)
+                )
+            }
+        }
+        .pointerInput(holdMs) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                isHolding = true
+                var up: PointerInputChange? = null
+                val finishedEarly = try {
+                    withTimeoutOrNull(holdMs) {
+                        up = waitForUpOrCancellation()
+                        true
+                    } != null
+                } finally {
+                    isHolding = false
+                }
+                if (finishedEarly) {
+                    if (up != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        latestTap()
+                    }
+                } else {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    latestLongHold()
+                    waitForUpOrCancellation()
                 }
             }
         }
@@ -436,32 +510,6 @@ internal fun buildRoundedConcaveRectPath(
             arcTo(cutRect, sweepStart, sweepEnd - sweepStart, false)
             quadraticTo(xTop, top, (xTop + safeTip).coerceAtMost(right - r), top)
         }
-    }
-    close()
-}
-
-internal fun buildRoundedPolygonPath(points: List<Offset>, cornerR: Float): Path = Path().apply {
-    if (points.size < 3) return@apply
-    val n = points.size
-    for (i in 0 until n) {
-        val prev = points[(i - 1 + n) % n]
-        val curr = points[i]
-        val next = points[(i + 1) % n]
-
-        val v1x = prev.x - curr.x
-        val v1y = prev.y - curr.y
-        val len1 = hypot(v1x, v1y).coerceAtLeast(1e-3f)
-
-        val v2x = next.x - curr.x
-        val v2y = next.y - curr.y
-        val len2 = hypot(v2x, v2y).coerceAtLeast(1e-3f)
-
-        val d = minOf(cornerR, len1 * 0.42f, len2 * 0.42f).coerceAtLeast(0f)
-        val p1 = Offset(curr.x + v1x / len1 * d, curr.y + v1y / len1 * d)
-        val p2 = Offset(curr.x + v2x / len2 * d, curr.y + v2y / len2 * d)
-
-        if (i == 0) moveTo(p1.x, p1.y) else lineTo(p1.x, p1.y)
-        quadraticTo(curr.x, curr.y, p2.x, p2.y)
     }
     close()
 }
@@ -926,6 +974,7 @@ internal fun CyberHaloRadialControlCluster(
     val latestModeAman by rememberUpdatedState(actions.callbacks.onModeAman)
     val latestModeNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
     val latestFindMotor by rememberUpdatedState(actions.callbacks.onFindMotor)
+    val latestPanicAlarm by rememberUpdatedState(actions.callbacks.onPanicAlarm)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
     val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
@@ -1005,6 +1054,22 @@ internal fun CyberHaloRadialControlCluster(
                                 if (!releasedEarly) {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     latestModeAman()
+                                    waitForUpOrCancellation()
+                                }
+                            } else if (sector == CyberHaloSector.FIND) {
+                                var up: PointerInputChange? = null
+                                val finishedEarly = withTimeoutOrNull(PANIC_HOLD_MS) {
+                                    up = waitForUpOrCancellation()
+                                    true
+                                } != null
+                                if (finishedEarly) {
+                                    if (up != null) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        latestFindMotor()
+                                    }
+                                } else {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    latestPanicAlarm()
                                     waitForUpOrCancellation()
                                 }
                             } else {

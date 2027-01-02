@@ -38,6 +38,13 @@ void updateRf433Receiver(unsigned long now) {
     rfUnlockHoldWakeFired = false;
   }
 
+  // Reset status tahan Tombol 3 (Finder/Panic) bila tombol sudah dilepas
+  if (rfFinderLastPacketMs != 0 && (elapsedSince(now, rfFinderLastPacketMs) > RF_HOLD_PACKET_GAP_MS)) {
+    rfFinderHoldStartMs  = 0;
+    rfFinderLastPacketMs = 0;
+    rfFinderPanicFired   = false;
+  }
+
   // Reset urutan kombinasi Tombol 4 bila tombol sudah dilepas melebihi batas waktu urutan (2,2 detik)
   if (rfStartStopLastPacketMs != 0 && (elapsedSince(now, rfStartStopLastPacketMs) > RF_BTN4_SEQ_TIMEOUT_MS)) {
     rfStartStopHoldStartMs  = 0;
@@ -220,6 +227,11 @@ void updateRf433Receiver(unsigned long now) {
   rfStartStopHoldStartMs  = 0;
   rfStartStopLastPacketMs = 0;
   rfStartStopHoldFired    = false;
+  if (tombol != 3) {
+    rfFinderHoldStartMs  = 0;
+    rfFinderLastPacketMs = 0;
+    rfFinderPanicFired   = false;
+  }
 
   // Tombol 1: LOCK
   // - Tekan 1x singkat: Kunci Mode Aman (1x Beep Pendek 115 ms; langsung matikan mesin jika sedang ON)
@@ -382,17 +394,32 @@ void updateRf433Receiver(unsigned long now) {
   rfUnlockLastPacketMs  = 0;
   rfUnlockHoldWakeFired = false;
 
-  // Tombol 3 menggunakan debounce anti-dobel tekan
-  if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
-  lastRfCode = code;
-  lastRfMs   = now;
-  lastConnectedActivityMs = now;
-
-  // Tombol 3 (Finder Motor: 1x pencet = 3 beep pendek, jeda 3 detik, 3x siklus) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
+  // Tombol 3: Finder Motor (1x pencet) / Panic Alarm 30 dtk (tahan ~2,8 detik) — tetap bekerja di Mode Hemat tanpa menyalakan WiFi
   if (tombol == 3) {
-    Serial.println(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
-    setStateSource("rf");
-    actionCariMotor();
+    bool isNewFinderPress = (rfFinderLastPacketMs == 0) || (elapsedSince(now, rfFinderLastPacketMs) > RF_HOLD_PACKET_GAP_MS);
+    if (isNewFinderPress) {
+      if (code == lastRfCode && elapsedSince(now, lastRfMs) < RF_DEBOUNCE_MS) return;
+      lastRfCode              = code;
+      lastRfMs                = now;
+      lastConnectedActivityMs = now;
+      rfFinderHoldStartMs     = now;
+      rfFinderLastPacketMs    = now;
+      rfFinderPanicFired      = false;
+      Serial.println(F("[RF] Tombol 3 (Finder Motor) -> 3x3 Beep"));
+      setStateSource("rf");
+      actionCariMotor();
+    } else {
+      rfFinderLastPacketMs    = now;
+      lastRfCode              = code;
+      lastRfMs                = now;
+      lastConnectedActivityMs = now;
+      if (!rfFinderPanicFired && (elapsedSince(now, rfFinderHoldStartMs) >= RF_FINDER_PANIC_HOLD_MS)) {
+        rfFinderPanicFired = true;
+        Serial.println(F("[RF] Tombol 3 (Cari) ditahan 2.8 detik -> PANIC ALARM 30 dtk!"));
+        setStateSource("rf");
+        actionPanicAlarm();
+      }
+    }
     return;
   }
 }
@@ -1050,8 +1077,10 @@ void updatePhysicalInputsAndTamper(unsigned long now) {
   // 3. Peringatan Mode Aman 10 detik saat kontak fisik D2 dipaksa (Sirine SFM-27: 180ms ON / 140ms OFF)
   if (alarmTriggered) {
     unsigned long alarmInterval = alarmHornPulse ? ALARM_ON_MS : ALARM_OFF_MS;
-    if (elapsedSince(now, alarmTriggeredMs) >= (theftLockPending ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS)) {
+    const unsigned long alarmDur = panicAlarmActive ? PANIC_ALARM_MS : (theftLockPending ? THEFT_SIREN_MS : MODE_AMAN_ALARM_MS);
+    if (elapsedSince(now, alarmTriggeredMs) >= alarmDur) {
       alarmTriggered = false;
+      panicAlarmActive = false;
       alarmHornPulse = false;
       if (beepRemaining == 0 && !isFinderSequenceActive() && !hotspotCountdownWarnActive && !keyAntiBegalWarnActive && !autoOffWarnActive) {
         setRelay(PIN_RELAY_BEEP, false);

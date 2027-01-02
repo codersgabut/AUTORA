@@ -1,7 +1,6 @@
 package id.sarama.autora
 
 import androidx.compose.runtime.saveable.rememberSaveable
-import id.sarama.autora.R
 
 import android.Manifest
 import android.app.Activity
@@ -19,8 +18,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -596,6 +593,7 @@ internal fun WifiMotorAppRoot(
                                 onDismissWalkAwayAlert = viewModel::dismissWalkAwayAlert,
                                 onCaptureParkingSpot = onCaptureParkingSpotStable,
                                 onUpdateParkingNote = viewModel::updateParkingSpotNote,
+                                onUpdateParkingPhoto = viewModel::updateParkingSpotPhoto,
                                 onClearParkingSpot = viewModel::clearParkingSpot,
                                 onQuickReconnect = onQuickReconnectAuto,
                                 onStartWarmUp = viewModel::startWarmUpTimer,
@@ -604,6 +602,7 @@ internal fun WifiMotorAppRoot(
                                 onCancelWarmUpKeepRunning = viewModel::cancelWarmUpKeepRunning,
                                 onToggleAutoStart = viewModel::toggleAutoStart,
                                 onToggleSilence = viewModel::toggleSilenceMode,
+                                onSetSilenceMode = viewModel::setSilenceMode,
                                 onToggleVibrationSensor = viewModel::toggleVibrationSensor,
                                 onPromptOffline = viewModel::promptConnectDevice,
                                 onRefreshNetwork = viewModel::refreshLocalNetwork,
@@ -611,6 +610,7 @@ internal fun WifiMotorAppRoot(
                                 onOpenMotorsScreen = openMotorsRoute,
                                 onDismissLowBatteryAlert = viewModel::dismissLowBatteryAlert,
                                 onToggleValetMode = viewModel::toggleValetMode,
+                                onSetValetMode = viewModel::setValetMode,
                                 onVerifyOwnerPin = viewModel::verifyOwnerPinAsync,
                                 onVerifyOwnerPattern = viewModel::verifyOwnerPatternAsync,
                                 onOpenPasswordScreen = openPasswordRoute,
@@ -618,7 +618,9 @@ internal fun WifiMotorAppRoot(
                                 onDismissAppUpdate = viewModel::dismissAppUpdate,
                                 onOpenFirmwareUpdate = openFirmwareUpdate,
                                 onDismissFirmwareUpdate = viewModel::dismissFirmwareUpdate,
-                                onOpenNetworkScreen = openNetworkRoute
+                                onOpenNetworkScreen = openNetworkRoute,
+                                onMarkOilChanged = viewModel::markSelectedVehicleOilChanged,
+                                onMarkStnkPaid = viewModel::markSelectedVehicleStnkPaid
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_MOTORS) {
@@ -677,6 +679,8 @@ internal fun WifiMotorAppRoot(
                                 onClearSecurityEventLog = viewModel::clearSecurityEventLog,
                                 onToggleHaptic = viewModel::toggleHaptic,
                                 onToggleAutoNightSilence = viewModel::toggleAutoNightSilence,
+                                onToggleVoiceCommand = viewModel::toggleVoiceCommandEnabled,
+                                onToggleVoiceReplyTts = viewModel::toggleVoiceReplyTtsEnabled,
                                 onSelectThemeMode = viewModel::setThemeMode,
                                 onSelectMotorTheme = viewModel::setMotorTheme,
                                 onSelectCarTheme = viewModel::setCarTheme,
@@ -693,6 +697,9 @@ internal fun WifiMotorAppRoot(
                                 onExecuteCarAction = viewModel::executeAction,
                                 onToggleRemoteFisik = viewModel::toggleRemoteFisik,
                                 onOpenScanNetwork = openNetworkRoute,
+                                onExportGarageBackup = viewModel::exportGarageBackup,
+                                onRestoreGarageBackup = viewModel::restoreGarageBackup,
+                                onSuppressNextBackgroundLock = viewModel::suppressNextBackgroundLock
                             )
                         }
                         composable(WifiMotorRoutes.ROUTE_PASSWORD) {

@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,16 +61,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.sarama.autora.data.LocalPhotoHelper
 import id.sarama.autora.data.MotorEntity
@@ -80,39 +75,6 @@ import id.sarama.autora.data.rememberBundledDrawableBitmap
 import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.NetworkValidator
 import kotlinx.coroutines.launch
-
-@Composable
-internal fun ModuleCapabilityMiniBadge(
-    icon: ImageVector? = null,
-    @DrawableRes iconRes: Int? = null,
-    label: String
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        if (iconRes != null) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(13.dp)
-            )
-        } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(13.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +110,15 @@ internal fun MotorEditorDialog(
     var serialNumber by remember(motorKey) { mutableStateOf("") }
     var showSerial by remember(motorKey) { mutableStateOf(false) }
     var isManualTransmission by remember(motorKey) { mutableStateOf(initialMotor?.isManualTransmission ?: false) }
+    var lastOilChangeDate by remember(motorKey) { mutableStateOf(initialMotor?.lastOilChangeDate ?: "") }
+    var oilIntervalMonths by remember(motorKey) {
+        mutableStateOf(
+            initialMotor?.oilIntervalMonths
+                ?: if (id.sarama.autora.ui.components.SaramaDesignTokens.isCarCategory(initialMotor?.category ?: if (tokens.isCarMode) "Mobil" else "Matic")) 6 else 2
+        )
+    }
+    var stnkDueDate by remember(motorKey) { mutableStateOf(initialMotor?.stnkDueDate ?: "") }
+    var serviceNotes by remember(motorKey) { mutableStateOf(initialMotor?.serviceNotes ?: "") }
     val originalPhotoPath = remember(motorKey) { initialMotor?.photoPath ?: "" }
     var photoPath by remember(motorKey) { mutableStateOf(originalPhotoPath) }
     var isSavingPhoto by remember { mutableStateOf(false) }
@@ -529,6 +500,125 @@ internal fun MotorEditorDialog(
                     )
                 }
 
+                Text(
+                    text = "Pengingat Perawatan (Opsional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                val openDatePicker: (String, (String) -> Unit) -> Unit = { currentIso, onPicked ->
+                    val parsed = id.sarama.autora.data.VehicleMaintenancePolicy.parseIsoDate(currentIso)
+                    val cal = java.util.Calendar.getInstance()
+                    val initY = parsed?.first ?: cal.get(java.util.Calendar.YEAR)
+                    val initM = (parsed?.second ?: (cal.get(java.util.Calendar.MONTH) + 1)) - 1
+                    val initD = parsed?.third ?: cal.get(java.util.Calendar.DAY_OF_MONTH)
+                    android.app.DatePickerDialog(
+                        context,
+                        { _, year, month0, dayOfMonth ->
+                            onPicked(
+                                id.sarama.autora.data.VehicleMaintenancePolicy.formatIsoDate(
+                                    year, month0 + 1, dayOfMonth
+                                )
+                            )
+                        },
+                        initY,
+                        initM,
+                        initD
+                    ).show()
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { openDatePicker(lastOilChangeDate) { lastOilChangeDate = it } },
+                        shape = SaramaDesignTokens.ControlShape,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_pick_oil_date")
+                    ) {
+                        val oilText = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(lastOilChangeDate)
+                        Text(
+                            text = if (oilText != null) "Oli: $oilText" else "Ganti Oli Terakhir",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
+                        )
+                    }
+                    TextButton(
+                        onClick = { lastOilChangeDate = id.sarama.autora.data.VehicleMaintenancePolicy.todayIso() },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Text("Hari Ini", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (lastOilChangeDate.isNotBlank()) {
+                        TextButton(
+                            onClick = { lastOilChangeDate = "" },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Text("Hapus", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(1, 2, 3, 6).forEach { months ->
+                        FilterChip(
+                            selected = oilIntervalMonths == months,
+                            onClick = { oilIntervalMonths = months },
+                            label = {
+                                Text(
+                                    text = "$months Bln",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { openDatePicker(stnkDueDate) { stnkDueDate = it } },
+                        shape = SaramaDesignTokens.ControlShape,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_pick_stnk_date")
+                    ) {
+                        val stnkText = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(stnkDueDate)
+                        Text(
+                            text = if (stnkText != null) "STNK: $stnkText" else "Jatuh Tempo Pajak STNK",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
+                        )
+                    }
+                    if (stnkDueDate.isNotBlank()) {
+                        TextButton(
+                            onClick = { stnkDueDate = "" },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Text("Hapus", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = serviceNotes,
+                    onValueChange = { serviceNotes = it.take(80) },
+                    label = { Text("Catatan Servis (Opsional)") },
+                    placeholder = { Text("Contoh: Oli 10W-40 + filter oli") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_service_notes")
+                )
+
                 if (!validationError.isNullOrBlank()) {
                     Text(
                         text = validationError.orEmpty(),
@@ -590,6 +680,10 @@ internal fun MotorEditorDialog(
                             },
                             photoPath = photoPath,
                             isManualTransmission = isManualTransmission,
+                            lastOilChangeDate = lastOilChangeDate.trim(),
+                            oilIntervalMonths = oilIntervalMonths.coerceIn(1, 24),
+                            stnkDueDate = stnkDueDate.trim(),
+                            serviceNotes = serviceNotes.trim(),
                             hasAlarmModule = false,
                             hasAutoStartModule = true
                         )

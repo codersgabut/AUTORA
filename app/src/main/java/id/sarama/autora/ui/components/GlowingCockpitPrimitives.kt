@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -267,6 +266,7 @@ internal fun CockpitHeroStageCard(
     onSelectVehicleMode: (VehicleMode) -> Unit,
     onOpenVehiclePicker: () -> Unit,
     onRefreshConnection: () -> Unit,
+    onOpenVoiceCommand: (() -> Unit)? = null,
     heroHeight: androidx.compose.ui.unit.Dp = if (showRadarRing) 156.dp else 146.dp,
     modifier: Modifier = Modifier
 ) {
@@ -406,6 +406,25 @@ internal fun CockpitHeroStageCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isMotorCanvasStyle) 5.dp else 6.dp)
             ) {
+                if (uiState.settings.voiceCommandEnabled && onOpenVoiceCommand != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(actionBtnSize)
+                            .clip(carHeaderBtnShape)
+                            .background(palette.cardBg)
+                            .then(headerRivetModifier)
+                            .border(1.dp, palette.themeAccent.copy(alpha = 0.55f), carHeaderBtnShape)
+                            .clickable(onClick = onOpenVoiceCommand),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = id.sarama.autora.ui.screens.SettingsIcons.voiceControl,
+                            contentDescription = "Perintah Suara",
+                            tint = palette.themeAccent,
+                            modifier = Modifier.size(actionIconSize)
+                        )
+                    }
+                }
                 // Quick Motor / Mobil switcher icon button
                 val nextMode = if (isCar) VehicleMode.MOTOR else VehicleMode.CAR
                 Box(

@@ -12,6 +12,7 @@ inline bool isAppWifiControlAllowed() {
 static inline bool clearActiveAlarmIfAny() {
   bool wasAlarmActive = alarmTriggered;
   alarmTriggered = false;
+  panicAlarmActive = false;
   alarmHornPulse = false;
   bool wasWarnActive = bleAntiBegalWarnActive;
   bleAntiBegalWarnActive = false;
@@ -811,6 +812,36 @@ void actionCariMotor() {
   }
   queueSeinFlash(3, 180UL, 180UL); // 3x kedip sein answer-back saat Finder Motor (termasuk Mode Senyap!)
   startFinderBeepSequence();
+  if (!sleepModeActive) {
+    broadcastWsStatus();
+  }
+}
+
+void actionPanicAlarm() {
+  if (inSetupApMode) return;
+  unsigned long now = millis();
+  cancelFinderSequence();
+  disarmBeepHardwareCutoff();
+  hotspotCountdownWarnActive = false;
+  hotspotWarnPulse = false;
+  bleAntiBegalWarnActive = false;
+  keyAntiBegalWarnActive = false;
+  keyAntiBegalWarnPulse = false;
+  autoOffWarnActive = false;
+  autoOffWarnPulse = false;
+  warmupWarnActive = false;
+  warmupWarnPulse = false;
+  beepRemaining = 0;
+  beepIsHigh = false;
+  setMotorLastAlarmReason("panic");
+  panicAlarmActive = true;
+  alarmTriggered = true;
+  alarmTriggeredMs = now;
+  alarmLastBlinkMs = now;
+  alarmHornPulse = true;
+  setRelay(PIN_RELAY_BEEP, true);
+  setRelay(PIN_RELAY_SEIN, true);
+  SARAMA_LOGLN(F("[PANIC] Mode Panic Alarm AKTIF (30 dtk sirine + hazard penuh). Tekan Kunci/Buka untuk berhenti."));
   if (!sleepModeActive) {
     broadcastWsStatus();
   }

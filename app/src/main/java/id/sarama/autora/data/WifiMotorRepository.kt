@@ -21,6 +21,7 @@ import id.sarama.autora.network.MotorBleClient
 import id.sarama.autora.network.MotorCommandResult
 import id.sarama.autora.network.MotorHttpClient
 import id.sarama.autora.network.MotorWebSocketClient
+import id.sarama.autora.network.NetworkValidator
 import id.sarama.autora.network.OtaUploadResult
 import id.sarama.autora.network.ParkingCaptureResult
 import id.sarama.autora.network.ParkingLocationHelper
@@ -40,11 +41,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicLong
 
 class WifiMotorRepository(
     private val context: Context,
@@ -96,32 +97,6 @@ class WifiMotorRepository(
 
     @Volatile
     private var hasCachedSelectedMotor: Boolean = false
-
-    @Volatile
-    private var appSessionUnlocked: Boolean = false
-
-    @Volatile
-    private var appBackgroundedAtElapsedMs: Long = 0L
-
-    fun updateAppLockSessionState(unlocked: Boolean, backgroundedAtElapsedMs: Long = 0L) {
-        appSessionUnlocked = unlocked
-        appBackgroundedAtElapsedMs = if (unlocked) backgroundedAtElapsedMs.coerceAtLeast(0L) else 0L
-    }
-
-    fun isAppLockCurrentlyLocked(
-        settings: AppSettings,
-        nowElapsedMs: Long = SystemClock.elapsedRealtime()
-    ): Boolean {
-        if (!settings.requireAppPin || !settings.hasAnyAppLockCredential) return false
-        if (!appSessionUnlocked) return true
-        val bgAt = appBackgroundedAtElapsedMs
-        if (bgAt > 0L && (nowElapsedMs - bgAt) >= settings.autoLockDelay.delayMs) {
-            appSessionUnlocked = false
-            appBackgroundedAtElapsedMs = 0L
-            return true
-        }
-        return false
-    }
 
     private val commandRunner = WifiMotorCommandRunner(
         httpClient = httpClient,
@@ -483,6 +458,133 @@ class WifiMotorRepository(
         return connectionChanged
     }
 
+    suspend fun exportEncryptedGarageBackup(password: String): ByteArray {
+        val currentSettings = settingsFlow.first()
+        val vehicles = dao.getAllMotorsOnce().map { entity ->
+            val plain = entity.withDecryptedSerial()
+            GarageBackupVehicle(
+                name = plain.name,
+                brandModel = plain.brandModel,
+                plateNumber = plain.plateNumber,
+                category = plain.category,
+                ipAddress = plain.ipAddress,
+                port = plain.port,
+                serialNumber = plain.serialNumber,
+                isManualTransmission = plain.isManualTransmission,
+                lastOilChangeDate = plain.lastOilChangeDate,
+                lastOilChangeKm = plain.lastOilChangeKm,
+                oilIntervalKm = plain.oilIntervalKm,
+                oilIntervalMonths = plain.oilIntervalMonths,
+                stnkDueDate = plain.stnkDueDate,
+                serviceNotes = plain.serviceNotes,
+                isSelected = plain.isSelected
+            )
+        }
+        val payload = GarageBackupPayload(
+            exportedAtMs = System.currentTimeMillis(),
+            vehicles = vehicles,
+            preferences = GarageBackupPreferences(
+                vehicleMode = currentSettings.vehicleMode.name,
+                themeMode = currentSettings.themeMode.name,
+                motorTheme = currentSettings.motorTheme.name,
+                carTheme = currentSettings.carTheme.name,
+                hapticEnabled = currentSettings.hapticEnabled,
+                autoNightSilenceEnabled = currentSettings.autoNightSilenceEnabled
+            )
+        )
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            GarageBackupCodec.encode(payload, password)
+        }
+    }
+
+    suspend fun restoreEncryptedGarageBackup(bytes: ByteArray, password: String): GarageBackupDecodeResult {
+        val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            GarageBackupCodec.decode(bytes, password)
+        }
+        if (decoded !is GarageBackupDecodeResult.Success) return decoded
+
+        val payload = decoded.payload
+        val existingList = dao.getAllMotorsOnce().map { it.withDecryptedSerial() }.toMutableList()
+        var anySelectedAfter = existingList.any { it.isSelected }
+
+        payload.vehicles.forEach { bv ->
+            val normSerial = bv.serialNumber.trim().uppercase()
+            val match = existingList.firstOrNull { existing ->
+                val exSerial = existing.serialNumber.trim().uppercase()
+                if (normSerial.isNotEmpty() && exSerial.isNotEmpty()) {
+                    exSerial == normSerial
+                } else {
+                    existing.name.trim().equals(bv.name.trim(), ignoreCase = true) &&
+                        existing.plateNumber.trim().equals(bv.plateNumber.trim(), ignoreCase = true)
+                }
+            }
+            val safeIp = bv.ipAddress.trim().takeIf { NetworkValidator.isPrivateLanIp(it) } ?: "192.168.43.100"
+            val safePort = bv.port.takeIf { NetworkValidator.isValidPort(it) } ?: 80
+            if (match != null) {
+                val merged = match.copy(
+                    name = bv.name,
+                    brandModel = bv.brandModel.ifBlank { match.brandModel },
+                    plateNumber = bv.plateNumber,
+                    category = bv.category,
+                    ipAddress = safeIp,
+                    port = safePort,
+                    serialNumber = bv.serialNumber.trim().ifBlank { match.serialNumber },
+                    isManualTransmission = bv.isManualTransmission,
+                    lastOilChangeDate = bv.lastOilChangeDate,
+                    lastOilChangeKm = bv.lastOilChangeKm,
+                    oilIntervalKm = bv.oilIntervalKm,
+                    oilIntervalMonths = bv.oilIntervalMonths,
+                    stnkDueDate = bv.stnkDueDate,
+                    serviceNotes = bv.serviceNotes
+                )
+                dao.updateMotor(merged.withEncryptedSerial())
+            } else {
+                val selectNew = !anySelectedAfter && bv.isSelected
+                val inserted = MotorEntity(
+                    name = bv.name,
+                    brandModel = bv.brandModel.ifBlank { bv.category },
+                    plateNumber = bv.plateNumber,
+                    category = bv.category,
+                    ipAddress = safeIp,
+                    port = safePort,
+                    serialNumber = bv.serialNumber.trim(),
+                    isManualTransmission = bv.isManualTransmission,
+                    hasAlarmModule = false,
+                    hasAutoStartModule = true,
+                    lastOilChangeDate = bv.lastOilChangeDate,
+                    lastOilChangeKm = bv.lastOilChangeKm,
+                    oilIntervalKm = bv.oilIntervalKm,
+                    oilIntervalMonths = bv.oilIntervalMonths,
+                    stnkDueDate = bv.stnkDueDate,
+                    serviceNotes = bv.serviceNotes,
+                    isSelected = selectNew
+                )
+                val newId = dao.insertMotor(inserted.withEncryptedSerial())
+                existingList.add(inserted.copy(id = newId))
+                if (selectNew) anySelectedAfter = true
+            }
+        }
+
+        if (!anySelectedAfter && existingList.isNotEmpty()) {
+            dao.selectMotor(existingList.first().id)
+        }
+
+        // Restore non-secret UI/appearance preferences only (never PIN/Pattern/PhoneKey)
+        val p = payload.preferences
+        settingsStore.updateVehicleMode(VehicleMode.fromStored(p.vehicleMode))
+        settingsStore.updateThemeMode(AppThemeMode.fromStored(p.themeMode))
+        if (p.motorTheme.isNotBlank()) {
+            settingsStore.updateMotorTheme(id.sarama.autora.ui.theme.MotorCockpitTheme.fromStored(p.motorTheme))
+        }
+        if (p.carTheme.isNotBlank()) {
+            settingsStore.updateCarTheme(id.sarama.autora.ui.theme.CarCockpitTheme.fromStored(p.carTheme))
+        }
+        settingsStore.updateHaptic(p.hapticEnabled)
+        settingsStore.updateAutoNightSilenceEnabled(p.autoNightSilenceEnabled)
+        refreshWidgets()
+        return decoded
+    }
+
     suspend fun deleteMotor(motorId: Long, photoPath: String = "") {
         LocalPhotoHelper.deletePhotoFile(photoPath)
         dao.deleteMotorById(motorId)
@@ -652,6 +754,18 @@ class WifiMotorRepository(
         settingsStore.updateAutoNightSilenceEnabled(enabled)
     }
 
+    suspend fun updateVoiceCommandEnabled(enabled: Boolean) {
+        if (cachedSettings?.voiceCommandEnabled == enabled) return
+        cachedSettings = cachedSettings?.copy(voiceCommandEnabled = enabled)
+        settingsStore.updateVoiceCommandEnabled(enabled)
+    }
+
+    suspend fun updateVoiceReplyTtsEnabled(enabled: Boolean) {
+        if (cachedSettings?.voiceReplyTtsEnabled == enabled) return
+        cachedSettings = cachedSettings?.copy(voiceReplyTtsEnabled = enabled)
+        settingsStore.updateVoiceReplyTtsEnabled(enabled)
+    }
+
     suspend fun updateVibrationSensorEnabled(enabled: Boolean) {
         if (cachedSettings?.vibrationSensorEnabled == enabled) return
         cachedSettings = cachedSettings?.copy(vibrationSensorEnabled = enabled)
@@ -789,6 +903,11 @@ class WifiMotorRepository(
             val defaultLabel = "Autora"
             val vehicleName = selectedMotor?.name?.takeIf { it.isNotBlank() } ?: defaultLabel
             val existingSpot = if (isCarMode) currentSettings.carParkingSpot else currentSettings.motorParkingSpot
+            val (resolvedPhotoPath, stalePhotoToDelete) = ParkingLocationHelper.resolveParkingPhotoForNewFix(
+                existingSpot = existingSpot,
+                newLat = captured.latitude,
+                newLng = captured.longitude
+            )
             val spot = ParkingSpot(
                 latitude = captured.latitude,
                 longitude = captured.longitude,
@@ -800,9 +919,13 @@ class WifiMotorRepository(
                     existingSpot = existingSpot,
                     newLat = captured.latitude,
                     newLng = captured.longitude
-                )
+                ),
+                photoPath = resolvedPhotoPath
             )
             settingsStore.saveParkingSpot(spot, isCarMode = isCarMode)
+            if (!stalePhotoToDelete.isNullOrBlank()) {
+                LocalPhotoHelper.deletePhotoFile(stalePhotoToDelete)
+            }
         }
         return result
     }
@@ -810,8 +933,27 @@ class WifiMotorRepository(
     suspend fun updateParkingNote(note: String) =
         settingsStore.updateParkingNote(note, isCarMode = resolveEffectiveIsCarMode())
 
-    suspend fun clearParkingSpot() =
-        settingsStore.clearParkingSpot(isCarMode = resolveEffectiveIsCarMode())
+    suspend fun updateParkingPhoto(photoPath: String) {
+        val isCarMode = resolveEffectiveIsCarMode()
+        val currentSettings = settingsFlow.first()
+        val previousPath = (if (isCarMode) currentSettings.carParkingSpot else currentSettings.motorParkingSpot)
+            ?.photoPath.orEmpty()
+        settingsStore.updateParkingPhoto(photoPath, isCarMode = isCarMode)
+        if (previousPath.isNotBlank() && previousPath != photoPath.trim()) {
+            LocalPhotoHelper.deletePhotoFile(previousPath)
+        }
+    }
+
+    suspend fun clearParkingSpot() {
+        val isCarMode = resolveEffectiveIsCarMode()
+        val currentSettings = settingsFlow.first()
+        val previousPath = (if (isCarMode) currentSettings.carParkingSpot else currentSettings.motorParkingSpot)
+            ?.photoPath.orEmpty()
+        settingsStore.clearParkingSpot(isCarMode = isCarMode)
+        if (previousPath.isNotBlank()) {
+            LocalPhotoHelper.deletePhotoFile(previousPath)
+        }
+    }
 
     fun inspectLocalNetwork(): LocalNetworkSnapshot = ipScanner.inspectLocalNetwork()
 

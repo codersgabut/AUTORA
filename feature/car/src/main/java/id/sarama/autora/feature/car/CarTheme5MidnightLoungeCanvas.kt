@@ -179,6 +179,7 @@ internal fun CarMidnightLoungeCockpit(
                 iconSize = 15.dp,
                 fontSize = 8.9f,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
+                onLongHold = if (state.sirenActive) null else callbacks.onPanicAlarm,
                 modifier = Modifier.weight(1f).height(42.dp)
             )
         }

@@ -91,6 +91,7 @@ internal fun CarExecutiveChampagneCockpit(
                 iconSize = 14.dp,
                 fontSize = 8.6f,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
+                onLongHold = if (state.sirenActive) null else callbacks.onPanicAlarm,
                 modifier = Modifier.weight(1f).height(38.dp)
             )
         }

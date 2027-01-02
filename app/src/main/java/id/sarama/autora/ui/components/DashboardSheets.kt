@@ -399,6 +399,7 @@ fun QuickParkingSheet(
     parkingCaptureStatus: String?,
     onCaptureParkingSpot: () -> Unit,
     onUpdateParkingNote: (String) -> Unit,
+    onUpdateParkingPhoto: (String) -> Unit = {},
     onClearParkingSpot: () -> Unit,
     onSuppressNextBackgroundLock: () -> Unit = {},
     onDismiss: () -> Unit
@@ -468,6 +469,7 @@ fun QuickParkingSheet(
                 parkingCaptureStatus = parkingCaptureStatus,
                 onCaptureParkingSpot = onCaptureParkingSpot,
                 onUpdateParkingNote = onUpdateParkingNote,
+                onUpdateParkingPhoto = onUpdateParkingPhoto,
                 onClearParkingSpot = onClearParkingSpot,
                 onSuppressNextBackgroundLock = onSuppressNextBackgroundLock
             )
@@ -689,6 +691,8 @@ fun SmartHealthSummarySheet(
     alerts: List<id.sarama.autora.data.DiagnosticItem>,
     onOpenBatteryExemption: () -> Unit,
     onOpenNetwork: () -> Unit,
+    onMarkOilChanged: () -> Unit = {},
+    onMarkStnkPaid: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -794,6 +798,10 @@ fun SmartHealthSummarySheet(
                                             onOpenBatteryExemption()
                                         id.sarama.autora.data.DiagnosticAction.OPEN_SCAN_NETWORK ->
                                             onOpenNetwork()
+                                        id.sarama.autora.data.DiagnosticAction.MARK_OIL_CHANGED ->
+                                            onMarkOilChanged()
+                                        id.sarama.autora.data.DiagnosticAction.MARK_STNK_PAID ->
+                                            onMarkStnkPaid()
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),

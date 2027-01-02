@@ -14,7 +14,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import id.sarama.autora.MainActivity
 import id.sarama.autora.R
-import id.sarama.autora.widget.MotorWidgetActionReceiver
 import id.sarama.autora.service.WarmUpOutcome
 import java.util.concurrent.atomic.AtomicLong
 

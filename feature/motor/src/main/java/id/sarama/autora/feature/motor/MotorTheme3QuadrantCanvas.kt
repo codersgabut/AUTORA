@@ -165,6 +165,7 @@ internal fun QuadrantGaugeMotorCockpit(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     actions.callbacks.onFindMotor()
                 },
+                onLongHold = actions.callbacks.onPanicAlarm,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .size(qW, qH)
@@ -272,15 +273,24 @@ private fun QuadrantContentOverlay(
     isDark: Boolean,
     requiresHold: Boolean = false,
     onClick: () -> Unit,
+    onLongHold: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val gestureModifier = if (onLongHold != null && !requiresHold) {
+        Modifier.motorTapOrLongHold(
+            onTap = onClick,
+            onLongHold = onLongHold
+        )
+    } else {
+        Modifier.motorHoldWhenRunning(
+            requiresHold = requiresHold,
+            onTrigger = onClick
+        )
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .motorHoldWhenRunning(
-                requiresHold = requiresHold,
-                onTrigger = onClick
-            )
+            .then(gestureModifier)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

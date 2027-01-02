@@ -396,9 +396,6 @@ data class WifiMotorUiState(
                 isCarModeFallback = isCarMode
             )
         }
-
-    val hardwareTarget: id.sarama.autora.data.HardwareTarget
-        get() = deviceCapabilities.target
 }
 
 /**

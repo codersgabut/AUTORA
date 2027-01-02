@@ -9,7 +9,8 @@ data class ParkingSpot(
     val accuracyMeters: Float,
     val savedAtMs: Long,
     val motorName: String,
-    val note: String = ""
+    val note: String = "",
+    val photoPath: String = ""
 )
 
 enum class AppLockMethod(

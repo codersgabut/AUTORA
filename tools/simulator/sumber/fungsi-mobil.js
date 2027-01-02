@@ -341,6 +341,82 @@ u = baru(); u.pintu = 1; u.maju(500); u.kirim('pintu/kunci', 2000); const tanpaS
   cek('Mobil C3 anti-spike 1 sampel Wi-Fi RSSI', kunciOk && antiSpikeOk && bukaOk, JSON.stringify([kunciOk, antiSpikeOk, bukaOk]));
 }
 
+// --- Mode Panic 30 detik (aplikasi & tahan tombol 3 remote) ---
+{
+  u = baru();
+  u.hidupkan();
+  u.kirim('keamanan/panic', 1000);
+  const mulai = u.baca();
+  const adaSein = !!(u.pernah & R.SEIN);
+  const mesinTetap = u.mesin;
+  const alasan = JSON.parse(u.teks(u.x.telemetri()) || '{}').lastAlarm;
+  u.maju(15000);
+  const masih15s = !!u.baca().alarm && !!u.sirine;
+  u.maju(17000);
+  const mati32s = !u.baca().alarm && !u.sirine;
+  cek('Mobil C3 panic 30 dtk: sirine + hazard aktif, mesin tetap hidup, berhenti sendiri', !!mulai.alarm && adaSein && mesinTetap && alasan === 'panic' && masih15s && mati32s, JSON.stringify([mulai.alarm, adaSein, mesinTetap, alasan, masih15s, mati32s]));
+
+  u = baru();
+  u.kirim('keamanan/panic', 600);
+  const a1 = !!u.baca().alarm;
+  u.kirim('pintu/kunci', 600);
+  const bKunci = !u.baca().alarm && !u.sirine;
+  u.kirim('keamanan/panic', 600);
+  const a2 = !!u.baca().alarm;
+  u.kirim('pintu/buka', 600);
+  const bBuka = !u.baca().alarm && !u.sirine;
+  u.kirim('keamanan/panic', 600);
+  const a3 = !!u.baca().alarm;
+  u.kirim('pencarian/sirine/off', 600);
+  const bStop = !u.baca().alarm && !u.sirine;
+  cek('Mobil C3 panic dibatalkan 1x Kunci, Buka, atau Hentikan', a1 && bKunci && a2 && bBuka && a3 && bStop, JSON.stringify([a1, bKunci, a2, bBuka, a3, bStop]));
+
+  u = baru();
+  u.tahan('rolling', 3, 3200, 500);
+  const t = JSON.parse(u.teks(u.x.telemetri()) || '{}');
+  cek('Mobil C3 tahan tombol 3 remote ~2,8 dtk memicu Mode Panic', !!u.baca().alarm && t.lastAlarm === 'panic', JSON.stringify([u.baca().alarm, t.lastAlarm]));
+}
+
+// --- Hazard Otomatis Saat Pintu Dibuka (Mobil V4.3) ---
+{
+  const tel = (k) => JSON.parse(k.teks(k.x.telemetri()) || '{}');
+  u = baru();
+  const defaultOff = tel(u).hazard_pintu === false;
+  u.kirim('kontak/on', 1000);
+  u.pintu = 1; u.maju(1500);
+  const diamSaatOff = !(u.pernah & R.SEIN);
+  u.pintu = 0; u.maju(1000);
+
+  u.kirim('fitur/hazard_pintu/on', 600);
+  const flagOn = tel(u).hazard_pintu === true;
+  u.pintu = 1; u.maju(1500);
+  const kedipSaatBuka = !!(u.pernah & R.SEIN);
+  u.pintu = 0; u.maju(1500);
+  const berhentiSaatTutup = !(u.pernah & R.SEIN);
+
+  // Jangan timpa hazard manual saat pintu dibuka lalu ditutup
+  u.kirim('lampu/sein/on', 600);
+  u.pintu = 1; u.maju(1200);
+  u.pintu = 0; u.maju(1500);
+  const manualTetap = !!(u.pernah & R.SEIN);
+  u.kirim('lampu/sein/off', 600);
+
+  // Persist setelah aki dicabut
+  u.cabutAki(); u.maju(1000); u.pasangAki(); u.maju(3000); u.link = true;
+  const tahanRestart = tel(u).hazard_pintu === true;
+
+  u.kirim('fitur/hazard_pintu/off', 600);
+  const flagOff = tel(u).hazard_pintu === false;
+  u.kirim('kontak/on', 1000);
+  u.pintu = 1; u.maju(1500);
+  const matiSetelahOff = !(u.pernah & R.SEIN);
+  cek(
+    'Mobil C3 Hazard Otomatis Pintu: default OFF, kedip saat pintu buka (kontak ON), tidak timpa manual, simpan NVS',
+    defaultOff && diamSaatOff && flagOn && kedipSaatBuka && berhentiSaatTutup && manualTetap && tahanRestart && flagOff && matiSetelahOff,
+    JSON.stringify([defaultOff, diamSaatOff, flagOn, kedipSaatBuka, berhentiSaatTutup, manualTetap, tahanRestart, flagOff, matiSetelahOff])
+  );
+}
+
 require('./remote.js')(baru, cek, 'mobil');
 
 console.log(`fungsi mobil: ${jumlah} uji, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

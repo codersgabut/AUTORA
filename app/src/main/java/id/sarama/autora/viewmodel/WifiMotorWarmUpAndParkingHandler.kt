@@ -300,6 +300,12 @@ internal fun WifiMotorViewModel.performUpdateParkingSpotNote(note: String) {
     }
 }
 
+internal fun WifiMotorViewModel.performUpdateParkingSpotPhoto(photoPath: String) {
+    viewModelScope.launch {
+        repository.updateParkingPhoto(photoPath)
+    }
+}
+
 internal fun WifiMotorViewModel.performClearParkingSpot() {
     parkingCaptureJob?.cancel()
     viewModelScope.launch {

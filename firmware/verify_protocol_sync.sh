@@ -353,6 +353,13 @@ for FW_DIR in Sarama_SmartKey_ESP32C3 Sarama_CarSmartKey_ESP32C3; do
   check_contains "${FW_DIR} BLE memverifikasi tanda tangan perintah" "firmware/${FW_DIR}/ble_protocol.h" "sessionVerifyAndUnwrapCmd("
 done
 
+# 11. Mode Panic (30 dtk) & Hazard Otomatis Saat Pintu Dibuka (Mobil)
+for F in Sarama_SmartKey/motor_commands.h Sarama_SmartKey_ESP32C3/motor_commands.h Sarama_CarSmartKey_ESP32C3/car_actions.h; do
+  check_contains "${F%%/*} perintah keamanan/panic" "firmware/$F" "keamanan/panic"
+done
+check_contains "Mobil perintah fitur/hazard_pintu/on" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/hazard_pintu/on"
+check_contains "Mobil perintah fitur/hazard_pintu/off" "firmware/Sarama_CarSmartKey_ESP32C3/car_actions.h" "fitur/hazard_pintu/off"
+
 if [ "$FAIL" -ne 0 ]; then
   echo "ERROR: Ditemukan ketidaksinkronan konfigurasi/protokol firmware!"
   exit 1

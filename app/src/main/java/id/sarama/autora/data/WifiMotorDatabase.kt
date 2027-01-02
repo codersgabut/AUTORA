@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MotorEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class WifiMotorDatabase : RoomDatabase() {
@@ -118,6 +118,13 @@ abstract class WifiMotorDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE motors ADD COLUMN oilIntervalMonths INTEGER NOT NULL DEFAULT 2")
+                db.execSQL("ALTER TABLE motors ADD COLUMN stnkDueDate TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): WifiMotorDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -132,7 +139,8 @@ abstract class WifiMotorDatabase : RoomDatabase() {
                         MIGRATION_4_5,
                         MIGRATION_5_6,
                         MIGRATION_6_7,
-                        MIGRATION_7_8
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
                     .build()
                     .also { INSTANCE = it }

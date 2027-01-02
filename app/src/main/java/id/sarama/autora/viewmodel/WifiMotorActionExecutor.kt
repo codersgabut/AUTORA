@@ -50,7 +50,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
         action == MotorAction.CAR_KONTAK_OFF ||
         action == MotorAction.MODE_AMAN ||
         action == MotorAction.CAR_MODE_AMAN ||
-        action == MotorAction.CAR_ALARM_STOP
+        action == MotorAction.CAR_ALARM_STOP ||
+        action == MotorAction.PANIC_ALARM
     val nowMs = System.currentTimeMillis()
     val lastSameActionMs = lastActionDispatchByActionMs[action] ?: 0L
     if (!isSafetyBypass && (nowMs - lastSameActionMs) < 140L) {
@@ -326,6 +327,7 @@ internal fun WifiMotorViewModel.performExecuteAction(
                             val vehicleLabel = uiState.value.selectedMotor?.name ?: if (isCarModeActive) "mobil" else "motor"
                             "Bunyi penanda menyala di $vehicleLabel"
                         }
+                        MotorAction.PANIC_ALARM -> "Mode Panic aktif (30 detik). Tekan Kunci / Buka untuk menghentikan."
                         else -> "${action.label} berhasil"
                     }
                     val isSuperseded = (touchesIgnition && ignitionSeq != myIgnitionSeq) ||
@@ -340,7 +342,8 @@ internal fun WifiMotorViewModel.performExecuteAction(
                     val shouldAnnounceSuccessPill = action == MotorAction.AUTO_START_ON ||
                         action == MotorAction.MOTOR_KEYLESS_OPEN_ONLY ||
                         action == MotorAction.MOTOR_KEYLESS_FULL ||
-                        action == MotorAction.SLEEP
+                        action == MotorAction.SLEEP ||
+                        action == MotorAction.PANIC_ALARM
                     if (shouldAnnounceSuccessPill) {
                         emitCommandFeedback(message = successBanner, isError = false)
                     }
@@ -385,12 +388,14 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         MotorAction.CAR_ENGINE_START -> "Mesin mobil dihidupkan dari aplikasi"
                         MotorAction.VALET_ON, MotorAction.CAR_VALET_ON -> "Mode Bengkel diaktifkan"
                         MotorAction.VALET_OFF, MotorAction.CAR_VALET_OFF -> "Mode Bengkel dinonaktifkan"
+                        MotorAction.PANIC_ALARM -> "Mode Panic diaktifkan"
                         else -> null
                     }
                     if (logTitle != null) {
                         val vehLabel = if (action.isCarOnlyAction || isCarModeActive) "Autora - Mobil" else "Autora - Motor"
+                        val logLevel = if (action == MotorAction.PANIC_ALARM) "WARN" else "INFO"
                         viewModelScope.launch {
-                            repository.appendSecurityEvent(vehLabel, logTitle, "INFO")
+                            repository.appendSecurityEvent(vehLabel, logTitle, logLevel)
                         }
                     }
                 }
@@ -446,16 +451,26 @@ internal fun WifiMotorViewModel.performExecuteAction(
                         }
                     } else if (isProtoRejection) {
                         restoreEngineStartedFlagIfNeeded()
+                        val isUnsupportedCmd = result.statusCode == 400 ||
+                            result.message.contains("UNKNOWN_CMD", ignoreCase = true) ||
+                            result.message.contains("tidak dikenal", ignoreCase = true)
+                        val protoMsg = when {
+                            isUnsupportedCmd && action == MotorAction.PANIC_ALARM ->
+                                "Perbarui perangkat lunak kendaraan untuk memakai Mode Panic."
+                            isUnsupportedCmd && (action == MotorAction.CAR_DOOR_HAZARD_ON || action == MotorAction.CAR_DOOR_HAZARD_OFF) ->
+                                "Perbarui perangkat lunak mobil untuk memakai Hazard Otomatis Pintu."
+                            else -> result.message
+                        }
                         transientState.update { current ->
                             current.revertTouchedDomains().copy(
                                 connectionState = ConnectionBannerState.Online(
-                                    message = result.message,
+                                    message = protoMsg,
                                     latencyMs = result.latencyMs
                                 )
                             )
                         }
                         if (action != MotorAction.STARTER_RELEASE) {
-                            emitCommandFeedback(message = result.message, isError = true)
+                            emitCommandFeedback(message = protoMsg, isError = true)
                         }
                     } else if (!wasConnected) {
                         restoreEngineStartedFlagIfNeeded()

@@ -63,7 +63,8 @@ private fun carExtrasForDisplay(uiState: WifiMotorUiState): CarExtras? {
     return CarExtras(
         unlockOnHandbrake = false,
         retainedAcc = false,
-        chargingWeak = false
+        chargingWeak = false,
+        doorOpenHazard = false
     )
 }
 
@@ -149,6 +150,24 @@ internal fun CarVehicleFeaturesSettingsCard(
                         )
                     }
                 )
+                if (extras.doorOpenHazard != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    SettingsSwitchRow(
+                        title = "Hazard Otomatis Pintu",
+                        subtitle = "Nyalakan lampu hazard otomatis saat pintu dibuka sewaktu kontak ON / mesin hidup",
+                        icon = SettingsIcons.doorOpenHazard,
+                        iconTint = if (isCarLive && extras.doorOpenHazard) securityTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                        checked = extras.doorOpenHazard,
+                        hardwareLocked = !isCarLive,
+                        testTag = "switch_car_door_hazard",
+                        onCheckedChange = { enabled ->
+                            onExecuteCarAction(
+                                if (enabled) MotorAction.CAR_DOOR_HAZARD_ON
+                                else MotorAction.CAR_DOOR_HAZARD_OFF
+                            )
+                        }
+                    )
+                }
             }
         }
     }

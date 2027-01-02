@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sarama.autora.core.designsystem.R
 import id.sarama.autora.ui.theme.ChakraPetchFamily
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -93,6 +95,7 @@ internal fun CarbonConsoleMotorCockpit(
     val latestAman by rememberUpdatedState(actions.callbacks.onModeAman)
     val latestNormal by rememberUpdatedState(actions.callbacks.onModeNormal)
     val latestFind by rememberUpdatedState(actions.callbacks.onFindMotor)
+    val latestPanic by rememberUpdatedState(actions.callbacks.onPanicAlarm)
     val latestWarmUp by rememberUpdatedState(actions.onOpenWarmUpSheet)
     val latestEngineStarted by rememberUpdatedState(actions.engineStarted)
 
@@ -171,6 +174,22 @@ internal fun CarbonConsoleMotorCockpit(
                                     if (!releasedEarly) {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         latestAman()
+                                        waitForUpOrCancellation()
+                                    }
+                                } else if (btn == CarbonDeckButton.FIND) {
+                                    var up: PointerInputChange? = null
+                                    val finishedEarly = withTimeoutOrNull(PANIC_HOLD_MS) {
+                                        up = waitForUpOrCancellation()
+                                        true
+                                    } != null
+                                    if (finishedEarly) {
+                                        if (up != null) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestFind()
+                                        }
+                                    } else {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        latestPanic()
                                         waitForUpOrCancellation()
                                     }
                                 } else {

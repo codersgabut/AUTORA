@@ -285,8 +285,6 @@ class WifiMotorViewModel(
         viewModelScope.launch {
             repository.ensureDefaultMotorsSeeded()
             val savedSettings = repository.getSettingsOnce()
-            val initiallyUnlocked = !(savedSettings.requireAppPin && savedSettings.hasAnyAppLockCredential)
-            repository.updateAppLockSessionState(unlocked = initiallyUnlocked)
             val nowElapsedMs = SystemClock.elapsedRealtime()
             val nowWallMs = System.currentTimeMillis()
             val elapsedRemainingMs = if (savedSettings.lockoutUntilElapsedMs > nowElapsedMs &&
@@ -584,10 +582,6 @@ class WifiMotorViewModel(
             } else {
                 val bgAt = SystemClock.elapsedRealtime()
                 lastBackgroundedAtElapsedMs = bgAt
-                repository.updateAppLockSessionState(
-                    unlocked = transientState.value.pinUnlockedSession,
-                    backgroundedAtElapsedMs = bgAt
-                )
             }
         } else {
             lastBackgroundedAtElapsedMs = 0L
@@ -604,11 +598,6 @@ class WifiMotorViewModel(
             val elapsed = SystemClock.elapsedRealtime() - bgAt
             if (elapsed >= settings.autoLockDelay.delayMs) {
                 lockAppIfProtected()
-            } else {
-                repository.updateAppLockSessionState(
-                    unlocked = transientState.value.pinUnlockedSession,
-                    backgroundedAtElapsedMs = 0L
-                )
             }
         }
     }
@@ -617,7 +606,6 @@ class WifiMotorViewModel(
         val settings = uiState.value.settings
         if (settings.requireAppPin && settings.hasAnyAppLockCredential) {
             lastBackgroundedAtElapsedMs = 0L
-            repository.updateAppLockSessionState(unlocked = false)
             transientState.update {
                 if (it.pinUnlockedSession) it.copy(pinUnlockedSession = false) else it
             }
@@ -805,19 +793,23 @@ class WifiMotorViewModel(
     @Volatile
     private var autoNightSilenceAppliedWindowKey: String? = null
 
-    fun toggleSilenceMode() {
-        val effectiveSilence = transientState.value.optimisticSilenceMode ?: uiState.value.settings.silenceMode
+    fun setSilenceMode(enabled: Boolean) {
         val isCar = uiState.value.isCarMode
         manualSilenceOverrideWindowKey = id.sarama.autora.data.QuietHoursPolicy.currentWindowKey()
         autoNightSilenceAppliedWindowKey = null
         executeAction(
             when {
-                isCar && !effectiveSilence -> MotorAction.CAR_SILENT_ON
+                isCar && enabled -> MotorAction.CAR_SILENT_ON
                 isCar -> MotorAction.CAR_SILENT_OFF
-                !effectiveSilence -> MotorAction.SILENCE
+                enabled -> MotorAction.SILENCE
                 else -> MotorAction.SOUND
             }
         )
+    }
+
+    fun toggleSilenceMode() {
+        val effectiveSilence = transientState.value.optimisticSilenceMode ?: uiState.value.settings.silenceMode
+        setSilenceMode(!effectiveSilence)
     }
 
     fun toggleAutoNightSilence(enabled: Boolean) {
@@ -830,6 +822,18 @@ class WifiMotorViewModel(
             if (enabled) {
                 evaluateAutoNightSilenceIfNeeded()
             }
+        }
+    }
+
+    fun toggleVoiceCommandEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.updateVoiceCommandEnabled(enabled)
+        }
+    }
+
+    fun toggleVoiceReplyTtsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.updateVoiceReplyTtsEnabled(enabled)
         }
     }
 
@@ -1035,6 +1039,7 @@ class WifiMotorViewModel(
     fun captureParkingSpotNow(note: String = "", silent: Boolean = false) =
         performCaptureParkingSpotNow(note, silent)
     fun updateParkingSpotNote(note: String) = performUpdateParkingSpotNote(note)
+    fun updateParkingSpotPhoto(photoPath: String) = performUpdateParkingSpotPhoto(photoPath)
     fun clearParkingSpot() = performClearParkingSpot()
 
     // --- Update Firmware WiFi OTA & Pairing Remote Fisik RF ---
@@ -1310,6 +1315,41 @@ class WifiMotorViewModel(
         }
     }
 
+    fun markSelectedVehicleOilChanged() {
+        val motor = uiState.value.matchingSelectedMotor ?: uiState.value.selectedMotor ?: return
+        val updated = id.sarama.autora.data.VehicleMaintenancePolicy.markOilChangedToday(motor)
+        viewModelScope.launch {
+            repository.saveMotor(updated, makeActive = motor.isSelected)
+            val nextLabel = id.sarama.autora.data.VehicleMaintenancePolicy.evaluate(updated).oilNextDueIso
+                ?.let { id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(it) }
+            emitCommandFeedback(
+                if (nextLabel != null) "Ganti oli dicatat. Jadwal berikutnya: $nextLabel."
+                else "Ganti oli hari ini berhasil dicatat.",
+                isError = false
+            )
+        }
+    }
+
+    fun markSelectedVehicleStnkPaid() {
+        val motor = uiState.value.matchingSelectedMotor ?: uiState.value.selectedMotor ?: return
+        val updated = id.sarama.autora.data.VehicleMaintenancePolicy.markStnkPaidNextYear(motor)
+        viewModelScope.launch {
+            repository.saveMotor(updated, makeActive = motor.isSelected)
+            val nextLabel = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(updated.stnkDueDate)
+            emitCommandFeedback(
+                if (nextLabel != null) "Pajak STNK lunas. Jatuh tempo berikutnya: $nextLabel."
+                else "Pembayaran pajak STNK berhasil dicatat.",
+                isError = false
+            )
+        }
+    }
+
+    suspend fun exportGarageBackup(password: String): ByteArray =
+        repository.exportEncryptedGarageBackup(password)
+
+    suspend fun restoreGarageBackup(bytes: ByteArray, password: String): id.sarama.autora.data.GarageBackupDecodeResult =
+        repository.restoreEncryptedGarageBackup(bytes, password)
+
     fun deleteMotor(motor: MotorEntity) {
         val deletingSelected = motor.isSelected || uiState.value.selectedMotor?.id == motor.id
         if (deletingSelected && rejectIfEngineRunning("menghapus kendaraan ini")) return
@@ -1475,7 +1515,6 @@ class WifiMotorViewModel(
         if (enabled) {
             transientState.update { it.copy(pinUnlockedSession = true) }
         }
-        repository.updateAppLockSessionState(unlocked = true)
         viewModelScope.launch { repository.updateRequireAppPin(enabled) }
     }
 
@@ -1485,7 +1524,6 @@ class WifiMotorViewModel(
         val shouldDisableLock = !enabled && !uiState.value.settings.hasAppPin && !uiState.value.settings.hasAppPattern
         if (shouldActivateLock) {
             transientState.update { it.copy(pinUnlockedSession = true) }
-            repository.updateAppLockSessionState(unlocked = true)
         }
         viewModelScope.launch {
             repository.updateFingerprintUnlock(enabled)
@@ -1567,7 +1605,6 @@ class WifiMotorViewModel(
     }
 
     private fun markAppUnlocked() {
-        repository.updateAppLockSessionState(unlocked = true)
         transientState.update {
             it.copy(
                 pinUnlockedSession = true,
@@ -1735,7 +1772,7 @@ class WifiMotorViewModel(
         viewModelScope.launch { repository.updateCarTheme(theme) }
     }
 
-    fun toggleValetMode() {
+    fun setValetMode(enabled: Boolean) {
         val snapshot = uiState.value
         if (snapshot.isVehicleModeHardwareMismatch) {
             val hwIsCar = snapshot.connectedHardwareIsCar == true
@@ -1746,7 +1783,7 @@ class WifiMotorViewModel(
             )
             return
         }
-        val next = !snapshot.settings.valetModeEnabled
+        val next = enabled
         val isCar = snapshot.isCarMode
         val isConnectedLive = snapshot.isModuleConnected || snapshot.isWebSocketConnected
         val effectiveAutoStart = transientState.value.optimisticAutoStart ?: snapshot.settings.autoStartEnabled
@@ -1795,6 +1832,10 @@ class WifiMotorViewModel(
                 }
             }
         }
+    }
+
+    fun toggleValetMode() {
+        setValetMode(!uiState.value.settings.valetModeEnabled)
     }
 
     @Volatile
@@ -1939,7 +1980,6 @@ class WifiMotorViewModel(
         internal const val DISCONNECT_FAILURE_THRESHOLD = 1
         const val DEFAULT_RSSI_THRESHOLD_DBM = -72
         const val FIND_VEHICLE_COOLDOWN_MS = 1400L
-        const val TOGGLE_COOLDOWN_MS = 380L
         const val MAX_LOCK_ATTEMPTS = 5
         const val LOCKOUT_DURATION_MS = 30_000L
         private const val APP_UPDATE_SUCCESS_THROTTLE_MS = 30L * 60_000L

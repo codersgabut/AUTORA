@@ -47,8 +47,6 @@ import id.sarama.autora.network.RemoteAccess
 import id.sarama.autora.viewmodel.FirmwareCapabilities
 import java.util.Locale
 
-private val SecuritySectionBtnShape = RoundedCornerShape(10.dp)
-
 @Composable
 internal fun EmergencyPinSettingsSection(
     isCar: Boolean,
@@ -161,7 +159,9 @@ internal fun SettingsSecurityDiagnosticsSection(
     moduleBootCount: Int? = null,
     isLive: Boolean = true,
     diagnosticItems: List<DiagnosticItem> = emptyList(),
-    onOpenScanNetwork: (() -> Unit)? = null
+    onOpenScanNetwork: (() -> Unit)? = null,
+    onMarkOilChanged: (() -> Unit)? = null,
+    onMarkStnkPaid: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val showTempWarning = capabilities.hasTempSensor && moduleTempHigh
@@ -249,6 +249,8 @@ internal fun SettingsSecurityDiagnosticsSection(
                         val canRunAction = when (item.action) {
                             DiagnosticAction.OPEN_BATTERY_EXEMPTION -> true
                             DiagnosticAction.OPEN_SCAN_NETWORK -> onOpenScanNetwork != null
+                            DiagnosticAction.MARK_OIL_CHANGED -> onMarkOilChanged != null
+                            DiagnosticAction.MARK_STNK_PAID -> onMarkStnkPaid != null
                             null -> false
                         }
                         if (canRunAction && !item.actionLabel.isNullOrBlank()) {
@@ -257,6 +259,8 @@ internal fun SettingsSecurityDiagnosticsSection(
                                     when (item.action) {
                                         DiagnosticAction.OPEN_BATTERY_EXEMPTION -> BatteryExemption.request(context)
                                         DiagnosticAction.OPEN_SCAN_NETWORK -> onOpenScanNetwork?.invoke()
+                                        DiagnosticAction.MARK_OIL_CHANGED -> onMarkOilChanged?.invoke()
+                                        DiagnosticAction.MARK_STNK_PAID -> onMarkStnkPaid?.invoke()
                                         null -> Unit
                                     }
                                 },

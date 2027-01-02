@@ -105,6 +105,26 @@ internal object SettingsIcons {
     // Jaringan
     /** Sambungan Otomatis */
     val autoConnect: ImageVector get() = Icons.Filled.Sync
+    /** Cadangkan & Pulihkan Garasi */
+    val garageBackup: ImageVector by icon(
+        "garageBackup",
+        fill = "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"
+    )
+    /** Hazard Otomatis Pintu */
+    val doorOpenHazard: ImageVector by icon(
+        "doorOpenHazard",
+        fill = "M12 2 1 21h22L12 2zm0 4.2 7.53 12.8H4.47L12 6.2zm-1 4.8v4h2v-4h-2zm0 5.5v2h2v-2h-2z"
+    )
+    /** Perintah suara */
+    val voiceControl: ImageVector by icon(
+        "voiceControl",
+        fill = "M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"
+    )
+    /** Balasan suara */
+    val voiceReply: ImageVector by icon(
+        "voiceReply",
+        fill = "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z M8 8h2v4H8zm3-2h2v8h-2zm3 3h2v3h-2z"
+    )
 
     /** Dipakai uji untuk memastikan tidak ada dua fungsi dengan ikon yang sama. */
     val byFunction: Map<String, ImageVector>
@@ -139,7 +159,11 @@ internal object SettingsIcons {
             "Tema, saat terang" to lightTheme,
             "Getaran Sentuhan" to touchHaptic,
             "Senyap Otomatis Malam" to nightSilence,
-            "Sambungan Otomatis" to autoConnect
+            "Sambungan Otomatis" to autoConnect,
+            "Cadangkan & Pulihkan Garasi" to garageBackup,
+            "Hazard Otomatis Pintu" to doorOpenHazard,
+            "Perintah suara" to voiceControl,
+            "Balasan suara" to voiceReply
         )
 }
 

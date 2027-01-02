@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -87,6 +84,7 @@ fun PremiumAutomotiveCockpit(
     onRefreshConnection: () -> Unit,
     onRequestSleepMode: () -> Unit = {},
     onToggleValetMode: () -> Unit = {},
+    onOpenVoiceCommand: (() -> Unit)? = null,
     parkingDock: @Composable () -> Unit = {},
     viewportHeight: Dp = Dp.Unspecified,
     modifier: Modifier = Modifier
@@ -182,7 +180,8 @@ fun PremiumAutomotiveCockpit(
                 onToggleValetMode = { latestOnToggleValetMode() },
                 onStarterPressDown = { latestOnStarterPressDown() },
                 onStarterRelease = { latestOnStarterRelease() },
-                onDirectStart = { latestOnExecuteAction(MotorAction.DIRECT_START) }
+                onDirectStart = { latestOnExecuteAction(MotorAction.DIRECT_START) },
+                onPanicAlarm = { latestOnExecuteAction(MotorAction.PANIC_ALARM) }
             )
         }
         val carCallbacks = remember {
@@ -204,7 +203,8 @@ fun PremiumAutomotiveCockpit(
                 onToggleVibration = { latestOnToggleVibrationSensor() },
                 onToggleValetMode = { latestOnToggleValetMode() },
                 onStarterPressDown = { latestOnStarterPressDown() },
-                onStarterRelease = { latestOnStarterRelease() }
+                onStarterRelease = { latestOnStarterRelease() },
+                onPanicAlarm = { latestOnExecuteAction(MotorAction.PANIC_ALARM) }
             )
         }
         val emphasizedDecel = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
@@ -221,6 +221,7 @@ fun PremiumAutomotiveCockpit(
                     onSelectVehicleMode = onSelectVehicleMode,
                     onOpenVehiclePicker = onOpenVehiclePicker,
                     onRefreshConnection = onRefreshConnection,
+                    onOpenVoiceCommand = onOpenVoiceCommand,
                     heroHeight = heroStageHeight
                 )
             },

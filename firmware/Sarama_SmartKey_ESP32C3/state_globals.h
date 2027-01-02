@@ -53,8 +53,6 @@ struct PersistState {
 PersistState cfg;
 PersistState lastCommittedCfg;
 bool         hasLastCommittedCfg = false;
-static const int     EEPROM_EXT_KEYLESS_ADDR  = 440;
-static const uint8_t EEPROM_EXT_KEYLESS_MAGIC = 0xB3;
 bool         keylessStart = false; // Mode "Buka dan Nyalakan". Bawaan false = "Buka Mode Aman"
 void         persistKeylessStart();
 void         actionKeylessStart(bool aktif);
@@ -105,6 +103,7 @@ bool seinPulseIsHigh            = false;
 uint8_t seinPulseRemaining      = 0;
 bool sleepModeActive            = false;
 bool alarmTriggered             = false; // Aktif 10 dtk saat D2 dipaksa ON di Mode Aman
+bool panicAlarmActive           = false; // Mode Panic 30 dtk (sirine + hazard penuh)
 bool wifiWasConnected           = false;
 bool wifiSessionVerified        = false;
 uint8_t wifiSessionBssid[6]     = {0};
@@ -349,6 +348,9 @@ unsigned long rfLockPanicArmedMs      = 0;
 unsigned long rfUnlockHoldStartMs     = 0;
 unsigned long rfUnlockLastPacketMs    = 0;
 bool          rfUnlockHoldWakeFired   = false;
+unsigned long rfFinderHoldStartMs     = 0;
+unsigned long rfFinderLastPacketMs    = 0;
+bool          rfFinderPanicFired      = false;
 unsigned long rfStartStopHoldStartMs  = 0;
 unsigned long rfStartStopLastPacketMs = 0;
 bool          rfStartStopHoldFired    = false;

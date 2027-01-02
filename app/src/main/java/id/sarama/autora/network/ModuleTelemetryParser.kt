@@ -87,7 +87,8 @@ internal object ModuleTelemetryParser {
                 unlockOnHandbrake = bukaRemTangan,
                 retainedAcc = jsonObj["acc_tahan"] as? Boolean ?: false,
                 chargingWeak = jsonObj["isi_lemah"] as? Boolean ?: false,
-                batteryCalibration = jsonObj["batOffsetMv"] is Number
+                batteryCalibration = jsonObj["batOffsetMv"] is Number,
+                doorOpenHazard = jsonObj["hazard_pintu"] as? Boolean
             )
         }
         val keylessStart = jsonObj["keylessStart"] as? Boolean
@@ -214,7 +215,9 @@ data class CarExtras(
     val retainedAcc: Boolean,
     val chargingWeak: Boolean,
     /** Firmware mobil yang mengenal kalibrasi tegangan aki. */
-    val batteryCalibration: Boolean = true
+    val batteryCalibration: Boolean = true,
+    /** Firmware mobil yang mengenal Hazard Otomatis Saat Pintu Dibuka (null = firmware lama). */
+    val doorOpenHazard: Boolean? = null
 )
 
 data class PhoneAccessStatus(

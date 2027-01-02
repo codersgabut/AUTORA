@@ -186,7 +186,15 @@ fun ThemedCockpitUtilityDock(
                 val coordShortLabel = remember(savedSpot.latitude, savedSpot.longitude) {
                     String.format(Locale.US, "%.4f, %.4f", savedSpot.latitude, savedSpot.longitude)
                 }
-                val detailNote = savedSpot.note.trim()
+                val hasParkingPhoto = savedSpot.photoPath.isNotBlank()
+                val detailNote = savedSpot.note.trim().let { noteText ->
+                    when {
+                        noteText.isNotBlank() && hasParkingPhoto -> "$noteText • Foto"
+                        noteText.isNotBlank() -> noteText
+                        hasParkingPhoto -> "Foto area parkir tersimpan"
+                        else -> ""
+                    }
+                }
                 val pinLabel = remember(savedSpot.motorName) {
                     sanitizeLegacyVehicleName(savedSpot.motorName).ifBlank { "Autora" }
                 }

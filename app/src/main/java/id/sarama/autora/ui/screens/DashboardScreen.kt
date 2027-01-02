@@ -1,10 +1,11 @@
 package id.sarama.autora.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,18 +37,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.core.content.ContextCompat
 import id.sarama.autora.data.MotorAction
 import id.sarama.autora.data.MotorEntity
 import id.sarama.autora.ui.components.InAppUpdateSheet
-import id.sarama.autora.ui.components.LowBatterySafeguardBanner
 import id.sarama.autora.ui.components.QuickMotorPickerSheet
 import id.sarama.autora.ui.components.QuickParkingSheet
-import id.sarama.autora.ui.components.WalkAwayAlertBanner
+import id.sarama.autora.ui.components.VoiceCommandSheet
 import id.sarama.autora.ui.components.WarmUpDurationSheet
 import id.sarama.autora.ui.theme.StatusWarning
 import id.sarama.autora.ui.theme.StatusWarningLight
 import id.sarama.autora.ui.theme.isCockpitDarkTheme
 import id.sarama.autora.viewmodel.WifiMotorUiState
+import id.sarama.autora.voice.AutoraVoiceCommandEngine
+import id.sarama.autora.voice.VoiceCommandOutcome
+import id.sarama.autora.voice.VoiceVehicleContext
+import id.sarama.autora.voice.VoiceVehicleProfile
+import id.sarama.autora.voice.rememberAutoraVoiceController
 
 @Composable
 fun DashboardScreen(
@@ -62,6 +68,7 @@ fun DashboardScreen(
     onDismissWalkAwayAlert: () -> Unit,
     onCaptureParkingSpot: () -> Unit,
     onUpdateParkingNote: (String) -> Unit,
+    onUpdateParkingPhoto: (String) -> Unit = {},
     onClearParkingSpot: () -> Unit,
     onQuickReconnect: () -> Unit,
     onStartWarmUp: (Int) -> Unit,
@@ -70,6 +77,7 @@ fun DashboardScreen(
     onCancelWarmUpKeepRunning: () -> Unit,
     onToggleAutoStart: () -> Unit,
     onToggleSilence: () -> Unit,
+    onSetSilenceMode: (Boolean) -> Unit = { _ -> onToggleSilence() },
     onToggleVibrationSensor: () -> Unit = {},
     onPromptOffline: () -> Unit = {},
     onRefreshNetwork: () -> Unit,
@@ -78,6 +86,7 @@ fun DashboardScreen(
     onDismissLowBatteryAlert: () -> Unit = {},
     onUpdateVehicleMode: (id.sarama.autora.data.VehicleMode) -> Unit = {},
     onToggleValetMode: () -> Unit = {},
+    onSetValetMode: (Boolean) -> Unit = { _ -> onToggleValetMode() },
     onVerifyOwnerPin: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onOpenPasswordScreen: () -> Unit = {},
@@ -86,6 +95,8 @@ fun DashboardScreen(
     onOpenFirmwareUpdate: () -> Unit = {},
     onDismissFirmwareUpdate: () -> Unit = {},
     onOpenNetworkScreen: () -> Unit = {},
+    onMarkOilChanged: () -> Unit = {},
+    onMarkStnkPaid: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -243,6 +254,165 @@ fun DashboardScreen(
     }
     var showParkingSheet by remember { mutableStateOf(false) }
     var showAppUpdateSheet by remember { mutableStateOf(false) }
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    var lastVoiceTranscript by remember { mutableStateOf("") }
+    var lastVoiceOutcome by remember { mutableStateOf<VoiceCommandOutcome?>(null) }
+    var sessionTtsOverride by remember(uiState.settings.voiceReplyTtsEnabled) { mutableStateOf<Boolean?>(null) }
+    var voicePermissionDenied by remember { mutableStateOf(false) }
+    val effectiveVoiceTtsEnabled = sessionTtsOverride ?: uiState.settings.voiceReplyTtsEnabled
+
+    val voiceMaintenanceMotor = uiState.matchingSelectedMotor ?: uiState.selectedMotor
+    val voiceVehicleName = voiceMaintenanceMotor?.name?.ifBlank {
+        if (uiState.isCarMode) "Autora - Mobil" else "Autora - Motor"
+    } ?: if (uiState.isCarMode) "Autora - Mobil" else "Autora - Motor"
+
+    var voiceControllerRef by remember { mutableStateOf<id.sarama.autora.voice.AutoraVoiceController?>(null) }
+
+    val handleVoiceTranscript: (String) -> Unit = { transcript ->
+        lastVoiceTranscript = transcript
+        val maintenance = id.sarama.autora.data.VehicleMaintenancePolicy.evaluate(voiceMaintenanceMotor)
+        val spot = uiState.activeParkingSpot
+        val parkingAgeMins = spot?.savedAtMs?.takeIf { it > 0L }?.let {
+            ((System.currentTimeMillis() - it) / 60_000L).coerceAtLeast(0L)
+        }
+        val voiceCtx = VoiceVehicleContext(
+            isCarMode = uiState.isCarMode,
+            vehicleName = voiceVehicleName,
+            isConnected = isLiveConnected,
+            isHardwareMismatch = uiState.isVehicleModeHardwareMismatch,
+            isEngineRunning = if (uiState.isCarMode) uiState.ignitionOn || uiState.engineStartedInCycle else uiState.engineStartedInCycle,
+            ignitionOn = uiState.ignitionOn,
+            lockModeAman = uiState.lockModeAman,
+            carDoorsLocked = uiState.carDoorsLocked,
+            carAcOn = uiState.carAcOn,
+            carHandbrakeOn = uiState.carHandbrakeOn,
+            carRemoteStartAllowed = uiState.carRemoteStartAllowed,
+            carAntiBegalOn = uiState.carAntiBegalOn,
+            silenceMode = uiState.settings.silenceMode,
+            vibrationSensorEnabled = uiState.settings.vibrationSensorEnabled,
+            valetModeEnabled = uiState.settings.valetModeEnabled,
+            keylessEnabled = uiState.settings.autoStartEnabled,
+            hasBatteryAdc = uiState.firmwareCapabilities.hasBatteryAdc,
+            hasBle = uiState.firmwareCapabilities.hasBle,
+            batteryVolts = uiState.moduleBatteryVolts,
+            chargingWeak = uiState.moduleChargingWeak || uiState.carExtras?.chargingWeak == true,
+            overcharge = uiState.moduleOvercharge,
+            moduleTempC = uiState.moduleTempC,
+            moduleTempHigh = uiState.moduleTempHigh,
+            moduleRssi = uiState.moduleRssi,
+            isBleActive = uiState.isBleActive,
+            warmUpRunning = uiState.warmUpTimer.isRunning,
+            warmUpRemainingSeconds = uiState.warmUpTimer.remainingSeconds,
+            hasParkingSpot = spot != null,
+            parkingNote = spot?.note.orEmpty(),
+            parkingAgeMinutes = parkingAgeMins,
+            oilDaysRemaining = maintenance.oilDaysRemaining?.toLong(),
+            oilDueLabel = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(maintenance.oilNextDueIso),
+            stnkDaysRemaining = maintenance.stnkDaysRemaining?.toLong(),
+            stnkDueLabel = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(maintenance.stnkDueIso),
+            availableVehicles = uiState.motors.map { m ->
+                VoiceVehicleProfile(
+                    id = m.id,
+                    name = m.name,
+                    isCar = id.sarama.autora.data.GarageAutoSelector.isCarProfile(m)
+                )
+            }
+        )
+        val outcome = AutoraVoiceCommandEngine.interpret(transcript, voiceCtx)
+        lastVoiceOutcome = outcome
+        if (effectiveVoiceTtsEnabled) {
+            voiceControllerRef?.speak(outcome.spokenReply)
+        }
+        when (outcome) {
+            is VoiceCommandOutcome.ExecuteMotorAction -> onExecuteAction(outcome.action)
+            is VoiceCommandOutcome.StartWarmUp -> onStartWarmUp(outcome.minutes)
+            is VoiceCommandOutcome.ExtendWarmUp -> onExtendWarmUp()
+            is VoiceCommandOutcome.CancelWarmUpKeepRunning -> onCancelWarmUpKeepRunning()
+            is VoiceCommandOutcome.ToggleValetMode -> onSetValetMode(outcome.targetEnable)
+            is VoiceCommandOutcome.ToggleSilenceMode -> onSetSilenceMode(outcome.targetEnable)
+            is VoiceCommandOutcome.ToggleKeyless -> onExecuteAction(
+                if (uiState.isCarMode) {
+                    if (outcome.targetEnable) MotorAction.CAR_PROXIMITY_ON else MotorAction.CAR_PROXIMITY_OFF
+                } else {
+                    if (outcome.targetEnable) MotorAction.AUTO_START_ON else MotorAction.AUTO_START_OFF
+                }
+            )
+            is VoiceCommandOutcome.CaptureParkingSpot -> onCaptureParkingSpot()
+            is VoiceCommandOutcome.OpenParkingSheet -> {
+                showVoiceSheet = false
+                showParkingSheet = true
+            }
+            is VoiceCommandOutcome.SelectVehicle -> {
+                uiState.motors.firstOrNull { it.id == outcome.motorId }?.let { onSelectMotor(it) }
+            }
+            is VoiceCommandOutcome.SwitchVehicleMode -> {
+                onUpdateVehicleMode(
+                    if (outcome.targetIsCar) id.sarama.autora.data.VehicleMode.CAR
+                    else id.sarama.autora.data.VehicleMode.MOTOR
+                )
+            }
+            is VoiceCommandOutcome.TriggerQuickReconnect -> onQuickReconnect()
+            is VoiceCommandOutcome.RequiresOwnerVerification -> {
+                voiceControllerRef?.stopListening()
+                showVoiceSheet = false
+                requestOwnerVerification(
+                    OwnerVerificationRequest(
+                        featureName = outcome.verificationTitle,
+                        subtitle = outcome.verificationSubtitle,
+                        actionButtonLabel = "Verifikasi & Jalankan",
+                        onVerified = {
+                            onExecuteAction(outcome.action)
+                            if (effectiveVoiceTtsEnabled) {
+                                voiceControllerRef?.speak(outcome.verifiedSpokenReply)
+                            }
+                        }
+                    )
+                )
+            }
+            is VoiceCommandOutcome.SpeakOnly -> Unit
+        }
+    }
+
+    val voiceController = if (uiState.settings.voiceCommandEnabled) {
+        rememberAutoraVoiceController(
+            ttsEnabled = effectiveVoiceTtsEnabled,
+            onTranscriptRecognized = handleVoiceTranscript
+        )
+    } else {
+        null
+    }
+    LaunchedEffect(voiceController) {
+        voiceControllerRef = voiceController
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        voicePermissionDenied = !granted
+        showVoiceSheet = true
+        if (granted) {
+            voiceController?.startListening()
+        }
+    }
+
+    val openVoiceCommandSheet: () -> Unit = {
+        lastVoiceTranscript = ""
+        lastVoiceOutcome = null
+        voiceController?.clearError()
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            voicePermissionDenied = false
+            showVoiceSheet = true
+            voiceController?.startListening()
+        } else {
+            onSuppressNextBackgroundLock()
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     // Debounce per-tombol ditangani di WifiMotorActionExecutor agar ketukan berurutan antar tombol berbeda selalu 0 ms.
     fun acceptDockUiTap(): Boolean = true
 
@@ -263,6 +433,7 @@ fun DashboardScreen(
             onToggleAutoStart = onToggleAutoStart,
             onToggleSilence = onToggleSilence,
             onToggleVibrationSensor = guardedToggleVibrationSensor,
+            onOpenVoiceCommand = if (uiState.settings.voiceCommandEnabled) openVoiceCommandSheet else null,
             onRequestSleepMode = {
                 if (uiState.isVehicleModeHardwareMismatch) return@PremiumAutomotiveCockpit
                 val isConnectedLive = uiState.isModuleConnected || uiState.isWebSocketConnected
@@ -339,6 +510,15 @@ fun DashboardScreen(
         }
         var showHealthSheet by remember { mutableStateOf(false) }
         var dismissedHealthSignature by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        val maintenanceMotor = uiState.matchingSelectedMotor ?: uiState.selectedMotor
+        val maintenanceStatus = remember(
+            maintenanceMotor?.id,
+            maintenanceMotor?.lastOilChangeDate,
+            maintenanceMotor?.oilIntervalMonths,
+            maintenanceMotor?.stnkDueDate
+        ) {
+            id.sarama.autora.data.VehicleMaintenancePolicy.evaluate(maintenanceMotor)
+        }
         val diagnosticItems = remember(
             uiState.isCarMode,
             isLiveConnected,
@@ -356,7 +536,8 @@ fun DashboardScreen(
             isBatteryExempt,
             uiState.moduleTempHigh,
             uiState.moduleResetReason,
-            uiState.lending?.rollBattLow
+            uiState.lending?.rollBattLow,
+            maintenanceStatus
         ) {
             id.sarama.autora.data.SmartDiagnosticEngine.diagnose(
                 id.sarama.autora.data.DiagnosticInput(
@@ -375,7 +556,11 @@ fun DashboardScreen(
                     isBatteryExempt = isBatteryExempt,
                     moduleTempHigh = uiState.moduleTempHigh,
                     moduleResetReason = uiState.moduleResetReason,
-                    rollingRemoteBatteryLow = uiState.lending?.rollBattLow == true
+                    rollingRemoteBatteryLow = uiState.lending?.rollBattLow == true,
+                    oilDaysRemaining = maintenanceStatus.oilDaysRemaining,
+                    oilNextDueLabel = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(maintenanceStatus.oilNextDueIso),
+                    stnkDaysRemaining = maintenanceStatus.stnkDaysRemaining,
+                    stnkDueLabel = id.sarama.autora.data.VehicleMaintenancePolicy.formatDisplayDate(maintenanceStatus.stnkDueIso)
                 )
             )
         }
@@ -420,6 +605,8 @@ fun DashboardScreen(
                     BatteryExemption.request(healthContext)
                 },
                 onOpenNetwork = onOpenNetworkScreen,
+                onMarkOilChanged = onMarkOilChanged,
+                onMarkStnkPaid = onMarkStnkPaid,
                 onDismiss = { showHealthSheet = false }
             )
         }
@@ -457,6 +644,7 @@ fun DashboardScreen(
             parkingCaptureStatus = uiState.parkingCaptureStatus,
             onCaptureParkingSpot = onCaptureParkingSpot,
             onUpdateParkingNote = onUpdateParkingNote,
+            onUpdateParkingPhoto = onUpdateParkingPhoto,
             onClearParkingSpot = onClearParkingSpot,
             onSuppressNextBackgroundLock = onSuppressNextBackgroundLock,
             onDismiss = { showParkingSheet = false }
@@ -711,6 +899,63 @@ fun DashboardScreen(
                 ) {
                     Text("Batal")
                 }
+            }
+        )
+    }
+
+    if (showVoiceSheet && uiState.settings.voiceCommandEnabled) {
+        val controller = voiceController
+        val displayTranscript = when {
+            controller?.isListening == true && controller.partialTranscript.isNotBlank() ->
+                controller.partialTranscript
+            else -> lastVoiceTranscript
+        }
+        val displayError = when {
+            voicePermissionDenied ->
+                "Izin mikrofon ditolak. Anda tetap dapat mengetuk contoh perintah di bawah atau mengizinkan mikrofon di Setelan Ponsel."
+            else -> controller?.errorMessage
+        }
+        VoiceCommandSheet(
+            vehicleName = voiceVehicleName,
+            isCarMode = uiState.isCarMode,
+            isConnected = isLiveConnected,
+            isListening = controller?.isListening == true,
+            isSpeaking = controller?.isSpeaking == true,
+            ttsEnabled = effectiveVoiceTtsEnabled,
+            rmsDb = controller?.rmsDb ?: 0f,
+            transcript = displayTranscript,
+            errorMessage = displayError,
+            outcome = lastVoiceOutcome,
+            onToggleTts = {
+                val next = !effectiveVoiceTtsEnabled
+                sessionTtsOverride = next
+                if (!next) controller?.stopSpeaking()
+            },
+            onMicTap = {
+                if (controller?.isListening == true) {
+                    controller.stopListening()
+                } else {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        voicePermissionDenied = false
+                        controller?.startListening()
+                    } else {
+                        onSuppressNextBackgroundLock()
+                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }
+            },
+            onSuggestionTap = { phrase ->
+                controller?.stopListening()
+                controller?.clearError()
+                handleVoiceTranscript(phrase)
+            },
+            onDismiss = {
+                showVoiceSheet = false
+                controller?.cancelAll()
             }
         )
     }

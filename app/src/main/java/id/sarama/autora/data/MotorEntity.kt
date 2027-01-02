@@ -22,6 +22,8 @@ data class MotorEntity(
     val lastOilChangeDate: String = "",
     val lastOilChangeKm: Int = 0,
     val oilIntervalKm: Int = 2000,
+    val oilIntervalMonths: Int = 2,
+    val stnkDueDate: String = "",
     val serviceNotes: String = "",
     val isSelected: Boolean = false,
     val endpointIgnitionOn: String = "/kontak_on",

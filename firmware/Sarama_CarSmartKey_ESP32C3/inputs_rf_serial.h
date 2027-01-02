@@ -448,6 +448,34 @@ void prosesInputFisikMobil(unsigned long now) {
   if (!kontakHidup || pintuBuka) remSejakPintu = false;
   else if (remStable && !remoteStartActive) remSejakPintu = true;
 
+  // Hazard Otomatis Saat Pintu Dibuka (Khusus Mobil V4.3, default OFF)
+  static unsigned long doorHazardDebounceMs = 0;
+  const bool wantDoorHazard = hazardPintuAktif && (kontakHidup || mesinHidup) && !cfg.modeAman && !bengkelModeActive && pintuBuka;
+  if (wantDoorHazard) {
+    if (!doorHazardBlinking) {
+      if (doorHazardDebounceMs == 0) doorHazardDebounceMs = (now == 0) ? 1UL : now;
+      else if (elapsedSince(now, doorHazardDebounceMs) >= DEBOUNCE_INPUT_MS) {
+        doorHazardDebounceMs = 0;
+        doorHazardBlinking = true;
+        if (!hazardAktif && !alarmPintuAktif && hijackStage < HIJACK_SIREN) {
+          seinSisaKedip = 0;
+          seinSedangNyala = true;
+          seinTimer = now;
+          setRelayPin(PIN_SEIN, true);
+        }
+      }
+    }
+  } else {
+    doorHazardDebounceMs = 0;
+    if (doorHazardBlinking) {
+      doorHazardBlinking = false;
+      if (!hazardAktif && !alarmPintuAktif && hijackStage < HIJACK_SIREN && seinSisaKedip <= 0) {
+        seinSedangNyala = false;
+        setRelayPin(PIN_SEIN, false);
+      }
+    }
+  }
+
   if (kontakHidup && pintuBuka) tundaKunciOtomatis = false; // Pintu sudah dibuka: kunci otomatis berlaku lagi
 
   // Pintu dibuka selagi kontak ON: pintunya sudah tidak terkunci lagi, dan kunci otomatis berlaku kembali saat jalan
@@ -736,6 +764,11 @@ void prosesRemoteRF(unsigned long now) {
     rfMesinSeqCount  = 0;
     rfMesinLastSeqMs = 0;
   }
+  if (rfCariLastPkt != 0 && elapsedSince(now, rfCariLastPkt) > RF_PACKET_GAP_MS) {
+    rfCariHoldStart  = 0;
+    rfCariLastPkt    = 0;
+    rfCariPanicFired = false;
+  }
 
   // Terkunci atau kontak menyala: remote asing yang ditekan orang tidak boleh ikut terekam
   if (rfLearnSlot != RF_LEARN_NONE &&
@@ -802,6 +835,12 @@ void prosesRemoteRF(unsigned long now) {
   // ATAU flag RF_STATIC_ALLOW_UNLOCK_START diaktifkan secara eksplisit.
   const bool rfSensitiveAllowed = !rfLockedOut() && (RF_STATIC_ALLOW_UNLOCK_START || rfTanpaHpBoleh(rfPacketRolling) || carOwnerNear());
 
+  if (tombol != 3) {
+    rfCariHoldStart  = 0;
+    rfCariLastPkt    = 0;
+    rfCariPanicFired = false;
+  }
+
   if (tombol == 4) {
     if (rfMesinLastPkt == 0) {
       if (rfMesinSeqCount > 0 && rfMesinLastSeqMs != 0 && elapsedSince(now, rfMesinLastSeqMs) > RF_WIFI_RESET_SEQ_GAP_MS) {
@@ -867,14 +906,37 @@ void prosesRemoteRF(unsigned long now) {
 
   rfMesinSeqCount  = 0;
   rfMesinLastSeqMs = 0;
+
+  // Tombol 3 (Cari Mobil 1x tekan / Panic Alarm 30 dtk jika ditahan ~2,8 detik) — di atas debounce 700ms agar paket tahan terbaca
+  if (tombol == 3) {
+    bool isNewCariPress = (rfCariLastPkt == 0) || (elapsedSince(now, rfCariLastPkt) > RF_PACKET_GAP_MS);
+    if (isNewCariPress) {
+      if (val == lastRfCode && elapsedSince(now, lastRfMs) < 700UL) return;
+      lastRfCode       = val;
+      lastRfMs         = now;
+      rfCariHoldStart  = now;
+      rfCariLastPkt    = now;
+      rfCariPanicFired = false;
+      setStateSource("rf");
+      aksiCariMobil();
+    } else {
+      rfCariLastPkt = now;
+      lastRfCode    = val;
+      lastRfMs      = now;
+      if (!rfCariPanicFired && elapsedSince(now, rfCariHoldStart) >= RF_FINDER_PANIC_HOLD_MS) {
+        rfCariPanicFired = true;
+        setStateSource("rf");
+        aksiPanicMobil();
+      }
+    }
+    return;
+  }
+
   if (val == lastRfCode && elapsedSince(now, lastRfMs) < 700UL) return;
   lastRfCode = val;
   lastRfMs   = now;
 
-  if (tombol == 3) {
-    setStateSource("rf");
-    aksiCariMobil();
-  } else if (tombol == 1) {
+  if (tombol == 1) {
     setStateSource("rf");
     aksiKunciMobil();
   } else if (tombol == 2) {

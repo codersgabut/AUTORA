@@ -1,8 +1,6 @@
 package id.sarama.autora.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,35 +12,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.RestartAlt
 import android.widget.Toast
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,19 +39,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import id.sarama.autora.data.AppThemeMode
 import id.sarama.autora.data.AutoLockDelay
-import id.sarama.autora.data.rememberMotorPhotoBitmap
 import id.sarama.autora.network.BiometricAuthHelper
 import id.sarama.autora.network.LendingStatus
 import id.sarama.autora.network.RemoteAccess
@@ -86,9 +68,6 @@ import id.sarama.autora.viewmodel.WifiMotorUiState
 
 private const val BASIC_PHONE_REQUIRED_COMMAND = "fitur/rf_biasa_tanpa_hp/off"
 private const val BASIC_PHONE_REQUIRED_MESSAGE = "Remote biasa sekarang wajib dengan ponsel."
-
-private val SettingsBtnShape = id.sarama.autora.ui.components.SaramaDesignTokens.ControlShape
-private val SettingsPreviewBoxShape = RoundedCornerShape(12.dp)
 
 private enum class SettingsCategory(val label: String, val icon: ImageVector) {
     CONNECTION("Perangkat", SettingsIcons.deviceTab),
@@ -228,6 +207,8 @@ fun SettingsHubScreen(
     onClearSecurityEventLog: () -> Unit = {},
     onToggleHaptic: (Boolean) -> Unit,
     onToggleAutoNightSilence: (Boolean) -> Unit = {},
+    onToggleVoiceCommand: (Boolean) -> Unit = {},
+    onToggleVoiceReplyTts: (Boolean) -> Unit = {},
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onSelectMotorTheme: (id.sarama.autora.ui.theme.MotorCockpitTheme) -> Unit = {},
     onSelectCarTheme: (id.sarama.autora.ui.theme.CarCockpitTheme) -> Unit = {},
@@ -243,6 +224,9 @@ fun SettingsHubScreen(
     onVerifyOwnerPattern: ((String, (Boolean) -> Unit) -> Unit)? = null,
     onExecuteCarAction: (id.sarama.autora.data.MotorAction) -> Unit = {},
     onOpenScanNetwork: () -> Unit = {},
+    onExportGarageBackup: (suspend (String) -> ByteArray)? = null,
+    onRestoreGarageBackup: (suspend (ByteArray, String) -> id.sarama.autora.data.GarageBackupDecodeResult)? = null,
+    onSuppressNextBackgroundLock: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1042,6 +1026,27 @@ fun SettingsHubScreen(
                         }
                     }
 
+                    if (onExportGarageBackup != null && onRestoreGarageBackup != null) {
+                        item(key = "cat_security_garage_backup") {
+                            GarageBackupSettingsCard(
+                                accentTint = securityTint,
+                                onRequestExportAuthorized = { proceed ->
+                                    requestOwnerVerification(
+                                        OwnerVerificationRequest(
+                                            featureName = "Cadangkan Garasi",
+                                            subtitle = "Konfirmasi pemilik sebelum membuat cadangan terenkripsi (.autora)",
+                                            actionButtonLabel = "Verifikasi & Lanjutkan",
+                                            onVerified = proceed
+                                        )
+                                    )
+                                },
+                                onExportGarageBackup = onExportGarageBackup,
+                                onRestoreGarageBackup = onRestoreGarageBackup,
+                                onSuppressNextBackgroundLock = onSuppressNextBackgroundLock
+                            )
+                        }
+                    }
+
                     // Riwayat Keamanan (20 Kejadian Terakhir)
                     item(key = "cat_security_log") {
                         SecurityEventLogSection(
@@ -1098,6 +1103,28 @@ fun SettingsHubScreen(
                                     testTag = "switch_auto_night_silence",
                                     onCheckedChange = onToggleAutoNightSilence
                                 )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                SettingsSwitchRow(
+                                    title = "Perintah Suara Kokpit",
+                                    subtitle = "Tombol mikrofon pintar untuk kendali langsung tanpa konfirmasi (kecuali privasi & keselamatan)",
+                                    icon = SettingsIcons.voiceControl,
+                                    iconTint = if (settings.voiceCommandEnabled) appearanceTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checked = settings.voiceCommandEnabled,
+                                    testTag = "switch_voice_command",
+                                    onCheckedChange = onToggleVoiceCommand
+                                )
+                                if (settings.voiceCommandEnabled) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    SettingsSwitchRow(
+                                        title = "Balasan Ucapan Suara",
+                                        subtitle = "Asisten menjawab perintah dan status kendaraan dengan ucapan bahasa Indonesia",
+                                        icon = SettingsIcons.voiceReply,
+                                        iconTint = if (settings.voiceReplyTtsEnabled) appearanceTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        checked = settings.voiceReplyTtsEnabled,
+                                        testTag = "switch_voice_reply_tts",
+                                        onCheckedChange = onToggleVoiceReplyTts
+                                    )
+                                }
                             }
                         }
                     }

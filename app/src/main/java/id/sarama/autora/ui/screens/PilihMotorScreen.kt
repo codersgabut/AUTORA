@@ -903,6 +903,41 @@ private fun PaddockVehicleTile(
                     )
                 }
 
+                val maintenanceBadge = remember(
+                    motor.lastOilChangeDate,
+                    motor.oilIntervalMonths,
+                    motor.stnkDueDate
+                ) {
+                    id.sarama.autora.data.VehicleMaintenancePolicy.evaluate(motor).compactBadgeLabel
+                }
+                if (maintenanceBadge != null) {
+                    Surface(
+                        color = warningTint.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.testTag("badge_maintenance_${motor.id}")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.WarningAmber,
+                                contentDescription = maintenanceBadge,
+                                tint = warningTint,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Text(
+                                text = maintenanceBadge,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = warningTint,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.weight(1f))
 
                 Row(

@@ -99,6 +99,14 @@ object LocalPhotoHelper {
     suspend fun savePickedPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
         savePhoto(context, uri, previousPath, maxDim = 1280, folder = "motor_photos", filePrefix = "motor", jpegQuality = 86)
 
+    suspend fun saveParkingPhotoToInternal(context: Context, uri: Uri, previousPath: String = ""): String? =
+        savePhoto(context, uri, previousPath, maxDim = 1280, folder = "parking_photos", filePrefix = "parking", jpegQuality = 82)
+
+    fun createParkingCaptureTempFile(context: Context): File {
+        val dir = File(context.cacheDir, "parking_tmp").apply { mkdirs() }
+        return File(dir, "capture_${System.currentTimeMillis()}.jpg")
+    }
+
     private suspend fun savePhoto(
         context: Context,
         uri: Uri,

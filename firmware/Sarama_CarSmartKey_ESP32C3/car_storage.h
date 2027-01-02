@@ -52,6 +52,7 @@ static void writeCarAllToNvs() {
   carPrefs.putBytes("epin", obf, sizeof(obf));
   carPrefs.putUChar("bukart", bukaRemTanganAktif ? 1 : 0);
   carPrefs.putUChar("accth", accTahanAktif ? 1 : 0);
+  carPrefs.putUChar("hzpnt", hazardPintuAktif ? 1 : 0);
   carPrefs.putShort("boff", batOffsetMv);
   carPrefs.putUChar("v", 1);
 }
@@ -247,6 +248,7 @@ void loadConfig() {
     hijackPersisted = (carPrefs.getUChar("hjp", 0) == 1);
     bukaRemTanganAktif = (carPrefs.getUChar("bukart", 0) == 1);
     accTahanAktif      = (carPrefs.getUChar("accth", 0) == 1);
+    hazardPintuAktif   = (carPrefs.getUChar("hzpnt", 0) == 1);
     const int16_t boff = carPrefs.getShort("boff", 0);
     batOffsetMv        = (boff >= BATTERY_OFFSET_MV_MIN && boff <= BATTERY_OFFSET_MV_MAX) ? boff : 0;
     pinFailTotal    = carPrefs.getUChar("epf", 0);

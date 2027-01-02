@@ -66,5 +66,6 @@ data class CarCockpitCallbacks(
     val onToggleVibration: () -> Unit = {},
     val onToggleValetMode: () -> Unit = {},
     val onStarterPressDown: () -> Unit = {},
-    val onStarterRelease: () -> Unit = {}
+    val onStarterRelease: () -> Unit = {},
+    val onPanicAlarm: () -> Unit = {}
 )

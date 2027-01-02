@@ -379,6 +379,7 @@ internal fun CarArmoredGearCockpit(
                 fontSize = 8.8f,
                 iconSize = 14.5.dp,
                 onClick = { if (state.sirenActive) callbacks.onStopAlarm() else callbacks.onFindCar() },
+                onLongHold = if (state.sirenActive) null else callbacks.onPanicAlarm,
                 modifier = Modifier.weight(1f).height(42.dp)
             )
         }
@@ -591,12 +592,15 @@ private fun CarArmorPlateTile(
     iconSize: Dp = 14.dp,
     fontSize: Float = 8.3f,
     onClick: () -> Unit,
+    onLongHold: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = accentOverride ?: armor.accent
     val glow = accentOverride ?: armor.glow
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val clickPressed by interactionSource.collectIsPressedAsState()
+    var holdPressed by remember { mutableStateOf(false) }
+    val isPressed = clickPressed || holdPressed
 
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.955f else 1f,
@@ -717,10 +721,21 @@ private fun CarArmorPlateTile(
                 drawSingleRivet(Offset(rivetInsetX, size.height - rivetInsetY), rr, isDark, rivetColor)
                 drawSingleRivet(Offset(size.width - rivetInsetX, size.height - rivetInsetY), rr, isDark, rivetColor)
             }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+            .then(
+                if (onLongHold != null) {
+                    Modifier.carTapOrLongHold(
+                        accent = Color(0xFFF43F5E),
+                        onTap = onClick,
+                        onLongHold = onLongHold,
+                        onHoldingChanged = { holdPressed = it }
+                    )
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                }
             )
             .padding(horizontal = 9.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center

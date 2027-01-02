@@ -68,8 +68,8 @@ class DatabaseMigrationTest {
         (1..rows.metaData.columnCount).map { rows.getString(it) }
     }
 
-    private fun roomColumns(): Set<Column> {
-        val schema = File("schemas/id.sarama.autora.data.WifiMotorDatabase/8.json").readText()
+    private fun roomColumns(version: Int = 9): Set<Column> {
+        val schema = File("schemas/id.sarama.autora.data.WifiMotorDatabase/$version.json").readText()
         val createSql = Regex("\"createSql\": \"(CREATE TABLE[^\"]+)\"").find(schema)!!.groupValues[1]
         return database { db ->
             db.exec(createSql.replace("\${TABLE_NAME}", "motors"))
@@ -91,7 +91,7 @@ class DatabaseMigrationTest {
 
         db.migrate(WifiMotorDatabase.MIGRATION_7_8)
 
-        assertEquals(roomColumns(), db.columns("motors"))
+        assertEquals(roomColumns(8), db.columns("motors"))
         assertEquals(listOf("2"), db.row("SELECT COUNT(*) FROM motors"))
         assertEquals(
             listOf(
@@ -110,6 +110,30 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun `migration 8 to 9 keeps every vehicle and adds oilIntervalMonths and stnkDueDate`() = database { db ->
+        val v8Schema = File("schemas/id.sarama.autora.data.WifiMotorDatabase/8.json").readText()
+        val createV8 = Regex("\"createSql\": \"(CREATE TABLE[^\"]+)\"").find(v8Schema)!!.groupValues[1]
+            .replace("\${TABLE_NAME}", "motors")
+        db.exec(createV8)
+        db.exec(
+            "INSERT INTO motors (id, name, brandModel, plateNumber, category, ipAddress, port, serialNumber, " +
+                "photoPath, isManualTransmission, hasAlarmModule, hasAutoStartModule, lastOilChangeDate, " +
+                "lastOilChangeKm, oilIntervalKm, serviceNotes, isSelected, endpointIgnitionOn, endpointIgnitionOff, " +
+                "endpointStarter, endpointAlarm, endpointHazard, lastHandshakeJson, createdAt) VALUES " +
+                "(3,'NMAX','Yamaha','B 1 AA','Matic','192.168.4.1',80,'AUTORA12','/foto.jpg',0,1,1,'2026-05-01'," +
+                "12000,2500,'Servis rutin',1,'/a','/b','/c','/d','/e','{}',99)"
+        )
+
+        db.migrate(WifiMotorDatabase.MIGRATION_8_9)
+
+        assertEquals(roomColumns(9), db.columns("motors"))
+        assertEquals(
+            listOf("3", "NMAX", "2026-05-01", "2", "", "Servis rutin"),
+            db.row("SELECT id, name, lastOilChangeDate, oilIntervalMonths, stnkDueDate, serviceNotes FROM motors WHERE id = 3")
+        )
+    }
+
+    @Test
     fun `migrating from version 1 ends with the Room schema`() = database { db ->
         val v1 = v7Columns.filterNot { it.substringBefore(' ') in addedAfterV1 }
         db.exec("CREATE TABLE motors (${v1.joinToString()})")
@@ -125,11 +149,15 @@ class DatabaseMigrationTest {
             WifiMotorDatabase.MIGRATION_4_5,
             WifiMotorDatabase.MIGRATION_5_6,
             WifiMotorDatabase.MIGRATION_6_7,
-            WifiMotorDatabase.MIGRATION_7_8
+            WifiMotorDatabase.MIGRATION_7_8,
+            WifiMotorDatabase.MIGRATION_8_9
         )
 
-        assertEquals(roomColumns(), db.columns("motors"))
-        assertEquals(listOf("Vario", "2000", "1"), db.row("SELECT name, oilIntervalKm, isSelected FROM motors"))
+        assertEquals(roomColumns(9), db.columns("motors"))
+        assertEquals(
+            listOf("Vario", "2000", "2", "", "1"),
+            db.row("SELECT name, oilIntervalKm, oilIntervalMonths, stnkDueDate, isSelected FROM motors")
+        )
         assertFalse(db.columns("motors").any { it.name == "hasSeatActuator" })
     }
 }

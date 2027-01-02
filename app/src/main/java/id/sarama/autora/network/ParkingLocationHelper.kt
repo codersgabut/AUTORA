@@ -81,6 +81,22 @@ object ParkingLocationHelper {
         return ""
     }
 
+    /** Returns Pair(photoPathToKeep, stalePhotoPathToDelete). Keeps photo only within 50m of the same spot. */
+    fun resolveParkingPhotoForNewFix(
+        existingSpot: ParkingSpot?,
+        newLat: Double,
+        newLng: Double
+    ): Pair<String, String?> {
+        val existingPath = existingSpot?.photoPath?.trim().orEmpty()
+        if (existingSpot != null &&
+            existingPath.isNotEmpty() &&
+            distanceMeters(existingSpot.latitude, existingSpot.longitude, newLat, newLng) <= SAME_PARKING_SPOT_RADIUS_METERS
+        ) {
+            return existingPath to null
+        }
+        return "" to existingPath.takeIf { it.isNotEmpty() }
+    }
+
     fun hasPreciseLocationPermission(context: Context): Boolean {
         return ContextCompat.checkSelfPermission(
             context,

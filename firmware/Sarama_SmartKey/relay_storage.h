@@ -114,6 +114,7 @@ void allRelaysOffSafe(bool preserveRestoredKontak = false, bool preserveRestored
   autoRelockArmed            = false;
   autoRelockStartedMs        = 0;
   alarmTriggered             = false;
+  panicAlarmActive           = false;
   alarmHornPulse             = false;
   beepRemaining              = 0;
   beepIsHigh                 = false;

@@ -50,6 +50,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
                         cmd.equalsIgnoreCase("starter/tekan") ||
                         cmd.equalsIgnoreCase("starter/lepas") ||
                         cmd.equalsIgnoreCase("keamanan/aman") ||
+                        cmd.equalsIgnoreCase("keamanan/panic") ||
                         cmd.equalsIgnoreCase("mesin/pemanasan/batal");
   if (!pengaman) {
     // Perintah identik dalam 100 ms (ketukan ganda, atau kiriman ulang dari jalur lain) cukup dijalankan sekali
@@ -84,6 +85,7 @@ MotorCmdStatus jalankanPerintahMotor(const String& cmd, const char* source, int8
   }
   if (cmd.equalsIgnoreCase("keamanan/aman"))          { actionModeAman(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("keamanan/normal"))        { actionModeNormal(); return MOTOR_CMD_OK; }
+  if (cmd.equalsIgnoreCase("keamanan/panic"))         { actionPanicAlarm(); return MOTOR_CMD_OK; }
   if (cmd.equalsIgnoreCase("pencarian/bunyi"))        { actionCariMotor(); return MOTOR_CMD_OK; }
 
   // --- Sakelar fitur ---

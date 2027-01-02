@@ -7,7 +7,12 @@ import java.util.Locale
 enum class DiagnosticSeverity { OK, INFO, WARNING, CRITICAL }
 
 /** Tindakan langsung satu ketukan yang ditawarkan Diagnosis Pintar. */
-enum class DiagnosticAction { OPEN_BATTERY_EXEMPTION, OPEN_SCAN_NETWORK }
+enum class DiagnosticAction {
+    OPEN_BATTERY_EXEMPTION,
+    OPEN_SCAN_NETWORK,
+    MARK_OIL_CHANGED,
+    MARK_STNK_PAID
+}
 
 data class DiagnosticItem(
     val title: String,
@@ -33,7 +38,11 @@ data class DiagnosticInput(
     val isBatteryExempt: Boolean,
     val moduleTempHigh: Boolean,
     val moduleResetReason: String?,
-    val rollingRemoteBatteryLow: Boolean = false
+    val rollingRemoteBatteryLow: Boolean = false,
+    val oilDaysRemaining: Int? = null,
+    val oilNextDueLabel: String? = null,
+    val stnkDaysRemaining: Int? = null,
+    val stnkDueLabel: String? = null
 )
 
 /** Penjelas masalah otomatis berbasis telemetri lokal (100% offline, murni tanpa dependensi Android). */
@@ -104,6 +113,38 @@ object SmartDiagnosticEngine {
                 severity = DiagnosticSeverity.WARNING,
                 actionLabel = "Matikan Pembatasan",
                 action = DiagnosticAction.OPEN_BATTERY_EXEMPTION
+            )
+        }
+        val oilDays = input.oilDaysRemaining
+        if (oilDays != null && oilDays <= VehicleMaintenancePolicy.OIL_WARN_DAYS) {
+            val dueSuffix = input.oilNextDueLabel?.let { " ($it)" }.orEmpty()
+            val title = when {
+                oilDays < 0 -> "Waktunya Ganti Oli (Lewat ${-oilDays} hari)"
+                oilDays == 0 -> "Waktunya Ganti Oli Hari Ini"
+                else -> "Pengingat Ganti Oli (H-$oilDays)"
+            }
+            items += DiagnosticItem(
+                title = title,
+                detail = "Jadwal ganti oli berkala jatuh tempo$dueSuffix. Ketuk tombol di bawah setelah servis selesai.",
+                severity = DiagnosticSeverity.WARNING,
+                actionLabel = "Tandai Sudah Ganti Oli",
+                action = DiagnosticAction.MARK_OIL_CHANGED
+            )
+        }
+        val stnkDays = input.stnkDaysRemaining
+        if (stnkDays != null && stnkDays <= VehicleMaintenancePolicy.STNK_WARN_DAYS) {
+            val dueSuffix = input.stnkDueLabel?.let { " ($it)" }.orEmpty()
+            val title = when {
+                stnkDays < 0 -> "Pajak STNK Lewat ${-stnkDays} Hari"
+                stnkDays == 0 -> "Pajak STNK Jatuh Tempo Hari Ini"
+                else -> "Pengingat Pajak STNK (H-$stnkDays)"
+            }
+            items += DiagnosticItem(
+                title = title,
+                detail = "Batas pembayaran pajak STNK$dueSuffix. Ketuk setelah lunas untuk menjadwalkan tahun berikutnya.",
+                severity = DiagnosticSeverity.WARNING,
+                actionLabel = "Tandai Pajak Lunas",
+                action = DiagnosticAction.MARK_STNK_PAID
             )
         }
         if (input.starterCooldownSeconds > 0) {
